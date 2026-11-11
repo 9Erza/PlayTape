@@ -1,0 +1,24 @@
+1 VERSIONINFO
+FILEVERSION ${OBS_VERSION_MAJOR},${OBS_VERSION_MINOR},${OBS_VERSION_PATCH},0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "PlayTape Project"
+      VALUE "FileDescription", "PlayTape Core Foundation Module"
+      VALUE "FileVersion", "${OBS_VERSION_CANONICAL}"
+      VALUE "ProductName", "PlayTape"
+      VALUE "ProductVersion", "${OBS_VERSION_CANONICAL}"
+      VALUE "Comments", "Clips & Replay Buffer for Gamers powered by OBS Studio"
+      VALUE "LegalCopyright", "(C) PlayTape Contributors, OBS Project"
+      VALUE "InternalName", "playtape-core"
+      VALUE "OriginalFilename", "playtape-core.dll"
+    END
+  END
+
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 0x04B0
+  END
+END

@@ -1,0 +1,84 @@
+cmake_minimum_required(VERSION 3.28...3.30)
+
+find_package(Qt6 REQUIRED Widgets)
+
+add_library(playtape-core MODULE)
+add_library(OBS::playtape-core ALIAS playtape-core)
+
+target_compile_features(playtape-core PRIVATE cxx_std_20)
+
+target_sources(
+  playtape-core
+  PRIVATE
+    plugin_main.cpp
+    core/logger.hpp
+    core/logger.cpp
+    core/config.hpp
+    core/config.cpp
+    core/service_manager.hpp
+    core/service_manager.cpp
+    platform/windows/platform_win.hpp
+    platform/windows/platform_win.cpp
+    frontend/obs_frontend_gateway.hpp
+    frontend/obs_frontend_gateway.cpp
+    frontend/foundation_dock.hpp
+    frontend/foundation_dock.cpp
+)
+
+target_include_directories(
+  playtape-core
+  PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+target_link_libraries(
+  playtape-core
+  PRIVATE
+    OBS::frontend-api
+    OBS::libobs
+    Qt::Widgets
+)
+
+if(OS_WINDOWS)
+  configure_file(cmake/windows/obs-module.rc.in playtape-core.rc)
+  target_sources(playtape-core PRIVATE playtape-core.rc)
+endif()
+
+set_target_properties_obs(
+  playtape-core
+  PROPERTIES
+    FOLDER plugins/playtape-core
+    PREFIX ""
+    AUTOMOC ON
+)
+
+add_executable(
+  test-playtape-core
+  tests/test_core_foundation.cpp
+  core/logger.cpp
+  core/config.cpp
+  core/service_manager.cpp
+  platform/windows/platform_win.cpp
+  frontend/obs_frontend_gateway.cpp
+)
+
+target_compile_features(test-playtape-core PRIVATE cxx_std_20)
+
+target_include_directories(
+  test-playtape-core
+  PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+target_link_libraries(
+  test-playtape-core
+  PRIVATE
+    OBS::frontend-api
+    OBS::libobs
+)
+
+set_target_properties_obs(
+  test-playtape-core
+  PROPERTIES
+    FOLDER test
+)

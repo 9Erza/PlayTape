@@ -1,0 +1,50 @@
+#include <cassert>
+#include <iostream>
+#include <obs-module.h>
+#include "../core/config.hpp"
+#include "../core/service_manager.hpp"
+#include "../frontend/obs_frontend_gateway.hpp"
+#include "../platform/windows/platform_win.hpp"
+
+// Standalone executable stub for OBS module context
+extern "C" obs_module_t *obs_current_module(void)
+{
+	return nullptr;
+}
+
+int main()
+{
+	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
+
+	// Test 1: ConfigData defaults
+	playtape::ConfigData cfg;
+	assert(cfg.enabled == true);
+	assert(cfg.auto_replay_buffer == true);
+	assert(cfg.replay_buffer_seconds == 120);
+	assert(cfg.show_diagnostics_dock == true);
+	assert(cfg.language == "auto");
+	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
+
+	// Test 2: ServiceManager status before initialization
+	auto &sm = playtape::ServiceManager::instance();
+	assert(!sm.is_initialized());
+	assert(sm.uptime_seconds() == 0);
+	assert(sm.uptime_formatted() == "00:00:00");
+	std::cout << "[PASS] ServiceManager initial state" << std::endl;
+
+	// Test 3: Event string mapping
+	const char *evt_name = playtape::frontend::ObsFrontendGateway::event_to_string(OBS_FRONTEND_EVENT_RECORDING_STARTED);
+	assert(std::string(evt_name) == "RECORDING_STARTED");
+	evt_name = playtape::frontend::ObsFrontendGateway::event_to_string(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+	assert(std::string(evt_name) == "REPLAY_BUFFER_SAVED");
+	std::cout << "[PASS] Event mapping to string" << std::endl;
+
+	// Test 4: Platform Win system info
+	auto sys = playtape::platform::PlatformWin::get_system_info();
+	assert(!sys.os_name.empty());
+	assert(!sys.build_number.empty());
+	std::cout << "[PASS] Platform Win OS info: " << sys.os_name << " (Build " << sys.build_number << ")" << std::endl;
+
+	std::cout << "All PlayTape Core Foundation tests PASSED!" << std::endl;
+	return 0;
+}

@@ -1,0 +1,27 @@
+#pragma once
+
+#include <chrono>
+#include <string>
+
+namespace playtape {
+
+class ServiceManager {
+public:
+	static ServiceManager &instance();
+
+	bool initialize();
+	void shutdown();
+
+	bool is_initialized() const { return initialized_; }
+	int64_t uptime_seconds() const;
+	std::string uptime_formatted() const;
+
+private:
+	ServiceManager() = default;
+	~ServiceManager() = default;
+
+	bool initialized_ = false;
+	std::chrono::steady_clock::time_point start_time_;
+};
+
+} // namespace playtape

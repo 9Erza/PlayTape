@@ -1,0 +1,90 @@
+#include "config.hpp"
+#include "logger.hpp"
+
+#include <obs-module.h>
+#include <obs-data.h>
+#include <util/bmem.h>
+#include <util/platform.h>
+
+namespace playtape {
+
+Config &Config::instance()
+{
+	static Config s_instance;
+	return s_instance;
+}
+
+bool Config::load()
+{
+	char *path = obs_module_config_path("config.json");
+	if (!path) {
+		Logger::warning("Could not determine config path, using default settings.");
+		return false;
+	}
+
+	config_path_ = path;
+	bfree(path);
+
+	obs_data_t *data = obs_data_create_from_json_file(config_path_.c_str());
+	if (!data) {
+		Logger::info("No existing configuration file found at " + config_path_ + ", creating default.");
+		save();
+		return true;
+	}
+
+	obs_data_set_default_bool(data, "enabled", true);
+	obs_data_set_default_bool(data, "auto_replay_buffer", true);
+	obs_data_set_default_int(data, "replay_buffer_seconds", 120);
+	obs_data_set_default_bool(data, "show_diagnostics_dock", true);
+	obs_data_set_default_string(data, "language", "auto");
+
+	data_.enabled = obs_data_get_bool(data, "enabled");
+	data_.auto_replay_buffer = obs_data_get_bool(data, "auto_replay_buffer");
+	data_.replay_buffer_seconds = static_cast<uint32_t>(obs_data_get_int(data, "replay_buffer_seconds"));
+	data_.show_diagnostics_dock = obs_data_get_bool(data, "show_diagnostics_dock");
+	data_.language = obs_data_get_string(data, "language");
+
+	obs_data_release(data);
+	Logger::info("Configuration successfully loaded from: " + config_path_);
+	return true;
+}
+
+bool Config::save() const
+{
+	if (config_path_.empty()) {
+		char *path = obs_module_config_path("config.json");
+		if (!path) {
+			Logger::error("Failed to acquire config path for saving.");
+			return false;
+		}
+		const_cast<Config *>(this)->config_path_ = path;
+		bfree(path);
+	}
+
+	// Ensure destination directory exists
+	size_t last_slash = config_path_.find_last_of("/\\");
+	if (last_slash != std::string::npos) {
+		std::string dir = config_path_.substr(0, last_slash);
+		os_mkdirs(dir.c_str());
+	}
+
+	obs_data_t *data = obs_data_create();
+	obs_data_set_bool(data, "enabled", data_.enabled);
+	obs_data_set_bool(data, "auto_replay_buffer", data_.auto_replay_buffer);
+	obs_data_set_int(data, "replay_buffer_seconds", data_.replay_buffer_seconds);
+	obs_data_set_bool(data, "show_diagnostics_dock", data_.show_diagnostics_dock);
+	obs_data_set_string(data, "language", data_.language.c_str());
+
+	bool success = obs_data_save_json_safe(data, config_path_.c_str(), "tmp", "bak");
+	obs_data_release(data);
+
+	if (success) {
+		Logger::debug("Configuration saved successfully.");
+	} else {
+		Logger::warning("Failed to save configuration to: " + config_path_);
+	}
+
+	return success;
+}
+
+} // namespace playtape

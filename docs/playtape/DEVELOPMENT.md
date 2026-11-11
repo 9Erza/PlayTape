@@ -4,10 +4,10 @@
 
 Aby poprawnie skonfigurować i zbudować projekt PlayTape, wymagane są następujące komponenty:
 
-| Narzędzie | Wersja zweryfikowana w M0 | Uwagi |
+| Narzędzie | Wersja zweryfikowana w M0/M1 | Uwagi |
 |---|---|---|
 | **System operacyjny** | Windows 11 Pro 64-bit (build 26100+) | Zalecany włączony HAGS (Hardware Accelerated GPU Scheduling) |
-| **Kompilator / IDE** | Visual Studio Build Tools 2026 / VS 2026 (MSVC 19.51+) | Wymagany zestaw narzędzi C++ i MFC/ATL (jeśli dotyczy) |
+| **Kompilator / IDE** | Visual Studio Build Tools 2026 / VS 2026 (MSVC 19.51+) | Wymagany zestaw narzędzi C++ i Windows SDK |
 | **Windows SDK** | 10.0.26100.0 | Wymagane nagłówki DirectX i Windows Media |
 | **CMake** | 3.28.0 lub nowszy (zweryfikowano z CMake 4.4.4) | Dostępny w zmiennej PATH |
 | **Git** | 2.40+ (zweryfikowano z 2.55.0) | Z obsługą submodułów i dowiązań symbolicznych |
@@ -44,12 +44,23 @@ cmake --preset windows-x64
 ```
 Pliki wynikowe projektu (w tym rozwiązanie `.sln`) zostaną wygenerowane w katalogu `build_x64/`.
 
-### Krok 3: Kompilacja
-Kompilacja odbywa się z wykorzystaniem presetu budowania w konfiguracji `RelWithDebInfo`:
+### Krok 3: Kompilacja pełnego projektu
 ```powershell
 cmake --build --preset windows-x64 --parallel 14
 ```
-*(Wartość parametru `--parallel` dopasuj do liczby rdzeni logicznych procesora).*
+
+### Krok 4: Szybka kompilacja tylko modułu PlayTape Core
+Aby szybko przebudować tylko zmieniony moduł PlayTape bez pełnej rekompilacji OBS:
+```powershell
+cmake --build --preset windows-x64 --target playtape-core
+```
+
+### Krok 5: Uruchomienie testów jednostkowych modułu
+```powershell
+cmake --build --preset windows-x64 --target test-playtape-core
+cd build_x64\rundir\RelWithDebInfo\bin\64bit
+.\test-playtape-core.exe
+```
 
 ---
 
@@ -78,5 +89,6 @@ cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\
 ## 5. Standardy Kodu i Narzędzia
 
 - **C / libobs**: C11, zachowanie stylu OBS Studio (8-spacyjne taby, formatowanie wg `.clang-format`).
-- **C++ / Qt**: C++17 lub C++20, standardowe formatowanie kodu Qt/Modern C++, unikanie wyjątków w modułach libobs (obsługiwane za pomocą kodów błędów i wskaźników RAII).
-- **Zasada izolacji zmian**: Wszystkie nowe pliki PlayTape umieszczane są w wydzielonych katalogach (`plugins/playtape-*`, `frontend/playtape-*` lub `shared/playtape`).
+- **C++20 / Qt 6**: Standard C++20 (`target_compile_features(... cxx_std_20)`), nowoczesne wzorce RAII, wskaźniki `QPointer` dla bezpieczeństwa cyklu życia obiektów Qt, brak wyjątków na granicy C ABI libobs.
+- **Zasada izolacji zmian**: Wszystkie nowe pliki PlayTape umieszczane są w wydzielonych katalogach (`plugins/playtape-core/`, `plugins/playtape-*`).
+- **Lokalizacja**: Wszystkie teksty interfejsu definiowane są w plikach `.ini` w katalogu `data/locale/` i pobierane funkcją `obs_module_text()`.

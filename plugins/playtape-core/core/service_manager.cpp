@@ -1,0 +1,65 @@
+#include "service_manager.hpp"
+#include "logger.hpp"
+#include "config.hpp"
+
+#include <cstdio>
+
+namespace playtape {
+
+ServiceManager &ServiceManager::instance()
+{
+	static ServiceManager s_instance;
+	return s_instance;
+}
+
+bool ServiceManager::initialize()
+{
+	if (initialized_) {
+		Logger::warning("ServiceManager already initialized.");
+		return true;
+	}
+
+	Logger::info("Initializing PlayTape Core Services...");
+	Config::instance().load();
+
+	start_time_ = std::chrono::steady_clock::now();
+	initialized_ = true;
+	Logger::info("PlayTape Core Services initialized successfully.");
+	return true;
+}
+
+void ServiceManager::shutdown()
+{
+	if (!initialized_) {
+		return;
+	}
+
+	Logger::info("Shutting down PlayTape Core Services...");
+	Config::instance().save();
+
+	initialized_ = false;
+	Logger::info("PlayTape Core Services shut down cleanly.");
+}
+
+int64_t ServiceManager::uptime_seconds() const
+{
+	if (!initialized_) {
+		return 0;
+	}
+	auto now = std::chrono::steady_clock::now();
+	return std::chrono::duration_cast<std::chrono::seconds>(now - start_time_).count();
+}
+
+std::string ServiceManager::uptime_formatted() const
+{
+	int64_t total = uptime_seconds();
+	int64_t hours = total / 3600;
+	int64_t minutes = (total % 3600) / 60;
+	int64_t seconds = total % 60;
+
+	char buffer[32];
+	std::snprintf(buffer, sizeof(buffer), "%02lld:%02lld:%02lld", hours, minutes, seconds);
+	return std::string(buffer);
+}
+
+} // namespace playtape
