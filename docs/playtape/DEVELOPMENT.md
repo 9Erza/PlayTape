@@ -1,0 +1,82 @@
+# PlayTape — Przewodnik Dewelopera (Development Guide)
+
+## 1. Wymagania Środowiska (Windows 11 x64)
+
+Aby poprawnie skonfigurować i zbudować projekt PlayTape, wymagane są następujące komponenty:
+
+| Narzędzie | Wersja zweryfikowana w M0 | Uwagi |
+|---|---|---|
+| **System operacyjny** | Windows 11 Pro 64-bit (build 26100+) | Zalecany włączony HAGS (Hardware Accelerated GPU Scheduling) |
+| **Kompilator / IDE** | Visual Studio Build Tools 2026 / VS 2026 (MSVC 19.51+) | Wymagany zestaw narzędzi C++ i MFC/ATL (jeśli dotyczy) |
+| **Windows SDK** | 10.0.26100.0 | Wymagane nagłówki DirectX i Windows Media |
+| **CMake** | 3.28.0 lub nowszy (zweryfikowano z CMake 4.4.4) | Dostępny w zmiennej PATH |
+| **Git** | 2.40+ (zweryfikowano z 2.55.0) | Z obsługą submodułów i dowiązań symbolicznych |
+| **Python** | 3.10+ (zweryfikowano z Python 3.13) | Wymagany przez procesy generowania i skrypty pomocnicze |
+
+---
+
+## 2. Zarządzanie Zależnościami
+
+Projekt PlayTape korzysta z oficjalnego mechanizmu automatycznego dostarczania zależności OBS Studio:
+- Zależności są zdefiniowane w pliku `CMakePresets.json` w sekcji `dependencies`.
+- Podczas pierwszego uruchomienia procedury konfiguracyjnej CMake automatycznie pobiera oficjalne, prekompilowane pakiety do katalogu `.deps/` i weryfikuje ich sumy kontrolne SHA-256:
+  - **`obs-deps`** (FFmpeg 8.x, mbedTLS, x264, libcurl, freetype2, zlib, speexdsp, rnnoise, itp.)
+  - **`obs-deps-qt6`** (Qt 6.11.1 z modułami Core, Gui, Widgets, Network, Svg)
+  - **`cef`** (Chromium Embedded Framework dla wtyczki obs-browser)
+- Dzięki temu nie ma potrzeby ręcznego instalowania Qt ani ręcznego kompilowania bibliotek zewnętrznych.
+
+---
+
+## 3. Procedura Konfiguracji i Kompilacji
+
+### Krok 1: Klonowanie repozytorium (z submodułami)
+```powershell
+git clone --origin upstream https://github.com/obsproject/obs-studio.git C:\1_eryk_prywatne\Projekty\PlayTape-OBS
+cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS
+git checkout -B main 33.0.1
+git submodule update --init --recursive
+```
+
+### Krok 2: Konfiguracja CMake
+Uruchom oficjalny preset konfiguracyjny dla Windows x64:
+```powershell
+cmake --preset windows-x64
+```
+Pliki wynikowe projektu (w tym rozwiązanie `.sln`) zostaną wygenerowane w katalogu `build_x64/`.
+
+### Krok 3: Kompilacja
+Kompilacja odbywa się z wykorzystaniem presetu budowania w konfiguracji `RelWithDebInfo`:
+```powershell
+cmake --build --preset windows-x64 --parallel 14
+```
+*(Wartość parametru `--parallel` dopasuj do liczby rdzeni logicznych procesora).*
+
+---
+
+## 4. Uruchamianie i Testowanie w Trybie Izolowanym (Portable Mode)
+
+> [!IMPORTANT]
+> Podczas testów deweloperskich **NIGDY** nie uruchamiaj aplikacji w trybie standardowym bez flagi portable.
+> Może to nadpisać lub zmodyfikować profile produkcyjnego OBS Studio użytkownika w `%APPDATA%\obs-studio`.
+
+### Lokalizacja binariów:
+Skompilowane pliki wykonywalne oraz środowisko uruchomieniowe znajdują się w:
+`build_x64/rundir/RelWithDebInfo/bin/64bit/obs64.exe`
+
+### Bezpieczne uruchomienie:
+1. Upewnij się, że w katalogu `build_x64/rundir/RelWithDebInfo/` istnieje plik znacznikowy `portable_mode.txt`.
+2. Uruchamiaj aplikację z argumentami `--portable --multi`:
+```powershell
+cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit
+.\obs64.exe --portable --multi
+```
+3. Cała konfiguracja, logi i sceny testowe będą zapisywane wyłącznie w podkatalogu:
+`build_x64/rundir/RelWithDebInfo/config/obs-studio/`
+
+---
+
+## 5. Standardy Kodu i Narzędzia
+
+- **C / libobs**: C11, zachowanie stylu OBS Studio (8-spacyjne taby, formatowanie wg `.clang-format`).
+- **C++ / Qt**: C++17 lub C++20, standardowe formatowanie kodu Qt/Modern C++, unikanie wyjątków w modułach libobs (obsługiwane za pomocą kodów błędów i wskaźników RAII).
+- **Zasada izolacji zmian**: Wszystkie nowe pliki PlayTape umieszczane są w wydzielonych katalogach (`plugins/playtape-*`, `frontend/playtape-*` lub `shared/playtape`).
