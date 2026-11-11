@@ -1,0 +1,673 @@
+#include "replay_controller.hpp"
+#include "logger.hpp"
+#include "config.hpp"
+#include "game_discovery_service.hpp"
+#include "frontend/obs_frontend_gateway.hpp"
+
+#include <util/bmem.h>
+#include <util/platform.h>
+#include <filesystem>
+#include <chrono>
+#include <iostream>
+
+namespace fs = std::filesystem;
+
+namespace playtape {
+
+namespace {
+
+// Helper: check scene item callback for capture sources
+struct SceneInspectContext {
+	CaptureSourceStatus status = CaptureSourceStatus::Missing;
+	bool has_visible_sources = false;
+};
+
+bool inspect_scene_item_cb(obs_scene_t *, obs_sceneitem_t *item, void *param)
+{
+	auto *ctx = static_cast<SceneInspectContext *>(param);
+	if (!item) {
+		return true;
+	}
+
+	if (!obs_sceneitem_visible(item)) {
+		return true; // Item is hidden, keep searching
+	}
+
+	obs_source_t *source = obs_sceneitem_get_source(item);
+	if (!source) {
+		return true;
+	}
+
+	ctx->has_visible_sources = true;
+	const char *id = obs_source_get_id(source);
+	if (!id) {
+		return true;
+	}
+
+	std::string source_id(id);
+	if (source_id == "game_capture") {
+		ctx->status = CaptureSourceStatus::ReadyGameCapture;
+		return false; // Found best match, stop enumeration
+	}
+	if (source_id == "window_capture") {
+		if (ctx->status != CaptureSourceStatus::ReadyGameCapture) {
+			ctx->status = CaptureSourceStatus::ReadyWindowCapture;
+		}
+	} else if (source_id == "monitor_capture") {
+		if (ctx->status == CaptureSourceStatus::Missing || ctx->status == CaptureSourceStatus::ReadySynthetic) {
+			ctx->status = CaptureSourceStatus::ReadyDisplayCapture;
+		}
+	} else if (source_id == "color_source" || source_id == "image_source") {
+		if (ctx->status == CaptureSourceStatus::Missing) {
+			ctx->status = CaptureSourceStatus::ReadySynthetic;
+		}
+	}
+
+	return true;
+}
+
+} // namespace
+
+ReplayController &ReplayController::instance()
+{
+	static ReplayController s_instance;
+	return s_instance;
+}
+
+ReplayController::ReplayController()
+{
+}
+
+ReplayController::~ReplayController()
+{
+	shutdown();
+}
+
+bool ReplayController::initialize()
+{
+	if (initialized_.load()) {
+		Logger::warning("ReplayController already initialized.");
+		return true;
+	}
+
+	Logger::info("Initializing PlayTape ReplayController (M1-C Smart Replay)...");
+
+	// Register OBS native frontend hotkey
+	if (!test_mode_) {
+		hotkey_save_id_ = obs_hotkey_register_frontend(
+			"PlayTape.SaveReplay",
+			"PlayTape: Save Replay Buffer",
+			on_hotkey_pressed,
+			this
+		);
+		if (hotkey_save_id_ != OBS_INVALID_HOTKEY_ID) {
+			Logger::info("Successfully registered native OBS frontend hotkey 'PlayTape.SaveReplay'.");
+		}
+	}
+
+	// Initial state evaluation (full output inspection occurs upon OBS_FRONTEND_EVENT_FINISHED_LOADING)
+	if (Config::instance().data().auto_replay_buffer) {
+		state_ = ReplayState::Idle;
+	} else {
+		state_ = ReplayState::Disabled;
+	}
+
+	// Register listener with GameDiscoveryService
+	GameDiscoveryService::instance().add_session_listener(this, [this](const GameSessionInfo &session) {
+		handle_game_session_changed(session);
+	});
+
+	// Register listener with ObsFrontendGateway
+	frontend::ObsFrontendGateway::instance().add_listener([this](enum obs_frontend_event event, const frontend::ObsStatusSnapshot &) {
+		handle_frontend_event(event);
+	});
+
+	initialized_.store(true);
+	Logger::info("PlayTape ReplayController initialized. State=" + std::string(replay_state_to_string(state_)) +
+	             ", AutoReplay=" + (is_auto_replay_enabled() ? "ON" : "OFF"));
+	return true;
+}
+
+void ReplayController::shutdown()
+{
+	if (!initialized_.load()) {
+		return;
+	}
+
+	Logger::info("Shutting down PlayTape ReplayController...");
+	initialized_.store(false);
+
+	cancel_scheduled_stop();
+
+	if (hotkey_save_id_ != OBS_INVALID_HOTKEY_ID && !test_mode_) {
+		obs_hotkey_unregister(hotkey_save_id_);
+		hotkey_save_id_ = OBS_INVALID_HOTKEY_ID;
+	}
+
+	GameDiscoveryService::instance().remove_session_listener(this);
+
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		state_ = ReplayState::Disabled;
+		ownership_ = ReplayOwnership::None;
+	}
+
+	{
+		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		listeners_.clear();
+	}
+
+	Logger::info("PlayTape ReplayController shut down cleanly.");
+}
+
+void ReplayController::refresh_obs_configuration()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+
+	if (test_mode_) {
+		diagnostics_.obs_replay_buffer_configured = true;
+		diagnostics_.obs_configured_duration_sec = 60;
+		return;
+	}
+
+	obs_output_t *output = obs_frontend_get_replay_buffer_output();
+	if (output) {
+		diagnostics_.obs_replay_buffer_configured = true;
+		obs_data_t *settings = obs_output_get_settings(output);
+		if (settings) {
+			diagnostics_.obs_configured_duration_sec = static_cast<uint32_t>(obs_data_get_int(settings, "max_time_sec"));
+			obs_data_release(settings);
+		}
+		obs_output_release(output);
+	} else {
+		diagnostics_.obs_replay_buffer_configured = false;
+		diagnostics_.last_warning = "Replay Buffer is not enabled in OBS Output settings.";
+	}
+
+	check_current_scene_capture_source();
+}
+
+CaptureSourceStatus ReplayController::check_current_scene_capture_source()
+{
+	if (test_mode_) {
+		diagnostics_.capture_status = CaptureSourceStatus::NoScene;
+		return CaptureSourceStatus::NoScene;
+	}
+
+	obs_source_t *scene_source = obs_frontend_get_current_scene();
+	if (!scene_source) {
+		diagnostics_.capture_status = CaptureSourceStatus::NoScene;
+		return CaptureSourceStatus::NoScene;
+	}
+
+	obs_scene_t *scene = obs_scene_from_source(scene_source);
+	SceneInspectContext ctx;
+
+	if (scene) {
+		obs_scene_enum_items(scene, inspect_scene_item_cb, &ctx);
+	}
+	obs_source_release(scene_source);
+
+	diagnostics_.capture_status = ctx.status;
+	return ctx.status;
+}
+
+bool ReplayController::start_replay(ReplayOwnership initiator)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+
+	if (state_ == ReplayState::Buffering || state_ == ReplayState::Starting || state_ == ReplayState::ExternallyControlled) {
+		Logger::debug("Start replay ignored: buffer is already active or starting.");
+		return true;
+	}
+
+	// Verify OBS Replay Buffer is configured
+	if (!test_mode_) {
+		obs_output_t *output = obs_frontend_get_replay_buffer_output();
+		if (!output) {
+			diagnostics_.obs_replay_buffer_configured = false;
+			diagnostics_.last_error = "Replay Buffer cannot start: not enabled in OBS Output settings.";
+			set_state(ReplayState::Error);
+			notify_listeners();
+			Logger::error(diagnostics_.last_error);
+			return false;
+		}
+		obs_output_release(output);
+	}
+
+	cancel_scheduled_stop();
+
+	if (initiator == ReplayOwnership::PlayTapeAuto) {
+		pending_playtape_start_.store(true);
+		pending_playtape_manual_start_.store(false);
+	} else {
+		pending_playtape_start_.store(true);
+		pending_playtape_manual_start_.store(true);
+		user_interrupted_session_ = false; // Manual start clears manual override
+	}
+
+	set_state(ReplayState::Starting);
+	diagnostics_.clear_errors();
+	notify_listeners();
+
+	Logger::info("Invoking obs_frontend_replay_buffer_start() [Initiator: " +
+	             std::string(replay_ownership_to_string(initiator)) + "]...");
+	if (!test_mode_) {
+		obs_frontend_replay_buffer_start();
+	}
+	return true;
+}
+
+bool ReplayController::stop_replay(bool user_forced)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+
+	if (state_ == ReplayState::Saving) {
+		Logger::info("Save is in progress. Queueing deferred stop command until save completes.");
+		deferred_stop_queued_ = true;
+		deferred_stop_user_forced_ = user_forced;
+		return true;
+	}
+
+	if (state_ == ReplayState::Idle || state_ == ReplayState::Disabled || state_ == ReplayState::Stopping) {
+		return true;
+	}
+
+	// Critical Ownership check
+	if (ownership_ == ReplayOwnership::ExternalOrUser && !user_forced) {
+		Logger::info("Preserving active Replay Buffer: buffer was started externally outside PlayTape.");
+		return false;
+	}
+
+	if (user_forced) {
+		user_interrupted_session_ = true;
+		Logger::info("User manually requested Replay Buffer stop. Manual override active for current game session.");
+	}
+
+	set_state(ReplayState::Stopping);
+	notify_listeners();
+
+	Logger::info("Invoking obs_frontend_replay_buffer_stop()...");
+	if (!test_mode_) {
+		obs_frontend_replay_buffer_stop();
+	}
+	return true;
+}
+
+bool ReplayController::save_replay(const std::string &trigger)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+
+	if (state_ == ReplayState::Saving) {
+		Logger::warning("Save already in progress; duplicate save request debounced to prevent disk conflict.");
+		return false;
+	}
+
+	bool is_active = test_mode_ || obs_frontend_replay_buffer_active();
+	if (!is_active && state_ != ReplayState::Buffering && state_ != ReplayState::ExternallyControlled) {
+		diagnostics_.last_error = "Cannot save clip: Replay Buffer is not active.";
+		Logger::warning(diagnostics_.last_error);
+		notify_listeners();
+		return false;
+	}
+
+	set_state(ReplayState::Saving);
+	notify_listeners();
+
+	Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
+	if (!test_mode_) {
+		obs_frontend_replay_buffer_save();
+	}
+	return true;
+}
+
+void ReplayController::toggle_auto_replay()
+{
+	set_auto_replay_enabled(!is_auto_replay_enabled());
+}
+
+void ReplayController::set_auto_replay_enabled(bool enabled)
+{
+	Config::instance().data().auto_replay_buffer = enabled;
+	Config::instance().save();
+
+	bool is_active = false;
+	if (!test_mode_) {
+		is_active = obs_frontend_replay_buffer_active();
+	}
+
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if (!is_active) {
+			set_state(enabled ? ReplayState::Idle : ReplayState::Disabled);
+		}
+	}
+
+	Logger::info("Auto Replay automation set to: " + std::string(enabled ? "ENABLED" : "DISABLED"));
+	notify_listeners();
+
+	// If enabled and game is currently in foreground, start buffer!
+	if (enabled) {
+		auto session = GameDiscoveryService::instance().current_session();
+		if (session.state == GameSessionState::GameRunningForeground) {
+			start_replay(ReplayOwnership::PlayTapeAuto);
+		}
+	}
+}
+
+bool ReplayController::is_auto_replay_enabled() const
+{
+	return Config::instance().data().auto_replay_buffer;
+}
+
+ReplayState ReplayController::state() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return state_;
+}
+
+ReplayOwnership ReplayController::ownership() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return ownership_;
+}
+
+ReplayDiagnostics ReplayController::diagnostics() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return diagnostics_;
+}
+
+SavedClipInfo ReplayController::last_saved_clip() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return last_saved_clip_;
+}
+
+void ReplayController::add_state_listener(void *subscriber, ReplayStateCallback callback)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	listeners_[subscriber] = std::move(callback);
+}
+
+void ReplayController::remove_state_listener(void *subscriber)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	listeners_.erase(subscriber);
+}
+
+void ReplayController::notify_listeners()
+{
+	std::unordered_map<void *, ReplayStateCallback> callbacks;
+	{
+		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		callbacks = listeners_;
+	}
+
+	ReplayState current = state_;
+	ReplayOwnership owner = ownership_;
+	ReplayDiagnostics diag = diagnostics_;
+
+	for (const auto &[key, cb] : callbacks) {
+		if (cb) {
+			cb(current, owner, diag);
+		}
+	}
+}
+
+void ReplayController::set_state(ReplayState new_state)
+{
+	state_ = new_state;
+}
+
+void ReplayController::handle_frontend_event(enum obs_frontend_event event)
+{
+	std::unique_lock<std::mutex> lock(mutex_);
+
+	switch (event) {
+	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTING:
+		if (state_ != ReplayState::Starting) {
+			set_state(ReplayState::Starting);
+			notify_listeners();
+		}
+		break;
+
+	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED:
+		if (pending_playtape_start_.load()) {
+			ownership_ = pending_playtape_manual_start_.load()
+				? ReplayOwnership::PlayTapeManual
+				: ReplayOwnership::PlayTapeAuto;
+			pending_playtape_start_.store(false);
+			pending_playtape_manual_start_.store(false);
+		} else {
+			ownership_ = ReplayOwnership::ExternalOrUser;
+		}
+
+		set_state(ownership_ == ReplayOwnership::ExternalOrUser
+			? ReplayState::ExternallyControlled
+			: ReplayState::Buffering);
+
+		diagnostics_.clear_errors();
+		Logger::info("OBS event: REPLAY_BUFFER_STARTED. Ownership: " +
+		             std::string(replay_ownership_to_string(ownership_)));
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING:
+		set_state(ReplayState::Saving);
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED: {
+		if (!test_mode_) {
+			char *last_path = obs_frontend_get_last_replay();
+			if (last_path && *last_path) {
+				last_saved_clip_.path = last_path;
+				bfree(last_path);
+
+				try {
+					if (fs::exists(last_saved_clip_.path)) {
+						last_saved_clip_.file_size_bytes = fs::file_size(last_saved_clip_.path);
+						last_saved_clip_.exists = true;
+					}
+				} catch (...) {
+					last_saved_clip_.exists = false;
+				}
+
+				// Format current time
+				auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+				char time_buf[64];
+				struct tm timeinfo;
+				localtime_s(&timeinfo, &now);
+				strftime(time_buf, sizeof(time_buf), "%Y-%m-%d %H:%M:%S", &timeinfo);
+				last_saved_clip_.timestamp_str = time_buf;
+
+				Logger::info("OBS event: REPLAY_BUFFER_SAVED -> " + last_saved_clip_.path +
+				             " (" + std::to_string(last_saved_clip_.file_size_bytes) + " bytes)");
+			}
+		}
+
+		if (deferred_stop_queued_) {
+			deferred_stop_queued_ = false;
+			bool forced = deferred_stop_user_forced_;
+			Logger::info("Processing deferred stop command after save completed.");
+			lock.unlock();
+			stop_replay(forced);
+			lock.lock();
+		} else {
+			set_state(ownership_ == ReplayOwnership::ExternalOrUser
+				? ReplayState::ExternallyControlled
+				: ReplayState::Buffering);
+		}
+		notify_listeners();
+		break;
+	}
+
+	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPING:
+		set_state(ReplayState::Stopping);
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED:
+		ownership_ = ReplayOwnership::None;
+		pending_playtape_start_.store(false);
+		pending_playtape_manual_start_.store(false);
+		deferred_stop_queued_ = false;
+
+		set_state(is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled);
+		Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_FINISHED_LOADING:
+		lock.unlock();
+		refresh_obs_configuration();
+		lock.lock();
+		if (!test_mode_ && obs_frontend_replay_buffer_active()) {
+			ownership_ = ReplayOwnership::ExternalOrUser;
+			set_state(ReplayState::ExternallyControlled);
+		}
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_PROFILE_CHANGED:
+		lock.unlock();
+		refresh_obs_configuration();
+		lock.lock();
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
+		lock.unlock();
+		check_current_scene_capture_source();
+		lock.lock();
+		notify_listeners();
+		break;
+
+	case OBS_FRONTEND_EVENT_EXIT:
+		cancel_scheduled_stop();
+		ownership_ = ReplayOwnership::None;
+		set_state(ReplayState::Disabled);
+		break;
+
+	default:
+		break;
+	}
+}
+
+void ReplayController::handle_game_session_changed(const GameSessionInfo &session)
+{
+	switch (session.state) {
+	case GameSessionState::GameRunningForeground: {
+		cancel_scheduled_stop();
+
+		if (!is_auto_replay_enabled()) {
+			return;
+		}
+
+		if (user_interrupted_session_) {
+			Logger::debug("Manual override: user previously stopped buffer during this session. Auto-start withheld.");
+			return;
+		}
+
+		if (state_ != ReplayState::Buffering && state_ != ReplayState::Starting && state_ != ReplayState::ExternallyControlled) {
+			Logger::info("GameDiscovery event: GameRunningForeground ('" + session.identity.game_name +
+			             "'). Auto-starting Replay Buffer...");
+			start_replay(ReplayOwnership::PlayTapeAuto);
+		}
+		break;
+	}
+
+	case GameSessionState::GameRunningBackground:
+		// Alt+Tab: Do NOT stop Replay Buffer!
+		Logger::debug("GameDiscovery event: GameRunningBackground. Active buffer retained during Alt+Tab.");
+		break;
+
+	case GameSessionState::GameExited:
+	case GameSessionState::NotRunning: {
+		user_interrupted_session_ = false; // Reset manual override on complete game exit
+
+		if (ownership_ == ReplayOwnership::PlayTapeAuto) {
+			uint32_t grace = Config::instance().data().replay_grace_period_seconds;
+			if (grace == 0) {
+				Logger::info("Game session ended. Stopping auto Replay Buffer (grace period: 0s)...");
+				stop_replay(false);
+			} else {
+				schedule_stop_grace_period(grace);
+			}
+		} else if (ownership_ == ReplayOwnership::ExternalOrUser) {
+			Logger::info("Game session ended, but buffer is externally controlled. Leaving active.");
+		}
+		break;
+	}
+
+	default:
+		break;
+	}
+}
+
+void ReplayController::schedule_stop_grace_period(uint32_t seconds)
+{
+	if (seconds > 30) {
+		seconds = 30;
+	}
+
+	cancel_scheduled_stop();
+
+	uint64_t session_id = ++stop_session_counter_;
+	scheduled_stop_active_.store(true);
+
+	Logger::info("Scheduling Replay Buffer stop in " + std::to_string(seconds) + " seconds (grace period)...");
+
+	if (grace_period_thread_.joinable()) {
+		grace_period_thread_.join();
+	}
+
+	grace_period_thread_ = std::thread(&ReplayController::grace_period_worker, this, seconds, session_id);
+}
+
+void ReplayController::cancel_scheduled_stop()
+{
+	if (scheduled_stop_active_.load()) {
+		Logger::info("Cancelling scheduled Replay Buffer stop (game refocused or new game started).");
+		scheduled_stop_active_.store(false);
+		stop_session_counter_++;
+	}
+
+	if (grace_period_thread_.joinable()) {
+		grace_period_thread_.join();
+	}
+}
+
+void ReplayController::grace_period_worker(uint32_t seconds, uint64_t session_id)
+{
+	for (uint32_t i = 0; i < seconds * 10; ++i) {
+		if (!scheduled_stop_active_.load() || stop_session_counter_.load() != session_id) {
+			return; // Cancelled
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	}
+
+	if (scheduled_stop_active_.load() && stop_session_counter_.load() == session_id) {
+		scheduled_stop_active_.store(false);
+		Logger::info("Grace period expired. Stopping auto Replay Buffer.");
+		stop_replay(false);
+	}
+}
+
+void ReplayController::on_hotkey_pressed(void *data, obs_hotkey_id /*id*/, obs_hotkey_t * /*hotkey*/, bool pressed)
+{
+	if (!pressed || !data) {
+		return;
+	}
+
+	auto *controller = static_cast<ReplayController *>(data);
+	controller->save_replay("hotkey");
+}
+
+void ReplayController::inject_obs_event(enum obs_frontend_event event)
+{
+	handle_frontend_event(event);
+}
+
+} // namespace playtape

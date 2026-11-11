@@ -71,6 +71,17 @@ Testy weryfikują:
 - Parsery bibliotek gier Steam (`libraryfolders.vdf`, `appmanifest_*.acf`) oraz Epic Games (`.item`).
 - Pełną maszynę stanów detekcji gier (`NotRunning` -> `Foreground` -> `Background` -> `Refocus` -> `Candidate` -> `Exited`).
 - Bezpieczną inspekcję procesów Win32 z uprawnieniami `PROCESS_QUERY_LIMITED_INFORMATION`.
+- Pełną maszynę stanów Replay Controller (20 przypadków testowych M1-C):
+  - Model własności (`PlayTapeAuto`, `PlayTapeManual`, `ExternalOrUser`).
+  - Ochrona aktywnego bufora użytkownika/transmisji (nienaruszalność bufora zewnętrznego).
+  - Wstrzymanie ręczne (`Manual Override`) zapobiegające restartowi w ramach tej samej sesji gry.
+  - Zachowanie buforowania w tle (Alt+Tab) i powrót bez restartowania kodowania.
+  - Okres karencji wyjścia z gry (`grace period`) i anulowanie po uruchomieniu kolejnej gry.
+  - Kolejkowanie poleceń: odłożone zatrzymanie (`deferred_stop`) w trakcie zapisu klipu.
+  - Eliminacja duplikatów żądań zapisu (`debouncing`).
+  - Diagnostyka enkodera, ścieżek wyjściowych i obsługa zdarzeń profilu/wyjścia.
+  - Inspekcja źródeł sceny (`ReadyGameCapture`, `ReadyWindowCapture`, `ReadyDisplayCapture`, `ReadySynthetic`, `Missing`, `NoScene`).
+  - Natywny skrót klawiszowy OBS (`PlayTape.SaveReplay`).
 
 ---
 

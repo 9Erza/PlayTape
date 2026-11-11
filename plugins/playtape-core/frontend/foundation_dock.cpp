@@ -2,6 +2,7 @@
 #include "../core/service_manager.hpp"
 #include "../core/logger.hpp"
 #include "../core/game_discovery_service.hpp"
+#include "../core/replay_controller.hpp"
 #include "../platform/windows/platform_win.hpp"
 
 #include <QVBoxLayout>
@@ -11,6 +12,7 @@
 #include <QShowEvent>
 #include <QHideEvent>
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <obs-module.h>
 
 namespace playtape::frontend {
@@ -50,11 +52,16 @@ FoundationDockWidget::FoundationDockWidget(QWidget *parent)
 		QMetaObject::invokeMethod(this, &FoundationDockWidget::on_game_session_updated, Qt::QueuedConnection);
 	});
 
+	ReplayController::instance().add_state_listener(this, [this](ReplayState, ReplayOwnership, const ReplayDiagnostics &) {
+		QMetaObject::invokeMethod(this, &FoundationDockWidget::on_replay_state_updated, Qt::QueuedConnection);
+	});
+
 	refresh_data();
 }
 
 FoundationDockWidget::~FoundationDockWidget()
 {
+	ReplayController::instance().remove_state_listener(this);
 	GameDiscoveryService::instance().remove_session_listener(this);
 	if (timer_ && timer_->isActive()) {
 		timer_->stop();
@@ -221,7 +228,93 @@ void FoundationDockWidget::setup_ui()
 
 	content_layout->addWidget(create_section_card(text("PlayTape.Section.GameDiscovery"), disc_widget));
 
-	// --- SECTION 3: OUTPUT PIPELINES ---
+	// --- SECTION 3: SMART REPLAY BUFFER (M1-C) ---
+	auto *replay_widget = new QWidget();
+	auto *replay_layout = new QVBoxLayout(replay_widget);
+	replay_layout->setContentsMargins(10, 8, 10, 8);
+	replay_layout->setSpacing(10);
+
+	auto *replay_grid = new QGridLayout();
+	replay_grid->setHorizontalSpacing(16);
+	replay_grid->setVerticalSpacing(8);
+
+	auto *lbl_auto = new QLabel(text("PlayTape.Label.AutoReplay") + ":", replay_widget);
+	lbl_auto->setObjectName("label_desc");
+	auto_replay_status_val_ = new QLabel(replay_widget);
+	auto_replay_status_val_->setObjectName("label_val");
+
+	auto *lbl_rstatus = new QLabel(text("PlayTape.Label.ReplayStatus") + ":", replay_widget);
+	lbl_rstatus->setObjectName("label_desc");
+	replay_status_val_ = new QLabel(replay_widget);
+	replay_status_val_->setObjectName("label_val");
+
+	auto *lbl_owner = new QLabel(text("PlayTape.Label.ReplayOwnership") + ":", replay_widget);
+	lbl_owner->setObjectName("label_desc");
+	replay_owner_val_ = new QLabel(replay_widget);
+	replay_owner_val_->setObjectName("label_val");
+
+	auto *lbl_len = new QLabel(text("PlayTape.Label.ReplayDuration") + ":", replay_widget);
+	lbl_len->setObjectName("label_desc");
+	replay_duration_val_ = new QLabel(replay_widget);
+	replay_duration_val_->setObjectName("label_val");
+
+	auto *lbl_cap = new QLabel(text("PlayTape.Label.CaptureSource") + ":", replay_widget);
+	lbl_cap->setObjectName("label_desc");
+	capture_source_val_ = new QLabel(replay_widget);
+	capture_source_val_->setObjectName("label_val");
+
+	auto *lbl_clip = new QLabel(text("PlayTape.Label.LastClip") + ":", replay_widget);
+	lbl_clip->setObjectName("label_desc");
+	last_clip_val_ = new QLabel(replay_widget);
+	last_clip_val_->setObjectName("label_val");
+
+	auto *lbl_diag = new QLabel(text("PlayTape.Label.ReplayDiagnostics") + ":", replay_widget);
+	lbl_diag->setObjectName("label_desc");
+	replay_diag_val_ = new QLabel(replay_widget);
+	replay_diag_val_->setObjectName("label_val");
+
+	replay_grid->addWidget(lbl_auto, 0, 0);
+	replay_grid->addWidget(auto_replay_status_val_, 0, 1);
+	replay_grid->addWidget(lbl_rstatus, 1, 0);
+	replay_grid->addWidget(replay_status_val_, 1, 1);
+	replay_grid->addWidget(lbl_owner, 2, 0);
+	replay_grid->addWidget(replay_owner_val_, 2, 1);
+	replay_grid->addWidget(lbl_len, 3, 0);
+	replay_grid->addWidget(replay_duration_val_, 3, 1);
+	replay_grid->addWidget(lbl_cap, 4, 0);
+	replay_grid->addWidget(capture_source_val_, 4, 1);
+	replay_grid->addWidget(lbl_clip, 5, 0);
+	replay_grid->addWidget(last_clip_val_, 5, 1);
+	replay_grid->addWidget(lbl_diag, 6, 0);
+	replay_grid->addWidget(replay_diag_val_, 6, 1);
+
+	replay_layout->addLayout(replay_grid);
+
+	// Action buttons row
+	auto *btn_layout = new QHBoxLayout();
+	btn_layout->setSpacing(6);
+
+	btn_toggle_auto_ = new QPushButton(text("PlayTape.Button.ToggleAuto"), replay_widget);
+	btn_start_replay_ = new QPushButton(text("PlayTape.Button.StartReplay"), replay_widget);
+	btn_stop_replay_ = new QPushButton(text("PlayTape.Button.StopReplay"), replay_widget);
+	btn_save_clip_ = new QPushButton(text("PlayTape.Button.SaveClip"), replay_widget);
+	btn_save_clip_->setObjectName("btn_save");
+
+	connect(btn_toggle_auto_, &QPushButton::clicked, this, &FoundationDockWidget::on_toggle_auto_clicked);
+	connect(btn_start_replay_, &QPushButton::clicked, this, &FoundationDockWidget::on_start_replay_clicked);
+	connect(btn_stop_replay_, &QPushButton::clicked, this, &FoundationDockWidget::on_stop_replay_clicked);
+	connect(btn_save_clip_, &QPushButton::clicked, this, &FoundationDockWidget::on_save_clip_clicked);
+
+	btn_layout->addWidget(btn_toggle_auto_);
+	btn_layout->addWidget(btn_start_replay_);
+	btn_layout->addWidget(btn_stop_replay_);
+	btn_layout->addWidget(btn_save_clip_);
+
+	replay_layout->addLayout(btn_layout);
+
+	content_layout->addWidget(create_section_card(text("PlayTape.Section.SmartReplay"), replay_widget));
+
+	// --- SECTION 4: OUTPUT PIPELINES ---
 	auto *out_widget = new QWidget();
 	auto *out_grid = new QGridLayout(out_widget);
 	out_grid->setContentsMargins(10, 8, 10, 8);
@@ -259,7 +352,7 @@ void FoundationDockWidget::setup_ui()
 
 	content_layout->addWidget(create_section_card(text("PlayTape.Section.Outputs"), out_widget));
 
-	// --- SECTION 4: DIAGNOSTICS ---
+	// --- SECTION 5: DIAGNOSTICS ---
 	auto *diag_widget = new QWidget();
 	auto *diag_grid = new QGridLayout(diag_widget);
 	diag_grid->setContentsMargins(10, 8, 10, 8);
@@ -367,6 +460,36 @@ void FoundationDockWidget::apply_theme()
 			font-family: "Consolas", "Segoe UI", monospace;
 			font-size: 11px;
 		}
+		QPushButton {
+			background-color: #272a30;
+			color: #e2e4e9;
+			border: 1px solid #3d424e;
+			border-radius: 4px;
+			padding: 5px 8px;
+			font-weight: 600;
+			font-size: 11px;
+		}
+		QPushButton:hover {
+			background-color: #32373f;
+			border-color: #00d2c4;
+		}
+		QPushButton:pressed {
+			background-color: #1a1c20;
+		}
+		QPushButton:disabled {
+			background-color: #1a1c20;
+			color: #555b66;
+			border-color: #25282f;
+		}
+		QPushButton#btn_save {
+			background-color: #0d3835;
+			color: #00d2c4;
+			border: 1px solid #008f85;
+		}
+		QPushButton#btn_save:hover {
+			background-color: #124d49;
+			border-color: #00f2e2;
+		}
 	)");
 }
 
@@ -375,6 +498,7 @@ void FoundationDockWidget::refresh_data()
 	ObsStatusSnapshot snapshot = ObsFrontendGateway::instance().get_status_snapshot();
 	on_status_snapshot_updated(snapshot);
 	update_discovery_ui();
+	update_replay_ui();
 	on_timer_tick();
 }
 
@@ -398,6 +522,32 @@ void FoundationDockWidget::on_timer_tick()
 void FoundationDockWidget::on_game_session_updated()
 {
 	update_discovery_ui();
+	update_replay_ui();
+}
+
+void FoundationDockWidget::on_replay_state_updated()
+{
+	update_replay_ui();
+}
+
+void FoundationDockWidget::on_toggle_auto_clicked()
+{
+	ReplayController::instance().toggle_auto_replay();
+}
+
+void FoundationDockWidget::on_start_replay_clicked()
+{
+	ReplayController::instance().start_replay(ReplayOwnership::PlayTapeManual);
+}
+
+void FoundationDockWidget::on_stop_replay_clicked()
+{
+	ReplayController::instance().stop_replay(true);
+}
+
+void FoundationDockWidget::on_save_clip_clicked()
+{
+	ReplayController::instance().save_replay("ui_button");
 }
 
 void FoundationDockWidget::update_discovery_ui()
@@ -483,6 +633,116 @@ void FoundationDockWidget::update_discovery_ui()
 		} else {
 			candidate_val_->setText(text("PlayTape.Status.None"));
 		}
+	}
+}
+
+void FoundationDockWidget::update_replay_ui()
+{
+	auto &rc = ReplayController::instance();
+	ReplayState state = rc.state();
+	ReplayOwnership owner = rc.ownership();
+	ReplayDiagnostics diag = rc.diagnostics();
+	SavedClipInfo clip = rc.last_saved_clip();
+	bool auto_enabled = rc.is_auto_replay_enabled();
+
+	if (auto_replay_status_val_) {
+		auto_replay_status_val_->setText(
+			format_status_badge(auto_enabled, text("PlayTape.Status.Active"), text("PlayTape.Status.Inactive"), "#00d2c4")
+		);
+	}
+
+	if (replay_status_val_) {
+		switch (state) {
+		case ReplayState::Buffering:
+			replay_status_val_->setText(QString(R"(<span style="color:#22c55e; font-weight:bold;">● %1</span>)")
+				.arg(text("PlayTape.ReplayState.Buffering")));
+			break;
+		case ReplayState::Starting:
+			replay_status_val_->setText(QString(R"(<span style="color:#00d2c4; font-weight:bold;">⏳ %1</span>)")
+				.arg(text("PlayTape.ReplayState.Starting")));
+			break;
+		case ReplayState::Saving:
+			replay_status_val_->setText(QString(R"(<span style="color:#38bdf8; font-weight:bold;">💾 %1</span>)")
+				.arg(text("PlayTape.ReplayState.Saving")));
+			break;
+		case ReplayState::Stopping:
+			replay_status_val_->setText(QString(R"(<span style="color:#f59e0b; font-weight:bold;">⏳ %1</span>)")
+				.arg(text("PlayTape.ReplayState.Stopping")));
+			break;
+		case ReplayState::ExternallyControlled:
+			replay_status_val_->setText(QString(R"(<span style="color:#a855f7; font-weight:bold;">● %1</span>)")
+				.arg(text("PlayTape.ReplayState.ExternallyControlled")));
+			break;
+		case ReplayState::Error:
+			replay_status_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">✕ %1</span>)")
+				.arg(text("PlayTape.ReplayState.Error")));
+			break;
+		case ReplayState::Idle:
+			replay_status_val_->setText(QString(R"(<span style="color:#9299a8;">○ %1</span>)")
+				.arg(text("PlayTape.ReplayState.Idle")));
+			break;
+		case ReplayState::Disabled:
+		default:
+			replay_status_val_->setText(QString(R"(<span style="color:#71717a;">○ %1</span>)")
+				.arg(text("PlayTape.ReplayState.Disabled")));
+			break;
+		}
+	}
+
+	if (replay_owner_val_) {
+		replay_owner_val_->setText(text(replay_ownership_to_locale_key(owner)));
+	}
+
+	if (replay_duration_val_) {
+		if (diag.obs_replay_buffer_configured && diag.obs_configured_duration_sec > 0) {
+			replay_duration_val_->setText(QString("%1 s").arg(diag.obs_configured_duration_sec));
+		} else {
+			replay_duration_val_->setText(QString(R"(<span style="color:#f59e0b;">%1</span>)").arg(text("PlayTape.Status.Warning")));
+		}
+	}
+
+	if (capture_source_val_) {
+		capture_source_val_->setText(text(capture_source_status_to_locale_key(diag.capture_status)));
+	}
+
+	if (last_clip_val_) {
+		if (clip.exists && !clip.path.empty()) {
+			QFileInfo fi(QString::fromStdString(clip.path));
+			uint64_t kb = clip.file_size_bytes / 1024;
+			last_clip_val_->setText(QString("%1 (%2 KB)").arg(fi.fileName(), QString::number(kb)));
+		} else {
+			last_clip_val_->setText(text("PlayTape.Status.None"));
+		}
+	}
+
+	if (replay_diag_val_) {
+		if (!diag.last_error.empty()) {
+			replay_diag_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">✕ %1</span>)")
+				.arg(QString::fromStdString(diag.last_error)));
+		} else if (!diag.last_warning.empty()) {
+			replay_diag_val_->setText(QString(R"(<span style="color:#f59e0b;">⚠ %1</span>)")
+				.arg(QString::fromStdString(diag.last_warning)));
+		} else {
+			replay_diag_val_->setText(QString(R"(<span style="color:#22c55e;">✓ %1</span>)")
+				.arg(text("PlayTape.Status.Ready")));
+		}
+	}
+
+	// Dynamic button state update
+	if (btn_toggle_auto_) {
+		btn_toggle_auto_->setText(auto_enabled ? "Auto: ON" : "Auto: OFF");
+	}
+
+	if (btn_start_replay_) {
+		btn_start_replay_->setEnabled(state == ReplayState::Idle || state == ReplayState::Disabled || state == ReplayState::Error);
+	}
+
+	if (btn_stop_replay_) {
+		btn_stop_replay_->setEnabled(state == ReplayState::Buffering || state == ReplayState::ExternallyControlled || state == ReplayState::Starting);
+	}
+
+	if (btn_save_clip_) {
+		btn_save_clip_->setEnabled(state == ReplayState::Buffering || state == ReplayState::ExternallyControlled);
 	}
 }
 

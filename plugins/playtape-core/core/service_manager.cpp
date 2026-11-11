@@ -2,6 +2,7 @@
 #include "logger.hpp"
 #include "config.hpp"
 #include "game_discovery_service.hpp"
+#include "replay_controller.hpp"
 
 #include <cstdio>
 
@@ -18,6 +19,11 @@ GameDiscoveryService &ServiceManager::discovery_service()
 	return GameDiscoveryService::instance();
 }
 
+ReplayController &ServiceManager::replay_controller()
+{
+	return ReplayController::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -32,6 +38,8 @@ bool ServiceManager::initialize()
 		GameDiscoveryService::instance().initialize();
 	}
 
+	ReplayController::instance().initialize();
+
 	start_time_ = std::chrono::steady_clock::now();
 	initialized_ = true;
 	Logger::info("PlayTape Core Services initialized successfully.");
@@ -45,6 +53,7 @@ void ServiceManager::shutdown()
 	}
 
 	Logger::info("Shutting down PlayTape Core Services...");
+	ReplayController::instance().shutdown();
 	GameDiscoveryService::instance().shutdown();
 	Config::instance().save();
 

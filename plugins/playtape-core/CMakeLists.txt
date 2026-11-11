@@ -22,6 +22,9 @@ target_sources(
     core/game_catalog.cpp
     core/game_discovery_service.hpp
     core/game_discovery_service.cpp
+    core/replay_models.hpp
+    core/replay_controller.hpp
+    core/replay_controller.cpp
     core/service_manager.hpp
     core/service_manager.cpp
     platform/windows/platform_win.hpp
@@ -65,11 +68,13 @@ add_executable(
   test-playtape-core
   tests/test_core_foundation.cpp
   tests/test_game_discovery.cpp
+  tests/test_replay_controller.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
   core/game_catalog.cpp
   core/game_discovery_service.cpp
+  core/replay_controller.cpp
   core/service_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp

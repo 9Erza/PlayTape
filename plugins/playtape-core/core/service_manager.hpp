@@ -6,6 +6,7 @@
 namespace playtape {
 
 class GameDiscoveryService;
+class ReplayController;
 
 class ServiceManager {
 public:
@@ -19,6 +20,7 @@ public:
 	std::string uptime_formatted() const;
 
 	GameDiscoveryService &discovery_service();
+	ReplayController &replay_controller();
 
 private:
 	ServiceManager() = default;

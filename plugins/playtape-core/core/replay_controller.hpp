@@ -1,0 +1,108 @@
+#pragma once
+
+#include "replay_models.hpp"
+#include "game_session.hpp"
+
+#include <obs-frontend-api.h>
+#include <obs.h>
+#include <mutex>
+#include <condition_variable>
+#include <thread>
+#include <atomic>
+#include <string>
+#include <functional>
+#include <unordered_map>
+
+namespace playtape {
+
+using ReplayStateCallback = std::function<void(ReplayState state, ReplayOwnership ownership, const ReplayDiagnostics &diag)>;
+
+class ReplayController {
+public:
+	static ReplayController &instance();
+
+	bool initialize();
+	void shutdown();
+
+	bool is_initialized() const { return initialized_.load(); }
+
+	// Core Actions
+	bool start_replay(ReplayOwnership initiator = ReplayOwnership::PlayTapeManual);
+	bool stop_replay(bool user_forced = false);
+	bool save_replay(const std::string &trigger = "manual");
+
+	// Automation control
+	void toggle_auto_replay();
+	void set_auto_replay_enabled(bool enabled);
+	bool is_auto_replay_enabled() const;
+
+	// State and diagnostics queries
+	ReplayState state() const;
+	ReplayOwnership ownership() const;
+	ReplayDiagnostics diagnostics() const;
+	SavedClipInfo last_saved_clip() const;
+
+	// Scene & Configuration inspections
+	CaptureSourceStatus check_current_scene_capture_source();
+	void refresh_obs_configuration();
+
+	// Listeners
+	void add_state_listener(void *subscriber, ReplayStateCallback callback);
+	void remove_state_listener(void *subscriber);
+
+	// OBS Frontend & Game Discovery Event Handlers
+	void handle_frontend_event(enum obs_frontend_event event);
+	void handle_game_session_changed(const GameSessionInfo &session);
+
+	// Test mode (bypasses direct OBS frontend calls in headless tests)
+	void set_test_mode(bool test_mode) { test_mode_ = test_mode; }
+	bool is_test_mode() const { return test_mode_; }
+
+	// Test injection hook (allows testing state transitions without UI/OBS GUI)
+	void inject_obs_event(enum obs_frontend_event event);
+
+private:
+	ReplayController();
+	~ReplayController();
+
+	void set_state(ReplayState new_state);
+	void notify_listeners();
+
+	// Grace period timer proc
+	void schedule_stop_grace_period(uint32_t seconds);
+	void cancel_scheduled_stop();
+	void grace_period_worker(uint32_t seconds, uint64_t session_id);
+
+	// Native Hotkey callback
+	static void on_hotkey_pressed(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey, bool pressed);
+
+	std::atomic<bool> initialized_{false};
+	mutable std::mutex mutex_;
+
+	ReplayState state_ = ReplayState::Disabled;
+	ReplayOwnership ownership_ = ReplayOwnership::None;
+	ReplayDiagnostics diagnostics_;
+	SavedClipInfo last_saved_clip_;
+
+	std::atomic<bool> pending_playtape_start_{false};
+	std::atomic<bool> pending_playtape_manual_start_{false};
+	bool user_interrupted_session_ = false;
+
+	// Command queue / deferred stop handling
+	bool deferred_stop_queued_ = false;
+	bool deferred_stop_user_forced_ = false;
+
+	// Grace period cancellation
+	std::atomic<bool> scheduled_stop_active_{false};
+	std::atomic<uint64_t> stop_session_counter_{0};
+	std::thread grace_period_thread_;
+
+	// Native Hotkey
+	obs_hotkey_id hotkey_save_id_ = OBS_INVALID_HOTKEY_ID;
+	bool test_mode_ = false;
+
+	mutable std::mutex listeners_mutex_;
+	std::unordered_map<void *, ReplayStateCallback> listeners_;
+};
+
+} // namespace playtape

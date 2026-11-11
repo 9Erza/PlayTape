@@ -5,6 +5,7 @@
 #include <obs-data.h>
 #include <util/bmem.h>
 #include <util/platform.h>
+#include <filesystem>
 
 namespace playtape {
 
@@ -16,14 +17,19 @@ Config &Config::instance()
 
 bool Config::load()
 {
-	char *path = obs_module_config_path("config.json");
-	if (!path) {
-		Logger::warning("Could not determine config path, using default settings.");
-		return false;
+	if (!obs_current_module()) {
+		if (config_path_.empty()) {
+			config_path_ = (std::filesystem::temp_directory_path() / "playtape_test_config.json").string();
+		}
+	} else {
+		char *path = obs_module_config_path("config.json");
+		if (!path) {
+			Logger::warning("Could not determine config path, using default settings.");
+			return false;
+		}
+		config_path_ = path;
+		bfree(path);
 	}
-
-	config_path_ = path;
-	bfree(path);
 
 	obs_data_t *data = obs_data_create_from_json_file(config_path_.c_str());
 	if (!data) {
@@ -33,8 +39,11 @@ bool Config::load()
 	}
 
 	obs_data_set_default_bool(data, "enabled", true);
-	obs_data_set_default_bool(data, "auto_replay_buffer", true);
-	obs_data_set_default_int(data, "replay_buffer_seconds", 120);
+	obs_data_set_default_bool(data, "auto_replay_buffer", false);
+	obs_data_set_default_int(data, "replay_buffer_seconds", 60);
+	obs_data_set_default_int(data, "replay_grace_period_seconds", 0);
+	obs_data_set_default_bool(data, "manual_override_enabled", true);
+	obs_data_set_default_bool(data, "auto_save_on_game_exit", false);
 	obs_data_set_default_bool(data, "show_diagnostics_dock", true);
 	obs_data_set_default_string(data, "language", "auto");
 	obs_data_set_default_bool(data, "game_discovery_enabled", true);
@@ -42,6 +51,15 @@ bool Config::load()
 	data_.enabled = obs_data_get_bool(data, "enabled");
 	data_.auto_replay_buffer = obs_data_get_bool(data, "auto_replay_buffer");
 	data_.replay_buffer_seconds = static_cast<uint32_t>(obs_data_get_int(data, "replay_buffer_seconds"));
+	int grace = static_cast<int>(obs_data_get_int(data, "replay_grace_period_seconds"));
+	if (grace < 0) {
+		grace = 0;
+	} else if (grace > 30) {
+		grace = 30;
+	}
+	data_.replay_grace_period_seconds = static_cast<uint32_t>(grace);
+	data_.manual_override_enabled = obs_data_get_bool(data, "manual_override_enabled");
+	data_.auto_save_on_game_exit = obs_data_get_bool(data, "auto_save_on_game_exit");
 	data_.show_diagnostics_dock = obs_data_get_bool(data, "show_diagnostics_dock");
 	data_.language = obs_data_get_string(data, "language");
 	data_.game_discovery_enabled = obs_data_get_bool(data, "game_discovery_enabled");
@@ -54,13 +72,17 @@ bool Config::load()
 bool Config::save() const
 {
 	if (config_path_.empty()) {
-		char *path = obs_module_config_path("config.json");
-		if (!path) {
-			Logger::error("Failed to acquire config path for saving.");
-			return false;
+		if (!obs_current_module()) {
+			const_cast<Config *>(this)->config_path_ = (std::filesystem::temp_directory_path() / "playtape_test_config.json").string();
+		} else {
+			char *path = obs_module_config_path("config.json");
+			if (!path) {
+				Logger::error("Failed to acquire config path for saving.");
+				return false;
+			}
+			const_cast<Config *>(this)->config_path_ = path;
+			bfree(path);
 		}
-		const_cast<Config *>(this)->config_path_ = path;
-		bfree(path);
 	}
 
 	// Ensure destination directory exists
@@ -74,6 +96,9 @@ bool Config::save() const
 	obs_data_set_bool(data, "enabled", data_.enabled);
 	obs_data_set_bool(data, "auto_replay_buffer", data_.auto_replay_buffer);
 	obs_data_set_int(data, "replay_buffer_seconds", data_.replay_buffer_seconds);
+	obs_data_set_int(data, "replay_grace_period_seconds", data_.replay_grace_period_seconds);
+	obs_data_set_bool(data, "manual_override_enabled", data_.manual_override_enabled);
+	obs_data_set_bool(data, "auto_save_on_game_exit", data_.auto_save_on_game_exit);
 	obs_data_set_bool(data, "show_diagnostics_dock", data_.show_diagnostics_dock);
 	obs_data_set_string(data, "language", data_.language.c_str());
 	obs_data_set_bool(data, "game_discovery_enabled", data_.game_discovery_enabled);

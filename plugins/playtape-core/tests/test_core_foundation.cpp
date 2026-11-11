@@ -6,6 +6,7 @@
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
+#include "test_replay_controller.hpp"
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -17,11 +18,14 @@ int main()
 {
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
-	// Test 1: ConfigData defaults
+	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
 	playtape::ConfigData cfg;
 	assert(cfg.enabled == true);
-	assert(cfg.auto_replay_buffer == true);
-	assert(cfg.replay_buffer_seconds == 120);
+	assert(cfg.auto_replay_buffer == false);
+	assert(cfg.replay_buffer_seconds == 60);
+	assert(cfg.replay_grace_period_seconds == 0);
+	assert(cfg.manual_override_enabled == true);
+	assert(cfg.auto_save_on_game_exit == false);
 	assert(cfg.show_diagnostics_dock == true);
 	assert(cfg.language == "auto");
 	assert(cfg.game_discovery_enabled == true);
@@ -47,9 +51,12 @@ int main()
 	assert(!sys.build_number.empty());
 	std::cout << "[PASS] Platform Win OS info: " << sys.os_name << " (Build " << sys.build_number << ")" << std::endl;
 
-	// Run Game Discovery engine tests
+	// Run Game Discovery engine tests (M1-B)
 	playtape::tests::run_game_discovery_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Game Discovery) PASSED!" << std::endl;
+	// Run Replay Controller tests (M1-C)
+	playtape::tests::run_replay_controller_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller) PASSED!" << std::endl;
 	return 0;
 }

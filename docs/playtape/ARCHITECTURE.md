@@ -17,6 +17,9 @@ PlayTape wykorzystuje wielowarstwową architekturę, w której kluczową zasadą
 |  +---------------------+  +--------------------+  +-------------------+  |
 |  | ServiceManager      |  | Config (JSON safe) |  | ObsFrontendGateway|  |
 |  | (Lifecycle/Uptime)  |  | (Persistence)      |  | (Event Dispatcher)|  |
+|  +---------------------+  +--------------------+  +-------------------+  |
+|  | GameDiscoveryService|  | ReplayController   |  | GameCatalog       |  |
+|  | (Process Monitoring)|  | (Smart Buffer/Auto)|  | (Steam/Epic/Known)|  |
 +--------------------------------------------------------------------------+
                                     |
 +--------------------------------------------------------------------------+
@@ -105,7 +108,37 @@ Podsystem odpowiada za precyzyjne, bezinwazyjne i w 100% bezpieczne dla antychea
    - **Powrót do gry**: ponowne wywołanie fokusu natychmiast przywraca stan `GameRunningForeground`.
    - **Adaptacyjny wątek uzgadniania (`Reconciliation Worker`)**: gdy gra jest aktywna, wątek sprawdza stan uchwytu procesu co 1500 ms (`WaitForSingleObject(hProc, 0)`). W przypadku zamknięcia gry w tle natychmiast emitowane jest zdarzenie przejścia do `GameExited` i zakończenia sesji. Gdy żadna gra nie jest aktywna, wątek jest całkowicie uśpiony na zmiennej warunkowej (`std::condition_variable`), generując 0.0% obciążenia CPU.
 
-### D. Warstwa Prezentacji (Natywny Frontend Qt 6)
+### D. Podsystem Inteligentnego Bufora Powtórek (Smart Replay Buffer Controller — M1-C)
+
+Podsystem zarządza pracą bufora powtórek OBS w sposób całkowicie bezobsługowy dla gracza:
+
+1. **Orkiestracja i Maszyna Stanów (`ReplayController`)**:
+   - Stany: `Disabled`, `Idle`, `Starting`, `Buffering`, `Saving`, `Stopping`, `ExternallyControlled`, `Error`.
+   - Zdarzeniowa integracja z `GameDiscoveryService` oraz `ObsFrontendGateway`.
+   - Asynchroniczne wywoływanie publicznych metod OBS Frontend API: `obs_frontend_replay_buffer_start()`, `stop()`, `save()`.
+
+2. **Model Własności (`Replay Ownership`) i Zasada Nienaruszalności**:
+   - `PlayTapeAuto`: uruchomiony samoczynnie po wykryciu procesu gry (`GameRunningForeground`).
+   - `PlayTapeManual`: uruchomiony ręcznie przyciskiem w panelu PlayTape.
+   - `ExternalOrUser`: uruchomiony poza PlayTape (np. standardowy interfejs OBS, transmisja, zewnętrzny skrót).
+   - **Reguła bezpieczeństwa**: PlayTape nigdy nie zatrzymuje bufora o własności `ExternalOrUser` po wyjściu z gry.
+
+3. **Bezpieczne Wstrzymanie Ręczne (`Manual Override`)**:
+   - Zatrzymanie bufora przez użytkownika podczas aktywnej gry zapobiega pętli samoczynnych restartów w ramach tej samej sesji gry.
+   - Flaga resetuje się dopiero po zakończeniu procesu gry lub ponownym ręcznym uruchomieniu.
+
+4. **Kolejkowanie Poleceń i Ochrona Zapisu (`Command Queue & Debouncing`)**:
+   - Zabezpieczenie przed jednoczesnym zapisem: kolejne żądania zapisu w stanie `Saving` są odrzucane.
+   - Zatrzymanie zażądane w trakcie zapisu jest odkładane (`deferred_stop`) i wykonywane po ukończeniu zapisu pliku.
+   - Sprawdzanie i weryfikacja pliku klipu na dysku (ścieżka, istnienie, rozmiar w bajtach, formatowanie daty).
+
+5. **Inspekcja Źródeł Sceny (`Scene Capture Source Inspection`)**:
+   - Tryb tylko do odczytu: sprawdza obecność źródeł `game_capture`, `window_capture`, `monitor_capture` lub syntetycznych (`color_source`).
+
+6. **Natywny Skrót OBS (`obs_hotkey_register_frontend`)**:
+   - Zarejestrowany skrót `PlayTape.SaveReplay` ("PlayTape: Save Replay Buffer") widoczny w oficjalnych ustawieniach OBS.
+
+### E. Warstwa Prezentacji (Natywny Frontend Qt 6)
 - **Panel diagnostyczny `PlayTape — Foundation`**:
   - Rejestrowany przez `obs_frontend_add_dock_by_id` z identyfikatorem `playtape_foundation`.
   - Dostępny w menu **Docks** oraz jako skrót w menu **Tools**.
