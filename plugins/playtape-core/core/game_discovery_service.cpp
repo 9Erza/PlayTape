@@ -1,0 +1,277 @@
+#include "game_discovery_service.hpp"
+#include "logger.hpp"
+
+namespace playtape {
+
+GameDiscoveryService &GameDiscoveryService::instance()
+{
+	static GameDiscoveryService s_instance;
+	return s_instance;
+}
+
+GameDiscoveryService::GameDiscoveryService()
+{
+}
+
+GameDiscoveryService::~GameDiscoveryService()
+{
+	shutdown();
+}
+
+bool GameDiscoveryService::initialize()
+{
+	if (initialized_.load()) {
+		Logger::warning("GameDiscoveryService already initialized.");
+		return true;
+	}
+
+	Logger::info("Initializing PlayTape GameDiscoveryService...");
+
+	catalog_.initialize();
+
+	stop_reconciliation_.store(false);
+	reconciliation_thread_ = std::thread(&GameDiscoveryService::reconciliation_thread_proc, this);
+
+	bool monitor_ok = monitor_.start([this](const platform::ForegroundWindowEvent &evt) {
+		handle_foreground_event(evt);
+	});
+
+	if (!monitor_ok) {
+		Logger::error("Failed to start GameProcessMonitor. Game discovery unavailable.");
+		std::lock_guard<std::mutex> lock(state_mutex_);
+		active_session_.state = GameSessionState::DetectionUnavailable;
+		return false;
+	}
+
+	initialized_.store(true);
+	Logger::info("GameDiscoveryService initialized successfully.");
+	return true;
+}
+
+void GameDiscoveryService::shutdown()
+{
+	if (!initialized_.load()) {
+		return;
+	}
+
+	Logger::info("Shutting down GameDiscoveryService...");
+	initialized_.store(false);
+
+	monitor_.stop();
+
+	stop_reconciliation_.store(true);
+	reconciliation_cv_.notify_all();
+
+	if (reconciliation_thread_.joinable()) {
+		reconciliation_thread_.join();
+	}
+
+	{
+		std::lock_guard<std::mutex> lock(state_mutex_);
+		active_session_.reset();
+		current_candidate_.clear();
+	}
+
+	{
+		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		listeners_.clear();
+	}
+
+	Logger::info("GameDiscoveryService shut down cleanly.");
+}
+
+GameSessionInfo GameDiscoveryService::current_session() const
+{
+	std::lock_guard<std::mutex> lock(state_mutex_);
+	return active_session_;
+}
+
+GameIdentity GameDiscoveryService::current_candidate() const
+{
+	std::lock_guard<std::mutex> lock(state_mutex_);
+	return current_candidate_;
+}
+
+void GameDiscoveryService::add_session_listener(void *subscriber, SessionStateCallback callback)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	listeners_[subscriber] = std::move(callback);
+}
+
+void GameDiscoveryService::remove_session_listener(void *subscriber)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	listeners_.erase(subscriber);
+}
+
+void GameDiscoveryService::notify_listeners(const GameSessionInfo &session)
+{
+	std::unordered_map<void *, SessionStateCallback> callbacks;
+	{
+		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		callbacks = listeners_;
+	}
+
+	for (const auto &[key, cb] : callbacks) {
+		if (cb) {
+			cb(session);
+		}
+	}
+}
+
+void GameDiscoveryService::trigger_process_event(const platform::ForegroundWindowEvent &evt)
+{
+	handle_foreground_event(evt);
+}
+
+void GameDiscoveryService::handle_foreground_event(const platform::ForegroundWindowEvent &evt)
+{
+	bool notify = false;
+	GameSessionInfo session_to_notify;
+
+	{
+		std::lock_guard<std::mutex> lock(state_mutex_);
+
+		// 1. Check if process is excluded
+		if (catalog_.is_excluded(evt.exe_path, evt.exe_name)) {
+			if (active_session_.has_active_game()) {
+				if (active_session_.state == GameSessionState::GameRunningForeground) {
+					active_session_.set_state(GameSessionState::GameRunningBackground);
+					Logger::debug("Foreground switched to excluded app '" + evt.exe_name +
+					             "'. Active game '" + active_session_.identity.game_name +
+					             "' moved to background.");
+					notify = true;
+				}
+			} else if (active_session_.state == GameSessionState::Candidate) {
+				active_session_.reset();
+				current_candidate_.clear();
+				notify = true;
+			}
+			session_to_notify = active_session_;
+		} else {
+			// 2. Check if process matches a game in catalog
+			GameIdentity matched;
+			if (catalog_.match_game(evt.exe_path, evt.exe_name, evt.window_title, matched)) {
+				matched.pid = evt.pid;
+				matched.creation_time = evt.creation_time;
+				matched.exe_path = evt.exe_path;
+				matched.exe_name = evt.exe_name;
+				matched.window_title = evt.window_title;
+				matched.window_handle = reinterpret_cast<uintptr_t>(evt.hwnd);
+
+				if (active_session_.has_active_game()) {
+					if (active_session_.identity.matches_process(evt.pid, evt.creation_time)) {
+						if (active_session_.state == GameSessionState::GameRunningBackground) {
+							active_session_.set_state(GameSessionState::GameRunningForeground);
+							Logger::info("Game '" + active_session_.identity.game_name +
+							             "' returned to foreground.");
+							notify = true;
+						}
+					} else {
+						// Different game switched to foreground!
+						Logger::info("Switching active game from '" + active_session_.identity.game_name +
+						             "' to '" + matched.game_name + "'.");
+						active_session_.start(matched);
+						current_candidate_.clear();
+						reconciliation_cv_.notify_all();
+						notify = true;
+					}
+				} else {
+					// Fresh game session started
+					Logger::info("Game detected: '" + matched.game_name +
+					             "' (PID " + std::to_string(matched.pid) +
+					             ", Source: " + game_source_to_string(matched.source) + ")");
+					active_session_.start(matched);
+					current_candidate_.clear();
+					reconciliation_cv_.notify_all();
+					notify = true;
+				}
+				session_to_notify = active_session_;
+			} else {
+				// 3. Unrecognized candidate
+				GameIdentity candidate;
+				candidate.pid = evt.pid;
+				candidate.creation_time = evt.creation_time;
+				candidate.exe_path = evt.exe_path;
+				candidate.exe_name = evt.exe_name;
+				candidate.game_name = evt.window_title.empty() ? evt.exe_name : evt.window_title;
+				candidate.window_title = evt.window_title;
+				candidate.window_handle = reinterpret_cast<uintptr_t>(evt.hwnd);
+				candidate.source = GameSource::UnknownCandidate;
+				current_candidate_ = candidate;
+
+				if (active_session_.has_active_game()) {
+					if (active_session_.state == GameSessionState::GameRunningForeground) {
+						active_session_.set_state(GameSessionState::GameRunningBackground);
+						Logger::debug("Candidate '" + evt.exe_name + "' focused. Game '" +
+						             active_session_.identity.game_name + "' in background.");
+						notify = true;
+					}
+				} else {
+					active_session_.state = GameSessionState::Candidate;
+					active_session_.identity = candidate;
+					notify = true;
+				}
+				session_to_notify = active_session_;
+			}
+		}
+	}
+
+	if (notify) {
+		notify_listeners(session_to_notify);
+	}
+}
+
+void GameDiscoveryService::reconciliation_thread_proc()
+{
+	while (!stop_reconciliation_.load()) {
+		std::unique_lock<std::mutex> lock(state_mutex_);
+
+		if (!active_session_.has_active_game()) {
+			reconciliation_cv_.wait(lock, [this]() {
+				return stop_reconciliation_.load() || active_session_.has_active_game();
+			});
+		} else {
+			reconciliation_cv_.wait_for(lock, std::chrono::milliseconds(1500), [this]() {
+				return stop_reconciliation_.load();
+			});
+		}
+
+		if (stop_reconciliation_.load()) {
+			break;
+		}
+
+		if (active_session_.has_active_game()) {
+			uint32_t pid = active_session_.identity.pid;
+			uint64_t creation_time = active_session_.identity.creation_time;
+			std::string game_name = active_session_.identity.game_name;
+
+			lock.unlock();
+			bool alive = platform::GameProcessMonitor::is_process_alive(pid, creation_time);
+			lock.lock();
+
+			if (!alive && active_session_.has_active_game() && active_session_.identity.pid == pid) {
+				Logger::info("Game process '" + game_name + "' (PID " + std::to_string(pid) +
+				             ") has terminated. Session duration: " + active_session_.duration_formatted());
+				active_session_.set_state(GameSessionState::GameExited);
+				GameSessionInfo exit_info = active_session_;
+				lock.unlock();
+
+				notify_listeners(exit_info);
+
+				// Keep GameExited state for UI visibility before transitioning to NotRunning
+				std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+				lock.lock();
+				if (active_session_.state == GameSessionState::GameExited) {
+					active_session_.reset();
+					GameSessionInfo reset_info = active_session_;
+					lock.unlock();
+					notify_listeners(reset_info);
+				}
+			}
+		}
+	}
+}
+
+} // namespace playtape

@@ -1,6 +1,7 @@
 #include "foundation_dock.hpp"
 #include "../core/service_manager.hpp"
 #include "../core/logger.hpp"
+#include "../core/game_discovery_service.hpp"
 #include "../platform/windows/platform_win.hpp"
 
 #include <QVBoxLayout>
@@ -40,10 +41,13 @@ FoundationDockWidget::FoundationDockWidget(QWidget *parent)
 	connect(timer_, &QTimer::timeout, this, &FoundationDockWidget::on_timer_tick);
 
 	ObsFrontendGateway::instance().add_listener([this](enum obs_frontend_event /*event*/, const ObsStatusSnapshot &s) {
-		// Ensure execution on GUI thread
 		QMetaObject::invokeMethod(this, [this, s]() {
 			on_status_snapshot_updated(s);
 		}, Qt::QueuedConnection);
+	});
+
+	GameDiscoveryService::instance().add_session_listener(this, [this](const GameSessionInfo &) {
+		QMetaObject::invokeMethod(this, &FoundationDockWidget::on_game_session_updated, Qt::QueuedConnection);
 	});
 
 	refresh_data();
@@ -51,6 +55,7 @@ FoundationDockWidget::FoundationDockWidget(QWidget *parent)
 
 FoundationDockWidget::~FoundationDockWidget()
 {
+	GameDiscoveryService::instance().remove_session_listener(this);
 	if (timer_ && timer_->isActive()) {
 		timer_->stop();
 	}
@@ -75,7 +80,6 @@ void FoundationDockWidget::hideEvent(QHideEvent *event)
 
 bool FoundationDockWidget::event(QEvent *e)
 {
-	// OBS sends QEvent::User + QEvent::Close when dock is closed
 	if (e->type() == (QEvent::User + QEvent::Close)) {
 		if (timer_ && timer_->isActive()) {
 			timer_->stop();
@@ -165,7 +169,59 @@ void FoundationDockWidget::setup_ui()
 
 	content_layout->addWidget(create_section_card(text("PlayTape.Section.System"), sys_widget));
 
-	// --- SECTION 2: OUTPUT PIPELINES ---
+	// --- SECTION 2: GAME DISCOVERY (M1-B) ---
+	auto *disc_widget = new QWidget();
+	auto *disc_grid = new QGridLayout(disc_widget);
+	disc_grid->setContentsMargins(10, 8, 10, 8);
+	disc_grid->setHorizontalSpacing(16);
+	disc_grid->setVerticalSpacing(8);
+
+	auto *lbl_det = new QLabel(text("PlayTape.Label.DetectorStatus") + ":", disc_widget);
+	lbl_det->setObjectName("label_desc");
+	detector_status_val_ = new QLabel(disc_widget);
+	detector_status_val_->setObjectName("label_val");
+
+	auto *lbl_game = new QLabel(text("PlayTape.Label.DetectedGame") + ":", disc_widget);
+	lbl_game->setObjectName("label_desc");
+	game_title_val_ = new QLabel(disc_widget);
+	game_title_val_->setObjectName("label_val");
+
+	auto *lbl_src = new QLabel(text("PlayTape.Label.GameSource") + ":", disc_widget);
+	lbl_src->setObjectName("label_desc");
+	game_source_val_ = new QLabel(disc_widget);
+	game_source_val_->setObjectName("label_val");
+
+	auto *lbl_state = new QLabel(text("PlayTape.Label.SessionState") + ":", disc_widget);
+	lbl_state->setObjectName("label_desc");
+	game_state_val_ = new QLabel(disc_widget);
+	game_state_val_->setObjectName("label_val");
+
+	auto *lbl_dur = new QLabel(text("PlayTape.Label.SessionDuration") + ":", disc_widget);
+	lbl_dur->setObjectName("label_desc");
+	session_duration_val_ = new QLabel("00:00:00", disc_widget);
+	session_duration_val_->setObjectName("label_val");
+
+	auto *lbl_cand = new QLabel(text("PlayTape.Label.Candidate") + ":", disc_widget);
+	lbl_cand->setObjectName("label_desc");
+	candidate_val_ = new QLabel(disc_widget);
+	candidate_val_->setObjectName("label_val");
+
+	disc_grid->addWidget(lbl_det, 0, 0);
+	disc_grid->addWidget(detector_status_val_, 0, 1);
+	disc_grid->addWidget(lbl_game, 1, 0);
+	disc_grid->addWidget(game_title_val_, 1, 1);
+	disc_grid->addWidget(lbl_src, 2, 0);
+	disc_grid->addWidget(game_source_val_, 2, 1);
+	disc_grid->addWidget(lbl_state, 3, 0);
+	disc_grid->addWidget(game_state_val_, 3, 1);
+	disc_grid->addWidget(lbl_dur, 4, 0);
+	disc_grid->addWidget(session_duration_val_, 4, 1);
+	disc_grid->addWidget(lbl_cand, 5, 0);
+	disc_grid->addWidget(candidate_val_, 5, 1);
+
+	content_layout->addWidget(create_section_card(text("PlayTape.Section.GameDiscovery"), disc_widget));
+
+	// --- SECTION 3: OUTPUT PIPELINES ---
 	auto *out_widget = new QWidget();
 	auto *out_grid = new QGridLayout(out_widget);
 	out_grid->setContentsMargins(10, 8, 10, 8);
@@ -203,7 +259,7 @@ void FoundationDockWidget::setup_ui()
 
 	content_layout->addWidget(create_section_card(text("PlayTape.Section.Outputs"), out_widget));
 
-	// --- SECTION 3: DIAGNOSTICS ---
+	// --- SECTION 4: DIAGNOSTICS ---
 	auto *diag_widget = new QWidget();
 	auto *diag_grid = new QGridLayout(diag_widget);
 	diag_grid->setContentsMargins(10, 8, 10, 8);
@@ -318,6 +374,7 @@ void FoundationDockWidget::refresh_data()
 {
 	ObsStatusSnapshot snapshot = ObsFrontendGateway::instance().get_status_snapshot();
 	on_status_snapshot_updated(snapshot);
+	update_discovery_ui();
 	on_timer_tick();
 }
 
@@ -326,6 +383,106 @@ void FoundationDockWidget::on_timer_tick()
 	if (uptime_val_) {
 		std::string formatted = ServiceManager::instance().uptime_formatted();
 		uptime_val_->setText(QString::fromStdString(formatted));
+	}
+
+	if (session_duration_val_) {
+		auto session = GameDiscoveryService::instance().current_session();
+		if (session.has_active_game() || session.state == GameSessionState::GameExited) {
+			session_duration_val_->setText(QString::fromStdString(session.duration_formatted()));
+		} else {
+			session_duration_val_->setText("00:00:00");
+		}
+	}
+}
+
+void FoundationDockWidget::on_game_session_updated()
+{
+	update_discovery_ui();
+}
+
+void FoundationDockWidget::update_discovery_ui()
+{
+	auto &discovery = GameDiscoveryService::instance();
+	bool is_active = discovery.is_initialized();
+
+	if (detector_status_val_) {
+		if (is_active) {
+			size_t total = discovery.catalog().total_game_count();
+			detector_status_val_->setText(
+				QString(R"(<span style="color:#00d2c4; font-weight:bold;">● %1</span> <span style="color:#8b92a0;">(%2 catalog)</span>)")
+					.arg(text("PlayTape.Status.Active"), QString::number(total))
+			);
+		} else {
+			detector_status_val_->setText(
+				format_status_badge(false, text("PlayTape.Status.Active"), text("PlayTape.Status.Inactive"))
+			);
+		}
+	}
+
+	auto session = discovery.current_session();
+	auto candidate = discovery.current_candidate();
+
+	if (game_title_val_) {
+		if (session.has_active_game() || session.state == GameSessionState::GameExited) {
+			game_title_val_->setText(QString::fromStdString(session.identity.game_name));
+		} else {
+			game_title_val_->setText(text("PlayTape.Status.None"));
+		}
+	}
+
+	if (game_source_val_) {
+		if (session.has_active_game() || session.state == GameSessionState::GameExited) {
+			game_source_val_->setText(text(game_source_to_locale_key(session.identity.source)));
+		} else {
+			game_source_val_->setText(text("PlayTape.GameSource.None"));
+		}
+	}
+
+	if (game_state_val_) {
+		switch (session.state) {
+		case GameSessionState::GameRunningForeground:
+			game_state_val_->setText(QString(R"(<span style="color:#22c55e; font-weight:bold;">● PID %1 (%2)</span>)")
+				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Foreground")));
+			break;
+		case GameSessionState::GameRunningBackground:
+			game_state_val_->setText(QString(R"(<span style="color:#f59e0b; font-weight:bold;">● PID %1 (%2)</span>)")
+				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Background")));
+			break;
+		case GameSessionState::GameExited:
+			game_state_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">○ PID %1 (%2)</span>)")
+				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Exited")));
+			break;
+		case GameSessionState::Candidate:
+			game_state_val_->setText(QString(R"(<span style="color:#38bdf8; font-weight:bold;">? PID %1 (%2)</span>)")
+				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Candidate")));
+			break;
+		case GameSessionState::DetectionUnavailable:
+			game_state_val_->setText(QString(R"(<span style="color:#dc2626;">✕ %1</span>)")
+				.arg(text("PlayTape.SessionState.Unavailable")));
+			break;
+		case GameSessionState::NotRunning:
+		default:
+			game_state_val_->setText(QString(R"(<span style="color:#71717a;">○ %1</span>)")
+				.arg(text("PlayTape.SessionState.NotRunning")));
+			break;
+		}
+	}
+
+	if (session_duration_val_) {
+		if (session.has_active_game() || session.state == GameSessionState::GameExited) {
+			session_duration_val_->setText(QString::fromStdString(session.duration_formatted()));
+		} else {
+			session_duration_val_->setText("00:00:00");
+		}
+	}
+
+	if (candidate_val_) {
+		if (candidate.is_valid()) {
+			candidate_val_->setText(QString("%1 (PID %2)")
+				.arg(QString::fromStdString(candidate.game_name), QString::number(candidate.pid)));
+		} else {
+			candidate_val_->setText(text("PlayTape.Status.None"));
+		}
 	}
 }
 

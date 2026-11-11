@@ -37,12 +37,14 @@ bool Config::load()
 	obs_data_set_default_int(data, "replay_buffer_seconds", 120);
 	obs_data_set_default_bool(data, "show_diagnostics_dock", true);
 	obs_data_set_default_string(data, "language", "auto");
+	obs_data_set_default_bool(data, "game_discovery_enabled", true);
 
 	data_.enabled = obs_data_get_bool(data, "enabled");
 	data_.auto_replay_buffer = obs_data_get_bool(data, "auto_replay_buffer");
 	data_.replay_buffer_seconds = static_cast<uint32_t>(obs_data_get_int(data, "replay_buffer_seconds"));
 	data_.show_diagnostics_dock = obs_data_get_bool(data, "show_diagnostics_dock");
 	data_.language = obs_data_get_string(data, "language");
+	data_.game_discovery_enabled = obs_data_get_bool(data, "game_discovery_enabled");
 
 	obs_data_release(data);
 	Logger::info("Configuration successfully loaded from: " + config_path_);
@@ -74,6 +76,7 @@ bool Config::save() const
 	obs_data_set_int(data, "replay_buffer_seconds", data_.replay_buffer_seconds);
 	obs_data_set_bool(data, "show_diagnostics_dock", data_.show_diagnostics_dock);
 	obs_data_set_string(data, "language", data_.language.c_str());
+	obs_data_set_bool(data, "game_discovery_enabled", data_.game_discovery_enabled);
 
 	bool success = obs_data_save_json_safe(data, config_path_.c_str(), "tmp", "bak");
 	obs_data_release(data);

@@ -55,12 +55,22 @@ Aby szybko przebudować tylko zmieniony moduł PlayTape bez pełnej rekompilacji
 cmake --build --preset windows-x64 --target playtape-core
 ```
 
-### Krok 5: Uruchomienie testów jednostkowych modułu
+### Krok 5: Uruchomienie testów jednostkowych i integracyjnych modułu
 ```powershell
 cmake --build --preset windows-x64 --target test-playtape-core
-cd build_x64\rundir\RelWithDebInfo\bin\64bit
-.\test-playtape-core.exe
+$env:PATH = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
+.\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
 ```
+Testy weryfikują:
+- Wartości domyślne konfiguracji i bezpieczną deserializację JSON.
+- Stan cyklu życia i metryki `ServiceManager`.
+- Mapowanie zdarzeń OBS Frontend API.
+- Wykrywanie środowiska Windows 11.
+- Silnik wykluczeń procesów (systemowych, przeglądarek, narzędzi i launcherów).
+- Logikę tożsamości `GameIdentity` i ochronę przed recyklingiem identyfikatorów PID (`PID reuse protection`).
+- Parsery bibliotek gier Steam (`libraryfolders.vdf`, `appmanifest_*.acf`) oraz Epic Games (`.item`).
+- Pełną maszynę stanów detekcji gier (`NotRunning` -> `Foreground` -> `Background` -> `Refocus` -> `Candidate` -> `Exited`).
+- Bezpieczną inspekcję procesów Win32 z uprawnieniami `PROCESS_QUERY_LIMITED_INFORMATION`.
 
 ---
 

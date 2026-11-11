@@ -1,6 +1,7 @@
 #include "service_manager.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include "game_discovery_service.hpp"
 
 #include <cstdio>
 
@@ -12,6 +13,11 @@ ServiceManager &ServiceManager::instance()
 	return s_instance;
 }
 
+GameDiscoveryService &ServiceManager::discovery_service()
+{
+	return GameDiscoveryService::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -21,6 +27,10 @@ bool ServiceManager::initialize()
 
 	Logger::info("Initializing PlayTape Core Services...");
 	Config::instance().load();
+
+	if (Config::instance().data().game_discovery_enabled) {
+		GameDiscoveryService::instance().initialize();
+	}
 
 	start_time_ = std::chrono::steady_clock::now();
 	initialized_ = true;
@@ -35,6 +45,7 @@ void ServiceManager::shutdown()
 	}
 
 	Logger::info("Shutting down PlayTape Core Services...");
+	GameDiscoveryService::instance().shutdown();
 	Config::instance().save();
 
 	initialized_ = false;

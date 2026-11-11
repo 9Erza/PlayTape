@@ -15,10 +15,19 @@ target_sources(
     core/logger.cpp
     core/config.hpp
     core/config.cpp
+    core/game_identity.hpp
+    core/game_identity.cpp
+    core/game_session.hpp
+    core/game_catalog.hpp
+    core/game_catalog.cpp
+    core/game_discovery_service.hpp
+    core/game_discovery_service.cpp
     core/service_manager.hpp
     core/service_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
+    platform/windows/game_process_monitor.hpp
+    platform/windows/game_process_monitor.cpp
     frontend/obs_frontend_gateway.hpp
     frontend/obs_frontend_gateway.cpp
     frontend/foundation_dock.hpp
@@ -55,10 +64,15 @@ set_target_properties_obs(
 add_executable(
   test-playtape-core
   tests/test_core_foundation.cpp
+  tests/test_game_discovery.cpp
   core/logger.cpp
   core/config.cpp
+  core/game_identity.cpp
+  core/game_catalog.cpp
+  core/game_discovery_service.cpp
   core/service_manager.cpp
   platform/windows/platform_win.cpp
+  platform/windows/game_process_monitor.cpp
   frontend/obs_frontend_gateway.cpp
 )
 

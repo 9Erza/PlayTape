@@ -1,0 +1,69 @@
+#pragma once
+
+#include "game_identity.hpp"
+
+#include <string>
+#include <vector>
+#include <unordered_set>
+#include <mutex>
+
+namespace playtape {
+
+struct CatalogGameEntry {
+	std::string name;
+	std::string exe_name;     // Lowercase filename if known, or empty if matching whole folder
+	std::wstring install_dir; // Normalized lowercase path (e.g. L"c:/games/steam/steamapps/common/game")
+	GameSource source = GameSource::None;
+	std::string extra_id;     // Steam AppID or Epic AppName
+};
+
+class GameCatalog {
+public:
+	GameCatalog();
+	~GameCatalog() = default;
+
+	void initialize();
+	void refresh_all();
+
+	// Exclusions
+	bool is_excluded(const std::wstring &exe_path, const std::string &exe_name) const;
+	void add_custom_exclusion(const std::string &exe_name_or_path);
+	void clear_custom_exclusions();
+
+	// Providers
+	bool refresh_steam_games();
+	bool refresh_epic_games();
+
+	// Custom / Manual games
+	void add_manual_game(const std::string &name, const std::wstring &path_or_dir, const std::string &exe_name = "");
+	void clear_manual_games();
+
+	// Matching
+	bool match_game(const std::wstring &exe_path,
+	                const std::string &exe_name,
+	                const std::string &window_title,
+	                GameIdentity &out_identity) const;
+
+	size_t steam_game_count() const;
+	size_t epic_game_count() const;
+	size_t manual_game_count() const;
+	size_t total_game_count() const;
+
+	static std::wstring normalize_path(const std::wstring &path);
+	static std::string to_lower_utf8(std::string_view str);
+
+private:
+	void load_built_in_exclusions();
+	void load_built_in_known_games();
+
+	mutable std::mutex mutex_;
+	std::unordered_set<std::string> built_in_exclusions_;
+	std::unordered_set<std::string> custom_exclusions_;
+
+	std::vector<CatalogGameEntry> steam_games_;
+	std::vector<CatalogGameEntry> epic_games_;
+	std::vector<CatalogGameEntry> manual_games_;
+	std::vector<CatalogGameEntry> known_games_;
+};
+
+} // namespace playtape

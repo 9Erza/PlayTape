@@ -5,6 +5,7 @@
 #include "../core/service_manager.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../platform/windows/platform_win.hpp"
+#include "test_game_discovery.hpp"
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -23,6 +24,7 @@ int main()
 	assert(cfg.replay_buffer_seconds == 120);
 	assert(cfg.show_diagnostics_dock == true);
 	assert(cfg.language == "auto");
+	assert(cfg.game_discovery_enabled == true);
 	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
 
 	// Test 2: ServiceManager status before initialization
@@ -45,6 +47,9 @@ int main()
 	assert(!sys.build_number.empty());
 	std::cout << "[PASS] Platform Win OS info: " << sys.os_name << " (Build " << sys.build_number << ")" << std::endl;
 
-	std::cout << "All PlayTape Core Foundation tests PASSED!" << std::endl;
+	// Run Game Discovery engine tests
+	playtape::tests::run_game_discovery_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Game Discovery) PASSED!" << std::endl;
 	return 0;
 }

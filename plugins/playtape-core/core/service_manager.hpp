@@ -5,6 +5,8 @@
 
 namespace playtape {
 
+class GameDiscoveryService;
+
 class ServiceManager {
 public:
 	static ServiceManager &instance();
@@ -15,6 +17,8 @@ public:
 	bool is_initialized() const { return initialized_; }
 	int64_t uptime_seconds() const;
 	std::string uptime_formatted() const;
+
+	GameDiscoveryService &discovery_service();
 
 private:
 	ServiceManager() = default;

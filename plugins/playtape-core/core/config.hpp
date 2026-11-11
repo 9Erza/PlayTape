@@ -11,6 +11,7 @@ struct ConfigData {
 	uint32_t replay_buffer_seconds = 120;
 	bool show_diagnostics_dock = true;
 	std::string language = "auto";
+	bool game_discovery_enabled = true;
 };
 
 class Config {

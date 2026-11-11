@@ -1,0 +1,202 @@
+#include "test_game_discovery.hpp"
+#include "../core/game_identity.hpp"
+#include "../core/game_session.hpp"
+#include "../core/game_catalog.hpp"
+#include "../core/game_discovery_service.hpp"
+#include "../platform/windows/game_process_monitor.hpp"
+
+#include <cassert>
+#include <iostream>
+#include <windows.h>
+
+namespace playtape::tests {
+
+void run_game_discovery_tests()
+{
+	std::cout << "\n--- Running Game Discovery Tests ---" << std::endl;
+
+	// 1. GameIdentity & PID reuse protection test
+	{
+		GameIdentity id1;
+		id1.pid = 1234;
+		id1.creation_time = 999888777;
+		id1.exe_name = "game.exe";
+		id1.game_name = "Super Game";
+		id1.source = GameSource::Steam;
+
+		assert(id1.is_valid());
+		assert(id1.matches_process(1234, 999888777));
+		// Different PID
+		assert(!id1.matches_process(5678, 999888777));
+		// PID reuse detection: same PID, different creation time
+		assert(!id1.matches_process(1234, 111222333));
+
+		GameIdentity id2 = id1;
+		assert(id1 == id2);
+		id2.pid = 9999;
+		assert(id1 != id2);
+
+		std::cout << "[PASS] GameIdentity & PID reuse protection logic" << std::endl;
+	}
+
+	// 2. Exclusions logic test
+	{
+		GameCatalog catalog;
+		// Built-in exclusions
+		assert(catalog.is_excluded(L"C:\\Windows\\explorer.exe", "explorer.exe"));
+		assert(catalog.is_excluded(L"C:\\Windows\\System32\\cmd.exe", "CMD.EXE"));
+		assert(catalog.is_excluded(L"C:\\Program Files\\Google\\Chrome\\chrome.exe", "chrome.exe"));
+		assert(catalog.is_excluded(L"C:\\OBS\\obs64.exe", "obs64.exe"));
+		assert(catalog.is_excluded(L"C:\\Steam\\steam.exe", "steam.exe"));
+		assert(catalog.is_excluded(L"C:\\Discord\\Discord.exe", "discord.exe"));
+
+		// Games must NOT be excluded
+		assert(!catalog.is_excluded(L"C:\\Games\\Doom\\Doom.exe", "Doom.exe"));
+		assert(!catalog.is_excluded(L"C:\\Steam\\steamapps\\common\\Half-Life 2\\hl2.exe", "hl2.exe"));
+
+		// Custom exclusions
+		catalog.add_custom_exclusion("specialtool.exe");
+		assert(catalog.is_excluded(L"D:\\tools\\specialtool.exe", "specialtool.exe"));
+		catalog.clear_custom_exclusions();
+		assert(!catalog.is_excluded(L"D:\\tools\\specialtool.exe", "specialtool.exe"));
+
+		std::cout << "[PASS] Catalog exclusions engine" << std::endl;
+	}
+
+	// 3. Catalog matching test (Known, Manual, Steam)
+	{
+		GameCatalog catalog;
+		catalog.initialize();
+
+		// Match built-in known game
+		GameIdentity matched_known;
+		bool ok = catalog.match_game(
+			L"C:\\Riot Games\\League of Legends\\LeagueClientUx.exe",
+			"LeagueClientUx.exe",
+			"League of Legends Client",
+			matched_known
+		);
+		assert(ok);
+		assert(matched_known.source == GameSource::KnownList);
+		assert(matched_known.game_name == "League of Legends");
+
+		// Register and match manual custom game
+		catalog.add_manual_game("Hollow Knight", L"C:/Games/Hollow Knight", "hollow_knight.exe");
+		GameIdentity matched_manual;
+		ok = catalog.match_game(
+			L"C:\\Games\\Hollow Knight\\hollow_knight.exe",
+			"hollow_knight.exe",
+			"Hollow Knight",
+			matched_manual
+		);
+		assert(ok);
+		assert(matched_manual.source == GameSource::ManualCustom);
+		assert(matched_manual.game_name == "Hollow Knight");
+
+		// Excluded executable should never match even if passed to match_game
+		GameIdentity matched_excluded;
+		assert(!catalog.match_game(L"C:\\Windows\\explorer.exe", "explorer.exe", "Explorer", matched_excluded));
+
+		std::cout << "[PASS] Catalog game matching & manual registration" << std::endl;
+	}
+
+	// 4. Safe Win32 Process Query & Aliveness (running against current process)
+	{
+		DWORD my_pid = GetCurrentProcessId();
+		uint64_t creation_time = 0;
+		std::wstring exe_path;
+		std::string exe_name;
+
+		bool q_ok = platform::GameProcessMonitor::query_process_info(my_pid, creation_time, exe_path, exe_name);
+		assert(q_ok);
+		assert(creation_time != 0);
+		assert(!exe_path.empty());
+		assert(!exe_name.empty());
+		assert(exe_name.find(".exe") != std::string::npos);
+
+		// Current process is alive
+		assert(platform::GameProcessMonitor::is_process_alive(my_pid, creation_time));
+		// Creation time mismatch flags process as not matching (PID reuse protection)
+		assert(!platform::GameProcessMonitor::is_process_alive(my_pid, creation_time + 99999));
+		// Invalid PID is not alive
+		assert(!platform::GameProcessMonitor::is_process_alive(0, 0));
+
+		std::cout << "[PASS] Safe Win32 process query and PID reuse aliveness checks" << std::endl;
+	}
+
+	// 5. GameDiscoveryService State Machine transitions
+	{
+		auto &discovery = GameDiscoveryService::instance();
+		// Register a manual game in catalog for testing
+		discovery.catalog().add_manual_game("Test Action Game", L"C:/Games/TestAction", "test_action.exe");
+
+		int state_change_count = 0;
+		GameSessionState last_state = GameSessionState::NotRunning;
+
+		void *listener_key = reinterpret_cast<void *>(0x1234);
+		discovery.add_session_listener(listener_key, [&](const GameSessionInfo &info) {
+			state_change_count++;
+			last_state = info.state;
+		});
+
+		// Initial state
+		assert(discovery.current_session().state == GameSessionState::NotRunning);
+
+		// Transition 1: Game enters foreground
+		platform::ForegroundWindowEvent evt1;
+		evt1.hwnd = reinterpret_cast<HWND>(0x1000);
+		evt1.pid = 4444;
+		evt1.creation_time = 5000000;
+		evt1.exe_path = L"C:\\Games\\TestAction\\test_action.exe";
+		evt1.exe_name = "test_action.exe";
+		evt1.window_title = "Test Action Game v1.0";
+
+		discovery.trigger_process_event(evt1);
+		assert(discovery.current_session().state == GameSessionState::GameRunningForeground);
+		assert(discovery.current_session().identity.game_name == "Test Action Game");
+		assert(discovery.current_session().identity.pid == 4444);
+		assert(last_state == GameSessionState::GameRunningForeground);
+
+		// Transition 2: User Alt+Tabs to Explorer (an excluded app)
+		platform::ForegroundWindowEvent evt2;
+		evt2.hwnd = reinterpret_cast<HWND>(0x2000);
+		evt2.pid = 1000;
+		evt2.creation_time = 100000;
+		evt2.exe_path = L"C:\\Windows\\explorer.exe";
+		evt2.exe_name = "explorer.exe";
+		evt2.window_title = "File Explorer";
+
+		discovery.trigger_process_event(evt2);
+		// Active game must stay alive in Background state!
+		assert(discovery.current_session().state == GameSessionState::GameRunningBackground);
+		assert(discovery.current_session().identity.game_name == "Test Action Game");
+		assert(discovery.current_session().has_active_game());
+		assert(last_state == GameSessionState::GameRunningBackground);
+
+		// Transition 3: User refocuses the game
+		discovery.trigger_process_event(evt1);
+		assert(discovery.current_session().state == GameSessionState::GameRunningForeground);
+		assert(last_state == GameSessionState::GameRunningForeground);
+
+		// Transition 4: User focuses an unknown candidate process
+		platform::ForegroundWindowEvent evt3;
+		evt3.hwnd = reinterpret_cast<HWND>(0x3000);
+		evt3.pid = 8888;
+		evt3.creation_time = 300000;
+		evt3.exe_path = L"C:\\Apps\\UnknownTool\\unknown_tool.exe";
+		evt3.exe_name = "unknown_tool.exe";
+		evt3.window_title = "Unknown Tool";
+
+		discovery.trigger_process_event(evt3);
+		// Game moves to background, candidate is tracked
+		assert(discovery.current_session().state == GameSessionState::GameRunningBackground);
+		assert(discovery.current_candidate().exe_name == "unknown_tool.exe");
+
+		discovery.remove_session_listener(listener_key);
+		std::cout << "[PASS] GameDiscoveryService state transitions (Foreground -> Alt+Tab Background -> Refocus -> Candidate)" << std::endl;
+	}
+
+	std::cout << "All Game Discovery tests PASSED successfully!\n" << std::endl;
+}
+
+} // namespace playtape::tests
