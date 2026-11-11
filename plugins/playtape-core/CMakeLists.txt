@@ -27,6 +27,8 @@ target_sources(
     core/replay_controller.cpp
     core/service_manager.hpp
     core/service_manager.cpp
+    core/encoder_manager.hpp
+    core/encoder_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
@@ -69,6 +71,7 @@ add_executable(
   tests/test_core_foundation.cpp
   tests/test_game_discovery.cpp
   tests/test_replay_controller.cpp
+  tests/test_encoder_defaults.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -76,6 +79,7 @@ add_executable(
   core/game_discovery_service.cpp
   core/replay_controller.cpp
   core/service_manager.cpp
+  core/encoder_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp
   frontend/obs_frontend_gateway.cpp

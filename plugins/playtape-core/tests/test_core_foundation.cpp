@@ -8,6 +8,10 @@
 #include "test_game_discovery.hpp"
 #include "test_replay_controller.hpp"
 
+namespace playtape::tests {
+void run_encoder_defaults_tests();
+}
+
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
 {
@@ -57,6 +61,9 @@ int main()
 	// Run Replay Controller tests (M1-C)
 	playtape::tests::run_replay_controller_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller) PASSED!" << std::endl;
+	// Run Production Defaults & Encoder tests (M1-D)
+	playtape::tests::run_encoder_defaults_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller + Defaults) PASSED!" << std::endl;
 	return 0;
 }
