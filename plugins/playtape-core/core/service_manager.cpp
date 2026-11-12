@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
+#include "game_profile_manager.hpp"
 
 #include <cstdio>
 
@@ -24,6 +25,11 @@ ReplayController &ServiceManager::replay_controller()
 	return ReplayController::instance();
 }
 
+core::GameProfileManager &ServiceManager::profile_manager()
+{
+	return core::GameProfileManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -33,6 +39,8 @@ bool ServiceManager::initialize()
 
 	Logger::info("Initializing PlayTape Core Services...");
 	Config::instance().load();
+
+	core::GameProfileManager::instance().initialize();
 
 	if (Config::instance().data().game_discovery_enabled) {
 		GameDiscoveryService::instance().initialize();
@@ -55,6 +63,7 @@ void ServiceManager::shutdown()
 	Logger::info("Shutting down PlayTape Core Services...");
 	ReplayController::instance().shutdown();
 	GameDiscoveryService::instance().shutdown();
+	core::GameProfileManager::instance().teardown();
 	Config::instance().save();
 
 	initialized_ = false;

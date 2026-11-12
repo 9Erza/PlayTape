@@ -7,6 +7,9 @@ namespace playtape {
 
 class GameDiscoveryService;
 class ReplayController;
+namespace core {
+class GameProfileManager;
+}
 
 class ServiceManager {
 public:
@@ -21,6 +24,7 @@ public:
 
 	GameDiscoveryService &discovery_service();
 	ReplayController &replay_controller();
+	core::GameProfileManager &profile_manager();
 
 private:
 	ServiceManager() = default;

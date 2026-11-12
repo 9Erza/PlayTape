@@ -16,6 +16,7 @@ class QListWidgetItem;
 class QSlider;
 class QSpinBox;
 class QCheckBox;
+class QComboBox;
 class QTimer;
 class QAction;
 
@@ -53,6 +54,15 @@ public slots:
 	void refresh_status();
 	void refresh_sources_list();
 	void refresh_clips_library();
+	void refresh_profiles_list();
+
+	// Scene Signal Qt Handlers
+	void handle_scene_item_selected(obs_sceneitem_t *item);
+	void handle_scene_item_deselected(obs_sceneitem_t *item);
+	void handle_scene_item_transformed(obs_sceneitem_t *item);
+	void handle_scene_item_visible(obs_sceneitem_t *item, bool visible);
+	void handle_scene_item_locked(obs_sceneitem_t *item, bool locked);
+	void handle_scene_structure_changed();
 
 private slots:
 	void on_nav_games_clicked();
@@ -65,12 +75,25 @@ private slots:
 	void on_preview_toggle_clicked();
 	void on_auto_replay_toggle_clicked();
 
+	// Profile Slots
+	void on_profile_combo_changed(int index);
+	void on_profile_save_clicked();
+	void on_profile_new_clicked();
+
+	// Source List & Item Slots
 	void on_source_item_selected(int row);
+	void on_source_item_double_clicked(QListWidgetItem *item);
 	void on_source_toggle_visible_clicked();
 	void on_source_toggle_lock_clicked();
+	void on_source_order_up_clicked();
+	void on_source_order_down_clicked();
 	void on_source_add_menu_requested();
 	void on_source_remove_clicked();
+	void on_source_rename_clicked();
+	void on_source_properties_clicked();
+	void on_source_filters_clicked();
 
+	// Transform Slots
 	void on_transform_fit_clicked();
 	void on_transform_center_clicked();
 	void on_transform_stretch_clicked();
@@ -97,6 +120,20 @@ private:
 
 	void update_game_status_ui();
 	void update_replay_status_ui();
+	void update_selected_source_properties(obs_sceneitem_t *item);
+
+	void connect_scene_signals(obs_source_t *scene_source);
+	void disconnect_scene_signals();
+
+	// Libobs signal callbacks
+	static void on_item_select_cb(void *param, calldata_t *data);
+	static void on_item_deselect_cb(void *param, calldata_t *data);
+	static void on_item_transform_cb(void *param, calldata_t *data);
+	static void on_item_visible_cb(void *param, calldata_t *data);
+	static void on_item_locked_cb(void *param, calldata_t *data);
+	static void on_item_add_cb(void *param, calldata_t *data);
+	static void on_item_remove_cb(void *param, calldata_t *data);
+	static void on_reorder_cb(void *param, calldata_t *data);
 
 	static inline PlayTapeWorkspace *s_instance = nullptr;
 	static inline QPointer<QMainWindow> s_main_window;
@@ -131,6 +168,7 @@ private:
 	QLabel *m_game_title_label = nullptr;
 	QLabel *m_game_details_label = nullptr;
 	QLabel *m_game_duration_label = nullptr;
+	QLabel *m_game_profile_label = nullptr;
 	QFrame *m_game_empty_card = nullptr;
 
 	// Clips View
@@ -141,13 +179,30 @@ private:
 
 	// Studio View
 	QWidget *m_studio_view = nullptr;
+	QFrame *m_studio_top_bar = nullptr;
+	QComboBox *m_profile_combo = nullptr;
+	QPushButton *m_profile_save_btn = nullptr;
+	QPushButton *m_profile_new_btn = nullptr;
+	QLabel *m_profile_saved_indicator = nullptr;
+
 	QFrame *m_canvas_holder = nullptr;
 	QFrame *m_studio_sidebar = nullptr;
 	QLabel *m_scene_name_label = nullptr;
 	QListWidget *m_sources_list = nullptr;
+	QPushButton *m_source_order_up_btn = nullptr;
+	QPushButton *m_source_order_down_btn = nullptr;
 	QPushButton *m_source_visible_btn = nullptr;
 	QPushButton *m_source_lock_btn = nullptr;
+	QPushButton *m_source_rename_btn = nullptr;
 	std::vector<obs_sceneitem_t *> m_current_scene_items;
+
+	// Selected source properties card
+	QFrame *m_selected_source_card = nullptr;
+	QLabel *m_sel_title_label = nullptr;
+	QLabel *m_sel_details_label = nullptr;
+	QLabel *m_sel_transform_label = nullptr;
+	QPushButton *m_sel_properties_btn = nullptr;
+	QPushButton *m_sel_filters_btn = nullptr;
 
 	// Settings View
 	QWidget *m_settings_view = nullptr;
@@ -162,6 +217,11 @@ private:
 
 	// Periodic timer
 	QTimer *m_refresh_timer = nullptr;
+
+	// Signal connection tracking
+	obs_source_t *m_connected_scene_source = nullptr;
+	bool m_syncing_selection = false;
+	bool m_syncing_profiles = false;
 };
 
 } // namespace playtape::frontend

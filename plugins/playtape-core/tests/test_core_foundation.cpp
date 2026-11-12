@@ -12,6 +12,8 @@ namespace playtape::tests {
 void run_encoder_defaults_tests();
 }
 
+void run_game_profile_tests();
+
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
 {
@@ -66,6 +68,9 @@ int main()
 	// Run Production Defaults & Encoder tests (M1-D)
 	playtape::tests::run_encoder_defaults_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller + Defaults) PASSED!" << std::endl;
+	// Run Game Profiles tests (M2-B)
+	run_game_profile_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller + Defaults + Profiles) PASSED!" << std::endl;
 	return 0;
 }
