@@ -1,5 +1,6 @@
 #include <cassert>
 #include <iostream>
+#include <QCoreApplication>
 #include <obs-module.h>
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
@@ -15,6 +16,7 @@ void run_encoder_defaults_tests();
 void run_game_profile_tests();
 void run_capture_state_tests();
 void run_audio_manager_tests();
+void run_clip_editor_tests();
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -22,8 +24,9 @@ extern "C" obs_module_t *obs_current_module(void)
 	return nullptr;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
+	QCoreApplication app(argc, argv);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
@@ -79,6 +82,9 @@ int main()
 	// Run Game Audio, Microphone & Native Mixer tests (M2-D)
 	run_audio_manager_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio) PASSED!" << std::endl;
+	// Run Native Clip Editor & Timeline tests (M3-A)
+	run_clip_editor_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor) PASSED!" << std::endl;
 	return 0;
 }

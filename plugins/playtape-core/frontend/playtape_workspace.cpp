@@ -13,6 +13,7 @@
 #include "../core/replay_controller.hpp"
 #include "../core/encoder_manager.hpp"
 #include "audio_mixer_card.hpp"
+#include "clip_editor_widget.hpp"
 #include "icon_helper.hpp"
 #include "obs_frontend_gateway.hpp"
 
@@ -140,6 +141,54 @@ void on_hk_settings(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 {
 	if (pressed && PlayTapeWorkspace::instance()) {
 		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 3));
+	}
+}
+
+void on_hk_open_editor(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
+			auto *ws = PlayTapeWorkspace::instance();
+			if (!ws) return;
+			char *rec_path_c = obs_frontend_get_current_record_output_path();
+			QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
+			if (rec_path_c) bfree(rec_path_c);
+
+			if (rec_path.isEmpty() || !QDir(rec_path).exists()) {
+				rec_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
+			}
+			QDir dir(rec_path);
+			QStringList filters{"*.mp4", "*.mkv"};
+			QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
+			if (!files.isEmpty()) {
+				ws->open_clip_editor(files.first().absoluteFilePath());
+			}
+		}, Qt::QueuedConnection);
+	}
+}
+
+void on_hk_demo_trim(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_editor()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_editor(), []() {
+			auto *ed = PlayTapeWorkspace::instance()->clip_editor();
+			if (ed) {
+				ed->set_trim_range_for_demo(1500, 5500);
+				ed->set_export_preset_index(1);
+			}
+		}, Qt::QueuedConnection);
+	}
+}
+
+void on_hk_demo_progress(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_editor()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_editor(), []() {
+			auto *ed = PlayTapeWorkspace::instance()->clip_editor();
+			if (ed) {
+				ed->simulate_progress_for_screenshot(62);
+			}
+		}, Qt::QueuedConnection);
 	}
 }
 
@@ -296,6 +345,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleClassicMode", "PlayTape: Toggle Classic Mode", on_hk_classic, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleMixer", "PlayTape: Toggle Audio Mixer", on_hk_toggle_mixer, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.SelectNextSource", "PlayTape: Select Next Source", on_hk_select_source, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenEditor", "PlayTape: Open Clip Editor", on_hk_open_editor, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoTrim", "PlayTape: Demo Trim", on_hk_demo_trim, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoProgress", "PlayTape: Demo Progress", on_hk_demo_progress, nullptr));
 	}
 
 	// Determine starting mode
@@ -398,6 +450,10 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 	} else {
 		Logger::info("Switching to Classic OBS Studio mode.");
 
+		if (s_instance && s_instance->clip_editor()) {
+			s_instance->clip_editor()->unload_clip();
+		}
+
 		if (s_instance && s_original_centralwidget && s_canvas_editor) {
 			// Reparent canvasEditor back to centralwidget
 			s_canvas_editor->setParent(s_original_centralwidget);
@@ -458,10 +514,19 @@ void PlayTapeWorkspace::setup_ui()
 	setup_studio_view();
 	setup_settings_view();
 
-	m_view_stack->addWidget(m_games_view);    // Index 0
-	m_view_stack->addWidget(m_clips_view);    // Index 1
-	m_view_stack->addWidget(m_studio_view);   // Index 2
-	m_view_stack->addWidget(m_settings_view); // Index 3
+	m_clip_editor_widget = new ClipEditorWidget(this);
+	connect(m_clip_editor_widget, &ClipEditorWidget::back_to_library_requested, [this]() {
+		switch_tab(WorkspaceTab::Clips);
+	});
+	connect(m_clip_editor_widget, &ClipEditorWidget::clip_exported, [this](const QString &) {
+		refresh_clips_library();
+	});
+
+	m_view_stack->addWidget(m_games_view);          // Index 0
+	m_view_stack->addWidget(m_clips_view);          // Index 1
+	m_view_stack->addWidget(m_studio_view);         // Index 2
+	m_view_stack->addWidget(m_settings_view);       // Index 3
+	m_view_stack->addWidget(m_clip_editor_widget); // Index 4
 
 	body_layout->addWidget(m_view_stack, 1);
 	main_layout->addLayout(body_layout, 1);
@@ -1263,13 +1328,17 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 {
 	Logger::info("PlayTapeWorkspace: switching to tab " + std::to_string(static_cast<int>(tab)));
 
+	if (tab != WorkspaceTab::ClipEditor && m_clip_editor_widget) {
+		m_clip_editor_widget->unload_clip();
+	}
+
 	m_nav_games_btn->setChecked(tab == WorkspaceTab::Games);
-	m_nav_clips_btn->setChecked(tab == WorkspaceTab::Clips);
+	m_nav_clips_btn->setChecked(tab == WorkspaceTab::Clips || tab == WorkspaceTab::ClipEditor);
 	m_nav_studio_btn->setChecked(tab == WorkspaceTab::Studio);
 	m_nav_settings_btn->setChecked(tab == WorkspaceTab::Settings);
 
 	m_nav_games_btn->setIcon(IconHelper::gamepad_icon(18, tab == WorkspaceTab::Games ? QColor("#00d2c4") : QColor("#94a3b8")));
-	m_nav_clips_btn->setIcon(IconHelper::film_icon(18, tab == WorkspaceTab::Clips ? QColor("#00d2c4") : QColor("#94a3b8")));
+	m_nav_clips_btn->setIcon(IconHelper::film_icon(18, (tab == WorkspaceTab::Clips || tab == WorkspaceTab::ClipEditor) ? QColor("#00d2c4") : QColor("#94a3b8")));
 	m_nav_studio_btn->setIcon(IconHelper::studio_icon(18, tab == WorkspaceTab::Studio ? QColor("#00d2c4") : QColor("#94a3b8")));
 	m_nav_settings_btn->setIcon(IconHelper::settings_icon(18, tab == WorkspaceTab::Settings ? QColor("#00d2c4") : QColor("#94a3b8")));
 
@@ -1288,6 +1357,16 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 	} else if (tab == WorkspaceTab::Studio) {
 		refresh_profiles_list();
 		refresh_sources_list();
+	} else if (tab == WorkspaceTab::ClipEditor && m_clip_editor_widget) {
+		m_clip_editor_widget->setFocus();
+	}
+}
+
+void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
+{
+	if (m_clip_editor_widget) {
+		m_clip_editor_widget->load_clip(file_path);
+		switch_tab(WorkspaceTab::ClipEditor);
 	}
 }
 
@@ -1920,6 +1999,14 @@ void PlayTapeWorkspace::refresh_clips_library()
 			QDesktopServices::openUrl(QUrl::fromLocalFile(file_path));
 		});
 		row->addWidget(play_btn);
+
+		auto *edit_btn = new QPushButton(tr_text("PlayTape.Clips.Edit", "Edytuj"), widget);
+		edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#081318")));
+		edit_btn->setStyleSheet("background-color: #00e5ff; color: #081318; font-weight: 700; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px;");
+		connect(edit_btn, &QPushButton::clicked, [this, file_path]() {
+			open_clip_editor(file_path);
+		});
+		row->addWidget(edit_btn);
 
 		auto *folder_btn = new QPushButton(tr_text("PlayTape.Clips.ShowInFolder", "Pokaż"), widget);
 		folder_btn->setIcon(IconHelper::folder_icon(12, QColor("#cbd5e1")));

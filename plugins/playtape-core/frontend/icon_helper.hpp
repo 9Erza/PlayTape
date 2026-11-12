@@ -42,6 +42,12 @@ public:
 
 	// Audio & status icons
 	static QIcon volume_icon(bool muted, int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon audio_icon(int size = 16, const QColor &color = QColor("#cbd5e1")) { return volume_icon(false, size, color); }
+	static QIcon mute_icon(int size = 16, const QColor &color = QColor("#cbd5e1")) { return volume_icon(true, size, color); }
+	static QIcon pause_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon stop_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon edit_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon scissors_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon mic_icon(bool muted, int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon filters_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon chevron_down_icon(int size = 14, const QColor &color = QColor("#94a3b8"));

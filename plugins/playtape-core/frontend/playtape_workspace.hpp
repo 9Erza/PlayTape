@@ -23,12 +23,14 @@ class QAction;
 namespace playtape::frontend {
 
 class AudioMixerCard;
+class ClipEditorWidget;
 
 enum class WorkspaceTab {
 	Games = 0,
 	Clips = 1,
 	Studio = 2,
-	Settings = 3
+	Settings = 3,
+	ClipEditor = 4
 };
 
 class PlayTapeWorkspace : public QWidget {
@@ -49,6 +51,9 @@ public:
 	Q_INVOKABLE void switch_to_tab(int tab_index);
 	void set_preview_display_enabled(bool enable);
 	bool is_preview_display_enabled() const;
+
+	void open_clip_editor(const QString &file_path);
+	ClipEditorWidget *clip_editor() const { return m_clip_editor_widget; }
 
 	QWidget *studio_canvas_container() const { return m_canvas_holder; }
 	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
@@ -202,6 +207,9 @@ private:
 	QLabel *m_clips_count_label = nullptr;
 	QListWidget *m_clips_list = nullptr;
 	QLabel *m_clips_empty_label = nullptr;
+
+	// Clip Editor View (M3-A)
+	ClipEditorWidget *m_clip_editor_widget = nullptr;
 
 	// Studio View
 	QWidget *m_studio_view = nullptr;

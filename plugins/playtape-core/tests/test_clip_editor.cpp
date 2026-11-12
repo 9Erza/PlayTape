@@ -1,0 +1,217 @@
+#include "core/clip_export_service.hpp"
+#include "core/logger.hpp"
+
+#include <cassert>
+#include <iostream>
+#include <filesystem>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+
+namespace fs = std::filesystem;
+using namespace playtape;
+using namespace playtape::core;
+
+void run_clip_editor_tests()
+{
+	std::cout << "\n=== Running M3-A Clip Editor & Timeline Tests ===" << std::endl;
+
+	// Test 1: Timestamp Formatting & Parsing
+	{
+		assert(ClipExportService::format_time_hms_ms(0) == "00:00:00.000");
+		assert(ClipExportService::format_time_hms_ms(1500) == "00:00:01.500");
+		assert(ClipExportService::format_time_hms_ms(65432) == "00:01:05.432");
+		assert(ClipExportService::format_time_hms_ms(3661123) == "01:01:01.123");
+
+		assert(ClipExportService::parse_time_hms_ms("00:00:00.000") == 0);
+		assert(ClipExportService::parse_time_hms_ms("00:00:01.500") == 1500);
+		assert(ClipExportService::parse_time_hms_ms("00:01:05.432") == 65432);
+		assert(ClipExportService::parse_time_hms_ms("01:01:01.123") == 3661123);
+		assert(ClipExportService::parse_time_hms_ms("05:30.000") == 330000);
+		assert(ClipExportService::parse_time_hms_ms("12.500") == 12500);
+
+		// Invariant roundtrip
+		qint64 test_ms = 789456;
+		QString formatted = ClipExportService::format_time_hms_ms(test_ms);
+		assert(ClipExportService::parse_time_hms_ms(formatted) == test_ms);
+
+		std::cout << "[PASS] Test 1: Timestamp formatting and parsing roundtrip verified" << std::endl;
+	}
+
+	// Test 2: Destination & Temp Path Generation with Collision Protection
+	{
+		QString dummy_source = "C:/Videos/Cyberpunk2077.mp4";
+		QString target_dir = QDir::tempPath();
+		QString dest_path = ClipExportService::generate_destination_path(dummy_source, target_dir);
+
+		assert(dest_path.contains("Cyberpunk2077_clip_"));
+		assert(dest_path.endsWith(".mp4"));
+		assert(dest_path != dummy_source);
+
+		// Test collision handling
+		QFile touch_file(dest_path);
+		bool opened = touch_file.open(QIODevice::WriteOnly);
+		assert(opened);
+		touch_file.write("dummy");
+		touch_file.close();
+
+		QString dest_collision = ClipExportService::generate_destination_path(dummy_source, target_dir);
+		assert(dest_collision != dest_path);
+		assert(dest_collision.contains("_1.mp4"));
+
+		QFile::remove(dest_path);
+
+		// Temp file pattern
+		QString temp_path = ClipExportService::generate_temp_path(dest_path);
+		assert(temp_path.contains(".tmp_export_"));
+		assert(temp_path.endsWith(".mp4"));
+		assert(QFileInfo(temp_path).absolutePath() == QFileInfo(dest_path).absolutePath());
+
+		std::cout << "[PASS] Test 2: Safe path generation and collision avoidance verified" << std::endl;
+	}
+
+	// Test 3: FFmpeg Argument Generation for Fast & Precise Modes
+	{
+		ClipExportOptions fast_opts;
+		fast_opts.source_path = "C:/Videos/Replay.mp4";
+		fast_opts.in_point_ms = 5000;
+		fast_opts.out_point_ms = 15000;
+		fast_opts.mode = ClipExportMode::FastStreamCopy;
+		fast_opts.audio_mode = ClipAudioExportMode::MasterMixOnly;
+
+		QString temp_path = "C:/Videos/.tmp_test.mp4";
+		QStringList fast_args = ClipExportService::build_ffmpeg_args(fast_opts, temp_path, "copy");
+
+		assert(fast_args.contains("-y"));
+		assert(fast_args.contains("-ss"));
+		assert(fast_args.contains("00:00:05.000"));
+		assert(fast_args.contains("-to"));
+		assert(fast_args.contains("00:00:15.000"));
+		assert(fast_args.contains("-c"));
+		assert(fast_args.contains("copy"));
+		assert(fast_args.contains("-map"));
+		assert(fast_args.contains("0:v:0"));
+		assert(fast_args.contains("0:a:0"));
+		assert(fast_args.last() == temp_path);
+
+		// Multi-track audio mode
+		ClipExportOptions multi_opts = fast_opts;
+		multi_opts.audio_mode = ClipAudioExportMode::AllTracks;
+		QStringList multi_args = ClipExportService::build_ffmpeg_args(multi_opts, temp_path, "copy");
+		assert(multi_args.contains("-map"));
+		assert(multi_args.contains("0"));
+		assert(!multi_args.contains("0:v:0"));
+
+		// Precise Re-encode mode
+		ClipExportOptions precise_opts;
+		precise_opts.source_path = "C:/Videos/Replay.mp4";
+		precise_opts.in_point_ms = 10000;
+		precise_opts.out_point_ms = 20000;
+		precise_opts.mode = ClipExportMode::PreciseH264;
+		precise_opts.video_bitrate_kbps = 12000;
+		precise_opts.audio_bitrate_kbps = 192;
+
+		QStringList precise_args = ClipExportService::build_ffmpeg_args(precise_opts, temp_path, "libx264");
+		assert(precise_args.contains("-c:v"));
+		assert(precise_args.contains("libx264"));
+		assert(precise_args.contains("-preset"));
+		assert(precise_args.contains("veryfast"));
+		assert(precise_args.contains("-b:v"));
+		assert(precise_args.contains("12000k"));
+		assert(precise_args.contains("-c:a"));
+		assert(precise_args.contains("aac"));
+		assert(precise_args.contains("-b:a"));
+		assert(precise_args.contains("192k"));
+
+		std::cout << "[PASS] Test 3: FFmpeg command builders for Fast and Precise modes verified" << std::endl;
+	}
+
+	// Test 4: Real FFmpeg Fast Export Execution & Stream Integrity
+	{
+		QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
+		assert(!ffmpeg_bin.isEmpty());
+		assert(QFileInfo::exists(ffmpeg_bin));
+
+		QString ffprobe_bin = ClipExportService::find_ffprobe_executable();
+		assert(!ffprobe_bin.isEmpty());
+		assert(QFileInfo::exists(ffprobe_bin));
+
+		// Create a small synthetic 3-second test clip in temp dir
+		QString synthetic_src = QDir::tempPath() + "/playtape_test_src.mp4";
+		if (QFile::exists(synthetic_src)) {
+			QFile::remove(synthetic_src);
+		}
+
+		QProcess gen_proc;
+		QStringList gen_args;
+		gen_args << "-y"
+			 << "-f" << "lavfi" << "-i" << "testsrc=duration=3:size=1280x720:rate=30"
+			 << "-f" << "lavfi" << "-i" << "sine=frequency=1000:duration=3"
+			 << "-c:v" << "libx264" << "-pix_fmt" << "yuv420p"
+			 << "-c:a" << "aac"
+			 << synthetic_src;
+
+		gen_proc.start(ffmpeg_bin, gen_args);
+		bool gen_ok = gen_proc.waitForFinished(10000);
+		assert(gen_ok && gen_proc.exitCode() == 0);
+		assert(QFileInfo::exists(synthetic_src));
+		qint64 src_size = QFileInfo(synthetic_src).size();
+		assert(src_size > 0);
+
+		// Now export a 1.0s clip (from 1.0s to 2.0s) using Fast Stream Copy
+		QString export_dest = QDir::tempPath() + "/playtape_test_exported.mp4";
+		if (QFile::exists(export_dest)) {
+			QFile::remove(export_dest);
+		}
+
+		ClipExportOptions export_opts;
+		export_opts.source_path = synthetic_src;
+		export_opts.destination_path = export_dest;
+		export_opts.in_point_ms = 1000;
+		export_opts.out_point_ms = 2000;
+		export_opts.mode = ClipExportMode::FastStreamCopy;
+		export_opts.audio_mode = ClipAudioExportMode::MasterMixOnly;
+
+		QString temp_path = ClipExportService::generate_temp_path(export_dest);
+		QStringList export_args = ClipExportService::build_ffmpeg_args(export_opts, temp_path, "copy");
+
+		QProcess export_proc;
+		export_proc.start(ffmpeg_bin, export_args);
+		bool export_ok = export_proc.waitForFinished(10000);
+		assert(export_ok && export_proc.exitCode() == 0);
+		assert(QFileInfo::exists(temp_path));
+
+		// Perform atomic commit
+		bool rename_ok = QFile::rename(temp_path, export_dest);
+		assert(rename_ok);
+		assert(QFileInfo::exists(export_dest));
+		assert(QFileInfo(export_dest).size() > 0);
+
+		// Source must remain completely unmodified
+		assert(QFileInfo::exists(synthetic_src));
+		assert(QFileInfo(synthetic_src).size() == src_size);
+
+		// Probe the exported clip with ffprobe to verify validity
+		QProcess probe_proc;
+		QStringList probe_args;
+		probe_args << "-v" << "error"
+			   << "-show_entries" << "format=duration"
+			   << "-of" << "default=noprint_wrappers=1:nokey=1"
+			   << export_dest;
+		probe_proc.start(ffprobe_bin, probe_args);
+		bool probe_ok = probe_proc.waitForFinished(5000);
+		assert(probe_ok && probe_proc.exitCode() == 0);
+		double probed_dur = probe_proc.readAllStandardOutput().trimmed().toDouble();
+		assert(probed_dur >= 0.8 && probed_dur <= 1.5);
+
+		// Clean up test files
+		QFile::remove(synthetic_src);
+		QFile::remove(export_dest);
+
+		std::cout << "[PASS] Test 4: Real FFmpeg stream export execution, atomic move, and probe validation verified" << std::endl;
+	}
+
+	std::cout << "All M3-A Clip Editor & Timeline tests passed successfully!" << std::endl;
+}

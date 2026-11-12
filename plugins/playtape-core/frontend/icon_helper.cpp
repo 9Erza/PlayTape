@@ -637,4 +637,89 @@ QIcon IconHelper::chevron_up_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::pause_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+
+	float bar_w = s * 0.22f;
+	float bar_h = s * 0.60f;
+	float top_y = s * 0.20f;
+	p.drawRoundedRect(QRectF(s * 0.22f, top_y, bar_w, bar_h), s * 0.06f, s * 0.06f);
+	p.drawRoundedRect(QRectF(s * 0.56f, top_y, bar_w, bar_h), s * 0.06f, s * 0.06f);
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::stop_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+
+	QRectF sq(s * 0.24f, s * 0.24f, s * 0.52f, s * 0.52f);
+	p.drawRoundedRect(sq, s * 0.08f, s * 0.08f);
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::edit_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.10f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	// Pencil body
+	QPainterPath path;
+	path.moveTo(s * 0.25f, s * 0.75f);
+	path.lineTo(s * 0.25f, s * 0.60f);
+	path.lineTo(s * 0.65f, s * 0.20f);
+	path.lineTo(s * 0.80f, s * 0.35f);
+	path.lineTo(s * 0.40f, s * 0.75f);
+	path.closeSubpath();
+	p.drawPath(path);
+	p.drawLine(QPointF(s * 0.20f, s * 0.85f), QPointF(s * 0.85f, s * 0.85f));
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::scissors_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.10f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	// Handle rings
+	float r = s * 0.14f;
+	p.drawEllipse(QPointF(s * 0.30f, s * 0.32f), r, r);
+	p.drawEllipse(QPointF(s * 0.30f, s * 0.68f), r, r);
+
+	// Blades crossing
+	p.drawLine(QPointF(s * 0.42f, s * 0.38f), QPointF(s * 0.82f, s * 0.72f));
+	p.drawLine(QPointF(s * 0.42f, s * 0.62f), QPointF(s * 0.82f, s * 0.28f));
+
+	p.end();
+	return QIcon(pm);
+}
+
 } // namespace playtape::frontend

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28...3.30)
 
-find_package(Qt6 REQUIRED Widgets)
+find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets)
 
 add_library(playtape-core MODULE)
 add_library(OBS::playtape-core ALIAS playtape-core)
@@ -36,6 +36,8 @@ target_sources(
     core/audio_manager.cpp
     core/encoder_manager.hpp
     core/encoder_manager.cpp
+    core/clip_export_service.hpp
+    core/clip_export_service.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
@@ -51,6 +53,10 @@ target_sources(
     frontend/audio_meter_widget.cpp
     frontend/audio_mixer_card.hpp
     frontend/audio_mixer_card.cpp
+    frontend/clip_timeline_widget.hpp
+    frontend/clip_timeline_widget.cpp
+    frontend/clip_editor_widget.hpp
+    frontend/clip_editor_widget.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
@@ -67,6 +73,8 @@ target_link_libraries(
     OBS::frontend-api
     OBS::libobs
     Qt::Widgets
+    Qt::Multimedia
+    Qt::MultimediaWidgets
 )
 
 if(OS_WINDOWS)
@@ -91,6 +99,7 @@ add_executable(
   tests/test_game_profiles.cpp
   tests/test_capture_state.cpp
   tests/test_audio_manager.cpp
+  tests/test_clip_editor.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -102,6 +111,7 @@ add_executable(
   core/capture_state_manager.cpp
   core/audio_manager.cpp
   core/encoder_manager.cpp
+  core/clip_export_service.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp
   frontend/obs_frontend_gateway.cpp
@@ -120,10 +130,13 @@ target_link_libraries(
   PRIVATE
     OBS::frontend-api
     OBS::libobs
+    Qt::Core
+    Qt::Widgets
 )
 
 set_target_properties_obs(
   test-playtape-core
   PROPERTIES
     FOLDER test
+    AUTOMOC ON
 )

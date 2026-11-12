@@ -1,0 +1,739 @@
+#include "clip_editor_widget.hpp"
+#include "clip_timeline_widget.hpp"
+#include "icon_helper.hpp"
+#include "../core/clip_export_service.hpp"
+#include "../core/logger.hpp"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QFileInfo>
+#include <QDir>
+#include <QMessageBox>
+#include <QProcess>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <algorithm>
+
+namespace playtape::frontend {
+
+ClipEditorWidget::ClipEditorWidget(QWidget *parent)
+	: QWidget(parent)
+{
+	setup_ui();
+	setFocusPolicy(Qt::StrongFocus);
+}
+
+ClipEditorWidget::~ClipEditorWidget()
+{
+	unload_clip();
+}
+
+void ClipEditorWidget::setup_ui()
+{
+	setStyleSheet("background-color: #0c0e12; color: #ffffff;");
+
+	auto *main_layout = new QVBoxLayout(this);
+	main_layout->setContentsMargins(16, 12, 16, 14);
+	main_layout->setSpacing(10);
+
+	// 1. Top Header Bar
+	auto *header_bar = new QHBoxLayout();
+	header_bar->setContentsMargins(0, 0, 0, 0);
+	header_bar->setSpacing(12);
+
+	m_back_btn = new QPushButton(tr("← Wróć do biblioteki"), this);
+	m_back_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_back_btn->setStyleSheet(
+		"background-color: #1a1e27; border: 1px solid #2d3546; border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 13px; color: #cbd5e1;");
+	connect(m_back_btn, &QPushButton::clicked, [this]() {
+		unload_clip();
+		emit back_to_library_requested();
+	});
+	header_bar->addWidget(m_back_btn);
+
+	m_title_label = new QLabel(tr("Edytor Klipu"), this);
+	m_title_label->setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff;");
+	header_bar->addWidget(m_title_label);
+
+	m_meta_badge = new QLabel(this);
+	m_meta_badge->setStyleSheet(
+		"background-color: #161a22; border: 1px solid #283142; border-radius: 12px; padding: 3px 12px; color: #94a3b8; font-size: 12px; font-weight: 600;");
+	m_meta_badge->setText("1080p60 • MP4");
+	header_bar->addWidget(m_meta_badge);
+
+	header_bar->addStretch(1);
+	main_layout->addLayout(header_bar);
+
+	// 2. Video Player Area
+	m_video_widget = new QVideoWidget(this);
+	m_video_widget->setStyleSheet("background-color: #000000; border: 1px solid #1e2430; border-radius: 8px;");
+	m_video_widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	m_video_widget->setMinimumHeight(280);
+
+	m_player = new QMediaPlayer(this);
+	m_audio_output = new QAudioOutput(this);
+	m_player->setAudioOutput(m_audio_output);
+	m_player->setVideoOutput(m_video_widget);
+
+	connect(m_player, &QMediaPlayer::positionChanged, this, &ClipEditorWidget::on_player_position_changed);
+	connect(m_player, &QMediaPlayer::durationChanged, this, &ClipEditorWidget::on_player_duration_changed);
+	connect(m_player, &QMediaPlayer::playbackStateChanged, this, &ClipEditorWidget::on_player_playback_state_changed);
+
+	main_layout->addWidget(m_video_widget, 1);
+
+	// 3. Playback Controls Bar
+	auto *controls_card = new QWidget(this);
+	controls_card->setStyleSheet("background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 4px;");
+	auto *controls_layout = new QHBoxLayout(controls_card);
+	controls_layout->setContentsMargins(10, 4, 10, 4);
+	controls_layout->setSpacing(10);
+
+	m_jump_in_btn = new QPushButton("[<", controls_card);
+	m_jump_in_btn->setToolTip(tr("Skocz do punktu początkowego (IN)"));
+	m_jump_in_btn->setFixedSize(36, 32);
+	m_jump_in_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
+	connect(m_jump_in_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_jump_to_in);
+	controls_layout->addWidget(m_jump_in_btn);
+
+	m_seek_back_btn = new QPushButton("-5s", controls_card);
+	m_seek_back_btn->setToolTip(tr("Przewiń o 5 sekund wstecz (Shift+Strzałka w lewo)"));
+	m_seek_back_btn->setFixedSize(38, 32);
+	m_seek_back_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
+	connect(m_seek_back_btn, &QPushButton::clicked, [this]() { on_seek_step(-5000); });
+	controls_layout->addWidget(m_seek_back_btn);
+
+	m_play_pause_btn = new QPushButton(controls_card);
+	m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+	m_play_pause_btn->setToolTip(tr("Odtwórz / Wstrzymaj (Spacja)"));
+	m_play_pause_btn->setFixedSize(44, 32);
+	m_play_pause_btn->setStyleSheet("background-color: #00e5ff; border: none; border-radius: 6px;");
+	connect(m_play_pause_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_play_pause_clicked);
+	controls_layout->addWidget(m_play_pause_btn);
+
+	m_stop_btn = new QPushButton(controls_card);
+	m_stop_btn->setIcon(IconHelper::stop_icon(12, QColor("#cbd5e1")));
+	m_stop_btn->setToolTip(tr("Zatrzymaj"));
+	m_stop_btn->setFixedSize(36, 32);
+	m_stop_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
+	connect(m_stop_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_stop_clicked);
+	controls_layout->addWidget(m_stop_btn);
+
+	m_seek_fwd_btn = new QPushButton("+5s", controls_card);
+	m_seek_fwd_btn->setToolTip(tr("Przewiń o 5 sekund w przód (Shift+Strzałka w prawo)"));
+	m_seek_fwd_btn->setFixedSize(38, 32);
+	m_seek_fwd_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
+	connect(m_seek_fwd_btn, &QPushButton::clicked, [this]() { on_seek_step(5000); });
+	controls_layout->addWidget(m_seek_fwd_btn);
+
+	m_jump_out_btn = new QPushButton(">]", controls_card);
+	m_jump_out_btn->setToolTip(tr("Skocz do punktu końcowego (OUT)"));
+	m_jump_out_btn->setFixedSize(36, 32);
+	m_jump_out_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
+	connect(m_jump_out_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_jump_to_out);
+	controls_layout->addWidget(m_jump_out_btn);
+
+	m_time_label = new QLabel("00:00:00.000 / 00:00:00.000", controls_card);
+	m_time_label->setStyleSheet("font-family: Consolas, monospace; font-size: 12px; font-weight: 600; color: #38bdf8; padding: 0 8px;");
+	controls_layout->addWidget(m_time_label);
+
+	controls_layout->addStretch(1);
+
+	// Volume Controls
+	m_mute_btn = new QPushButton(controls_card);
+	m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
+	m_mute_btn->setToolTip(tr("Wycisz"));
+	m_mute_btn->setFixedSize(32, 32);
+	m_mute_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
+	connect(m_mute_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mute_toggled);
+	controls_layout->addWidget(m_mute_btn);
+
+	m_volume_slider = new QSlider(Qt::Horizontal, controls_card);
+	m_volume_slider->setRange(0, 100);
+	m_volume_slider->setValue(80);
+	m_volume_slider->setFixedWidth(100);
+	m_volume_slider->setStyleSheet(
+		"QSlider::groove:horizontal { height: 4px; background: #232834; border-radius: 2px; }"
+		"QSlider::sub-page:horizontal { background: #00e5ff; border-radius: 2px; }"
+		"QSlider::handle:horizontal { width: 12px; height: 12px; margin: -4px 0; border-radius: 6px; background: #ffffff; }");
+	connect(m_volume_slider, &QSlider::valueChanged, this, &ClipEditorWidget::on_volume_changed);
+	controls_layout->addWidget(m_volume_slider);
+
+	main_layout->addWidget(controls_card);
+
+	// 4. Timeline Widget
+	m_timeline = new ClipTimelineWidget(this);
+	connect(m_timeline, &ClipTimelineWidget::position_changed, this, &ClipEditorWidget::on_timeline_position_changed);
+	connect(m_timeline, &ClipTimelineWidget::range_changed, this, &ClipEditorWidget::on_timeline_range_changed);
+	connect(m_timeline, &ClipTimelineWidget::seek_requested, this, &ClipEditorWidget::on_timeline_seek_requested);
+	main_layout->addWidget(m_timeline);
+
+	// 5. Trim Action Bar & Range Badge
+	auto *trim_row = new QHBoxLayout();
+	trim_row->setContentsMargins(4, 0, 4, 0);
+	trim_row->setSpacing(10);
+
+	m_mark_in_btn = new QPushButton(tr("Ustaw początek [IN] (I)"), this);
+	m_mark_in_btn->setStyleSheet("background-color: #14532d; border: 1px solid #16a34a; border-radius: 6px; padding: 5px 12px; color: #4ade80; font-weight: 600; font-size: 12px;");
+	connect(m_mark_in_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mark_in_clicked);
+	trim_row->addWidget(m_mark_in_btn);
+
+	m_mark_out_btn = new QPushButton(tr("Ustaw koniec [OUT] (O)"), this);
+	m_mark_out_btn->setStyleSheet("background-color: #4c0519; border: 1px solid #e11d48; border-radius: 6px; padding: 5px 12px; color: #fb7185; font-weight: 600; font-size: 12px;");
+	connect(m_mark_out_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mark_out_clicked);
+	trim_row->addWidget(m_mark_out_btn);
+
+	m_reset_range_btn = new QPushButton(tr("Pełny zakres"), this);
+	m_reset_range_btn->setStyleSheet("background-color: #1a1e27; border: 1px solid #2d3546; border-radius: 6px; padding: 5px 12px; color: #cbd5e1; font-size: 12px;");
+	connect(m_reset_range_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_reset_range_clicked);
+	trim_row->addWidget(m_reset_range_btn);
+
+	m_range_label = new QLabel(this);
+	m_range_label->setStyleSheet("font-family: Consolas, monospace; font-size: 12px; color: #cbd5e1; background-color: #161a22; border: 1px solid #252c3c; border-radius: 6px; padding: 4px 10px;");
+	trim_row->addWidget(m_range_label);
+
+	trim_row->addStretch(1);
+	main_layout->addLayout(trim_row);
+
+	// 6. Export Options Panel
+	auto *export_card = new QWidget(this);
+	export_card->setStyleSheet("background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 6px 10px;");
+	auto *export_layout = new QHBoxLayout(export_card);
+	export_layout->setContentsMargins(10, 6, 10, 6);
+	export_layout->setSpacing(12);
+
+	auto *preset_lbl = new QLabel(tr("Tryb eksportu:"), export_card);
+	preset_lbl->setStyleSheet("font-weight: 600; font-size: 12px; color: #cbd5e1;");
+	export_layout->addWidget(preset_lbl);
+
+	m_export_preset_combo = new QComboBox(export_card);
+	m_export_preset_combo->setMinimumWidth(260);
+	m_export_preset_combo->addItem(tr("Błyskawiczny (Stream Copy) — Bez ponownego kodowania, ~1s"), 0);
+	m_export_preset_combo->addItem(tr("Zgodny MP4 (H.264) — Dokładne klatki, wysoka zgodność"), 1);
+	m_export_preset_combo->addItem(tr("Wysoka jakość (AV1) — Dokładne klatki, mały rozmiar pliku"), 2);
+	export_layout->addWidget(m_export_preset_combo);
+
+	auto *audio_lbl = new QLabel(tr("Dźwięk:"), export_card);
+	audio_lbl->setStyleSheet("font-weight: 600; font-size: 12px; color: #cbd5e1;");
+	export_layout->addWidget(audio_lbl);
+
+	m_audio_track_combo = new QComboBox(export_card);
+	m_audio_track_combo->setMinimumWidth(200);
+	m_audio_track_combo->addItem(tr("Domyślny miks stereo (Master Mix)"), 0);
+	m_audio_track_combo->addItem(tr("Wszystkie ścieżki (Multi-track)"), 1);
+	export_layout->addWidget(m_audio_track_combo);
+
+	m_export_btn = new QPushButton(tr("Eksportuj klip (Ctrl+E)"), export_card);
+	m_export_btn->setStyleSheet("background-color: #00e5ff; color: #081318; font-weight: 700; font-size: 13px; border: none; border-radius: 6px; padding: 6px 18px;");
+	connect(m_export_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_export_clicked);
+	export_layout->addWidget(m_export_btn);
+
+	// Progress UI (initially hidden)
+	m_export_status_lbl = new QLabel(export_card);
+	m_export_status_lbl->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 12px;");
+	m_export_status_lbl->setVisible(false);
+	export_layout->addWidget(m_export_status_lbl);
+
+	m_export_progress = new QProgressBar(export_card);
+	m_export_progress->setRange(0, 100);
+	m_export_progress->setValue(0);
+	m_export_progress->setFixedWidth(160);
+	m_export_progress->setFixedHeight(16);
+	m_export_progress->setStyleSheet(
+		"QProgressBar { background-color: #1e2430; border: 1px solid #2d3546; border-radius: 4px; text-align: center; font-size: 10px; color: #ffffff; }"
+		"QProgressBar::chunk { background-color: #00e5ff; border-radius: 3px; }");
+	m_export_progress->setVisible(false);
+	export_layout->addWidget(m_export_progress);
+
+	m_export_cancel_btn = new QPushButton(tr("Anuluj"), export_card);
+	m_export_cancel_btn->setStyleSheet("background-color: #be123c; color: #ffffff; font-weight: 600; font-size: 11px; border: none; border-radius: 4px; padding: 4px 10px;");
+	m_export_cancel_btn->setVisible(false);
+	connect(m_export_cancel_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_cancel_export_clicked);
+	export_layout->addWidget(m_export_cancel_btn);
+
+	export_layout->addStretch(1);
+	main_layout->addWidget(export_card);
+
+	// Connect Export Service
+	connect(&core::ClipExportService::instance(), &core::ClipExportService::export_progress,
+		this, &ClipEditorWidget::on_export_progress);
+	connect(&core::ClipExportService::instance(), &core::ClipExportService::export_completed,
+		this, &ClipEditorWidget::on_export_completed);
+}
+
+void ClipEditorWidget::set_export_preset_index(int idx)
+{
+	if (m_export_preset_combo && idx >= 0 && idx < m_export_preset_combo->count()) {
+		m_export_preset_combo->setCurrentIndex(idx);
+	}
+}
+
+void ClipEditorWidget::set_trim_range_for_demo(qint64 in_ms, qint64 out_ms)
+{
+	m_in_ms = std::clamp<qint64>(in_ms, 0, m_duration_ms > 0 ? m_duration_ms : 60000);
+	m_out_ms = std::clamp<qint64>(out_ms, m_in_ms + 200, m_duration_ms > 0 ? m_duration_ms : 60000);
+	if (m_timeline) {
+		m_timeline->set_in_point(m_in_ms);
+		m_timeline->set_out_point(m_out_ms);
+		m_timeline->set_position((m_in_ms + m_out_ms) / 2);
+	}
+	if (m_player) {
+		m_player->setPosition((m_in_ms + m_out_ms) / 2);
+	}
+	update_time_display();
+	update_range_display();
+}
+
+void ClipEditorWidget::simulate_progress_for_screenshot(int percent)
+{
+	m_export_btn->setEnabled(false);
+	m_export_progress->setValue(percent);
+	m_export_progress->setVisible(true);
+	m_export_status_lbl->setText(QString("Eksportowanie... %1%").arg(percent));
+	m_export_status_lbl->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 12px;");
+	m_export_status_lbl->setVisible(true);
+	m_export_cancel_btn->setVisible(true);
+}
+
+void ClipEditorWidget::showEvent(QShowEvent *)
+{
+	setFocus();
+}
+
+void ClipEditorWidget::probe_media_info(const QString &file_path)
+{
+	QString ffprobe_bin = core::ClipExportService::find_ffprobe_executable();
+	if (ffprobe_bin.isEmpty() || !QFileInfo::exists(file_path)) {
+		m_meta_badge->setText("MP4");
+		return;
+	}
+
+	QProcess proc;
+	QStringList args;
+	args << "-v" << "quiet" << "-print_format" << "json" << "-show_format" << "-show_streams" << file_path;
+	proc.start(ffprobe_bin, args);
+	if (!proc.waitForFinished(2000)) {
+		m_meta_badge->setText("MP4");
+		return;
+	}
+
+	QByteArray out = proc.readAllStandardOutput();
+	QJsonDocument doc = QJsonDocument::fromJson(out);
+	if (doc.isNull() || !doc.isObject()) {
+		m_meta_badge->setText("MP4");
+		return;
+	}
+
+	QJsonObject root = doc.object();
+	QJsonArray streams = root["streams"].toArray();
+
+	int width = 0;
+	int height = 0;
+	QString vcodec;
+	QString fps = "60";
+	int audio_tracks = 0;
+
+	for (const auto &val : streams) {
+		QJsonObject s = val.toObject();
+		QString type = s["codec_type"].toString();
+		if (type == "video" && width == 0) {
+			width = s["width"].toInt();
+			height = s["height"].toInt();
+			vcodec = s["codec_name"].toString().toUpper();
+			QString r_fps = s["r_frame_rate"].toString();
+			if (r_fps.contains('/')) {
+				QStringList parts = r_fps.split('/');
+				double n = parts[0].toDouble();
+				double d = parts[1].toDouble();
+				if (d > 0) fps = QString::number(std::round(n / d));
+			}
+		} else if (type == "audio") {
+			audio_tracks++;
+		}
+	}
+
+	double dur_sec = root["format"].toObject()["duration"].toString().toDouble();
+	if (dur_sec > 0 && m_duration_ms == 0) {
+		m_duration_ms = static_cast<qint64>(dur_sec * 1000.0);
+	}
+
+	QString badge_str = QString("%1x%2 • %3 FPS • %4")
+		.arg(width > 0 ? width : 1920)
+		.arg(height > 0 ? height : 1080)
+		.arg(fps)
+		.arg(vcodec.isEmpty() ? "H264" : vcodec);
+
+	if (audio_tracks > 1) {
+		badge_str += QString(" • %1 ścieżki audio").arg(audio_tracks);
+	}
+
+	m_meta_badge->setText(badge_str);
+}
+
+void ClipEditorWidget::load_clip(const QString &file_path)
+{
+	unload_clip();
+
+	m_clip_path = file_path;
+	QFileInfo fi(file_path);
+	m_title_label->setText(fi.fileName());
+
+	probe_media_info(file_path);
+
+	m_player->setSource(QUrl::fromLocalFile(file_path));
+	m_audio_output->setVolume(static_cast<float>(m_volume_slider->value()) / 100.0f);
+
+	// Load filmstrip in timeline
+	qint64 dur = m_duration_ms > 0 ? m_duration_ms : 60000;
+	m_timeline->load_filmstrip(file_path, dur);
+	m_timeline->set_duration(dur);
+	m_timeline->reset_range();
+
+	m_in_ms = 0;
+	m_out_ms = dur;
+	update_time_display();
+	update_range_display();
+
+	// Pause initially at start frame
+	m_player->pause();
+}
+
+void ClipEditorWidget::unload_clip()
+{
+	if (core::ClipExportService::instance().is_exporting()) {
+		core::ClipExportService::instance().cancel_export();
+	}
+
+	if (m_player) {
+		m_player->stop();
+		m_player->setSource(QUrl());
+	}
+
+	if (m_timeline) {
+		m_timeline->clear_filmstrip();
+	}
+
+	m_clip_path.clear();
+	m_duration_ms = 0;
+	m_in_ms = 0;
+	m_out_ms = 0;
+	m_export_progress->setVisible(false);
+	m_export_status_lbl->setVisible(false);
+	m_export_cancel_btn->setVisible(false);
+	m_export_btn->setEnabled(true);
+}
+
+void ClipEditorWidget::on_play_pause_clicked()
+{
+	if (m_player->playbackState() == QMediaPlayer::PlayingState) {
+		m_player->pause();
+	} else {
+		// If at OUT point or beyond, jump to IN before playing
+		if (m_player->position() >= m_out_ms) {
+			m_player->setPosition(m_in_ms);
+		}
+		m_player->play();
+	}
+}
+
+void ClipEditorWidget::on_stop_clicked()
+{
+	m_player->stop();
+	m_player->setPosition(m_in_ms);
+	m_timeline->set_position(m_in_ms);
+	update_time_display();
+}
+
+void ClipEditorWidget::on_seek_step(qint64 delta_ms)
+{
+	qint64 new_pos = std::clamp<qint64>(m_player->position() + delta_ms, 0, m_duration_ms);
+	m_player->setPosition(new_pos);
+	m_timeline->set_position(new_pos);
+	update_time_display();
+}
+
+void ClipEditorWidget::on_jump_to_in()
+{
+	m_player->setPosition(m_in_ms);
+	m_timeline->set_position(m_in_ms);
+	update_time_display();
+}
+
+void ClipEditorWidget::on_jump_to_out()
+{
+	m_player->setPosition(m_out_ms);
+	m_timeline->set_position(m_out_ms);
+	update_time_display();
+}
+
+void ClipEditorWidget::on_volume_changed(int value)
+{
+	float vol = static_cast<float>(value) / 100.0f;
+	m_audio_output->setVolume(vol);
+	if (value == 0) {
+		m_mute_btn->setIcon(IconHelper::mute_icon(14, QColor("#cbd5e1")));
+	} else {
+		m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
+	}
+}
+
+void ClipEditorWidget::on_mute_toggled()
+{
+	bool muted = m_audio_output->isMuted();
+	m_audio_output->setMuted(!muted);
+	if (!muted) {
+		m_mute_btn->setIcon(IconHelper::mute_icon(14, QColor("#f43f5e")));
+	} else {
+		m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
+	}
+}
+
+void ClipEditorWidget::on_mark_in_clicked()
+{
+	qint64 current_pos = m_player->position();
+	m_in_ms = std::clamp<qint64>(current_pos, 0, m_out_ms - 200);
+	m_timeline->set_in_point(m_in_ms);
+	update_range_display();
+}
+
+void ClipEditorWidget::on_mark_out_clicked()
+{
+	qint64 current_pos = m_player->position();
+	m_out_ms = std::clamp<qint64>(current_pos, m_in_ms + 200, m_duration_ms);
+	m_timeline->set_out_point(m_out_ms);
+	update_range_display();
+}
+
+void ClipEditorWidget::on_reset_range_clicked()
+{
+	m_in_ms = 0;
+	m_out_ms = m_duration_ms;
+	m_timeline->reset_range();
+	update_range_display();
+}
+
+void ClipEditorWidget::on_timeline_position_changed(qint64 ms)
+{
+	if (!m_is_seeking) {
+		update_time_display();
+	}
+}
+
+void ClipEditorWidget::on_timeline_range_changed(qint64 in_ms, qint64 out_ms)
+{
+	m_in_ms = in_ms;
+	m_out_ms = out_ms;
+	update_range_display();
+}
+
+void ClipEditorWidget::on_timeline_seek_requested(qint64 ms)
+{
+	m_is_seeking = true;
+	m_player->setPosition(ms);
+	m_is_seeking = false;
+	update_time_display();
+}
+
+void ClipEditorWidget::on_player_position_changed(qint64 ms)
+{
+	if (!m_is_seeking) {
+		m_timeline->set_position(ms);
+		update_time_display();
+	}
+
+	// Auto-pause when playback reaches OUT point during normal playback
+	if (m_player->playbackState() == QMediaPlayer::PlayingState && ms >= m_out_ms) {
+		m_player->pause();
+		m_player->setPosition(m_out_ms);
+		m_timeline->set_position(m_out_ms);
+		update_time_display();
+	}
+}
+
+void ClipEditorWidget::on_player_duration_changed(qint64 ms)
+{
+	if (ms > 0) {
+		m_duration_ms = ms;
+		m_timeline->set_duration(ms);
+		if (m_out_ms == 0 || m_out_ms > ms) {
+			m_out_ms = ms;
+			m_timeline->set_out_point(ms);
+		}
+		update_time_display();
+		update_range_display();
+	}
+}
+
+void ClipEditorWidget::on_player_playback_state_changed(QMediaPlayer::PlaybackState state)
+{
+	if (state == QMediaPlayer::PlayingState) {
+		m_play_pause_btn->setIcon(IconHelper::pause_icon(14, QColor("#081318")));
+	} else {
+		m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+	}
+}
+
+void ClipEditorWidget::update_time_display()
+{
+	qint64 pos = m_player ? m_player->position() : 0;
+	QString pos_str = core::ClipExportService::format_time_hms_ms(pos);
+	QString dur_str = core::ClipExportService::format_time_hms_ms(m_duration_ms);
+	m_time_label->setText(QString("%1 / %2").arg(pos_str, dur_str));
+}
+
+void ClipEditorWidget::update_range_display()
+{
+	qint64 range_ms = m_out_ms - m_in_ms;
+	QString in_str = core::ClipExportService::format_time_hms_ms(m_in_ms);
+	QString out_str = core::ClipExportService::format_time_hms_ms(m_out_ms);
+	QString len_str = core::ClipExportService::format_time_hms_ms(range_ms);
+
+	m_range_label->setText(QString("IN: %1  •  OUT: %2  •  Długość klipu: %3")
+		.arg(in_str)
+		.arg(out_str)
+		.arg(len_str));
+}
+
+void ClipEditorWidget::on_export_clicked()
+{
+	if (m_clip_path.isEmpty() || !QFileInfo::exists(m_clip_path)) {
+		QMessageBox::warning(this, tr("Błąd"), tr("Brak aktywnego pliku wideo do eksportu."));
+		return;
+	}
+
+	if (m_out_ms <= m_in_ms) {
+		QMessageBox::warning(this, tr("Nieprawidłowy zakres"), tr("Punkt końcowy (OUT) musi być większy niż początkowy (IN)."));
+		return;
+	}
+
+	core::ClipExportOptions opts;
+	opts.source_path = m_clip_path;
+	opts.in_point_ms = m_in_ms;
+	opts.out_point_ms = m_out_ms;
+
+	int preset_idx = m_export_preset_combo->currentData().toInt();
+	if (preset_idx == 0) {
+		opts.mode = core::ClipExportMode::FastStreamCopy;
+	} else if (preset_idx == 1) {
+		opts.mode = core::ClipExportMode::PreciseH264;
+	} else {
+		opts.mode = core::ClipExportMode::PreciseAV1;
+	}
+
+	int audio_idx = m_audio_track_combo->currentData().toInt();
+	opts.audio_mode = (audio_idx == 0) ? core::ClipAudioExportMode::MasterMixOnly : core::ClipAudioExportMode::AllTracks;
+
+	m_export_btn->setEnabled(false);
+	m_export_status_lbl->setText(tr("Eksportowanie... 0%"));
+	m_export_status_lbl->setVisible(true);
+	m_export_progress->setValue(0);
+	m_export_progress->setVisible(true);
+	m_export_cancel_btn->setVisible(true);
+
+	bool started = core::ClipExportService::instance().start_export(opts);
+	if (!started) {
+		m_export_btn->setEnabled(true);
+		m_export_status_lbl->setVisible(false);
+		m_export_progress->setVisible(false);
+		m_export_cancel_btn->setVisible(false);
+	}
+}
+
+void ClipEditorWidget::on_cancel_export_clicked()
+{
+	core::ClipExportService::instance().cancel_export();
+}
+
+void ClipEditorWidget::on_export_progress(int percent, qint64 processed_ms, qint64 total_ms)
+{
+	m_export_progress->setValue(percent);
+	m_export_status_lbl->setText(QString("Eksportowanie... %1%").arg(percent));
+}
+
+void ClipEditorWidget::on_export_completed(bool success, const QString &output_path, const QString &error_message)
+{
+	m_export_progress->setVisible(false);
+	m_export_cancel_btn->setVisible(false);
+	m_export_btn->setEnabled(true);
+
+	if (success) {
+		m_export_status_lbl->setText(tr("Zapisano pomyślnie!"));
+		m_export_status_lbl->setStyleSheet("color: #4ade80; font-weight: 700; font-size: 12px;");
+
+		emit clip_exported(output_path);
+
+		QMessageBox::information(this, tr("Eksport zakończony"),
+			tr("Klip został pomyślnie zapisany:\n\n%1").arg(output_path));
+	} else {
+		m_export_status_lbl->setText(tr("Błąd eksportu"));
+		m_export_status_lbl->setStyleSheet("color: #f43f5e; font-weight: 700; font-size: 12px;");
+
+		if (!error_message.isEmpty()) {
+			QMessageBox::warning(this, tr("Błąd eksportu"), error_message);
+		}
+	}
+}
+
+void ClipEditorWidget::keyPressEvent(QKeyEvent *event)
+{
+	switch (event->key()) {
+	case Qt::Key_Space:
+		on_play_pause_clicked();
+		event->accept();
+		return;
+	case Qt::Key_I:
+		on_mark_in_clicked();
+		event->accept();
+		return;
+	case Qt::Key_O:
+		on_mark_out_clicked();
+		event->accept();
+		return;
+	case Qt::Key_Left:
+		if (event->modifiers() & Qt::ShiftModifier) {
+			on_seek_step(-5000);
+		} else {
+			on_seek_step(-1000);
+		}
+		event->accept();
+		return;
+	case Qt::Key_Right:
+		if (event->modifiers() & Qt::ShiftModifier) {
+			on_seek_step(5000);
+		} else {
+			on_seek_step(1000);
+		}
+		event->accept();
+		return;
+	case Qt::Key_Home:
+		on_jump_to_in();
+		event->accept();
+		return;
+	case Qt::Key_End:
+		on_jump_to_out();
+		event->accept();
+		return;
+	case Qt::Key_E:
+		if (event->modifiers() & Qt::ControlModifier) {
+			on_export_clicked();
+			event->accept();
+			return;
+		}
+		break;
+	case Qt::Key_Escape:
+		if (core::ClipExportService::instance().is_exporting()) {
+			on_cancel_export_clicked();
+		} else {
+			unload_clip();
+			emit back_to_library_requested();
+		}
+		event->accept();
+		return;
+	default:
+		break;
+	}
+
+	QWidget::keyPressEvent(event);
+}
+
+} // namespace playtape::frontend

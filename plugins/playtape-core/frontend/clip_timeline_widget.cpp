@@ -1,0 +1,430 @@
+#include "clip_timeline_widget.hpp"
+#include "../core/clip_export_service.hpp"
+#include "../core/logger.hpp"
+
+#include <QPainter>
+#include <QPainterPath>
+#include <QMouseEvent>
+#include <QFileInfo>
+#include <QDir>
+#include <QCryptographicHash>
+#include <algorithm>
+
+namespace playtape::frontend {
+
+ClipTimelineWidget::ClipTimelineWidget(QWidget *parent)
+	: QWidget(parent)
+{
+	setMinimumHeight(74);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	setMouseTracking(true);
+}
+
+ClipTimelineWidget::~ClipTimelineWidget()
+{
+	clear_filmstrip();
+}
+
+void ClipTimelineWidget::set_duration(qint64 ms)
+{
+	m_duration_ms = std::max<qint64>(1000, ms);
+	m_in_ms = std::clamp<qint64>(m_in_ms, 0, m_duration_ms);
+	m_out_ms = std::clamp<qint64>(m_out_ms, m_in_ms + 100, m_duration_ms);
+	m_position_ms = std::clamp<qint64>(m_position_ms, 0, m_duration_ms);
+	update();
+}
+
+void ClipTimelineWidget::set_position(qint64 ms)
+{
+	qint64 clamped = std::clamp<qint64>(ms, 0, m_duration_ms);
+	if (clamped != m_position_ms) {
+		m_position_ms = clamped;
+		update();
+	}
+}
+
+void ClipTimelineWidget::set_in_point(qint64 ms)
+{
+	qint64 clamped = std::clamp<qint64>(ms, 0, m_out_ms - 200);
+	if (clamped != m_in_ms) {
+		m_in_ms = clamped;
+		emit range_changed(m_in_ms, m_out_ms);
+		update();
+	}
+}
+
+void ClipTimelineWidget::set_out_point(qint64 ms)
+{
+	qint64 clamped = std::clamp<qint64>(ms, m_in_ms + 200, m_duration_ms);
+	if (clamped != m_out_ms) {
+		m_out_ms = clamped;
+		emit range_changed(m_in_ms, m_out_ms);
+		update();
+	}
+}
+
+void ClipTimelineWidget::reset_range()
+{
+	m_in_ms = 0;
+	m_out_ms = m_duration_ms;
+	emit range_changed(m_in_ms, m_out_ms);
+	update();
+}
+
+void ClipTimelineWidget::clear_filmstrip()
+{
+	if (m_thumbnail_proc) {
+		m_thumbnail_proc->disconnect(this);
+		m_thumbnail_proc->kill();
+		m_thumbnail_proc->deleteLater();
+		m_thumbnail_proc = nullptr;
+	}
+	m_thumbnails.clear();
+	update();
+}
+
+void ClipTimelineWidget::load_filmstrip(const QString &clip_path, qint64 duration_ms)
+{
+	clear_filmstrip();
+	set_duration(duration_ms);
+
+	QString ffmpeg_bin = core::ClipExportService::find_ffmpeg_executable();
+	if (ffmpeg_bin.isEmpty() || !QFileInfo::exists(clip_path) || duration_ms <= 0) {
+		return;
+	}
+
+	QString hash = QString::fromUtf8(QCryptographicHash::hash(clip_path.toUtf8(), QCryptographicHash::Md5).toHex());
+	QString temp_dir = QDir::tempPath() + "/playtape_filmstrips/" + hash;
+	QDir().mkpath(temp_dir);
+
+	// Generate 8 evenly spaced thumbnails
+	const int NUM_FRAMES = 8;
+	qint64 step_ms = duration_ms / (NUM_FRAMES + 1);
+
+	// Check if already cached
+	bool all_cached = true;
+	for (int i = 1; i <= NUM_FRAMES; ++i) {
+		QString frame_path = QString("%1/frame_%2.jpg").arg(temp_dir).arg(i);
+		if (!QFileInfo::exists(frame_path)) {
+			all_cached = false;
+			break;
+		}
+	}
+
+	if (all_cached) {
+		for (int i = 1; i <= NUM_FRAMES; ++i) {
+			QString frame_path = QString("%1/frame_%2.jpg").arg(temp_dir).arg(i);
+			QPixmap pm(frame_path);
+			if (!pm.isNull()) {
+				m_thumbnails.append({i * step_ms, pm});
+			}
+		}
+		update();
+		return;
+	}
+
+	// Launch background process to extract frames
+	m_thumbnail_proc = new QProcess(this);
+	connect(m_thumbnail_proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+		[this, temp_dir, NUM_FRAMES, step_ms](int exit_code, QProcess::ExitStatus) {
+			if (exit_code == 0) {
+				m_thumbnails.clear();
+				for (int i = 1; i <= NUM_FRAMES; ++i) {
+					QString frame_path = QString("%1/frame_%2.jpg").arg(temp_dir).arg(i);
+					QPixmap pm(frame_path);
+					if (!pm.isNull()) {
+						m_thumbnails.append({i * step_ms, pm});
+					}
+				}
+				update();
+			}
+			if (m_thumbnail_proc) {
+				m_thumbnail_proc->deleteLater();
+				m_thumbnail_proc = nullptr;
+			}
+		});
+
+	// Fast ffmpeg command to extract frames:
+	// Use fps filter: fps=NUM_FRAMES/duration
+	double total_sec = duration_ms / 1000.0;
+	if (total_sec < 1.0) total_sec = 1.0;
+	double fps_val = static_cast<double>(NUM_FRAMES) / total_sec;
+
+	QStringList args;
+	args << "-y" << "-i" << clip_path
+	     << "-vf" << QString("fps=%1,scale=160:90").arg(fps_val, 0, 'f', 4)
+	     << "-vframes" << QString::number(NUM_FRAMES)
+	     << QString("%1/frame_%01d.jpg").arg(temp_dir);
+
+	m_thumbnail_proc->start(ffmpeg_bin, args);
+}
+
+int ClipTimelineWidget::x_from_ms(qint64 ms) const
+{
+	if (m_duration_ms <= 0) return MARGIN_X;
+	int track_width = width() - (2 * MARGIN_X);
+	if (track_width <= 0) return MARGIN_X;
+
+	double frac = static_cast<double>(ms) / static_cast<double>(m_duration_ms);
+	return MARGIN_X + static_cast<int>(frac * track_width);
+}
+
+qint64 ClipTimelineWidget::ms_from_x(int x) const
+{
+	int track_width = width() - (2 * MARGIN_X);
+	if (track_width <= 0) return 0;
+
+	int rel_x = std::clamp(x - MARGIN_X, 0, track_width);
+	double frac = static_cast<double>(rel_x) / static_cast<double>(track_width);
+	return static_cast<qint64>(frac * m_duration_ms);
+}
+
+QRect ClipTimelineWidget::in_handle_rect() const
+{
+	int in_x = x_from_ms(m_in_ms);
+	return QRect(in_x - 2, track_top(), HANDLE_WIDTH, track_height());
+}
+
+QRect ClipTimelineWidget::out_handle_rect() const
+{
+	int out_x = x_from_ms(m_out_ms);
+	return QRect(out_x - HANDLE_WIDTH + 2, track_top(), HANDLE_WIDTH, track_height());
+}
+
+QRect ClipTimelineWidget::playhead_head_rect() const
+{
+	int pos_x = x_from_ms(m_position_ms);
+	return QRect(pos_x - 6, 4, 12, 14);
+}
+
+void ClipTimelineWidget::paintEvent(QPaintEvent *)
+{
+	QPainter p(this);
+	p.setRenderHint(QPainter::Antialiasing, true);
+
+	int w = width();
+	int track_w = w - (2 * MARGIN_X);
+	if (track_w <= 0) return;
+
+	int in_x = x_from_ms(m_in_ms);
+	int out_x = x_from_ms(m_out_ms);
+	int pos_x = x_from_ms(m_position_ms);
+
+	// 1. Time Ruler (0 .. 18px)
+	p.fillRect(QRect(0, 0, w, 18), QColor("#101318"));
+	p.setPen(QPen(QColor("#242a38"), 1));
+	p.drawLine(0, 18, w, 18);
+
+	// Major & minor ticks
+	qint64 step_sec = 5;
+	if (m_duration_ms > 120000) step_sec = 15;
+	if (m_duration_ms > 300000) step_sec = 30;
+
+	p.setFont(QFont("Segoe UI", 8));
+	qint64 num_steps = m_duration_ms / (step_sec * 1000);
+	for (qint64 i = 0; i <= num_steps; ++i) {
+		qint64 tick_ms = i * step_sec * 1000;
+		int tx = x_from_ms(tick_ms);
+
+		p.setPen(QPen(QColor("#475569"), 1));
+		p.drawLine(tx, 12, tx, 18);
+
+		qint64 sec = (tick_ms / 1000) % 60;
+		qint64 min = (tick_ms / 1000) / 60;
+		QString label = QString("%1:%2").arg(min, 2, 10, QChar('0')).arg(sec, 2, 10, QChar('0'));
+		p.setPen(QColor("#94a3b8"));
+		p.drawText(QRect(tx - 20, 1, 40, 12), Qt::AlignCenter, label);
+	}
+
+	// 2. Filmstrip / Track Area
+	QRect track_rect(MARGIN_X, track_top(), track_w, track_height());
+	p.fillRect(track_rect, QColor("#13161c"));
+
+	if (!m_thumbnails.isEmpty()) {
+		int thumb_count = m_thumbnails.size();
+		int tile_w = track_w / thumb_count;
+		for (int i = 0; i < thumb_count; ++i) {
+			int tile_x = MARGIN_X + (i * tile_w);
+			QRect tile_rect(tile_x, track_top(), tile_w, track_height());
+			p.drawPixmap(tile_rect, m_thumbnails[i].pixmap);
+		}
+	} else {
+		// Placeholder filmstrip design
+		p.setPen(QPen(QColor("#1e2430"), 1));
+		for (int x = MARGIN_X; x < MARGIN_X + track_w; x += 32) {
+			p.drawLine(x, track_top(), x, track_bottom());
+		}
+	}
+
+	// 3. Darken outside range
+	p.fillRect(QRect(MARGIN_X, track_top(), std::max(0, in_x - MARGIN_X), track_height()), QColor(8, 10, 14, 190));
+	p.fillRect(QRect(out_x, track_top(), std::max(0, (MARGIN_X + track_w) - out_x), track_height()), QColor(8, 10, 14, 190));
+
+	// 4. Highlight Selection Range [in_x, out_x]
+	QRect sel_rect(in_x, track_top(), std::max(1, out_x - in_x), track_height());
+	p.fillRect(sel_rect, QColor(0, 229, 255, 20));
+
+	// Selection Top/Bottom glowing bar
+	p.setPen(QPen(QColor("#00e5ff"), 2));
+	p.drawLine(in_x, track_top() + 1, out_x, track_top() + 1);
+	p.drawLine(in_x, track_bottom() - 1, out_x, track_bottom() - 1);
+
+	// 5. IN Handle (Left bracket grip)
+	QRect in_box = in_handle_rect();
+	QPainterPath in_path;
+	in_path.addRoundedRect(in_box, 3, 3);
+	p.fillPath(in_path, m_hover_in ? QColor("#22c55e") : QColor("#16a34a"));
+	p.setPen(QPen(QColor("#4ade80"), 1));
+	p.drawPath(in_path);
+
+	// Grip lines on IN handle
+	p.setPen(QPen(QColor("#ffffff"), 1));
+	p.drawLine(in_box.center().x(), in_box.top() + 8, in_box.center().x(), in_box.bottom() - 8);
+
+	// 6. OUT Handle (Right bracket grip)
+	QRect out_box = out_handle_rect();
+	QPainterPath out_path;
+	out_path.addRoundedRect(out_box, 3, 3);
+	p.fillPath(out_path, m_hover_out ? QColor("#e11d48") : QColor("#be123c"));
+	p.setPen(QPen(QColor("#f43f5e"), 1));
+	p.drawPath(out_path);
+
+	// Grip lines on OUT handle
+	p.setPen(QPen(QColor("#ffffff"), 1));
+	p.drawLine(out_box.center().x(), out_box.top() + 8, out_box.center().x(), out_box.bottom() - 8);
+
+	// 7. Playhead
+	p.setPen(QPen(QColor("#ffffff"), 2));
+	p.drawLine(pos_x, track_top(), pos_x, track_bottom());
+
+	// Playhead top head
+	QRect head = playhead_head_rect();
+	QPainterPath head_path;
+	head_path.moveTo(head.left(), head.top());
+	head_path.lineTo(head.right(), head.top());
+	head_path.lineTo(head.right(), head.top() + 7);
+	head_path.lineTo(head.center().x(), head.bottom());
+	head_path.lineTo(head.left(), head.top() + 7);
+	head_path.closeSubpath();
+
+	p.fillPath(head_path, m_hover_playhead ? QColor("#38bdf8") : QColor("#00e5ff"));
+	p.setPen(QPen(QColor("#ffffff"), 1));
+	p.drawPath(head_path);
+}
+
+void ClipTimelineWidget::mousePressEvent(QMouseEvent *event)
+{
+	if (event->button() != Qt::LeftButton) {
+		return;
+	}
+
+	int mx = event->pos().x();
+	int my = event->pos().y();
+	int in_x = x_from_ms(m_in_ms);
+	int out_x = x_from_ms(m_out_ms);
+	int pos_x = x_from_ms(m_position_ms);
+
+	m_drag_start_x = mx;
+	m_drag_start_in_ms = m_in_ms;
+	m_drag_start_out_ms = m_out_ms;
+
+	if (in_handle_rect().adjusted(-4, -4, 4, 4).contains(event->pos()) || std::abs(mx - in_x) <= 6) {
+		m_drag_mode = DragMode::DraggingInHandle;
+		setCursor(Qt::SizeHorCursor);
+	} else if (out_handle_rect().adjusted(-4, -4, 4, 4).contains(event->pos()) || std::abs(mx - out_x) <= 6) {
+		m_drag_mode = DragMode::DraggingOutHandle;
+		setCursor(Qt::SizeHorCursor);
+	} else if (playhead_head_rect().adjusted(-3, -3, 3, 3).contains(event->pos()) || std::abs(mx - pos_x) <= 5) {
+		m_drag_mode = DragMode::SeekingPlayhead;
+		setCursor(Qt::PointingHandCursor);
+	} else if (event->modifiers() & Qt::AltModifier || (my < track_top() + 4 && mx >= in_x && mx <= out_x)) {
+		m_drag_mode = DragMode::ShiftingRange;
+		setCursor(Qt::ClosedHandCursor);
+	} else {
+		// Direct seek anywhere clicked
+		m_drag_mode = DragMode::SeekingPlayhead;
+		m_position_ms = ms_from_x(mx);
+		emit position_changed(m_position_ms);
+		emit seek_requested(m_position_ms);
+		setCursor(Qt::PointingHandCursor);
+		update();
+	}
+}
+
+void ClipTimelineWidget::mouseMoveEvent(QMouseEvent *event)
+{
+	int mx = event->pos().x();
+
+	if (m_drag_mode == DragMode::None) {
+		// Update hover state and cursor
+		int in_x = x_from_ms(m_in_ms);
+		int out_x = x_from_ms(m_out_ms);
+		int pos_x = x_from_ms(m_position_ms);
+
+		bool h_in = in_handle_rect().adjusted(-4, -4, 4, 4).contains(event->pos()) || std::abs(mx - in_x) <= 6;
+		bool h_out = out_handle_rect().adjusted(-4, -4, 4, 4).contains(event->pos()) || std::abs(mx - out_x) <= 6;
+		bool h_play = playhead_head_rect().adjusted(-3, -3, 3, 3).contains(event->pos()) || std::abs(mx - pos_x) <= 5;
+
+		if (h_in != m_hover_in || h_out != m_hover_out || h_play != m_hover_playhead) {
+			m_hover_in = h_in;
+			m_hover_out = h_out;
+			m_hover_playhead = h_play;
+			update();
+		}
+
+		if (h_in || h_out) {
+			setCursor(Qt::SizeHorCursor);
+		} else if (h_play) {
+			setCursor(Qt::PointingHandCursor);
+		} else if (mx >= in_x && mx <= out_x && event->pos().y() >= track_top()) {
+			setCursor(Qt::PointingHandCursor);
+		} else {
+			setCursor(Qt::ArrowCursor);
+		}
+		return;
+	}
+
+	if (m_drag_mode == DragMode::DraggingInHandle) {
+		qint64 target_ms = ms_from_x(mx);
+		m_in_ms = std::clamp<qint64>(target_ms, 0, m_out_ms - 200);
+		emit range_changed(m_in_ms, m_out_ms);
+		update();
+	} else if (m_drag_mode == DragMode::DraggingOutHandle) {
+		qint64 target_ms = ms_from_x(mx);
+		m_out_ms = std::clamp<qint64>(target_ms, m_in_ms + 200, m_duration_ms);
+		emit range_changed(m_in_ms, m_out_ms);
+		update();
+	} else if (m_drag_mode == DragMode::SeekingPlayhead) {
+		m_position_ms = ms_from_x(mx);
+		emit position_changed(m_position_ms);
+		emit seek_requested(m_position_ms);
+		update();
+	} else if (m_drag_mode == DragMode::ShiftingRange) {
+		qint64 range_len = m_drag_start_out_ms - m_drag_start_in_ms;
+		qint64 delta_ms = ms_from_x(mx) - ms_from_x(m_drag_start_x);
+		qint64 new_in = std::clamp<qint64>(m_drag_start_in_ms + delta_ms, 0, m_duration_ms - range_len);
+		m_in_ms = new_in;
+		m_out_ms = new_in + range_len;
+		emit range_changed(m_in_ms, m_out_ms);
+		update();
+	}
+}
+
+void ClipTimelineWidget::mouseReleaseEvent(QMouseEvent *)
+{
+	m_drag_mode = DragMode::None;
+	setCursor(Qt::ArrowCursor);
+	update();
+}
+
+void ClipTimelineWidget::leaveEvent(QEvent *)
+{
+	if (m_drag_mode == DragMode::None) {
+		m_hover_in = false;
+		m_hover_out = false;
+		m_hover_playhead = false;
+		update();
+	}
+}
+
+} // namespace playtape::frontend

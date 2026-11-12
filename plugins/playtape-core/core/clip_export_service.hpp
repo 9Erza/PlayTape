@@ -1,0 +1,79 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QProcess>
+#include <functional>
+#include <cstdint>
+
+namespace playtape::core {
+
+enum class ClipExportMode {
+	FastStreamCopy = 0, // No re-encoding (-c copy), fastest
+	PreciseH264 = 1,    // Frame-accurate re-encode to H.264 (hardware or libx264)
+	PreciseAV1 = 2      // Frame-accurate re-encode to AV1 (hardware or libsvtav1)
+};
+
+enum class ClipAudioExportMode {
+	MasterMixOnly = 0, // Single stereo track (Master Mix / Track 1)
+	AllTracks = 1      // Retain all recorded tracks (Game, Mic, System, etc.)
+};
+
+struct ClipExportOptions {
+	QString source_path;
+	QString destination_path; // If empty, auto-generated alongside source
+	qint64 in_point_ms = 0;
+	qint64 out_point_ms = 0;
+	ClipExportMode mode = ClipExportMode::FastStreamCopy;
+	ClipAudioExportMode audio_mode = ClipAudioExportMode::MasterMixOnly;
+	int video_bitrate_kbps = 12000;
+	int audio_bitrate_kbps = 192;
+	QString custom_video_encoder; // optional override
+};
+
+class ClipExportService : public QObject {
+	Q_OBJECT
+
+public:
+	static ClipExportService &instance();
+
+	explicit ClipExportService(QObject *parent = nullptr);
+	~ClipExportService() override;
+
+	// Export lifecycle
+	bool start_export(const ClipExportOptions &options);
+	void cancel_export();
+	bool is_exporting() const { return m_exporting; }
+
+	// Static utility helpers
+	static QString format_time_hms_ms(qint64 ms);
+	static qint64 parse_time_hms_ms(const QString &str);
+	static QString generate_destination_path(const QString &source_path, const QString &target_dir = QString());
+	static QString generate_temp_path(const QString &dest_path);
+	static QString find_ffmpeg_executable();
+	static QString find_ffprobe_executable();
+	static QString detect_best_video_encoder(ClipExportMode mode);
+	static QStringList build_ffmpeg_args(const ClipExportOptions &options, const QString &temp_path, const QString &encoder);
+
+signals:
+	void export_progress(int percent, qint64 processed_ms, qint64 total_ms);
+	void export_completed(bool success, const QString &output_path, const QString &error_message);
+
+private slots:
+	void on_process_ready_read_stderr();
+	void on_process_finished(int exit_code, QProcess::ExitStatus exit_status);
+	void on_process_error(QProcess::ProcessError error);
+
+private:
+	void cleanup_temp_file();
+
+	bool m_exporting = false;
+	ClipExportOptions m_current_options;
+	QString m_current_temp_path;
+	QString m_current_final_path;
+	qint64 m_total_duration_ms = 0;
+	QProcess *m_ffmpeg_process = nullptr;
+};
+
+} // namespace playtape::core
