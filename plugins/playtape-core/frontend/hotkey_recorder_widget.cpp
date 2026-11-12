@@ -236,16 +236,18 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	hlayout->addWidget(m_record_btn);
 
 	// Clear Button
-	m_clear_btn = new QPushButton("✕", this);
-	m_clear_btn->setToolTip("Wyczyść skrót");
-	m_clear_btn->setFixedSize(30, 30);
+	m_clear_btn = new QPushButton("Wyczyść", this);
+	m_clear_btn->setToolTip("Wyczyść skrót klawiszowy");
+	m_clear_btn->setFixedHeight(32);
 	m_clear_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1a1e28;"
 		"  border: 1px solid #282f3e;"
-		"  border-radius: 4px;"
+		"  border-radius: 6px;"
 		"  color: #94a3b8;"
-		"  font-weight: 700;"
+		"  font-size: 11px;"
+		"  font-weight: 600;"
+		"  padding: 4px 10px;"
 		"}"
 		"QPushButton:hover {"
 		"  background-color: #2e1c20;"
@@ -257,16 +259,18 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	hlayout->addWidget(m_clear_btn);
 
 	// Reset to Default Button
-	m_reset_btn = new QPushButton("↺", this);
-	m_reset_btn->setToolTip("Przywróć domyślny");
-	m_reset_btn->setFixedSize(30, 30);
+	m_reset_btn = new QPushButton("Domyślny", this);
+	m_reset_btn->setToolTip("Przywróć domyślny skrót klawiszowy");
+	m_reset_btn->setFixedHeight(32);
 	m_reset_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1a1e28;"
 		"  border: 1px solid #282f3e;"
-		"  border-radius: 4px;"
+		"  border-radius: 6px;"
 		"  color: #94a3b8;"
-		"  font-weight: 700;"
+		"  font-size: 11px;"
+		"  font-weight: 600;"
+		"  padding: 4px 10px;"
 		"}"
 		"QPushButton:hover {"
 		"  background-color: #14242c;"
@@ -286,6 +290,13 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	main_vlayout->addWidget(m_conflict_label);
 
 	refresh_display();
+}
+
+void HotkeyRowWidget::set_description(const QString &description)
+{
+	if (m_desc_label) {
+		m_desc_label->setText(description);
+	}
 }
 
 void HotkeyRowWidget::refresh_display()

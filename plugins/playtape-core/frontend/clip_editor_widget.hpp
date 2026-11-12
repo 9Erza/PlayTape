@@ -1,15 +1,13 @@
 #pragma once
 
 #include <QWidget>
-#include <QMediaPlayer>
-#include <QAudioOutput>
-#include <QVideoWidget>
 #include <QLabel>
 #include <QPushButton>
 #include <QSlider>
 #include <QComboBox>
 #include <QProgressBar>
 #include <QKeyEvent>
+#include "native_video_player.hpp"
 
 namespace playtape::frontend {
 
@@ -60,7 +58,8 @@ private slots:
 	// Media player signal handlers
 	void on_player_position_changed(qint64 ms);
 	void on_player_duration_changed(qint64 ms);
-	void on_player_playback_state_changed(QMediaPlayer::PlaybackState state);
+	void on_player_playback_state_changed(bool playing);
+	void on_player_error_occurred(const QString &err);
 
 	// Export slots
 	void on_export_clicked();
@@ -80,10 +79,8 @@ private:
 	qint64 m_out_ms = 0;
 	bool m_is_seeking = false;
 
-	// Multimedia
-	QMediaPlayer *m_player = nullptr;
-	QAudioOutput *m_audio_output = nullptr;
-	QVideoWidget *m_video_widget = nullptr;
+	// Native FFmpeg Player
+	NativeVideoPlayer *m_native_player = nullptr;
 
 	// UI Controls
 	QPushButton *m_back_btn = nullptr;

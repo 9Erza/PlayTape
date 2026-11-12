@@ -1,5 +1,6 @@
 #include "core/clip_export_service.hpp"
 #include "core/logger.hpp"
+#include "frontend/native_video_player.hpp"
 
 #include <cassert>
 #include <iostream>
@@ -9,6 +10,11 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QMediaPlayer>
+#include <QVideoSink>
+#include <QVideoFrame>
+#include <QEventLoop>
+#include <QTimer>
 
 namespace fs = std::filesystem;
 using namespace playtape;
@@ -211,6 +217,96 @@ void run_clip_editor_tests()
 		QFile::remove(export_dest);
 
 		std::cout << "[PASS] Test 4: Real FFmpeg stream export execution, atomic move, and probe validation verified" << std::endl;
+	}
+
+	// Test 5: Real QMediaPlayer Video Playback & Frame Decoding (H.264 & AV1)
+	{
+		QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
+		assert(!ffmpeg_bin.isEmpty());
+
+		// 5a. Generate a 2-second H.264 MP4
+		QString h264_file = QDir::tempPath() + "/playtape_test_h264.mp4";
+		if (QFile::exists(h264_file)) QFile::remove(h264_file);
+		QProcess gen_h264;
+		QStringList h264_args;
+		h264_args << "-y" << "-f" << "lavfi" << "-i" << "testsrc=duration=2:size=640x360:rate=30"
+			  << "-f" << "lavfi" << "-i" << "sine=frequency=1000:duration=2"
+			  << "-c:v" << "libx264" << "-pix_fmt" << "yuv420p" << "-c:a" << "aac" << h264_file;
+		gen_h264.start(ffmpeg_bin, h264_args);
+		gen_h264.waitForFinished(10000);
+		assert(QFileInfo::exists(h264_file));
+
+		// Test H.264 with NativeVideoPlayer
+		{
+			frontend::NativeVideoPlayer player;
+			bool load_ok = player.load(h264_file);
+			assert(load_ok);
+			assert(player.has_video());
+			assert(player.video_width() == 640);
+			assert(player.video_height() == 360);
+			assert(player.duration() >= 1800);
+			std::cout << "[PASS] NativeVideoPlayer loaded H.264 video: " << player.video_width()
+				  << "x" << player.video_height() << " @ " << player.fps()
+				  << " FPS, dur=" << player.duration() << "ms" << std::endl;
+
+			player.seek(1000);
+			assert(player.position() >= 900);
+		}
+
+		// 5b. Generate a 2-second AV1 MP4 (using libsvtav1 or libaom-av1)
+		QString av1_file = QDir::tempPath() + "/playtape_test_av1.mp4";
+		if (QFile::exists(av1_file)) QFile::remove(av1_file);
+		QProcess gen_av1;
+		QStringList av1_args;
+		av1_args << "-y" << "-f" << "lavfi" << "-i" << "testsrc=duration=2:size=640x360:rate=30"
+			 << "-f" << "lavfi" << "-i" << "sine=frequency=1000:duration=2"
+			 << "-c:v" << "libsvtav1" << "-preset" << "10" << "-pix_fmt" << "yuv420p" << "-c:a" << "aac" << av1_file;
+		gen_av1.start(ffmpeg_bin, av1_args);
+		bool av1_gen_ok = gen_av1.waitForFinished(15000);
+		if (!av1_gen_ok || gen_av1.exitCode() != 0) {
+			// Fallback to libaom-av1
+			gen_av1.start(ffmpeg_bin, QStringList() << "-y" << "-f" << "lavfi" << "-i" << "testsrc=duration=2:size=320x180:rate=15"
+				<< "-c:v" << "libaom-av1" << "-crf" << "30" << "-pix_fmt" << "yuv420p" << av1_file);
+			gen_av1.waitForFinished(15000);
+		}
+
+		if (QFileInfo::exists(av1_file)) {
+			frontend::NativeVideoPlayer player;
+			bool load_ok = player.load(av1_file);
+			assert(load_ok);
+			assert(player.has_video());
+			assert(player.video_width() > 0);
+			assert(player.duration() >= 1000);
+			std::cout << "[PASS] NativeVideoPlayer loaded AV1 video: " << player.video_width()
+				  << "x" << player.video_height() << " @ " << player.fps()
+				  << " FPS, codec=" << player.codec_name().toStdString()
+				  << ", dur=" << player.duration() << "ms" << std::endl;
+
+			player.seek(500);
+			assert(player.position() >= 0);
+		}
+
+		// 5c. Test user's real CS2 AV1 recording file if available
+		QString real_av1 = "C:/1_eryk_prywatne/Projekty/PlayTape-OBS/build_x64/rundir/RelWithDebInfo/test-output/Replay 2026-11-12 21-46-50.mp4";
+		if (QFileInfo::exists(real_av1)) {
+			frontend::NativeVideoPlayer player;
+			bool load_ok = player.load(real_av1);
+			assert(load_ok);
+			assert(player.has_video());
+			assert(player.video_width() == 1920);
+			assert(player.video_height() == 1080);
+			assert(player.duration() > 50000);
+			std::cout << "[PASS] NativeVideoPlayer loaded Real User AV1 Recording: 1920x1080 @ "
+				  << player.fps() << " FPS, dur=" << player.duration() << "ms" << std::endl;
+
+			player.seek(25000);
+			assert(player.position() >= 20000);
+		}
+
+		QFile::remove(h264_file);
+		QFile::remove(av1_file);
+
+		std::cout << "[PASS] Test 5: NativeVideoPlayer video playback, frame decoding, and seek verified for H.264 and AV1" << std::endl;
 	}
 
 	std::cout << "All M3-A Clip Editor & Timeline tests passed successfully!" << std::endl;

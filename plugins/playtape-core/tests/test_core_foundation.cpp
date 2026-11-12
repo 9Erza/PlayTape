@@ -1,6 +1,6 @@
 #include <cassert>
 #include <iostream>
-#include <QCoreApplication>
+#include <QApplication>
 #include <obs-module.h>
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
@@ -28,7 +28,7 @@ extern "C" obs_module_t *obs_current_module(void)
 
 int main(int argc, char *argv[])
 {
-	QCoreApplication app(argc, argv);
+	QApplication app(argc, argv);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
@@ -44,6 +44,7 @@ int main(int argc, char *argv[])
 	assert(cfg.game_discovery_enabled == true);
 	assert(cfg.classic_ui == false);
 	assert(cfg.preview_enabled == true);
+	assert(cfg.recordings_path.empty());
 	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
 
 	// Test 2: ServiceManager status before initialization

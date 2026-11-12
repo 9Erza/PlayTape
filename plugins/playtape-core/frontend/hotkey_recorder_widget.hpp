@@ -48,6 +48,7 @@ public:
 	                        QWidget *parent = nullptr);
 
 	void refresh_display();
+	void set_description(const QString &description);
 	core::PlayTapeHotkeyId hotkey_id() const { return m_id; }
 
 signals:

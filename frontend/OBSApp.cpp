@@ -126,9 +126,13 @@ UncleanLaunchAction handleUncleanShutdown(bool enableCrashUpload)
 
 	crashWarning.setIcon(QMessageBox::Warning);
 	crashWarning.setOption(QMessageBox::Option::DontUseNativeDialog);
-	crashWarning.setWindowTitle(QTStr("CrashHandling.Dialog.Title"));
-	crashWarning.setText(QTStr("CrashHandling.Labels.Text"));
+	crashWarning.setWindowTitle("PlayTape — Odtwarzanie po awarii");
+	QString crashText = QTStr("CrashHandling.Labels.Text");
+	crashText.replace("OBS Studio", "PlayTape");
+	crashWarning.setText(crashText);
 
+	// In PlayTape fork, disable uploading crash reports to upstream obsproject.com
+	enableCrashUpload = false;
 	if (enableCrashUpload) {
 		crashWarning.setInformativeText(QTStr("CrashHandling.Labels.PrivacyNotice"));
 

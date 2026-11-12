@@ -19,6 +19,7 @@ class QCheckBox;
 class QComboBox;
 class QTimer;
 class QAction;
+class QSplitter;
 
 namespace playtape::frontend {
 
@@ -130,6 +131,8 @@ private slots:
 	void on_settings_preview_startup_toggled(bool checked);
 	void on_settings_ui_mode_changed(int index);
 	void on_settings_browse_folder_clicked();
+	void on_settings_reset_folder_clicked();
+	void on_composition_doctor_clicked();
 
 	// Audio Settings Slots (M2-D)
 	void on_open_audio_settings_requested();
@@ -154,6 +157,7 @@ private:
 	void update_replay_status_ui();
 	void update_window_title();
 	void update_hotkey_labels();
+	void update_hotkey_descriptions(uint32_t duration_sec);
 	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
 
@@ -248,8 +252,10 @@ private:
 	QPushButton *m_profile_save_btn = nullptr;
 	QPushButton *m_profile_new_btn = nullptr;
 	QPushButton *m_profile_pin_btn = nullptr;
+	QPushButton *m_composition_doctor_btn = nullptr;
 	QLabel *m_profile_saved_indicator = nullptr;
 
+	QSplitter *m_studio_splitter = nullptr;
 	QFrame *m_canvas_holder = nullptr;
 	QFrame *m_studio_sidebar = nullptr;
 	QLabel *m_scene_name_label = nullptr;
@@ -279,6 +285,8 @@ private:
 	QLabel *m_hardware_gpu_label = nullptr;
 	QLabel *m_hardware_encoder_label = nullptr;
 	QLabel *m_output_folder_label = nullptr;
+	QLabel *m_folder_warning_badge = nullptr;
+	QPushButton *m_reset_folder_btn = nullptr;
 
 	// Audio Settings View Widgets (M2-D)
 	QComboBox *m_settings_mic_device_combo = nullptr;

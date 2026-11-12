@@ -17,6 +17,7 @@
 #include "clip_library_widget.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
+#include "composition_doctor.hpp"
 #include "obs_frontend_gateway.hpp"
 #include "../core/playtape_version.hpp"
 #include "../core/hotkey_manager.hpp"
@@ -25,6 +26,7 @@
 #include <obs-module.h>
 #include <obs-frontend-api.h>
 #include <util/bmem.h>
+#include <util/config-file.h>
 
 #include <QMainWindow>
 #include <QDockWidget>
@@ -35,6 +37,7 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QStackedWidget>
+#include <QSplitter>
 #include <QPushButton>
 #include <QLabel>
 #include <QListWidget>
@@ -227,6 +230,13 @@ void on_hk_demo_filter_game(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 	}
 }
 
+void on_hk_doctor(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "on_composition_doctor_clicked", Qt::QueuedConnection);
+	}
+}
+
 void on_hk_preview(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 {
 	if (pressed && PlayTapeWorkspace::instance()) {
@@ -379,6 +389,13 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		s_hidden_docks.push_back(dock);
 	}
 
+	// Disable blocking modal confirmation on exit for smooth gaming UX
+	config_t *user_cfg = obs_frontend_get_user_config();
+	if (user_cfg) {
+		config_set_bool(user_cfg, "General", "ConfirmOnExit", false);
+		config_set_bool(user_cfg, "General", "EnableAutoUpdates", false);
+	}
+
 	// Setup View menu action for fallback
 	QMenu *view_menu = mainWindow->findChild<QMenu *>("viewMenu");
 	if (view_menu) {
@@ -409,6 +426,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoSearch", "PlayTape: Demo Search", on_hk_demo_search, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterFav", "PlayTape: Demo Filter Fav", on_hk_demo_filter_fav, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterGame", "PlayTape: Demo Filter Game", on_hk_demo_filter_game, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenDoctor", "PlayTape: Open Composition Doctor", on_hk_doctor, nullptr));
 	}
 
 	// Determine starting mode
@@ -435,8 +453,13 @@ void PlayTapeWorkspace::teardown()
 	s_nav_hotkeys.clear();
 
 	if (s_instance) {
-		set_playtape_mode(false);
-		delete s_instance;
+		if (s_instance->clip_editor()) {
+			s_instance->clip_editor()->unload_clip();
+		}
+		if (s_canvas_editor && s_original_centralwidget) {
+			s_canvas_editor->setParent(s_original_centralwidget);
+		}
+		s_instance->deleteLater();
 		s_instance = nullptr;
 	}
 	s_hidden_docks.clear();
@@ -1142,6 +1165,13 @@ void PlayTapeWorkspace::setup_studio_view()
 	connect(m_profile_new_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_new_clicked);
 	top_bar_layout->addWidget(m_profile_new_btn);
 
+	m_composition_doctor_btn = new QPushButton(tr_text("PlayTape.Studio.Doctor", "Diagnostyka scen"), m_studio_top_bar);
+	m_composition_doctor_btn->setIcon(IconHelper::filters_icon(13, QColor("#cbd5e1")));
+	m_composition_doctor_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_composition_doctor_btn->setToolTip(tr_text("PlayTape.Studio.DoctorTooltip", "Skanuj i usuń syntetyczne karty testowe oraz zanieczyszczenia scen"));
+	connect(m_composition_doctor_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_composition_doctor_clicked);
+	top_bar_layout->addWidget(m_composition_doctor_btn);
+
 	m_profile_saved_indicator = new QLabel(tr_text("PlayTape.Profile.SavedNotice", "Profil zapisany!"), m_studio_top_bar);
 	m_profile_saved_indicator->setStyleSheet("color: #4ade80; font-weight: 700; font-size: 11px;");
 	m_profile_saved_indicator->setVisible(false);
@@ -1150,18 +1180,26 @@ void PlayTapeWorkspace::setup_studio_view()
 	top_bar_layout->addStretch(1);
 	layout->addWidget(m_studio_top_bar);
 
-	// Main Studio Area: Canvas + Sidebar
-	auto *workspace_body = new QHBoxLayout();
-	workspace_body->setContentsMargins(0, 0, 0, 0);
-	workspace_body->setSpacing(12);
+	// Main Studio Area: Canvas + Sidebar using QSplitter (M3-D)
+	m_studio_splitter = new QSplitter(Qt::Horizontal, m_studio_view);
+	m_studio_splitter->setHandleWidth(4);
+	m_studio_splitter->setStyleSheet(
+		"QSplitter::handle:horizontal {"
+		"  background-color: #232834;"
+		"}"
+		"QSplitter::handle:horizontal:hover {"
+		"  background-color: #00d2c4;"
+		"}"
+	);
 
 	// Canvas & Audio Mixer Column (M2-D)
-	auto *canvas_and_mixer_layout = new QVBoxLayout();
+	auto *canvas_and_mixer_container = new QWidget(m_studio_splitter);
+	auto *canvas_and_mixer_layout = new QVBoxLayout(canvas_and_mixer_container);
 	canvas_and_mixer_layout->setContentsMargins(0, 0, 0, 0);
 	canvas_and_mixer_layout->setSpacing(8);
 
 	// Studio Canvas Frame (Holds native canvasEditor)
-	m_canvas_holder = new QFrame(m_studio_view);
+	m_canvas_holder = new QFrame(canvas_and_mixer_container);
 	m_canvas_holder->setObjectName("StudioCanvasFrame");
 	m_canvas_holder->setAttribute(Qt::WA_NativeWindow, true);
 	auto *canvas_layout = new QVBoxLayout(m_canvas_holder);
@@ -1170,17 +1208,17 @@ void PlayTapeWorkspace::setup_studio_view()
 	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
 
 	// Native PlayTape Audio Mixer Card (M2-D)
-	m_audio_mixer = new AudioMixerCard(m_studio_view);
+	m_audio_mixer = new AudioMixerCard(canvas_and_mixer_container);
 	connect(m_audio_mixer, &AudioMixerCard::open_audio_settings_requested, this, &PlayTapeWorkspace::on_open_audio_settings_requested);
 	canvas_and_mixer_layout->addWidget(m_audio_mixer, 0);
 
-	workspace_body->addLayout(canvas_and_mixer_layout, 1);
+	m_studio_splitter->addWidget(canvas_and_mixer_container);
 
 	// Studio Sidebar (Sources, Selection, Controls)
-	m_studio_sidebar = new QFrame(m_studio_view);
+	m_studio_sidebar = new QFrame(m_studio_splitter);
 	m_studio_sidebar->setObjectName("StudioSidebar");
-	m_studio_sidebar->setMinimumWidth(280);
-	m_studio_sidebar->setMaximumWidth(320);
+	m_studio_sidebar->setMinimumWidth(340);
+	m_studio_sidebar->setMaximumWidth(520);
 	auto *side_layout = new QVBoxLayout(m_studio_sidebar);
 	side_layout->setContentsMargins(12, 12, 12, 12);
 	side_layout->setSpacing(10);
@@ -1275,29 +1313,37 @@ void PlayTapeWorkspace::setup_studio_view()
 
 	// Quick Transform Grid
 	auto *trans_grid = new QGridLayout();
-	trans_grid->setSpacing(6);
+	trans_grid->setSpacing(8);
 
 	auto *fit_btn = new QPushButton(tr_text("PlayTape.Studio.FitToScreen", "Dopasuj"), m_selected_source_card);
 	fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
 	fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	fit_btn->setMinimumHeight(32);
+	fit_btn->setToolTip(tr_text("PlayTape.Studio.FitTooltip", "Dopasuj do ekranu z zachowaniem proporcji"));
 	connect(fit_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_fit_clicked);
 	trans_grid->addWidget(fit_btn, 0, 0);
 
 	auto *center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Wyśrodkuj"), m_selected_source_card);
 	center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
 	center_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	center_btn->setMinimumHeight(32);
+	center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj na ekranie"));
 	connect(center_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_center_clicked);
 	trans_grid->addWidget(center_btn, 0, 1);
 
 	auto *stretch_btn = new QPushButton(tr_text("PlayTape.Studio.StretchToScreen", "Rozciągnij"), m_selected_source_card);
 	stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
 	stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	stretch_btn->setMinimumHeight(32);
+	stretch_btn->setToolTip(tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu (16:9)"));
 	connect(stretch_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
 	trans_grid->addWidget(stretch_btn, 1, 0);
 
 	auto *reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Reset"), m_selected_source_card);
 	reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
 	reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	reset_btn->setMinimumHeight(32);
+	reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar 1:1"));
 	connect(reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
 	trans_grid->addWidget(reset_btn, 1, 1);
 
@@ -1322,8 +1368,12 @@ void PlayTapeWorkspace::setup_studio_view()
 	sel_layout->addLayout(sel_btn_row);
 	side_layout->addWidget(m_selected_source_card);
 
-	workspace_body->addWidget(m_studio_sidebar);
-	layout->addLayout(workspace_body, 1);
+	m_studio_splitter->addWidget(m_studio_sidebar);
+	m_studio_splitter->setStretchFactor(0, 3);
+	m_studio_splitter->setStretchFactor(1, 1);
+	m_studio_splitter->setSizes({800, 380});
+
+	layout->addWidget(m_studio_splitter, 1);
 }
 
 void PlayTapeWorkspace::setup_settings_view()
@@ -1604,10 +1654,18 @@ void PlayTapeWorkspace::setup_settings_view()
 	folder_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
 	folder_layout->addWidget(folder_hdr);
 
+	auto *folder_desc = new QLabel(tr_text("PlayTape.Settings.FolderDesc", "Miejsce na dysku, w którym zapisywane są powtórki (Replay Buffer) oraz pełne nagrania."), folder_card);
+	folder_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	folder_layout->addWidget(folder_desc);
+
 	auto *path_row = new QHBoxLayout();
 	char *rec_path = obs_frontend_get_current_record_output_path();
-	QString current_path = rec_path ? QString::fromUtf8(rec_path) : "Videos";
+	QString current_path = rec_path ? QString::fromUtf8(rec_path) : "";
 	if (rec_path) bfree(rec_path);
+
+	if (current_path.isEmpty()) {
+		current_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + "/PlayTape";
+	}
 
 	m_output_folder_label = new QLabel(current_path, folder_card);
 	m_output_folder_label->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #cbd5e1;");
@@ -1618,12 +1676,28 @@ void PlayTapeWorkspace::setup_settings_view()
 	connect(browse_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_settings_browse_folder_clicked);
 	path_row->addWidget(browse_btn);
 
+	m_reset_folder_btn = new QPushButton(tr_text("PlayTape.Settings.ResetFolder", "Ustaw domyślny"), folder_card);
+	m_reset_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_reset_folder_btn->setToolTip("Przywróć domyślny folder (%USERPROFILE%\\Videos\\PlayTape)");
+	connect(m_reset_folder_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_settings_reset_folder_clicked);
+	path_row->addWidget(m_reset_folder_btn);
+
 	folder_layout->addLayout(path_row);
+
+	// Warning badge if folder points to internal build directory
+	bool is_test_dir = current_path.contains("test-output", Qt::CaseInsensitive) || current_path.contains("RelWithDebInfo", Qt::CaseInsensitive);
+	m_folder_warning_badge = new QLabel(tr_text("PlayTape.Settings.FolderWarning", "Uwaga: katalog wskazuje na folder deweloperski kompilacji! Kliknij 'Ustaw domyślny'."), folder_card);
+	m_folder_warning_badge->setStyleSheet("color: #f87171; font-size: 11px; font-weight: 600; padding: 4px;");
+	m_folder_warning_badge->setVisible(is_test_dir);
+	folder_layout->addWidget(m_folder_warning_badge);
+
 	layout->addWidget(folder_card);
 
 	layout->addStretch(1);
 	scroll->setWidget(content);
 	outer_layout->addWidget(scroll);
+
+	update_hotkey_descriptions(Config::instance().data().replay_buffer_seconds);
 }
 
 void PlayTapeWorkspace::switch_to_tab(int tab_index)
@@ -2822,6 +2896,16 @@ void PlayTapeWorkspace::on_settings_duration_changed(int value)
 {
 	Config::instance().data().replay_buffer_seconds = static_cast<uint32_t>(value);
 	Config::instance().save();
+	update_hotkey_descriptions(static_cast<uint32_t>(value));
+}
+
+void PlayTapeWorkspace::update_hotkey_descriptions(uint32_t duration_sec)
+{
+	for (auto *row : m_hotkey_rows) {
+		if (row && row->hotkey_id() == core::PlayTapeHotkeyId::SaveReplay) {
+			row->set_description(QString("Zapisuje ostatnie %1 sekund gry do pliku MP4").arg(duration_sec));
+		}
+	}
 }
 
 void PlayTapeWorkspace::on_settings_auto_replay_toggled(bool checked)
@@ -2854,7 +2938,55 @@ void PlayTapeWorkspace::on_settings_browse_folder_clicked()
 	QString dir = QFileDialog::getExistingDirectory(this, tr_text("PlayTape.Settings.FolderGroup", "Katalog Nagrań"));
 	if (!dir.isEmpty()) {
 		m_output_folder_label->setText(dir);
+		QDir().mkpath(dir);
+
+		config_t *profile_cfg = obs_frontend_get_profile_config();
+		if (profile_cfg) {
+			config_set_string(profile_cfg, "SimpleOutput", "FilePath", dir.toUtf8().constData());
+			config_set_string(profile_cfg, "AdvOut", "RecFilePath", dir.toUtf8().constData());
+			config_save_safe(profile_cfg, "tmp", "bak");
+		}
+
+		Config::instance().data().recordings_path = dir.toStdString();
+		Config::instance().save();
+
+		bool is_test = dir.contains("test-output", Qt::CaseInsensitive) || dir.contains("RelWithDebInfo", Qt::CaseInsensitive);
+		if (m_folder_warning_badge) {
+			m_folder_warning_badge->setVisible(is_test);
+		}
 	}
+}
+
+void PlayTapeWorkspace::on_settings_reset_folder_clicked()
+{
+	QString default_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + "/PlayTape";
+	QDir().mkpath(default_path);
+	m_output_folder_label->setText(default_path);
+
+	config_t *profile_cfg = obs_frontend_get_profile_config();
+	if (profile_cfg) {
+		config_set_string(profile_cfg, "SimpleOutput", "FilePath", default_path.toUtf8().constData());
+		config_set_string(profile_cfg, "AdvOut", "RecFilePath", default_path.toUtf8().constData());
+		config_save_safe(profile_cfg, "tmp", "bak");
+	}
+
+	Config::instance().data().recordings_path = default_path.toStdString();
+	Config::instance().save();
+
+	if (m_folder_warning_badge) {
+		m_folder_warning_badge->setVisible(false);
+	}
+	show_notification("Przywrócono domyślny folder nagrań: " + default_path);
+}
+
+void PlayTapeWorkspace::on_composition_doctor_clicked()
+{
+	auto *dlg = new CompositionDoctorDialog(this);
+	dlg->setAttribute(Qt::WA_DeleteOnClose);
+	connect(dlg, &QDialog::finished, this, [this](int) {
+		refresh_sources_list();
+	});
+	dlg->show();
 }
 
 // Audio Settings Slots (M2-D)

@@ -4,6 +4,7 @@
 #include "core/service_manager.hpp"
 #include "core/config.hpp"
 #include "core/logger.hpp"
+#include "frontend/composition_doctor.hpp"
 
 #include <cassert>
 #include <iostream>
@@ -235,6 +236,61 @@ void run_capture_state_tests()
 		}
 
 		std::cout << "[PASS] Test 9: Legacy profiles.json migration (exe:cs2.exe -> steam:730 WGC)" << std::endl;
+	}
+
+	// Test 10: CompositionDoctor detection, backup and cleanup
+	{
+		std::string test_scene_json = R"({
+			"scene_order": [{"name": "PlayTape - Counter-Strike 2"}],
+			"sources": [
+				{
+					"id": "scene",
+					"name": "PlayTape - Counter-Strike 2",
+					"settings": {
+						"items": [
+							{"id": 1, "name": "Okno: Counter-Strike 2", "visible": true},
+							{"id": 2, "name": "CS2_Bg_9999", "visible": true},
+							{"id": 3, "name": "PlayTape_Logo_1234", "visible": true},
+							{"id": 4, "name": "STAGE 2 TRANSFORMED COMPLETE", "visible": true}
+						]
+					}
+				},
+				{"id": "window_capture", "name": "Okno: Counter-Strike 2"},
+				{"id": "color_source", "name": "CS2_Bg_9999"},
+				{"id": "image_source", "name": "PlayTape_Logo_1234"},
+				{"id": "text_ft2_source", "name": "STAGE 2 TRANSFORMED COMPLETE"}
+			]
+		})";
+
+		std::string scene_path = (fs::temp_directory_path() / "test_composition_scene.json").string();
+		std::ofstream ofs(scene_path);
+		ofs << test_scene_json;
+		ofs.close();
+
+		auto items = frontend::CompositionDoctor::scan_scene_file(QString::fromStdString(scene_path));
+		assert(items.size() == 3);
+		assert(items[0].item_name == "CS2_Bg_9999");
+		assert(items[1].item_name == "PlayTape_Logo_1234");
+		assert(items[2].item_name == "STAGE 2 TRANSFORMED COMPLETE");
+
+		int cleaned = frontend::CompositionDoctor::clean_scene_file(QString::fromStdString(scene_path), true);
+		assert(cleaned == 3);
+
+		auto remaining = frontend::CompositionDoctor::scan_scene_file(QString::fromStdString(scene_path));
+		assert(remaining.empty());
+
+		// Verify Okno: Counter-Strike 2 was preserved
+		std::ifstream ifs(scene_path);
+		std::string cleaned_content((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+		ifs.close();
+		assert(cleaned_content.find("Okno: Counter-Strike 2") != std::string::npos);
+		assert(cleaned_content.find("CS2_Bg_9999") == std::string::npos);
+
+		if (fs::exists(scene_path)) {
+			fs::remove(scene_path);
+		}
+
+		std::cout << "[PASS] Test 10: CompositionDoctor detection, backup and cleanup verified" << std::endl;
 	}
 
 	csm.shutdown();

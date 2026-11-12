@@ -65,22 +65,18 @@ void ClipEditorWidget::setup_ui()
 	header_bar->addStretch(1);
 	main_layout->addLayout(header_bar);
 
-	// 2. Video Player Area
-	m_video_widget = new QVideoWidget(this);
-	m_video_widget->setStyleSheet("background-color: #000000; border: 1px solid #1e2430; border-radius: 8px;");
-	m_video_widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	m_video_widget->setMinimumHeight(280);
+	// 2. Video Player Area (Native FFmpeg Video Player - AV1 & H.264 supported)
+	m_native_player = new NativeVideoPlayer(this);
+	m_native_player->setStyleSheet("background-color: #000000; border: 1px solid #1e2430; border-radius: 8px;");
+	m_native_player->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	m_native_player->setMinimumHeight(280);
 
-	m_player = new QMediaPlayer(this);
-	m_audio_output = new QAudioOutput(this);
-	m_player->setAudioOutput(m_audio_output);
-	m_player->setVideoOutput(m_video_widget);
+	connect(m_native_player, &NativeVideoPlayer::position_changed, this, &ClipEditorWidget::on_player_position_changed);
+	connect(m_native_player, &NativeVideoPlayer::duration_changed, this, &ClipEditorWidget::on_player_duration_changed);
+	connect(m_native_player, &NativeVideoPlayer::playback_state_changed, this, &ClipEditorWidget::on_player_playback_state_changed);
+	connect(m_native_player, &NativeVideoPlayer::error_occurred, this, &ClipEditorWidget::on_player_error_occurred);
 
-	connect(m_player, &QMediaPlayer::positionChanged, this, &ClipEditorWidget::on_player_position_changed);
-	connect(m_player, &QMediaPlayer::durationChanged, this, &ClipEditorWidget::on_player_duration_changed);
-	connect(m_player, &QMediaPlayer::playbackStateChanged, this, &ClipEditorWidget::on_player_playback_state_changed);
-
-	main_layout->addWidget(m_video_widget, 1);
+	main_layout->addWidget(m_native_player, 1);
 
 	// 3. Playback Controls Bar
 	auto *controls_card = new QWidget(this);
@@ -277,8 +273,8 @@ void ClipEditorWidget::set_trim_range_for_demo(qint64 in_ms, qint64 out_ms)
 		m_timeline->set_out_point(m_out_ms);
 		m_timeline->set_position((m_in_ms + m_out_ms) / 2);
 	}
-	if (m_player) {
-		m_player->setPosition((m_in_ms + m_out_ms) / 2);
+	if (m_native_player) {
+		m_native_player->seek((m_in_ms + m_out_ms) / 2);
 	}
 	update_time_display();
 	update_range_display();
@@ -380,8 +376,13 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 
 	probe_media_info(file_path);
 
-	m_player->setSource(QUrl::fromLocalFile(file_path));
-	m_audio_output->setVolume(static_cast<float>(m_volume_slider->value()) / 100.0f);
+	bool loaded = m_native_player->load(file_path);
+	m_native_player->set_volume(static_cast<float>(m_volume_slider->value()) / 100.0f);
+
+	if (loaded) {
+		qint64 dur = m_native_player->duration();
+		if (dur > 0) m_duration_ms = dur;
+	}
 
 	// Load filmstrip in timeline
 	qint64 dur = m_duration_ms > 0 ? m_duration_ms : 60000;
@@ -393,9 +394,6 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 	m_out_ms = dur;
 	update_time_display();
 	update_range_display();
-
-	// Pause initially at start frame
-	m_player->pause();
 }
 
 void ClipEditorWidget::unload_clip()
@@ -404,9 +402,8 @@ void ClipEditorWidget::unload_clip()
 		core::ClipExportService::instance().cancel_export();
 	}
 
-	if (m_player) {
-		m_player->stop();
-		m_player->setSource(QUrl());
+	if (m_native_player) {
+		m_native_player->unload();
 	}
 
 	if (m_timeline) {
@@ -425,43 +422,43 @@ void ClipEditorWidget::unload_clip()
 
 void ClipEditorWidget::on_play_pause_clicked()
 {
-	if (m_player->playbackState() == QMediaPlayer::PlayingState) {
-		m_player->pause();
+	if (m_native_player->is_playing()) {
+		m_native_player->pause();
 	} else {
 		// If at OUT point or beyond, jump to IN before playing
-		if (m_player->position() >= m_out_ms) {
-			m_player->setPosition(m_in_ms);
+		if (m_native_player->position() >= m_out_ms) {
+			m_native_player->seek(m_in_ms);
 		}
-		m_player->play();
+		m_native_player->play();
 	}
 }
 
 void ClipEditorWidget::on_stop_clicked()
 {
-	m_player->stop();
-	m_player->setPosition(m_in_ms);
+	m_native_player->stop();
+	m_native_player->seek(m_in_ms);
 	m_timeline->set_position(m_in_ms);
 	update_time_display();
 }
 
 void ClipEditorWidget::on_seek_step(qint64 delta_ms)
 {
-	qint64 new_pos = std::clamp<qint64>(m_player->position() + delta_ms, 0, m_duration_ms);
-	m_player->setPosition(new_pos);
+	qint64 new_pos = std::clamp<qint64>(m_native_player->position() + delta_ms, 0, m_duration_ms);
+	m_native_player->seek(new_pos);
 	m_timeline->set_position(new_pos);
 	update_time_display();
 }
 
 void ClipEditorWidget::on_jump_to_in()
 {
-	m_player->setPosition(m_in_ms);
+	m_native_player->seek(m_in_ms);
 	m_timeline->set_position(m_in_ms);
 	update_time_display();
 }
 
 void ClipEditorWidget::on_jump_to_out()
 {
-	m_player->setPosition(m_out_ms);
+	m_native_player->seek(m_out_ms);
 	m_timeline->set_position(m_out_ms);
 	update_time_display();
 }
@@ -469,7 +466,7 @@ void ClipEditorWidget::on_jump_to_out()
 void ClipEditorWidget::on_volume_changed(int value)
 {
 	float vol = static_cast<float>(value) / 100.0f;
-	m_audio_output->setVolume(vol);
+	m_native_player->set_volume(vol);
 	if (value == 0) {
 		m_mute_btn->setIcon(IconHelper::mute_icon(14, QColor("#cbd5e1")));
 	} else {
@@ -479,9 +476,9 @@ void ClipEditorWidget::on_volume_changed(int value)
 
 void ClipEditorWidget::on_mute_toggled()
 {
-	bool muted = m_audio_output->isMuted();
-	m_audio_output->setMuted(!muted);
-	if (!muted) {
+	bool is_mut = !m_native_player->is_muted();
+	m_native_player->set_muted(is_mut);
+	if (is_mut) {
 		m_mute_btn->setIcon(IconHelper::mute_icon(14, QColor("#f43f5e")));
 	} else {
 		m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
@@ -490,7 +487,7 @@ void ClipEditorWidget::on_mute_toggled()
 
 void ClipEditorWidget::on_mark_in_clicked()
 {
-	qint64 current_pos = m_player->position();
+	qint64 current_pos = m_native_player->position();
 	m_in_ms = std::clamp<qint64>(current_pos, 0, m_out_ms - 200);
 	m_timeline->set_in_point(m_in_ms);
 	update_range_display();
@@ -498,7 +495,7 @@ void ClipEditorWidget::on_mark_in_clicked()
 
 void ClipEditorWidget::on_mark_out_clicked()
 {
-	qint64 current_pos = m_player->position();
+	qint64 current_pos = m_native_player->position();
 	m_out_ms = std::clamp<qint64>(current_pos, m_in_ms + 200, m_duration_ms);
 	m_timeline->set_out_point(m_out_ms);
 	update_range_display();
@@ -529,7 +526,7 @@ void ClipEditorWidget::on_timeline_range_changed(qint64 in_ms, qint64 out_ms)
 void ClipEditorWidget::on_timeline_seek_requested(qint64 ms)
 {
 	m_is_seeking = true;
-	m_player->setPosition(ms);
+	m_native_player->seek(ms);
 	m_is_seeking = false;
 	update_time_display();
 }
@@ -542,9 +539,9 @@ void ClipEditorWidget::on_player_position_changed(qint64 ms)
 	}
 
 	// Auto-pause when playback reaches OUT point during normal playback
-	if (m_player->playbackState() == QMediaPlayer::PlayingState && ms >= m_out_ms) {
-		m_player->pause();
-		m_player->setPosition(m_out_ms);
+	if (m_native_player->is_playing() && ms >= m_out_ms) {
+		m_native_player->pause();
+		m_native_player->seek(m_out_ms);
 		m_timeline->set_position(m_out_ms);
 		update_time_display();
 	}
@@ -564,18 +561,27 @@ void ClipEditorWidget::on_player_duration_changed(qint64 ms)
 	}
 }
 
-void ClipEditorWidget::on_player_playback_state_changed(QMediaPlayer::PlaybackState state)
+void ClipEditorWidget::on_player_playback_state_changed(bool playing)
 {
-	if (state == QMediaPlayer::PlayingState) {
+	if (playing) {
 		m_play_pause_btn->setIcon(IconHelper::pause_icon(14, QColor("#081318")));
+		m_play_pause_btn->setToolTip(tr("Wstrzymaj (Spacja)"));
 	} else {
 		m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+		m_play_pause_btn->setToolTip(tr("Odtwórz (Spacja)"));
 	}
+}
+
+void ClipEditorWidget::on_player_error_occurred(const QString &err)
+{
+	Logger::error(QString("ClipEditor NativePlayer error: %1").arg(err).toStdString());
+	m_meta_badge->setText("Błąd odtwarzania");
+	m_meta_badge->setStyleSheet("background-color: #451a1a; color: #f87171; border: 1px solid #ef4444;");
 }
 
 void ClipEditorWidget::update_time_display()
 {
-	qint64 pos = m_player ? m_player->position() : 0;
+	qint64 pos = m_native_player ? m_native_player->position() : 0;
 	QString pos_str = core::ClipExportService::format_time_hms_ms(pos);
 	QString dur_str = core::ClipExportService::format_time_hms_ms(m_duration_ms);
 	m_time_label->setText(QString("%1 / %2").arg(pos_str, dur_str));

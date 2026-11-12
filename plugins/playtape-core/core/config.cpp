@@ -60,6 +60,7 @@ bool Config::load()
 	obs_data_set_default_bool(data, "system_audio_enabled", false); // Privacy default: OFF
 	obs_data_set_default_double(data, "system_audio_volume", 1.0);
 	obs_data_set_default_string(data, "audio_track_mode", "standard");
+	obs_data_set_default_string(data, "recordings_path", "");
 
 	data_.enabled = obs_data_get_bool(data, "enabled");
 	data_.auto_replay_buffer = obs_data_get_bool(data, "auto_replay_buffer");
@@ -89,6 +90,7 @@ bool Config::load()
 	data_.system_audio_enabled = obs_data_get_bool(data, "system_audio_enabled");
 	data_.system_audio_volume = static_cast<float>(obs_data_get_double(data, "system_audio_volume"));
 	data_.audio_track_mode = obs_data_get_string(data, "audio_track_mode");
+	data_.recordings_path = obs_data_get_string(data, "recordings_path");
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_get_obj(data, "hotkeys");
@@ -156,6 +158,7 @@ bool Config::save() const
 	obs_data_set_bool(data, "system_audio_enabled", data_.system_audio_enabled);
 	obs_data_set_double(data, "system_audio_volume", data_.system_audio_volume);
 	obs_data_set_string(data, "audio_track_mode", data_.audio_track_mode.c_str());
+	obs_data_set_string(data, "recordings_path", data_.recordings_path.c_str());
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_create();

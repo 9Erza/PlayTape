@@ -6,11 +6,11 @@ namespace playtape {
 
 inline const char *version()
 {
-	return "0.7.0-m3c";
+	return "0.8.0-m3d";
 }
 
 #ifndef PLAYTAPE_GIT_COMMIT
-#define PLAYTAPE_GIT_COMMIT "e078c087a"
+#define PLAYTAPE_GIT_COMMIT "61c6f8c2b"
 #endif
 
 #ifndef PLAYTAPE_BUILD_CONFIG

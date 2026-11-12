@@ -131,12 +131,20 @@ void ClipTimelineWidget::load_filmstrip(const QString &clip_path, qint64 duratio
 				m_thumbnails.clear();
 				for (int i = 1; i <= NUM_FRAMES; ++i) {
 					QString frame_path = QString("%1/frame_%2.jpg").arg(temp_dir).arg(i);
-					QPixmap pm(frame_path);
-					if (!pm.isNull()) {
-						m_thumbnails.append({i * step_ms, pm});
+					if (QFileInfo::exists(frame_path)) {
+						QPixmap pm(frame_path);
+						if (!pm.isNull()) {
+							m_thumbnails.append({i * step_ms, pm});
+						}
 					}
 				}
+				Logger::info(QString("Loaded %1 filmstrip thumbnails for timeline").arg(m_thumbnails.size()).toStdString());
 				update();
+			} else {
+				if (m_thumbnail_proc) {
+					QString err = QString::fromUtf8(m_thumbnail_proc->readAllStandardError());
+					Logger::warning(QString("Filmstrip generation exited with code %1: %2").arg(exit_code).arg(err).toStdString());
+				}
 			}
 			if (m_thumbnail_proc) {
 				m_thumbnail_proc->deleteLater();
@@ -145,16 +153,15 @@ void ClipTimelineWidget::load_filmstrip(const QString &clip_path, qint64 duratio
 		});
 
 	// Fast ffmpeg command to extract frames:
-	// Use fps filter: fps=NUM_FRAMES/duration
 	double total_sec = duration_ms / 1000.0;
 	if (total_sec < 1.0) total_sec = 1.0;
 	double fps_val = static_cast<double>(NUM_FRAMES) / total_sec;
 
 	QStringList args;
-	args << "-y" << "-i" << clip_path
+	args << "-y" << "-i" << QDir::toNativeSeparators(clip_path)
 	     << "-vf" << QString("fps=%1,scale=160:90").arg(fps_val, 0, 'f', 4)
 	     << "-vframes" << QString::number(NUM_FRAMES)
-	     << QString("%1/frame_%01d.jpg").arg(temp_dir);
+	     << QDir::toNativeSeparators(QString("%1/frame_%%01d.jpg").arg(temp_dir));
 
 	m_thumbnail_proc->start(ffmpeg_bin, args);
 }

@@ -79,7 +79,6 @@ void cleanup_playtape_ui()
 
 	playtape::Logger::info("Cleaning up PlayTape Foundation UI...");
 	playtape::frontend::PlayTapeWorkspace::teardown();
-	obs_frontend_remove_dock("playtape_foundation");
 	s_foundation_widget = nullptr;
 	s_ui_initialized = false;
 }

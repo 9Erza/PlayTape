@@ -31,6 +31,9 @@ struct ConfigData {
 	float system_audio_volume = 1.0f;
 	std::string audio_track_mode = "standard";  // "standard" or "multitrack"
 
+	// Recordings storage path (M3-D)
+	std::string recordings_path;
+
 	// Configurable Global Hotkeys (M3-B)
 	std::unordered_map<std::string, std::string> hotkeys;
 };
