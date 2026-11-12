@@ -12,6 +12,7 @@ class GameProfileManager;
 class CaptureStateManager;
 class AudioManager;
 class HotkeyManager;
+class ClipIndexManager;
 }
 
 class ServiceManager {
@@ -31,6 +32,7 @@ public:
 	core::CaptureStateManager &capture_manager();
 	core::AudioManager &audio_manager();
 	core::HotkeyManager &hotkey_manager();
+	core::ClipIndexManager &clip_index_manager();
 
 private:
 	ServiceManager() = default;

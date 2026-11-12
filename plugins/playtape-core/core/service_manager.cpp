@@ -7,6 +7,7 @@
 #include "capture_state_manager.hpp"
 #include "audio_manager.hpp"
 #include "hotkey_manager.hpp"
+#include "clip_index_manager.hpp"
 
 #include <cstdio>
 
@@ -48,6 +49,11 @@ core::HotkeyManager &ServiceManager::hotkey_manager()
 	return core::HotkeyManager::instance();
 }
 
+core::ClipIndexManager &ServiceManager::clip_index_manager()
+{
+	return core::ClipIndexManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -62,6 +68,7 @@ bool ServiceManager::initialize()
 	core::CaptureStateManager::instance().initialize();
 	core::AudioManager::instance().initialize();
 	core::HotkeyManager::instance().initialize();
+	core::ClipIndexManager::instance().initialize();
 
 	if (Config::instance().data().game_discovery_enabled) {
 		GameDiscoveryService::instance().initialize();
@@ -118,6 +125,7 @@ void ServiceManager::shutdown()
 	GameDiscoveryService::instance().remove_session_listener(this);
 
 	core::HotkeyManager::instance().shutdown();
+	core::ClipIndexManager::instance().shutdown();
 	ReplayController::instance().shutdown();
 	core::AudioManager::instance().shutdown();
 	core::CaptureStateManager::instance().shutdown();

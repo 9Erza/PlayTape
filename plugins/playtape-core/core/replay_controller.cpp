@@ -303,40 +303,43 @@ bool ReplayController::stop_replay(bool user_forced)
 // Canonical thread-safe, non-crashing save entry point
 bool ReplayController::RequestSaveReplay(const std::string &trigger)
 {
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-	// 1. Debounce protection against rapid double-clicks
-	if (save_op_state_ == ReplaySaveOperationState::Saving ||
-	    save_op_state_ == ReplaySaveOperationState::SaveRequested ||
-	    save_requested_.load()) {
-		Logger::warning("Save already requested or in progress; duplicate save request debounced.");
-		return false;
-	}
+		// 1. Debounce protection against rapid double-clicks
+		if (save_op_state_ == ReplaySaveOperationState::Saving ||
+		    save_op_state_ == ReplaySaveOperationState::SaveRequested ||
+		    save_requested_.load()) {
+			Logger::warning("Save already requested or in progress; duplicate save request debounced.");
+			return false;
+		}
 
-	// 2. State verification: ensure Replay Buffer is running
-	bool is_active = test_mode_ || obs_frontend_replay_buffer_active();
-	if (!is_active && state_ != ReplayState::Buffering && state_ != ReplayState::ExternallyControlled) {
-		diagnostics_.last_error = "Nie można zapisać powtórki: Replay Buffer nie jest aktywny.";
-		save_op_state_ = ReplaySaveOperationState::Failed;
-		Logger::warning(diagnostics_.last_error);
+		// 2. State verification: ensure Replay Buffer is running
+		bool is_active = test_mode_ || obs_frontend_replay_buffer_active();
+		if (!is_active && state_ != ReplayState::Buffering && state_ != ReplayState::ExternallyControlled) {
+			diagnostics_.last_error = "Nie można zapisać powtórki: Replay Buffer nie jest aktywny.";
+			save_op_state_ = ReplaySaveOperationState::Failed;
+			Logger::warning(diagnostics_.last_error);
+			notify_listeners();
+			return false;
+		}
+
+		// 3. Update operation state to SaveRequested / Saving
+		save_requested_.store(true);
+		save_op_state_ = ReplaySaveOperationState::SaveRequested;
+		set_state(ReplayState::Saving);
 		notify_listeners();
-		return false;
-	}
 
-	// 3. Update operation state to SaveRequested / Saving
-	save_requested_.store(true);
-	save_op_state_ = ReplaySaveOperationState::SaveRequested;
-	set_state(ReplayState::Saving);
-	notify_listeners();
+		Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
+	} // mutex_ is safely released before calling external OBS frontend API
 
-	Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
-
-	// 4. Safely invoke OBS native replay buffer save
+	// 4. Safely invoke OBS native replay buffer save outside critical section
 	if (!test_mode_) {
 		try {
 			obs_frontend_replay_buffer_save();
 		} catch (const std::exception &e) {
 			Logger::error(std::string("Exception in obs_frontend_replay_buffer_save: ") + e.what());
+			std::lock_guard<std::recursive_mutex> lock(mutex_);
 			save_requested_.store(false);
 			save_op_state_ = ReplaySaveOperationState::Failed;
 			diagnostics_.last_error = e.what();
@@ -345,6 +348,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 			return false;
 		} catch (...) {
 			Logger::error("Unknown native exception in obs_frontend_replay_buffer_save.");
+			std::lock_guard<std::recursive_mutex> lock(mutex_);
 			save_requested_.store(false);
 			save_op_state_ = ReplaySaveOperationState::Failed;
 			diagnostics_.last_error = "Nieznany błąd podczas wywołania zapisu powtórki.";

@@ -1,0 +1,61 @@
+#pragma once
+
+#include <QWidget>
+#include <QFrame>
+#include <QLabel>
+#include <QPushButton>
+#include <QMenu>
+#include <QString>
+
+#include "../core/clip_metadata.hpp"
+
+namespace playtape::frontend {
+
+class ClipCardWidget : public QFrame {
+	Q_OBJECT
+public:
+	explicit ClipCardWidget(const core::ClipMetadata &metadata, QWidget *parent = nullptr);
+
+	const core::ClipMetadata &metadata() const { return m_meta; }
+	std::string clip_id() const { return m_meta.id; }
+	void update_metadata(const core::ClipMetadata &metadata);
+	void update_thumbnail(const QString &thumb_path);
+
+signals:
+	void play_requested(const QString &file_path);
+	void edit_requested(const QString &file_path);
+	void favorite_toggled(const QString &clip_id, bool favorite);
+	void rename_requested(const QString &clip_id);
+	void delete_requested(const QString &clip_id);
+	void show_in_folder_requested(const QString &file_path);
+	void copy_path_requested(const QString &file_path);
+
+private slots:
+	void on_play_clicked();
+	void on_edit_clicked();
+	void on_favorite_clicked();
+	void on_more_menu_requested();
+
+private:
+	void setup_ui();
+	void refresh_display();
+
+	core::ClipMetadata m_meta;
+
+	QFrame *m_thumb_container = nullptr;
+	QLabel *m_thumb_label = nullptr;
+	QLabel *m_duration_badge = nullptr;
+	QLabel *m_codec_badge = nullptr;
+	QLabel *m_export_badge = nullptr;
+	QPushButton *m_fav_btn = nullptr;
+
+	QLabel *m_game_badge = nullptr;
+	QLabel *m_title_label = nullptr;
+	QLabel *m_meta_label = nullptr;
+
+	QPushButton *m_play_btn = nullptr;
+	QPushButton *m_edit_btn = nullptr;
+	QPushButton *m_menu_btn = nullptr;
+};
+
+} // namespace playtape::frontend

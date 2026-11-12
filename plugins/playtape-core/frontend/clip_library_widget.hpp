@@ -1,0 +1,97 @@
+#pragma once
+
+#include <QWidget>
+#include <QLineEdit>
+#include <QComboBox>
+#include <QPushButton>
+#include <QLabel>
+#include <QScrollArea>
+#include <QGridLayout>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QTimer>
+#include <vector>
+
+#include "../core/clip_metadata.hpp"
+#include "../core/clip_index_manager.hpp"
+#include "clip_card_widget.hpp"
+
+namespace playtape::frontend {
+
+class ClipLibraryWidget : public QWidget {
+	Q_OBJECT
+public:
+	explicit ClipLibraryWidget(QWidget *parent = nullptr);
+	~ClipLibraryWidget() override;
+
+	void refresh_library(bool rescan_disk = false);
+
+	// Demo / Acceptance test helpers
+	void set_search_query_for_demo(const QString &text);
+	void toggle_favorites_for_demo(bool checked);
+	void select_game_filter_for_demo(int index);
+
+signals:
+	void play_clip_requested(const QString &file_path);
+	void edit_clip_requested(const QString &file_path);
+
+protected:
+	void resizeEvent(QResizeEvent *event) override;
+
+private slots:
+	void on_search_text_changed(const QString &text);
+	void on_game_filter_changed(int index);
+	void on_date_filter_changed(int index);
+	void on_sort_mode_changed(int index);
+	void on_favorites_toggled(bool checked);
+	void on_refresh_clicked();
+	void on_open_folder_clicked();
+
+	void handle_play_requested(const QString &file_path);
+	void handle_edit_requested(const QString &file_path);
+	void handle_favorite_toggled(const QString &clip_id, bool favorite);
+	void handle_rename_requested(const QString &clip_id);
+	void handle_delete_requested(const QString &clip_id);
+	void handle_show_folder_requested(const QString &file_path);
+	void handle_copy_path_requested(const QString &file_path);
+	void handle_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
+
+private:
+	void setup_ui();
+	void update_game_filter_items();
+	void apply_filters_and_rebuild_grid();
+	void relayout_grid();
+
+	// Controls
+	QLabel *m_title_label = nullptr;
+	QLabel *m_count_pill = nullptr;
+	QLabel *m_size_pill = nullptr;
+	QPushButton *m_refresh_btn = nullptr;
+	QPushButton *m_open_folder_btn = nullptr;
+
+	QLineEdit *m_search_input = nullptr;
+	QComboBox *m_game_filter_combo = nullptr;
+	QComboBox *m_date_filter_combo = nullptr;
+	QComboBox *m_sort_combo = nullptr;
+	QPushButton *m_fav_filter_btn = nullptr;
+
+	// Grid & Scroll
+	QScrollArea *m_scroll_area = nullptr;
+	QWidget *m_grid_container = nullptr;
+	QGridLayout *m_grid_layout = nullptr;
+	QFrame *m_empty_state_frame = nullptr;
+	QLabel *m_empty_state_title = nullptr;
+	QLabel *m_empty_state_desc = nullptr;
+
+	// Pagination
+	QPushButton *m_load_more_btn = nullptr;
+	int m_visible_limit = 60;
+
+	// State
+	core::ClipFilterOptions m_current_filter;
+	std::vector<core::ClipMetadata> m_matching_clips;
+	std::vector<ClipCardWidget *> m_card_widgets;
+	QTimer *m_search_debounce_timer = nullptr;
+};
+
+} // namespace playtape::frontend

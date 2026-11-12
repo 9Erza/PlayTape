@@ -18,6 +18,7 @@ void run_game_profile_tests();
 void run_capture_state_tests();
 void run_audio_manager_tests();
 void run_clip_editor_tests();
+void run_clip_library_tests();
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -89,6 +90,9 @@ int main(int argc, char *argv[])
 	// Run Hotkeys & Replay Reliability tests (M3-B)
 	playtape::tests::run_hotkeys_and_reliability_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys) PASSED!" << std::endl;
+	// Run Clip Library 2.0 & Recording Experience tests (M3-C)
+	run_clip_library_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary) PASSED!" << std::endl;
 	return 0;
 }

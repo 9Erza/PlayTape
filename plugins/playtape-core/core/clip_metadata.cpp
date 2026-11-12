@@ -1,0 +1,161 @@
+#include "clip_metadata.hpp"
+
+#include <cstdio>
+#include <ctime>
+#include <cmath>
+#include <algorithm>
+#include <QJsonArray>
+#include <QString>
+
+namespace playtape::core {
+
+std::string ClipMetadata::formatted_duration() const
+{
+	int total_sec = static_cast<int>(std::round(duration_seconds));
+	if (total_sec < 0) total_sec = 0;
+
+	int hours = total_sec / 3600;
+	int mins = (total_sec % 3600) / 60;
+	int secs = total_sec % 60;
+
+	char buf[32];
+	if (hours > 0) {
+		std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d", hours, mins, secs);
+	} else {
+		std::snprintf(buf, sizeof(buf), "%02d:%02d", mins, secs);
+	}
+	return std::string(buf);
+}
+
+std::string ClipMetadata::formatted_date() const
+{
+	if (created_at <= 0) return "--";
+
+	std::time_t t = static_cast<std::time_t>(created_at);
+	std::tm tm_buf;
+#if defined(_WIN32)
+	localtime_s(&tm_buf, &t);
+#else
+	localtime_r(&t, &tm_buf);
+#endif
+	char buf[64];
+	std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &tm_buf);
+	return std::string(buf);
+}
+
+std::string ClipMetadata::formatted_size() const
+{
+	double bytes = static_cast<double>(file_size_bytes);
+	char buf[32];
+	if (bytes >= 1024.0 * 1024.0 * 1024.0) {
+		double gb = bytes / (1024.0 * 1024.0 * 1024.0);
+		std::snprintf(buf, sizeof(buf), "%.2f GB", gb);
+	} else {
+		double mb = bytes / (1024.0 * 1024.0);
+		std::snprintf(buf, sizeof(buf), "%.1f MB", mb);
+	}
+	return std::string(buf);
+}
+
+std::string ClipMetadata::resolution_fps_string() const
+{
+	if (width <= 0 || height <= 0) {
+		return "1080p60";
+	}
+	char buf[64];
+	if (height == 1080) {
+		std::snprintf(buf, sizeof(buf), "1080p%d", fps > 0 ? fps : 60);
+	} else if (height == 1440) {
+		std::snprintf(buf, sizeof(buf), "1440p%d", fps > 0 ? fps : 60);
+	} else if (height == 2160) {
+		std::snprintf(buf, sizeof(buf), "4K%d", fps > 0 ? fps : 60);
+	} else if (height == 720) {
+		std::snprintf(buf, sizeof(buf), "720p%d", fps > 0 ? fps : 60);
+	} else {
+		std::snprintf(buf, sizeof(buf), "%dx%d @ %dfps", width, height, fps > 0 ? fps : 60);
+	}
+	return std::string(buf);
+}
+
+std::string ClipMetadata::codec_badge() const
+{
+	std::string c = video_codec;
+	std::transform(c.begin(), c.end(), c.begin(), ::tolower);
+	if (c.find("av1") != std::string::npos) return "AV1";
+	if (c.find("264") != std::string::npos || c.find("avc") != std::string::npos) return "H.264";
+	if (c.find("265") != std::string::npos || c.find("hevc") != std::string::npos) return "HEVC";
+	return video_codec.empty() ? "MP4" : video_codec;
+}
+
+std::string ClipMetadata::audio_tracks_badge() const
+{
+	if (audio_track_count <= 1) {
+		return "Stereo";
+	}
+	char buf[32];
+	std::snprintf(buf, sizeof(buf), "%d ścieżki", audio_track_count);
+	return std::string(buf);
+}
+
+QJsonObject ClipMetadata::to_json() const
+{
+	QJsonObject obj;
+	obj["id"] = QString::fromStdString(id);
+	obj["file_path"] = QString::fromStdString(file_path);
+	obj["file_name"] = QString::fromStdString(file_name);
+	obj["display_title"] = QString::fromStdString(display_title);
+	obj["game_id"] = QString::fromStdString(game_id);
+	obj["game_name"] = QString::fromStdString(game_name);
+	obj["created_at"] = static_cast<qint64>(created_at);
+	obj["file_size_bytes"] = static_cast<qint64>(file_size_bytes);
+	obj["duration_seconds"] = duration_seconds;
+	obj["width"] = width;
+	obj["height"] = height;
+	obj["fps"] = fps;
+	obj["video_codec"] = QString::fromStdString(video_codec);
+	obj["audio_track_count"] = audio_track_count;
+	QJsonArray tracks_arr;
+	for (const auto &t : audio_track_names) {
+		tracks_arr.append(QString::fromStdString(t));
+	}
+	obj["audio_track_names"] = tracks_arr;
+	obj["is_favorite"] = is_favorite;
+	obj["is_exported"] = is_exported;
+	obj["source_clip_id"] = QString::fromStdString(source_clip_id);
+	obj["thumbnail_path"] = QString::fromStdString(thumbnail_path);
+	obj["is_missing"] = is_missing;
+	return obj;
+}
+
+ClipMetadata ClipMetadata::from_json(const QJsonObject &obj)
+{
+	ClipMetadata clip;
+	clip.id = obj["id"].toString().toStdString();
+	clip.file_path = obj["file_path"].toString().toStdString();
+	clip.file_name = obj["file_name"].toString().toStdString();
+	clip.display_title = obj["display_title"].toString().toStdString();
+	clip.game_id = obj["game_id"].toString("other").toStdString();
+	clip.game_name = obj["game_name"].toString("Inne nagrania").toStdString();
+	clip.created_at = static_cast<int64_t>(obj["created_at"].toInteger());
+	clip.file_size_bytes = static_cast<uint64_t>(obj["file_size_bytes"].toInteger());
+	clip.duration_seconds = obj["duration_seconds"].toDouble();
+	clip.width = obj["width"].toInt(1920);
+	clip.height = obj["height"].toInt(1080);
+	clip.fps = obj["fps"].toInt(60);
+	clip.video_codec = obj["video_codec"].toString("av1").toStdString();
+	clip.audio_track_count = obj["audio_track_count"].toInt(1);
+	if (obj.contains("audio_track_names")) {
+		QJsonArray arr = obj["audio_track_names"].toArray();
+		for (const auto &val : arr) {
+			clip.audio_track_names.push_back(val.toString().toStdString());
+		}
+	}
+	clip.is_favorite = obj["is_favorite"].toBool(false);
+	clip.is_exported = obj["is_exported"].toBool(false);
+	clip.source_clip_id = obj["source_clip_id"].toString().toStdString();
+	clip.thumbnail_path = obj["thumbnail_path"].toString().toStdString();
+	clip.is_missing = obj["is_missing"].toBool(false);
+	return clip;
+}
+
+} // namespace playtape::core

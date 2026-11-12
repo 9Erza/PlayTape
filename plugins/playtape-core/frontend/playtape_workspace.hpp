@@ -25,6 +25,7 @@ namespace playtape::frontend {
 class AudioMixerCard;
 class ClipEditorWidget;
 class HotkeyRowWidget;
+class ClipLibraryWidget;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -55,6 +56,7 @@ public:
 
 	void open_clip_editor(const QString &file_path);
 	ClipEditorWidget *clip_editor() const { return m_clip_editor_widget; }
+	ClipLibraryWidget *clip_library() const { return m_clip_library; }
 
 	QWidget *studio_canvas_container() const { return m_canvas_holder; }
 	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
@@ -232,11 +234,9 @@ private:
 	QPushButton *m_recent_clip_play_btn = nullptr;
 	QPushButton *m_recent_clip_folder_btn = nullptr;
 
-	// Clips View
+	// Clips View (M3-C)
 	QWidget *m_clips_view = nullptr;
-	QLabel *m_clips_count_label = nullptr;
-	QListWidget *m_clips_list = nullptr;
-	QLabel *m_clips_empty_label = nullptr;
+	ClipLibraryWidget *m_clip_library = nullptr;
 
 	// Clip Editor View (M3-A)
 	ClipEditorWidget *m_clip_editor_widget = nullptr;

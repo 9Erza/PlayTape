@@ -1,0 +1,382 @@
+#include "clip_card_widget.hpp"
+#include "icon_helper.hpp"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPixmap>
+#include <QFileInfo>
+#include <QCursor>
+#include <QAction>
+
+namespace playtape::frontend {
+
+ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *parent)
+	: QFrame(parent)
+	, m_meta(metadata)
+{
+	setObjectName("PlayTapeClipCard");
+	setFixedWidth(270);
+	setStyleSheet(
+		"QFrame#PlayTapeClipCard {"
+		"  background-color: #161920;"
+		"  border: 1px solid #232834;"
+		"  border-radius: 10px;"
+		"}"
+		"QFrame#PlayTapeClipCard:hover {"
+		"  border: 1px solid #00d2c4;"
+		"  background-color: #191c24;"
+		"}"
+	);
+
+	setup_ui();
+	refresh_display();
+}
+
+void ClipCardWidget::setup_ui()
+{
+	auto *layout = new QVBoxLayout(this);
+	layout->setContentsMargins(10, 10, 10, 10);
+	layout->setSpacing(8);
+
+	// Thumbnail Container Frame
+	m_thumb_container = new QFrame(this);
+	m_thumb_container->setFixedSize(250, 140);
+	m_thumb_container->setStyleSheet(
+		"background-color: #0b0d11;"
+		"border: 1px solid #242936;"
+		"border-radius: 8px;"
+	);
+
+	auto *thumb_layout = new QVBoxLayout(m_thumb_container);
+	thumb_layout->setContentsMargins(0, 0, 0, 0);
+
+	m_thumb_label = new QLabel(m_thumb_container);
+	m_thumb_label->setFixedSize(248, 138);
+	m_thumb_label->setScaledContents(true);
+	m_thumb_label->setAlignment(Qt::AlignCenter);
+	m_thumb_label->setStyleSheet("border-radius: 7px; background: transparent;");
+	thumb_layout->addWidget(m_thumb_label);
+
+	// Top overlay container inside thumbnail
+	auto *top_overlay = new QHBoxLayout();
+	top_overlay->setContentsMargins(6, 6, 6, 0);
+
+	m_export_badge = new QLabel("EKSPORT", m_thumb_container);
+	m_export_badge->setStyleSheet(
+		"background-color: rgba(0, 229, 255, 0.85);"
+		"color: #081318;"
+		"font-size: 10px;"
+		"font-weight: 800;"
+		"padding: 2px 6px;"
+		"border-radius: 4px;"
+	);
+	m_export_badge->setVisible(false);
+	top_overlay->addWidget(m_export_badge);
+
+	top_overlay->addStretch(1);
+
+	m_fav_btn = new QPushButton("★", m_thumb_container);
+	m_fav_btn->setFixedSize(26, 26);
+	m_fav_btn->setCursor(Qt::PointingHandCursor);
+	m_fav_btn->setToolTip("Dodaj do ulubionych");
+	m_fav_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: rgba(15, 17, 21, 0.75);"
+		"  color: #64748b;"
+		"  border: 1px solid rgba(255, 255, 255, 0.1);"
+		"  border-radius: 13px;"
+		"  font-size: 14px;"
+		"  font-weight: 700;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: rgba(15, 17, 21, 0.95);"
+		"  color: #facc15;"
+		"  border: 1px solid #facc15;"
+		"}"
+	);
+	connect(m_fav_btn, &QPushButton::clicked, this, &ClipCardWidget::on_favorite_clicked);
+	top_overlay->addWidget(m_fav_btn);
+
+	// Bottom overlay container inside thumbnail
+	auto *bottom_overlay = new QHBoxLayout();
+	bottom_overlay->setContentsMargins(6, 0, 6, 6);
+
+	m_codec_badge = new QLabel(m_thumb_container);
+	m_codec_badge->setStyleSheet(
+		"background-color: rgba(15, 17, 21, 0.8);"
+		"color: #cbd5e1;"
+		"font-size: 10px;"
+		"font-weight: 700;"
+		"padding: 2px 6px;"
+		"border-radius: 4px;"
+	);
+	bottom_overlay->addWidget(m_codec_badge);
+
+	bottom_overlay->addStretch(1);
+
+	m_duration_badge = new QLabel(m_thumb_container);
+	m_duration_badge->setStyleSheet(
+		"background-color: rgba(0, 0, 0, 0.85);"
+		"color: #ffffff;"
+		"font-size: 11px;"
+		"font-weight: 700;"
+		"padding: 2px 6px;"
+		"border-radius: 4px;"
+	);
+	bottom_overlay->addWidget(m_duration_badge);
+
+	// Overlay parent placement
+	auto *overlay_vbox = new QVBoxLayout(m_thumb_label);
+	overlay_vbox->setContentsMargins(0, 0, 0, 0);
+	overlay_vbox->addLayout(top_overlay);
+	overlay_vbox->addStretch(1);
+	overlay_vbox->addLayout(bottom_overlay);
+
+	layout->addWidget(m_thumb_container);
+
+	// Game Badge row
+	m_game_badge = new QLabel(this);
+	m_game_badge->setStyleSheet(
+		"color: #00d2c4;"
+		"font-size: 11px;"
+		"font-weight: 700;"
+		"text-transform: uppercase;"
+		"letter-spacing: 0.5px;"
+	);
+	layout->addWidget(m_game_badge);
+
+	// Title Label
+	m_title_label = new QLabel(this);
+	m_title_label->setStyleSheet(
+		"font-size: 13px;"
+		"font-weight: 700;"
+		"color: #ffffff;"
+	);
+	m_title_label->setWordWrap(false);
+	layout->addWidget(m_title_label);
+
+	// Metadata Row (Date • Size • Audio)
+	m_meta_label = new QLabel(this);
+	m_meta_label->setStyleSheet(
+		"color: #94a3b8;"
+		"font-size: 11px;"
+	);
+	layout->addWidget(m_meta_label);
+
+	// Action buttons row
+	auto *btn_row = new QHBoxLayout();
+	btn_row->setContentsMargins(0, 4, 0, 0);
+	btn_row->setSpacing(6);
+
+	m_play_btn = new QPushButton("Odtwórz", this);
+	m_play_btn->setIcon(IconHelper::play_icon(11, QColor("#081318")));
+	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_play_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #00d2c4;"
+		"  color: #081318;"
+		"  font-weight: 700;"
+		"  font-size: 11px;"
+		"  padding: 5px 10px;"
+		"  border-radius: 5px;"
+		"  border: none;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #00f0e0;"
+		"}"
+	);
+	connect(m_play_btn, &QPushButton::clicked, this, &ClipCardWidget::on_play_clicked);
+	btn_row->addWidget(m_play_btn, 1);
+
+	m_edit_btn = new QPushButton("Edytuj", this);
+	m_edit_btn->setIcon(IconHelper::scissors_icon(11, QColor("#081318")));
+	m_edit_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #00e5ff;"
+		"  color: #081318;"
+		"  font-weight: 700;"
+		"  font-size: 11px;"
+		"  padding: 5px 10px;"
+		"  border-radius: 5px;"
+		"  border: none;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #33ebff;"
+		"}"
+	);
+	connect(m_edit_btn, &QPushButton::clicked, this, &ClipCardWidget::on_edit_clicked);
+	btn_row->addWidget(m_edit_btn, 1);
+
+	m_menu_btn = new QPushButton("•••", this);
+	m_menu_btn->setFixedWidth(32);
+	m_menu_btn->setToolTip("Więcej opcji...");
+	m_menu_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #1e2330;"
+		"  color: #cbd5e1;"
+		"  font-weight: 800;"
+		"  font-size: 11px;"
+		"  padding: 5px 4px;"
+		"  border-radius: 5px;"
+		"  border: 1px solid #2b3244;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #2b3244;"
+		"  color: #ffffff;"
+		"}"
+	);
+	connect(m_menu_btn, &QPushButton::clicked, this, &ClipCardWidget::on_more_menu_requested);
+	btn_row->addWidget(m_menu_btn);
+
+	layout->addLayout(btn_row);
+}
+
+void ClipCardWidget::refresh_display()
+{
+	// Game badge
+	m_game_badge->setText(QString::fromStdString(m_meta.game_name.empty() ? "Inne nagrania" : m_meta.game_name));
+
+	// Title
+	QString disp = QString::fromStdString(m_meta.display_title.empty() ? m_meta.file_name : m_meta.display_title);
+	QFontMetrics fm(m_title_label->font());
+	m_title_label->setText(fm.elidedText(disp, Qt::ElideRight, 245));
+	m_title_label->setToolTip(disp);
+
+	// Metadata
+	QString meta_text = QString("%1 • %2 • %3")
+		.arg(QString::fromStdString(m_meta.formatted_date()))
+		.arg(QString::fromStdString(m_meta.formatted_size()))
+		.arg(QString::fromStdString(m_meta.audio_tracks_badge()));
+	m_meta_label->setText(meta_text);
+
+	// Badges
+	m_duration_badge->setText(QString::fromStdString(m_meta.formatted_duration()));
+	m_codec_badge->setText(QString("%1 • %2").arg(QString::fromStdString(m_meta.codec_badge()), QString::fromStdString(m_meta.resolution_fps_string())));
+	m_export_badge->setVisible(m_meta.is_exported);
+
+	// Favorite button styling
+	if (m_meta.is_favorite) {
+		m_fav_btn->setStyleSheet(
+			"QPushButton {"
+			"  background-color: rgba(234, 179, 8, 0.25);"
+			"  color: #facc15;"
+			"  border: 1px solid #facc15;"
+			"  border-radius: 13px;"
+			"  font-size: 14px;"
+			"  font-weight: 700;"
+			"}"
+		);
+		m_fav_btn->setToolTip("Usuń z ulubionych");
+	} else {
+		m_fav_btn->setStyleSheet(
+			"QPushButton {"
+			"  background-color: rgba(15, 17, 21, 0.75);"
+			"  color: #64748b;"
+			"  border: 1px solid rgba(255, 255, 255, 0.1);"
+			"  border-radius: 13px;"
+			"  font-size: 14px;"
+			"  font-weight: 700;"
+			"}"
+			"QPushButton:hover {"
+			"  background-color: rgba(15, 17, 21, 0.95);"
+			"  color: #facc15;"
+			"  border: 1px solid #facc15;"
+			"}"
+		);
+		m_fav_btn->setToolTip("Dodaj do ulubionych");
+	}
+
+	// Thumbnail
+	if (!m_meta.thumbnail_path.empty() && QFileInfo::exists(QString::fromStdString(m_meta.thumbnail_path))) {
+		QPixmap pm(QString::fromStdString(m_meta.thumbnail_path));
+		if (!pm.isNull()) {
+			m_thumb_label->setPixmap(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			return;
+		}
+	}
+
+	m_thumb_label->setPixmap(IconHelper::film_icon(32, QColor("#334155")).pixmap(32, 32));
+}
+
+void ClipCardWidget::update_metadata(const core::ClipMetadata &metadata)
+{
+	m_meta = metadata;
+	refresh_display();
+}
+
+void ClipCardWidget::update_thumbnail(const QString &thumb_path)
+{
+	m_meta.thumbnail_path = thumb_path.toStdString();
+	if (QFileInfo::exists(thumb_path)) {
+		QPixmap pm(thumb_path);
+		if (!pm.isNull()) {
+			m_thumb_label->setPixmap(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+		}
+	}
+}
+
+void ClipCardWidget::on_play_clicked()
+{
+	emit play_requested(QString::fromStdString(m_meta.file_path));
+}
+
+void ClipCardWidget::on_edit_clicked()
+{
+	emit edit_requested(QString::fromStdString(m_meta.file_path));
+}
+
+void ClipCardWidget::on_favorite_clicked()
+{
+	bool new_fav = !m_meta.is_favorite;
+	m_meta.is_favorite = new_fav;
+	refresh_display();
+	emit favorite_toggled(QString::fromStdString(m_meta.id), new_fav);
+}
+
+void ClipCardWidget::on_more_menu_requested()
+{
+	QMenu menu(this);
+	menu.setStyleSheet(
+		"QMenu {"
+		"  background-color: #1a1e28;"
+		"  border: 1px solid #282f3e;"
+		"  border-radius: 6px;"
+		"  padding: 4px;"
+		"}"
+		"QMenu::item {"
+		"  color: #cbd5e1;"
+		"  padding: 6px 20px;"
+		"  border-radius: 4px;"
+		"  font-size: 12px;"
+		"}"
+		"QMenu::item:selected {"
+		"  background-color: #00d2c4;"
+		"  color: #081318;"
+		"  font-weight: 700;"
+		"}"
+	);
+
+	auto *act_rename = menu.addAction("Zmień nazwę wyświetlaną...");
+	auto *act_fav = menu.addAction(m_meta.is_favorite ? "Usuń z ulubionych" : "Oznacz jako ulubione");
+	auto *act_folder = menu.addAction("Pokaż w folderze");
+	auto *act_copy = menu.addAction("Kopiuj ścieżkę pliku");
+	menu.addSeparator();
+	auto *act_del = menu.addAction("Przenieś do Kosza...");
+
+	QAction *selected = menu.exec(QCursor::pos());
+	if (!selected) return;
+
+	if (selected == act_rename) {
+		emit rename_requested(QString::fromStdString(m_meta.id));
+	} else if (selected == act_fav) {
+		on_favorite_clicked();
+	} else if (selected == act_folder) {
+		emit show_in_folder_requested(QString::fromStdString(m_meta.file_path));
+	} else if (selected == act_copy) {
+		emit copy_path_requested(QString::fromStdString(m_meta.file_path));
+	} else if (selected == act_del) {
+		emit delete_requested(QString::fromStdString(m_meta.id));
+	}
+}
+
+} // namespace playtape::frontend

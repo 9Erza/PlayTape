@@ -1,0 +1,127 @@
+#pragma once
+
+#include "clip_metadata.hpp"
+#include "game_identity.hpp"
+
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <mutex>
+#include <optional>
+#include <functional>
+
+namespace playtape::core {
+
+enum class ClipSortMode {
+	NewestFirst = 0,
+	OldestFirst = 1,
+	DurationDesc = 2,
+	DurationAsc = 3,
+	SizeDesc = 4,
+	SizeAsc = 5,
+	NameAsc = 6,
+	NameDesc = 7,
+	TitleAsc = NameAsc,
+	TitleDesc = NameDesc
+};
+
+enum class ClipDateFilter {
+	All = 0,
+	Today = 1,
+	Yesterday = 2,
+	Last7Days = 3,
+	Last30Days = 4
+};
+
+struct ClipFilterOptions {
+	std::string search_query;
+	std::string game_filter; // Empty or "all" for all games
+	std::string game_name;   // Alias for game_filter
+	ClipDateFilter date_filter = ClipDateFilter::All;
+	ClipSortMode sort_mode = ClipSortMode::NewestFirst;
+	bool favorites_only = false;
+};
+
+using ClipIndexChangeListener = std::function<void()>;
+using ThumbnailReadyListener = std::function<void(const std::string &clip_id, const std::string &thumb_path)>;
+
+class ClipIndexManager {
+public:
+	static ClipIndexManager &instance();
+
+	bool initialize(const std::string &custom_storage_dir = "");
+	void shutdown();
+	bool is_initialized() const { return initialized_; }
+
+	void set_test_mode(bool test_mode) { test_mode_ = test_mode; }
+	bool is_test_mode() const { return test_mode_; }
+
+	// Retrieval
+	std::vector<ClipMetadata> get_all_clips() const;
+	std::vector<ClipMetadata> get_filtered_clips(const ClipFilterOptions &options) const;
+	std::optional<ClipMetadata> get_clip_by_id(const std::string &id) const;
+	std::optional<ClipMetadata> get_clip_by_path(const std::string &path) const;
+	std::vector<std::string> get_distinct_games() const;
+	size_t total_clip_count() const;
+	uint64_t total_library_size_bytes() const;
+
+	// Mutations
+	bool add_or_update_clip(const ClipMetadata &clip);
+	bool set_favorite(const std::string &id, bool favorite);
+	bool set_display_title(const std::string &id, const std::string &title);
+	bool delete_clip(const std::string &id, bool move_to_trash = true);
+	bool remove_from_index(const std::string &id);
+	bool remove_clip(const std::string &id) { return remove_from_index(id); }
+	void verify_clip_files();
+	static void sort_clips(std::vector<ClipMetadata> &clips, ClipSortMode mode);
+
+	// Ingestion & Scanning
+	void scan_directory(const std::string &dir_path);
+	ClipMetadata register_new_replay(const std::string &file_path,
+	                                 const GameIdentity &identity = GameIdentity());
+	ClipMetadata register_exported_clip(const std::string &file_path,
+	                                    const std::string &source_clip_id,
+	                                    const std::string &game_name);
+
+	// Thumbnail generation
+	void request_thumbnail(const std::string &clip_id, bool priority = false);
+	std::string get_thumbnail_cache_dir() const;
+
+	// Technical file probing
+	static ClipMetadata probe_file_technical_info(const std::string &file_path);
+	static bool move_to_recycle_bin(const std::string &file_path);
+
+	// Persistence
+	bool load_index();
+	bool save_index();
+	std::string index_file_path() const { return index_file_path_; }
+
+	// Listeners
+	void add_change_listener(void *subscriber, ClipIndexChangeListener listener);
+	void remove_change_listener(void *subscriber);
+	void add_thumbnail_listener(void *subscriber, ThumbnailReadyListener listener);
+	void remove_thumbnail_listener(void *subscriber);
+
+private:
+	ClipIndexManager();
+	~ClipIndexManager();
+
+	void notify_changed();
+	void notify_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
+	std::string generate_clip_id(const std::string &file_path, int64_t timestamp) const;
+
+	bool initialized_ = false;
+	bool test_mode_ = false;
+	std::string storage_dir_;
+	std::string index_file_path_;
+
+	mutable std::mutex mutex_;
+	std::unordered_map<std::string, ClipMetadata> clips_by_id_;
+	std::unordered_map<std::string, std::string> id_by_path_;
+
+	std::mutex listeners_mutex_;
+	std::unordered_map<void *, ClipIndexChangeListener> change_listeners_;
+	std::unordered_map<void *, ThumbnailReadyListener> thumbnail_listeners_;
+};
+
+} // namespace playtape::core

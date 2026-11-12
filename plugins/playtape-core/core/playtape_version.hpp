@@ -6,7 +6,7 @@ namespace playtape {
 
 inline const char *version()
 {
-	return "0.6.0-m3b";
+	return "0.7.0-m3c";
 }
 
 #ifndef PLAYTAPE_GIT_COMMIT

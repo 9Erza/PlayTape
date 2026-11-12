@@ -1,0 +1,829 @@
+#include "clip_index_manager.hpp"
+#include "clip_export_service.hpp"
+#include "logger.hpp"
+#include "config.hpp"
+
+#include <obs-module.h>
+#include <util/platform.h>
+#include <util/bmem.h>
+
+#include <QDir>
+#include <QFileInfo>
+#include <QDateTime>
+#include <QCryptographicHash>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QCoreApplication>
+
+#if defined(_WIN32)
+#include <windows.h>
+#include <shellapi.h>
+#pragma comment(lib, "Shell32.lib")
+#endif
+
+#include <algorithm>
+#include <chrono>
+
+namespace playtape::core {
+
+namespace {
+
+std::string to_lower_str(std::string s)
+{
+	std::transform(s.begin(), s.end(), s.begin(), ::tolower);
+	return s;
+}
+
+} // namespace
+
+ClipIndexManager &ClipIndexManager::instance()
+{
+	static ClipIndexManager s_instance;
+	return s_instance;
+}
+
+ClipIndexManager::ClipIndexManager() = default;
+ClipIndexManager::~ClipIndexManager()
+{
+	shutdown();
+}
+
+bool ClipIndexManager::initialize(const std::string &custom_storage_dir)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	if (initialized_) return true;
+
+	if (!custom_storage_dir.empty()) {
+		storage_dir_ = custom_storage_dir;
+		index_file_path_ = (std::filesystem::path(storage_dir_) / "clips_index.json").string();
+	} else if (!obs_current_module()) {
+		storage_dir_ = std::filesystem::temp_directory_path().string();
+		index_file_path_ = (std::filesystem::path(storage_dir_) / "playtape_test_clips_index.json").string();
+	} else {
+		char *p = obs_module_config_path("clips_index.json");
+		if (p) {
+			index_file_path_ = p;
+			bfree(p);
+			storage_dir_ = std::filesystem::path(index_file_path_).parent_path().string();
+		} else {
+			storage_dir_ = std::filesystem::temp_directory_path().string();
+			index_file_path_ = (std::filesystem::path(storage_dir_) / "clips_index.json").string();
+		}
+	}
+
+	os_mkdirs(storage_dir_.c_str());
+	os_mkdirs(get_thumbnail_cache_dir().c_str());
+
+	initialized_ = true;
+	Logger::info("ClipIndexManager initialized. Index file: " + index_file_path_);
+
+	load_index();
+	return true;
+}
+
+void ClipIndexManager::shutdown()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	if (!initialized_) return;
+
+	save_index();
+	clips_by_id_.clear();
+	id_by_path_.clear();
+	initialized_ = false;
+	Logger::info("ClipIndexManager shut down.");
+}
+
+std::string ClipIndexManager::get_thumbnail_cache_dir() const
+{
+	if (!storage_dir_.empty()) {
+		return (std::filesystem::path(storage_dir_) / "thumbnails").string();
+	}
+	return (std::filesystem::temp_directory_path() / "playtape_thumbnails").string();
+}
+
+std::string ClipIndexManager::generate_clip_id(const std::string &file_path, int64_t timestamp) const
+{
+	std::string seed = file_path + "_" + std::to_string(timestamp);
+	QByteArray hash = QCryptographicHash::hash(QByteArray::fromRawData(seed.data(), static_cast<int>(seed.size())), QCryptographicHash::Sha256);
+	return hash.left(16).toHex().toStdString();
+}
+
+std::vector<ClipMetadata> ClipIndexManager::get_all_clips() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	std::vector<ClipMetadata> result;
+	result.reserve(clips_by_id_.size());
+	for (const auto &[id, clip] : clips_by_id_) {
+		result.push_back(clip);
+	}
+	// Default sort newest first
+	std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+		return a.created_at > b.created_at;
+	});
+	return result;
+}
+
+std::vector<ClipMetadata> ClipIndexManager::get_filtered_clips(const ClipFilterOptions &options) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	std::vector<ClipMetadata> result;
+
+	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch()).count();
+
+	std::string query_lower = to_lower_str(options.search_query);
+	std::string game_lower = to_lower_str(options.game_filter.empty() ? options.game_name : options.game_filter);
+
+	for (const auto &[id, clip] : clips_by_id_) {
+		// Favorites filter
+		if (options.favorites_only && !clip.is_favorite) {
+			continue;
+		}
+
+		// Game filter
+		if (!game_lower.empty() && game_lower != "all" && game_lower != "wszystkie gry") {
+			if (to_lower_str(clip.game_name) != game_lower) {
+				continue;
+			}
+		}
+
+		// Search query filter
+		if (!query_lower.empty()) {
+			std::string t_low = to_lower_str(clip.display_title.empty() ? clip.file_name : clip.display_title);
+			std::string f_low = to_lower_str(clip.file_name);
+			std::string g_low = to_lower_str(clip.game_name);
+			if (t_low.find(query_lower) == std::string::npos &&
+			    f_low.find(query_lower) == std::string::npos &&
+			    g_low.find(query_lower) == std::string::npos) {
+				continue;
+			}
+		}
+
+		// Date filter
+		if (options.date_filter != ClipDateFilter::All && clip.created_at > 0) {
+			int64_t age_sec = now_sec - clip.created_at;
+			if (options.date_filter == ClipDateFilter::Today) {
+				if (age_sec > 86400 || age_sec < 0) continue;
+			} else if (options.date_filter == ClipDateFilter::Yesterday) {
+				if (age_sec <= 86400 || age_sec > 172800) continue;
+			} else if (options.date_filter == ClipDateFilter::Last7Days) {
+				if (age_sec > 7 * 86400 || age_sec < 0) continue;
+			} else if (options.date_filter == ClipDateFilter::Last30Days) {
+				if (age_sec > 30 * 86400 || age_sec < 0) continue;
+			}
+		}
+
+		result.push_back(clip);
+	}
+
+	sort_clips(result, options.sort_mode);
+	return result;
+}
+
+void ClipIndexManager::sort_clips(std::vector<ClipMetadata> &result, ClipSortMode mode)
+{
+	switch (mode) {
+	case ClipSortMode::NewestFirst:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			return a.created_at > b.created_at;
+		});
+		break;
+	case ClipSortMode::OldestFirst:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			return a.created_at < b.created_at;
+		});
+		break;
+	case ClipSortMode::DurationDesc:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			return a.duration_seconds > b.duration_seconds;
+		});
+		break;
+	case ClipSortMode::DurationAsc:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			return a.duration_seconds < b.duration_seconds;
+		});
+		break;
+	case ClipSortMode::SizeDesc:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			return a.file_size_bytes > b.file_size_bytes;
+		});
+		break;
+	case ClipSortMode::SizeAsc:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			return a.file_size_bytes < b.file_size_bytes;
+		});
+		break;
+	case ClipSortMode::NameAsc:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			std::string na = a.display_title.empty() ? a.file_name : a.display_title;
+			std::string nb = b.display_title.empty() ? b.file_name : b.display_title;
+			return to_lower_str(na) < to_lower_str(nb);
+		});
+		break;
+	case ClipSortMode::NameDesc:
+		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
+			std::string na = a.display_title.empty() ? a.file_name : a.display_title;
+			std::string nb = b.display_title.empty() ? b.file_name : b.display_title;
+			return to_lower_str(na) > to_lower_str(nb);
+		});
+		break;
+	}
+}
+
+void ClipIndexManager::verify_clip_files()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	for (auto &[id, clip] : clips_by_id_) {
+		clip.is_missing = !QFileInfo::exists(QString::fromStdString(clip.file_path));
+	}
+}
+
+std::optional<ClipMetadata> ClipIndexManager::get_clip_by_id(const std::string &id) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	auto it = clips_by_id_.find(id);
+	if (it != clips_by_id_.end()) {
+		return it->second;
+	}
+	return std::nullopt;
+}
+
+std::optional<ClipMetadata> ClipIndexManager::get_clip_by_path(const std::string &path) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	auto it = id_by_path_.find(path);
+	if (it != id_by_path_.end()) {
+		auto cit = clips_by_id_.find(it->second);
+		if (cit != clips_by_id_.end()) {
+			return cit->second;
+		}
+	}
+	return std::nullopt;
+}
+
+std::vector<std::string> ClipIndexManager::get_distinct_games() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	std::vector<std::string> games;
+	std::unordered_map<std::string, bool> seen;
+	for (const auto &[id, clip] : clips_by_id_) {
+		if (!clip.game_name.empty() && !seen[clip.game_name]) {
+			seen[clip.game_name] = true;
+			games.push_back(clip.game_name);
+		}
+	}
+	std::sort(games.begin(), games.end());
+	return games;
+}
+
+size_t ClipIndexManager::total_clip_count() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return clips_by_id_.size();
+}
+
+uint64_t ClipIndexManager::total_library_size_bytes() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	uint64_t total = 0;
+	for (const auto &[id, clip] : clips_by_id_) {
+		total += clip.file_size_bytes;
+	}
+	return total;
+}
+
+bool ClipIndexManager::add_or_update_clip(const ClipMetadata &clip)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		clips_by_id_[clip.id] = clip;
+		id_by_path_[clip.file_path] = clip.id;
+	}
+	save_index();
+	notify_changed();
+	return true;
+}
+
+bool ClipIndexManager::set_favorite(const std::string &id, bool favorite)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = clips_by_id_.find(id);
+		if (it == clips_by_id_.end()) return false;
+		it->second.is_favorite = favorite;
+	}
+	save_index();
+	notify_changed();
+	return true;
+}
+
+bool ClipIndexManager::set_display_title(const std::string &id, const std::string &title)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = clips_by_id_.find(id);
+		if (it == clips_by_id_.end()) return false;
+		it->second.display_title = title;
+	}
+	save_index();
+	notify_changed();
+	return true;
+}
+
+bool ClipIndexManager::delete_clip(const std::string &id, bool move_to_trash)
+{
+	std::string path;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = clips_by_id_.find(id);
+		if (it == clips_by_id_.end()) return false;
+		path = it->second.file_path;
+	}
+
+	if (!path.empty()) {
+		if (move_to_trash) {
+			if (!move_to_recycle_bin(path)) {
+				Logger::error("Failed to move clip to Recycle Bin: " + path);
+				return false;
+			}
+		} else {
+			QFile::remove(QString::fromStdString(path));
+		}
+	}
+
+	return remove_from_index(id);
+}
+
+bool ClipIndexManager::remove_from_index(const std::string &id)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = clips_by_id_.find(id);
+		if (it == clips_by_id_.end()) return false;
+		id_by_path_.erase(it->second.file_path);
+		clips_by_id_.erase(it);
+	}
+	save_index();
+	notify_changed();
+	return true;
+}
+
+void ClipIndexManager::scan_directory(const std::string &dir_path)
+{
+	if (dir_path.empty() || !QDir(QString::fromStdString(dir_path)).exists()) {
+		return;
+	}
+
+	QDir dir(QString::fromStdString(dir_path));
+	QStringList filters{"*.mp4", "*.mkv"};
+	QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
+
+	bool modified = false;
+
+	for (const auto &fi : files) {
+		std::string abs_path = fi.absoluteFilePath().toStdString();
+
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = id_by_path_.find(abs_path);
+		if (it == id_by_path_.end()) {
+			// New clip discovered
+			ClipMetadata meta = probe_file_technical_info(abs_path);
+			meta.id = generate_clip_id(abs_path, meta.created_at);
+			meta.file_name = fi.fileName().toStdString();
+			if (meta.display_title.empty()) {
+				meta.display_title = fi.completeBaseName().toStdString();
+			}
+			if (fi.fileName().contains("_clip_") || fi.fileName().contains("Exported")) {
+				meta.is_exported = true;
+			}
+			meta.is_missing = false;
+
+			// Request thumbnail
+			std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(abs_path.data(), static_cast<int>(abs_path.size())), QCryptographicHash::Md5).toHex().toStdString();
+			std::string thumb_candidate = (std::filesystem::path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();
+			if (QFile::exists(QString::fromStdString(thumb_candidate))) {
+				meta.thumbnail_path = thumb_candidate;
+			}
+
+			clips_by_id_[meta.id] = meta;
+			id_by_path_[abs_path] = meta.id;
+			modified = true;
+		} else {
+			auto &existing = clips_by_id_[it->second];
+			existing.is_missing = false;
+			uint64_t current_size = static_cast<uint64_t>(fi.size());
+			if (existing.file_size_bytes != current_size && current_size > 0) {
+				existing.file_size_bytes = current_size;
+				modified = true;
+			}
+		}
+	}
+
+	// Check missing files
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for (auto &[id, clip] : clips_by_id_) {
+			if (!QFileInfo::exists(QString::fromStdString(clip.file_path))) {
+				if (!clip.is_missing) {
+					clip.is_missing = true;
+					modified = true;
+				}
+			}
+		}
+	}
+
+	if (modified) {
+		save_index();
+		notify_changed();
+	}
+}
+
+ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path, const GameIdentity &identity)
+{
+	QFileInfo fi(QString::fromStdString(file_path));
+	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch()).count();
+
+	ClipMetadata meta = probe_file_technical_info(file_path);
+	meta.id = generate_clip_id(file_path, now_sec);
+	meta.file_path = file_path;
+	meta.file_name = fi.fileName().toStdString();
+	meta.display_title = fi.completeBaseName().toStdString();
+	meta.created_at = now_sec;
+	meta.is_missing = false;
+
+	if (identity.is_valid() && !identity.game_name.empty()) {
+		meta.game_id = identity.game_name;
+		meta.game_name = identity.game_name;
+	} else {
+		meta.game_id = "other";
+		meta.game_name = "Inne nagrania";
+	}
+
+	add_or_update_clip(meta);
+	request_thumbnail(meta.id, true);
+	return meta;
+}
+
+ClipMetadata ClipIndexManager::register_exported_clip(const std::string &file_path,
+                                                     const std::string &source_clip_id,
+                                                     const std::string &game_name)
+{
+	QFileInfo fi(QString::fromStdString(file_path));
+	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch()).count();
+
+	ClipMetadata meta = probe_file_technical_info(file_path);
+	meta.id = generate_clip_id(file_path, now_sec);
+	meta.file_path = file_path;
+	meta.file_name = fi.fileName().toStdString();
+	meta.display_title = fi.completeBaseName().toStdString();
+	meta.created_at = now_sec;
+	meta.is_exported = true;
+	meta.source_clip_id = source_clip_id;
+	meta.is_missing = false;
+	meta.game_name = game_name.empty() ? "Inne nagrania" : game_name;
+	meta.game_id = meta.game_name;
+
+	add_or_update_clip(meta);
+	request_thumbnail(meta.id, true);
+	return meta;
+}
+
+void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priority)
+{
+	std::string file_path;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = clips_by_id_.find(clip_id);
+		if (it == clips_by_id_.end()) return;
+		file_path = it->second.file_path;
+		if (!it->second.thumbnail_path.empty() && QFile::exists(QString::fromStdString(it->second.thumbnail_path))) {
+			notify_thumbnail_ready(clip_id, it->second.thumbnail_path);
+			return;
+		}
+	}
+
+	if (test_mode_ || file_path.empty()) return;
+
+	std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(file_path.data(), static_cast<int>(file_path.size())), QCryptographicHash::Md5).toHex().toStdString();
+	std::string thumb_path = (std::filesystem::path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();
+
+	if (QFile::exists(QString::fromStdString(thumb_path))) {
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			clips_by_id_[clip_id].thumbnail_path = thumb_path;
+		}
+		notify_thumbnail_ready(clip_id, thumb_path);
+		return;
+	}
+
+	QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
+	if (ffmpeg_bin.isEmpty()) return;
+
+	auto *proc = new QProcess();
+	QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+		[this, proc, clip_id, thumb_path](int exit_code) {
+			if (exit_code == 0 && QFile::exists(QString::fromStdString(thumb_path))) {
+				{
+					std::lock_guard<std::mutex> lock(mutex_);
+					auto it = clips_by_id_.find(clip_id);
+					if (it != clips_by_id_.end()) {
+						it->second.thumbnail_path = thumb_path;
+					}
+				}
+				notify_thumbnail_ready(clip_id, thumb_path);
+			}
+			proc->deleteLater();
+		});
+
+	QStringList args;
+	args << "-y" << "-ss" << "00:00:01" << "-i" << QString::fromStdString(file_path)
+	     << "-vframes" << "1" << "-s" << "320x180" << "-update" << "1" << QString::fromStdString(thumb_path);
+
+	(void)priority;
+	proc->start(ffmpeg_bin, args);
+}
+
+ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file_path)
+{
+	ClipMetadata meta;
+	meta.file_path = file_path;
+
+	QFileInfo fi(QString::fromStdString(file_path));
+	meta.file_name = fi.fileName().toStdString();
+	meta.display_title = fi.completeBaseName().toStdString();
+	meta.file_size_bytes = static_cast<uint64_t>(fi.size());
+	meta.created_at = fi.lastModified().toSecsSinceEpoch();
+	meta.width = 1920;
+	meta.height = 1080;
+	meta.fps = 60;
+	meta.video_codec = "av1";
+	meta.audio_track_count = 1;
+	meta.duration_seconds = 60.0;
+
+	QString ffprobe_bin = ClipExportService::find_ffprobe_executable();
+	if (ffprobe_bin.isEmpty() || !QFile::exists(ffprobe_bin) || !fi.exists()) {
+		return meta;
+	}
+
+	QProcess proc;
+	QStringList args;
+	args << "-v" << "quiet" << "-print_format" << "json" << "-show_format" << "-show_streams"
+	     << QString::fromStdString(file_path);
+
+	proc.start(ffprobe_bin, args);
+	if (!proc.waitForFinished(3000)) {
+		proc.kill();
+		return meta;
+	}
+
+	QByteArray out = proc.readAllStandardOutput();
+	QJsonDocument doc = QJsonDocument::fromJson(out);
+	if (!doc.isObject()) {
+		return meta;
+	}
+
+	QJsonObject root = doc.object();
+	QJsonObject fmt = root["format"].toObject();
+	if (fmt.contains("duration")) {
+		meta.duration_seconds = fmt["duration"].toString().toDouble();
+	}
+	if (fmt.contains("size")) {
+		meta.file_size_bytes = fmt["size"].toString().toULongLong();
+	}
+
+	int audio_tracks = 0;
+	QJsonArray streams = root["streams"].toArray();
+	for (const auto &s_val : streams) {
+		QJsonObject stream = s_val.toObject();
+		QString c_type = stream["codec_type"].toString();
+		if (c_type == "video") {
+			meta.width = stream["width"].toInt(1920);
+			meta.height = stream["height"].toInt(1080);
+			meta.video_codec = stream["codec_name"].toString("av1").toStdString();
+			QString r_fps = stream["r_frame_rate"].toString();
+			if (!r_fps.isEmpty()) {
+				auto parts = r_fps.split('/');
+				if (parts.size() == 2 && parts[1].toInt() > 0) {
+					meta.fps = static_cast<int>(std::round(parts[0].toDouble() / parts[1].toDouble()));
+				} else {
+					meta.fps = r_fps.toInt();
+				}
+			}
+		} else if (c_type == "audio") {
+			audio_tracks++;
+		}
+	}
+
+	if (audio_tracks > 0) {
+		meta.audio_track_count = audio_tracks;
+	}
+
+	return meta;
+}
+
+bool ClipIndexManager::move_to_recycle_bin(const std::string &file_path)
+{
+	QString qpath = QString::fromStdString(file_path);
+	if (!QFile::exists(qpath)) {
+		return true;
+	}
+
+	// Try Qt built-in moveToTrash first
+	if (QFile::moveToTrash(qpath)) {
+		return true;
+	}
+
+#if defined(_WIN32)
+	std::wstring wpath = qpath.toStdWString();
+	wpath.push_back(L'\0'); // Double null-terminated string required for SHFILEOPSTRUCTW
+
+	SHFILEOPSTRUCTW op = {0};
+	op.wFunc = FO_DELETE;
+	op.pFrom = wpath.c_str();
+	op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+
+	int res = SHFileOperationW(&op);
+	return (res == 0 && !op.fAnyOperationsAborted);
+#else
+	return QFile::remove(qpath);
+#endif
+}
+
+bool ClipIndexManager::load_index()
+{
+	if (index_file_path_.empty() || !QFile::exists(QString::fromStdString(index_file_path_))) {
+		return false;
+	}
+
+	QFile file(QString::fromStdString(index_file_path_));
+	if (!file.open(QIODevice::ReadOnly)) {
+		Logger::warning("Could not open clips index file for reading: " + index_file_path_);
+		return false;
+	}
+
+	QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+	file.close();
+
+	if (!doc.isObject()) {
+		Logger::warning("Clips index file format corrupt or invalid: " + index_file_path_);
+		return false;
+	}
+
+	QJsonObject root = doc.object();
+	QJsonArray clips_arr = root["clips"].toArray();
+
+	clips_by_id_.clear();
+	id_by_path_.clear();
+
+	for (const auto &val : clips_arr) {
+		QJsonObject obj = val.toObject();
+		ClipMetadata clip;
+		clip.id = obj["id"].toString().toStdString();
+		clip.file_path = obj["file_path"].toString().toStdString();
+		clip.file_name = obj["file_name"].toString().toStdString();
+		clip.display_title = obj["display_title"].toString().toStdString();
+		clip.game_id = obj["game_id"].toString("other").toStdString();
+		clip.game_name = obj["game_name"].toString("Inne nagrania").toStdString();
+		clip.created_at = static_cast<int64_t>(obj["created_at"].toInteger());
+		clip.file_size_bytes = static_cast<uint64_t>(obj["file_size_bytes"].toInteger());
+		clip.duration_seconds = obj["duration_seconds"].toDouble();
+		clip.width = obj["width"].toInt(1920);
+		clip.height = obj["height"].toInt(1080);
+		clip.fps = obj["fps"].toInt(60);
+		clip.video_codec = obj["video_codec"].toString("av1").toStdString();
+		clip.audio_track_count = obj["audio_track_count"].toInt(1);
+		clip.is_favorite = obj["is_favorite"].toBool(false);
+		clip.is_exported = obj["is_exported"].toBool(false);
+		clip.source_clip_id = obj["source_clip_id"].toString().toStdString();
+		clip.thumbnail_path = obj["thumbnail_path"].toString().toStdString();
+		clip.is_missing = obj["is_missing"].toBool(false);
+
+		if (!clip.id.empty() && !clip.file_path.empty()) {
+			clips_by_id_[clip.id] = clip;
+			id_by_path_[clip.file_path] = clip.id;
+		}
+	}
+
+	Logger::info("Loaded " + std::to_string(clips_by_id_.size()) + " clips from index.");
+	return true;
+}
+
+bool ClipIndexManager::save_index()
+{
+	if (index_file_path_.empty()) return false;
+
+	QJsonObject root;
+	root["version"] = 1;
+
+	QJsonArray clips_arr;
+	for (const auto &[id, clip] : clips_by_id_) {
+		QJsonObject obj;
+		obj["id"] = QString::fromStdString(clip.id);
+		obj["file_path"] = QString::fromStdString(clip.file_path);
+		obj["file_name"] = QString::fromStdString(clip.file_name);
+		obj["display_title"] = QString::fromStdString(clip.display_title);
+		obj["game_id"] = QString::fromStdString(clip.game_id);
+		obj["game_name"] = QString::fromStdString(clip.game_name);
+		obj["created_at"] = static_cast<qint64>(clip.created_at);
+		obj["file_size_bytes"] = static_cast<qint64>(clip.file_size_bytes);
+		obj["duration_seconds"] = clip.duration_seconds;
+		obj["width"] = clip.width;
+		obj["height"] = clip.height;
+		obj["fps"] = clip.fps;
+		obj["video_codec"] = QString::fromStdString(clip.video_codec);
+		obj["audio_track_count"] = clip.audio_track_count;
+		obj["is_favorite"] = clip.is_favorite;
+		obj["is_exported"] = clip.is_exported;
+		obj["source_clip_id"] = QString::fromStdString(clip.source_clip_id);
+		obj["thumbnail_path"] = QString::fromStdString(clip.thumbnail_path);
+		obj["is_missing"] = clip.is_missing;
+		clips_arr.append(obj);
+	}
+	root["clips"] = clips_arr;
+
+	QJsonDocument doc(root);
+	QByteArray json_data = doc.toJson(QJsonDocument::Indented);
+
+	QString final_path = QString::fromStdString(index_file_path_);
+	QString tmp_path = final_path + ".tmp";
+
+	QFile tmp_file(tmp_path);
+	if (!tmp_file.open(QIODevice::WriteOnly)) {
+		Logger::error("Failed to open temporary clips index file for writing: " + tmp_path.toStdString());
+		return false;
+	}
+
+	tmp_file.write(json_data);
+	tmp_file.flush();
+	tmp_file.close();
+
+	if (QFile::exists(final_path)) {
+		QFile::remove(final_path);
+	}
+	bool renamed = tmp_file.rename(final_path);
+	if (!renamed) {
+		Logger::error("Failed to atomically rename clips index file from " + tmp_path.toStdString() + " to " + final_path.toStdString());
+		return false;
+	}
+
+	return true;
+}
+
+void ClipIndexManager::add_change_listener(void *subscriber, ClipIndexChangeListener listener)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	change_listeners_[subscriber] = listener;
+}
+
+void ClipIndexManager::remove_change_listener(void *subscriber)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	change_listeners_.erase(subscriber);
+}
+
+void ClipIndexManager::add_thumbnail_listener(void *subscriber, ThumbnailReadyListener listener)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	thumbnail_listeners_[subscriber] = listener;
+}
+
+void ClipIndexManager::remove_thumbnail_listener(void *subscriber)
+{
+	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	thumbnail_listeners_.erase(subscriber);
+}
+
+void ClipIndexManager::notify_changed()
+{
+	std::vector<ClipIndexChangeListener> listeners;
+	{
+		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		for (auto &[sub, cb] : change_listeners_) {
+			if (cb) listeners.push_back(cb);
+		}
+	}
+	for (auto &cb : listeners) {
+		cb();
+	}
+}
+
+void ClipIndexManager::notify_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path)
+{
+	std::vector<ThumbnailReadyListener> listeners;
+	{
+		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		for (auto &[sub, cb] : thumbnail_listeners_) {
+			if (cb) listeners.push_back(cb);
+		}
+	}
+	for (auto &cb : listeners) {
+		cb(clip_id, thumb_path);
+	}
+}
+
+} // namespace playtape::core

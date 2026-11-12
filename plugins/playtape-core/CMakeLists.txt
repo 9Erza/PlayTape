@@ -41,6 +41,10 @@ target_sources(
     core/playtape_version.hpp
     core/hotkey_manager.hpp
     core/hotkey_manager.cpp
+    core/clip_metadata.hpp
+    core/clip_metadata.cpp
+    core/clip_index_manager.hpp
+    core/clip_index_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
@@ -60,6 +64,10 @@ target_sources(
     frontend/clip_timeline_widget.cpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
+    frontend/clip_card_widget.hpp
+    frontend/clip_card_widget.cpp
+    frontend/clip_library_widget.hpp
+    frontend/clip_library_widget.cpp
     frontend/hotkey_recorder_widget.hpp
     frontend/hotkey_recorder_widget.cpp
     frontend/playtape_workspace.hpp
@@ -74,7 +82,7 @@ execute_process(
   ERROR_QUIET
 )
 if(NOT PLAYTAPE_GIT_COMMIT)
-  set(PLAYTAPE_GIT_COMMIT "e078c087a")
+  set(PLAYTAPE_GIT_COMMIT "4c9f027ed")
 endif()
 
 target_compile_definitions(
@@ -124,6 +132,7 @@ add_executable(
   tests/test_audio_manager.cpp
   tests/test_clip_editor.cpp
   tests/test_hotkeys_and_reliability.cpp
+  tests/test_clip_library.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -137,6 +146,8 @@ add_executable(
   core/encoder_manager.cpp
   core/clip_export_service.cpp
   core/hotkey_manager.cpp
+  core/clip_metadata.cpp
+  core/clip_index_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp
   frontend/obs_frontend_gateway.cpp

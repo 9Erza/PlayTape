@@ -14,11 +14,13 @@
 #include "../core/encoder_manager.hpp"
 #include "audio_mixer_card.hpp"
 #include "clip_editor_widget.hpp"
+#include "clip_library_widget.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
 #include "obs_frontend_gateway.hpp"
 #include "../core/playtape_version.hpp"
 #include "../core/hotkey_manager.hpp"
+#include "../core/clip_index_manager.hpp"
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -195,6 +197,36 @@ void on_hk_demo_progress(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 	}
 }
 
+void on_hk_demo_search(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_library()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_library(), []() {
+			auto *lib = PlayTapeWorkspace::instance()->clip_library();
+			if (lib) lib->set_search_query_for_demo("Replay");
+		}, Qt::QueuedConnection);
+	}
+}
+
+void on_hk_demo_filter_fav(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_library()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_library(), []() {
+			auto *lib = PlayTapeWorkspace::instance()->clip_library();
+			if (lib) lib->toggle_favorites_for_demo(true);
+		}, Qt::QueuedConnection);
+	}
+}
+
+void on_hk_demo_filter_game(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_library()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_library(), []() {
+			auto *lib = PlayTapeWorkspace::instance()->clip_library();
+			if (lib) lib->select_game_filter_for_demo(1);
+		}, Qt::QueuedConnection);
+	}
+}
+
 void on_hk_preview(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 {
 	if (pressed && PlayTapeWorkspace::instance()) {
@@ -292,6 +324,17 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 
 	update_hotkey_labels();
 	update_window_title();
+
+	// Update recent clip card if any clips already exist in index
+	auto all_clips = core::ClipIndexManager::instance().get_all_clips();
+	if (!all_clips.empty() && m_recent_clip_title && m_recent_clip_meta) {
+		const auto &top = all_clips.front();
+		m_recent_clip_title->setText(QString("Ostatni klip: %1").arg(QString::fromStdString(top.display_title.empty() ? top.file_name : top.display_title)));
+		m_recent_clip_meta->setText(QString("Rozmiar: %1 • Gra: %2").arg(QString::fromStdString(top.formatted_size()), QString::fromStdString(top.game_name.empty() ? "Inne nagrania" : top.game_name)));
+		if (m_recent_clip_edit_btn) m_recent_clip_edit_btn->setVisible(true);
+		if (m_recent_clip_play_btn) m_recent_clip_play_btn->setVisible(true);
+		if (m_recent_clip_folder_btn) m_recent_clip_folder_btn->setVisible(true);
+	}
 }
 
 PlayTapeWorkspace::~PlayTapeWorkspace()
@@ -363,6 +406,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenEditor", "PlayTape: Open Clip Editor", on_hk_open_editor, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoTrim", "PlayTape: Demo Trim", on_hk_demo_trim, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoProgress", "PlayTape: Demo Progress", on_hk_demo_progress, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoSearch", "PlayTape: Demo Search", on_hk_demo_search, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterFav", "PlayTape: Demo Filter Fav", on_hk_demo_filter_fav, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterGame", "PlayTape: Demo Filter Game", on_hk_demo_filter_game, nullptr));
 	}
 
 	// Determine starting mode
@@ -572,7 +618,12 @@ void PlayTapeWorkspace::setup_ui()
 	connect(m_clip_editor_widget, &ClipEditorWidget::back_to_library_requested, [this]() {
 		switch_tab(WorkspaceTab::Clips);
 	});
-	connect(m_clip_editor_widget, &ClipEditorWidget::clip_exported, [this](const QString &) {
+	connect(m_clip_editor_widget, &ClipEditorWidget::clip_exported, [this](const QString &exported_path) {
+		std::string src_path = m_clip_editor_widget->current_clip_path().toStdString();
+		auto meta = core::ClipIndexManager::instance().get_clip_by_path(src_path);
+		std::string src_id = meta ? meta->id : "";
+		std::string game_name = meta ? meta->game_name : "";
+		core::ClipIndexManager::instance().register_exported_clip(exported_path.toStdString(), src_id, game_name);
 		refresh_clips_library();
 	});
 
@@ -913,8 +964,13 @@ void PlayTapeWorkspace::setup_games_view()
 	m_recent_clip_edit_btn->setVisible(false);
 	connect(m_recent_clip_edit_btn, &QPushButton::clicked, [this]() {
 		auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
-		if (!clip.path.empty()) {
-			open_clip_editor(QString::fromStdString(clip.path));
+		std::string path = clip.path;
+		if (path.empty()) {
+			auto all = core::ClipIndexManager::instance().get_all_clips();
+			if (!all.empty()) path = all.front().file_path;
+		}
+		if (!path.empty()) {
+			open_clip_editor(QString::fromStdString(path));
 		}
 	});
 	recent_btns_row->addWidget(m_recent_clip_edit_btn);
@@ -926,8 +982,13 @@ void PlayTapeWorkspace::setup_games_view()
 	m_recent_clip_play_btn->setVisible(false);
 	connect(m_recent_clip_play_btn, &QPushButton::clicked, [this]() {
 		auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
-		if (!clip.path.empty()) {
-			QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(clip.path)));
+		std::string path = clip.path;
+		if (path.empty()) {
+			auto all = core::ClipIndexManager::instance().get_all_clips();
+			if (!all.empty()) path = all.front().file_path;
+		}
+		if (!path.empty()) {
+			QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(path)));
 		}
 	});
 	recent_btns_row->addWidget(m_recent_clip_play_btn);
@@ -939,8 +1000,13 @@ void PlayTapeWorkspace::setup_games_view()
 	m_recent_clip_folder_btn->setVisible(false);
 	connect(m_recent_clip_folder_btn, &QPushButton::clicked, [this]() {
 		auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
-		if (!clip.path.empty()) {
-			QFileInfo fi(QString::fromStdString(clip.path));
+		std::string path = clip.path;
+		if (path.empty()) {
+			auto all = core::ClipIndexManager::instance().get_all_clips();
+			if (!all.empty()) path = all.front().file_path;
+		}
+		if (!path.empty()) {
+			QFileInfo fi(QString::fromStdString(path));
 			QDesktopServices::openUrl(QUrl::fromLocalFile(fi.absolutePath()));
 		}
 	});
@@ -1017,43 +1083,16 @@ void PlayTapeWorkspace::setup_clips_view()
 	m_clips_view = new QWidget(this);
 	m_clips_view->setStyleSheet("background-color: #0f1115;");
 	auto *layout = new QVBoxLayout(m_clips_view);
-	layout->setContentsMargins(24, 20, 24, 20);
-	layout->setSpacing(14);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(0);
 
-	auto *header_row = new QHBoxLayout();
-	auto *title = new QLabel(tr_text("PlayTape.Clips.Title", "Biblioteka Klipów"), m_clips_view);
-	title->setStyleSheet("font-size: 18px; font-weight: 700; color: #ffffff;");
-	header_row->addWidget(title);
+	m_clip_library = new ClipLibraryWidget(m_clips_view);
+	connect(m_clip_library, &ClipLibraryWidget::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(m_clip_library, &ClipLibraryWidget::play_clip_requested, [](const QString &file_path) {
+		QDesktopServices::openUrl(QUrl::fromLocalFile(file_path));
+	});
 
-	m_clips_count_label = new QLabel("0 klipów", m_clips_view);
-	m_clips_count_label->setProperty("class", "PlayTapePill");
-	header_row->addWidget(m_clips_count_label);
-
-	header_row->addStretch(1);
-
-	auto *refresh_btn = new QPushButton(tr_text("PlayTape.Clips.Refresh", "Odśwież"), m_clips_view);
-	refresh_btn->setIcon(IconHelper::refresh_icon(14, QColor("#cbd5e1")));
-	refresh_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(refresh_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_clips_refresh_clicked);
-	header_row->addWidget(refresh_btn);
-
-	auto *open_folder_btn = new QPushButton(tr_text("PlayTape.Clips.OpenFolder", "Otwórz folder w eksploratorze"), m_clips_view);
-	open_folder_btn->setIcon(IconHelper::folder_icon(14, QColor("#cbd5e1")));
-	open_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(open_folder_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_clips_open_folder_clicked);
-	header_row->addWidget(open_folder_btn);
-
-	layout->addLayout(header_row);
-
-	m_clips_list = new QListWidget(m_clips_view);
-	m_clips_list->setProperty("class", "PlayTapeList");
-	layout->addWidget(m_clips_list, 1);
-
-	m_clips_empty_label = new QLabel(tr_text("PlayTape.Clips.Empty", "Brak zapisanych klipów w folderze nagrań") + "\n" +
-		tr_text("PlayTape.Clips.EmptyHint", "Użyj skrótu F10 lub przycisku 'Zapisz powtórkę', aby zapisać swój pierwszy klip."), m_clips_view);
-	m_clips_empty_label->setStyleSheet("color: #64748b; font-size: 13px; line-height: 1.5;");
-	m_clips_empty_label->setAlignment(Qt::AlignCenter);
-	layout->addWidget(m_clips_empty_label);
+	layout->addWidget(m_clip_library, 1);
 }
 
 void PlayTapeWorkspace::setup_studio_view()
@@ -2209,149 +2248,8 @@ void PlayTapeWorkspace::update_selected_source_properties(obs_sceneitem_t *item)
 
 void PlayTapeWorkspace::refresh_clips_library()
 {
-	m_clips_list->clear();
-
-	char *rec_path_c = obs_frontend_get_current_record_output_path();
-	QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
-	if (rec_path_c) bfree(rec_path_c);
-
-	if (rec_path.isEmpty() || !QDir(rec_path).exists()) {
-		m_clips_empty_label->setVisible(true);
-		m_clips_count_label->setText(tr_text("PlayTape.Clips.Count", "Zapisane klipy: %1").arg(0));
-		return;
-	}
-
-	QDir dir(rec_path);
-	QStringList filters{"*.mp4", "*.mkv"};
-	QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
-
-	if (files.isEmpty()) {
-		m_clips_empty_label->setVisible(true);
-		m_clips_count_label->setText(tr_text("PlayTape.Clips.Count", "Zapisane klipy: %1").arg(0));
-		return;
-	}
-
-	m_clips_empty_label->setVisible(false);
-	m_clips_count_label->setText(tr_text("PlayTape.Clips.Count", "Zapisane klipy: %1").arg(files.size()));
-
-	QString ffmpeg_path = find_ffmpeg_executable();
-	QString thumb_dir = get_thumbnail_cache_dir();
-
-	for (const auto &file : files) {
-		double mb = static_cast<double>(file.size()) / (1024.0 * 1024.0);
-		QString date_str = file.lastModified().toString("yyyy-MM-dd HH:mm:ss");
-		QString file_path = file.absoluteFilePath();
-
-		auto *widget = new QWidget();
-		widget->setStyleSheet("background-color: #161920; border: 1px solid #232834; border-radius: 8px;");
-		auto *row = new QHBoxLayout(widget);
-		row->setContentsMargins(10, 8, 12, 8);
-		row->setSpacing(14);
-
-		// Video Thumbnail Frame
-		auto *thumb_frame = new QFrame(widget);
-		thumb_frame->setFixedSize(112, 63);
-		thumb_frame->setStyleSheet("background-color: #0c0e12; border: 1px solid #2a3040; border-radius: 6px;");
-		auto *thumb_layout = new QVBoxLayout(thumb_frame);
-		thumb_layout->setContentsMargins(0, 0, 0, 0);
-
-		auto *thumb_lbl = new QLabel(thumb_frame);
-		thumb_lbl->setFixedSize(110, 61);
-		thumb_lbl->setAlignment(Qt::AlignCenter);
-		thumb_lbl->setScaledContents(true);
-		thumb_layout->addWidget(thumb_lbl);
-
-		QString hash = QString::fromUtf8(QCryptographicHash::hash(file_path.toUtf8(), QCryptographicHash::Md5).toHex());
-		QString thumb_path = QDir(thumb_dir).filePath("thumb_" + hash + ".jpg");
-
-		if (QFileInfo::exists(thumb_path)) {
-			QPixmap pm(thumb_path);
-			if (!pm.isNull()) {
-				thumb_lbl->setPixmap(pm);
-			}
-		} else if (!ffmpeg_path.isEmpty()) {
-			thumb_lbl->setPixmap(IconHelper::film_icon(22, QColor("#64748b")).pixmap(22, 22));
-			auto *proc = new QProcess(widget);
-			QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), [proc, thumb_path, thumb_lbl](int exit_code) {
-				if (exit_code == 0 && QFileInfo::exists(thumb_path)) {
-					QPixmap pm(thumb_path);
-					if (!pm.isNull()) {
-						thumb_lbl->setPixmap(pm);
-					}
-				}
-				proc->deleteLater();
-			});
-			QStringList args;
-			args << "-y" << "-ss" << "00:00:01" << "-i" << file_path << "-vframes" << "1" << "-s" << "110x61" << "-update" << "1" << thumb_path;
-			proc->start(ffmpeg_path, args);
-		} else {
-			thumb_lbl->setPixmap(IconHelper::film_icon(22, QColor("#64748b")).pixmap(22, 22));
-		}
-
-		row->addWidget(thumb_frame);
-
-		// Clip Info
-		auto *info_vbox = new QVBoxLayout();
-		info_vbox->setSpacing(4);
-
-		auto *name_lbl = new QLabel(file.fileName(), widget);
-		name_lbl->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-		info_vbox->addWidget(name_lbl);
-
-		auto *meta_lbl = new QLabel(QString("1080p60 • %1 MB  •  %2").arg(mb, 0, 'f', 1).arg(date_str), widget);
-		meta_lbl->setStyleSheet("color: #94a3b8; font-size: 11px;");
-		info_vbox->addWidget(meta_lbl);
-
-		row->addLayout(info_vbox, 1);
-
-		// Action Buttons
-		auto *play_btn = new QPushButton(tr_text("PlayTape.Clips.Play", "Odtwórz"), widget);
-		play_btn->setIcon(IconHelper::play_icon(11, QColor("#081318")));
-		play_btn->setProperty("class", "PlayTapePrimaryBtn");
-		connect(play_btn, &QPushButton::clicked, [file_path]() {
-			QDesktopServices::openUrl(QUrl::fromLocalFile(file_path));
-		});
-		row->addWidget(play_btn);
-
-		auto *edit_btn = new QPushButton(tr_text("PlayTape.Clips.Edit", "Edytuj"), widget);
-		edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#081318")));
-		edit_btn->setStyleSheet("background-color: #00e5ff; color: #081318; font-weight: 700; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px;");
-		connect(edit_btn, &QPushButton::clicked, [this, file_path]() {
-			open_clip_editor(file_path);
-		});
-		row->addWidget(edit_btn);
-
-		auto *folder_btn = new QPushButton(tr_text("PlayTape.Clips.ShowInFolder", "Pokaż"), widget);
-		folder_btn->setIcon(IconHelper::folder_icon(12, QColor("#cbd5e1")));
-		folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
-		connect(folder_btn, &QPushButton::clicked, [file]() {
-			QDesktopServices::openUrl(QUrl::fromLocalFile(file.absolutePath()));
-		});
-		row->addWidget(folder_btn);
-
-		auto *copy_btn = new QPushButton(tr_text("PlayTape.Clips.CopyPath", "Kopiuj ścieżkę"), widget);
-		copy_btn->setProperty("class", "PlayTapeSecondaryBtn");
-		connect(copy_btn, &QPushButton::clicked, [file_path]() {
-			QGuiApplication::clipboard()->setText(file_path);
-		});
-		row->addWidget(copy_btn);
-
-		auto *delete_btn = new QPushButton(tr_text("PlayTape.Clips.Delete", "Usuń"), widget);
-		delete_btn->setProperty("class", "PlayTapeDangerBtn");
-		connect(delete_btn, &QPushButton::clicked, [this, file_path, name = file.fileName()]() {
-			auto reply = QMessageBox::question(this, tr_text("PlayTape.Clips.DeleteTitle", "Usuń klip"),
-				tr_text("PlayTape.Clips.DeleteConfirm", "Czy na pewno chcesz usunąć klip: %1?").arg(name),
-				QMessageBox::Yes | QMessageBox::No);
-			if (reply == QMessageBox::Yes) {
-				QFile::remove(file_path);
-				refresh_clips_library();
-			}
-		});
-		row->addWidget(delete_btn);
-
-		auto *list_item = new QListWidgetItem(m_clips_list);
-		list_item->setSizeHint(QSize(0, 80));
-		m_clips_list->setItemWidget(list_item, widget);
+	if (m_clip_library) {
+		m_clip_library->refresh_library(true);
 	}
 }
 
@@ -3017,6 +2915,17 @@ void PlayTapeWorkspace::on_hotkey_setting_changed(int id, const QString &combo)
 	}
 	update_hotkey_labels();
 	update_window_title();
+
+	// Update recent clip card if any clips already exist in index
+	auto all_clips = core::ClipIndexManager::instance().get_all_clips();
+	if (!all_clips.empty() && m_recent_clip_title && m_recent_clip_meta) {
+		const auto &top = all_clips.front();
+		m_recent_clip_title->setText(QString("Ostatni klip: %1").arg(QString::fromStdString(top.display_title.empty() ? top.file_name : top.display_title)));
+		m_recent_clip_meta->setText(QString("Rozmiar: %1 • Gra: %2").arg(QString::fromStdString(top.formatted_size()), QString::fromStdString(top.game_name.empty() ? "Inne nagrania" : top.game_name)));
+		if (m_recent_clip_edit_btn) m_recent_clip_edit_btn->setVisible(true);
+		if (m_recent_clip_play_btn) m_recent_clip_play_btn->setVisible(true);
+		if (m_recent_clip_folder_btn) m_recent_clip_folder_btn->setVisible(true);
+	}
 }
 
 void PlayTapeWorkspace::update_hotkey_labels()
@@ -3121,12 +3030,14 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 {
 	auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
 	if (!clip.path.empty()) {
+		auto session = ServiceManager::instance().discovery_service().current_session();
+		core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
+
 		QFileInfo fi(QString::fromStdString(clip.path));
 		QString filename = fi.fileName();
 		double mb = static_cast<double>(clip.file_size_bytes > 0 ? clip.file_size_bytes : fi.size()) / (1024.0 * 1024.0);
 		QString size_str = QString("%1 MB").arg(mb, 0, 'f', 1);
 
-		auto session = ServiceManager::instance().discovery_service().current_session();
 		QString game_name = session.has_active_game()
 			? QString::fromStdString(session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name)
 			: "Wideo";
