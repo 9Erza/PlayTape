@@ -78,7 +78,9 @@ struct CaptureStatus {
 	std::string source_name;
 	std::string scene_name;
 	std::string diagnostic_message;
-	bool is_hooked = false;
+	bool is_hooked = false;          // Native hook/connection active
+	bool has_active_frames = false;  // Active video frame flow verified (width & height > 0)
+	uint64_t last_frame_ts = 0;      // Timestamp of last verified frame
 	uint32_t retry_count = 0;
 	int64_t last_status_change_epoch = 0;
 };

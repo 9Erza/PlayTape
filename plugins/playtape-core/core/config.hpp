@@ -17,6 +17,17 @@ struct ConfigData {
 	bool game_discovery_enabled = true;
 	bool classic_ui = false;
 	bool preview_enabled = true;
+
+	// Audio settings (M2-D)
+	std::string mic_device_id = "default";
+	bool mic_enabled = false;                   // Default FALSE for privacy
+	float mic_volume = 1.0f;
+	std::string mic_hotkey_mode = "toggle";     // "toggle", "ptt", "ptm", "none"
+	std::string mic_hotkey_key = "F11";
+	bool mic_voice_preset_enabled = false;
+	bool system_audio_enabled = false;          // Default FALSE for privacy
+	float system_audio_volume = 1.0f;
+	std::string audio_track_mode = "standard";  // "standard" or "multitrack"
 };
 
 class Config {

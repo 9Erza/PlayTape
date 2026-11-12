@@ -50,6 +50,17 @@ bool Config::load()
 	obs_data_set_default_bool(data, "classic_ui", false);
 	obs_data_set_default_bool(data, "preview_enabled", true);
 
+	// Audio defaults (M2-D)
+	obs_data_set_default_string(data, "mic_device_id", "default");
+	obs_data_set_default_bool(data, "mic_enabled", false); // Privacy default: OFF
+	obs_data_set_default_double(data, "mic_volume", 1.0);
+	obs_data_set_default_string(data, "mic_hotkey_mode", "toggle");
+	obs_data_set_default_string(data, "mic_hotkey_key", "F11");
+	obs_data_set_default_bool(data, "mic_voice_preset_enabled", false);
+	obs_data_set_default_bool(data, "system_audio_enabled", false); // Privacy default: OFF
+	obs_data_set_default_double(data, "system_audio_volume", 1.0);
+	obs_data_set_default_string(data, "audio_track_mode", "standard");
+
 	data_.enabled = obs_data_get_bool(data, "enabled");
 	data_.auto_replay_buffer = obs_data_get_bool(data, "auto_replay_buffer");
 	data_.replay_buffer_seconds = static_cast<uint32_t>(obs_data_get_int(data, "replay_buffer_seconds"));
@@ -67,6 +78,17 @@ bool Config::load()
 	data_.game_discovery_enabled = obs_data_get_bool(data, "game_discovery_enabled");
 	data_.classic_ui = obs_data_get_bool(data, "classic_ui");
 	data_.preview_enabled = obs_data_get_bool(data, "preview_enabled");
+
+	// Audio settings (M2-D)
+	data_.mic_device_id = obs_data_get_string(data, "mic_device_id");
+	data_.mic_enabled = obs_data_get_bool(data, "mic_enabled");
+	data_.mic_volume = static_cast<float>(obs_data_get_double(data, "mic_volume"));
+	data_.mic_hotkey_mode = obs_data_get_string(data, "mic_hotkey_mode");
+	data_.mic_hotkey_key = obs_data_get_string(data, "mic_hotkey_key");
+	data_.mic_voice_preset_enabled = obs_data_get_bool(data, "mic_voice_preset_enabled");
+	data_.system_audio_enabled = obs_data_get_bool(data, "system_audio_enabled");
+	data_.system_audio_volume = static_cast<float>(obs_data_get_double(data, "system_audio_volume"));
+	data_.audio_track_mode = obs_data_get_string(data, "audio_track_mode");
 
 	obs_data_release(data);
 	Logger::info("Configuration successfully loaded from: " + config_path_);
@@ -108,6 +130,17 @@ bool Config::save() const
 	obs_data_set_bool(data, "game_discovery_enabled", data_.game_discovery_enabled);
 	obs_data_set_bool(data, "classic_ui", data_.classic_ui);
 	obs_data_set_bool(data, "preview_enabled", data_.preview_enabled);
+
+	// Audio settings (M2-D)
+	obs_data_set_string(data, "mic_device_id", data_.mic_device_id.c_str());
+	obs_data_set_bool(data, "mic_enabled", data_.mic_enabled);
+	obs_data_set_double(data, "mic_volume", data_.mic_volume);
+	obs_data_set_string(data, "mic_hotkey_mode", data_.mic_hotkey_mode.c_str());
+	obs_data_set_string(data, "mic_hotkey_key", data_.mic_hotkey_key.c_str());
+	obs_data_set_bool(data, "mic_voice_preset_enabled", data_.mic_voice_preset_enabled);
+	obs_data_set_bool(data, "system_audio_enabled", data_.system_audio_enabled);
+	obs_data_set_double(data, "system_audio_volume", data_.system_audio_volume);
+	obs_data_set_string(data, "audio_track_mode", data_.audio_track_mode.c_str());
 
 	bool success = obs_data_save_json_safe(data, config_path_.c_str(), "tmp", "bak");
 	obs_data_release(data);

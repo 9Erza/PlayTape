@@ -5,6 +5,7 @@
 #include "replay_controller.hpp"
 #include "game_profile_manager.hpp"
 #include "capture_state_manager.hpp"
+#include "audio_manager.hpp"
 
 #include <cstdio>
 
@@ -36,6 +37,11 @@ core::CaptureStateManager &ServiceManager::capture_manager()
 	return core::CaptureStateManager::instance();
 }
 
+core::AudioManager &ServiceManager::audio_manager()
+{
+	return core::AudioManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -48,6 +54,7 @@ bool ServiceManager::initialize()
 
 	core::GameProfileManager::instance().initialize();
 	core::CaptureStateManager::instance().initialize();
+	core::AudioManager::instance().initialize();
 
 	if (Config::instance().data().game_discovery_enabled) {
 		GameDiscoveryService::instance().initialize();
@@ -55,16 +62,36 @@ bool ServiceManager::initialize()
 
 	ReplayController::instance().initialize();
 
-	// Connect session events from GameDiscoveryService to CaptureStateManager
+	// Connect session events from GameDiscoveryService to CaptureStateManager & AudioManager
 	GameDiscoveryService::instance().add_session_listener(
 		this, [](const GameSessionInfo &session) {
 			core::CaptureStateManager::instance().handle_game_session_changed(session);
+
+			if (session.has_active_game()) {
+				auto prof = core::GameProfileManager::instance().find_profile_for_game(session.identity);
+				if (!prof) {
+					prof = core::GameProfileManager::instance().active_profile();
+				}
+				if (prof) {
+					core::AudioManager::instance().update_game_audio(session.identity, *prof);
+				}
+			} else if (session.state == GameSessionState::GameExited || session.state == GameSessionState::NotRunning) {
+				core::AudioManager::instance().clear_game_audio();
+			}
 		});
 
-	// Connect profile events to CaptureStateManager
+	// Connect profile events to CaptureStateManager & AudioManager
 	core::GameProfileManager::instance().add_profile_listener(
 		this, [](const core::GameProfile &profile) {
 			core::CaptureStateManager::instance().handle_profile_changed(profile);
+			core::AudioManager::instance().set_game_audio_volume(profile.game_audio_volume);
+			core::AudioManager::instance().set_game_audio_muted(profile.game_audio_muted);
+			if (profile.mic_enabled_override) {
+				core::AudioManager::instance().set_mic_enabled(profile.mic_enabled);
+				if (profile.mic_volume_override >= 0.0f) {
+					core::AudioManager::instance().set_mic_volume(profile.mic_volume_override);
+				}
+			}
 		});
 
 	start_time_ = std::chrono::steady_clock::now();
@@ -84,6 +111,7 @@ void ServiceManager::shutdown()
 	GameDiscoveryService::instance().remove_session_listener(this);
 
 	ReplayController::instance().shutdown();
+	core::AudioManager::instance().shutdown();
 	core::CaptureStateManager::instance().shutdown();
 	GameDiscoveryService::instance().shutdown();
 	core::GameProfileManager::instance().teardown();

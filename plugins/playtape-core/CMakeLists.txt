@@ -32,6 +32,8 @@ target_sources(
     core/game_profile_manager.cpp
     core/capture_state_manager.hpp
     core/capture_state_manager.cpp
+    core/audio_manager.hpp
+    core/audio_manager.cpp
     core/encoder_manager.hpp
     core/encoder_manager.cpp
     platform/windows/platform_win.hpp
@@ -43,6 +45,10 @@ target_sources(
     frontend/foundation_dock.hpp
     frontend/foundation_dock.cpp
     frontend/workspace_theme.hpp
+    frontend/audio_meter_widget.hpp
+    frontend/audio_meter_widget.cpp
+    frontend/audio_mixer_card.hpp
+    frontend/audio_mixer_card.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
@@ -82,6 +88,7 @@ add_executable(
   tests/test_encoder_defaults.cpp
   tests/test_game_profiles.cpp
   tests/test_capture_state.cpp
+  tests/test_audio_manager.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -91,6 +98,7 @@ add_executable(
   core/service_manager.cpp
   core/game_profile_manager.cpp
   core/capture_state_manager.cpp
+  core/audio_manager.cpp
   core/encoder_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp

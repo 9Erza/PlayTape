@@ -14,6 +14,7 @@ void run_encoder_defaults_tests();
 
 void run_game_profile_tests();
 void run_capture_state_tests();
+void run_audio_manager_tests();
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -75,6 +76,9 @@ int main()
 	// Run Capture State & Real-Game Reliability tests (M2-C)
 	run_capture_state_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller + Defaults + Profiles + Capture) PASSED!" << std::endl;
+	// Run Game Audio, Microphone & Native Mixer tests (M2-D)
+	run_audio_manager_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio) PASSED!" << std::endl;
 	return 0;
 }

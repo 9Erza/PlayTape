@@ -495,6 +495,8 @@ void CaptureStateManager::tick()
 		status_.height = h;
 		status_.retry_count = 0;
 		status_.is_hooked = true;
+		status_.has_active_frames = true;
+		status_.last_frame_ts = static_cast<uint64_t>(current_epoch_seconds());
 		status_.source_name = obs_source_get_name(src);
 
 		std::string method_str = (status_.method == CaptureMethod::WindowCapture) ? "WGC" : "Hook";
@@ -503,6 +505,7 @@ void CaptureStateManager::tick()
 	} else {
 		// No frames yet
 		status_.retry_count++;
+		status_.has_active_frames = false;
 		status_.is_hooked = false;
 
 		if (status_.retry_count <= 6) { // ~3 seconds grace

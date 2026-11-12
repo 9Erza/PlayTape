@@ -106,6 +106,15 @@ struct GameProfile {
 	AspectRatioMode aspect_ratio_mode = AspectRatioMode::Fit;
 	bool is_pinned = false;       // If pinned, automation will not auto-switch away from this profile
 	std::string notes;
+
+	// Audio settings per profile (M2-D)
+	float game_audio_volume = 1.0f;       // 1.0 = 100% / 0 dB
+	bool game_audio_muted = false;
+	bool mic_enabled_override = false;    // Whether this profile overrides global mic state
+	bool mic_enabled = false;             // Per-profile mic enabled
+	float mic_volume_override = -1.0f;    // < 0 means inherit global, otherwise 0.0 - 2.0
+	bool system_audio_enabled = false;    // System desktop audio disabled by default
+
 	int64_t created_at = 0;       // Epoch timestamp seconds
 	int64_t updated_at = 0;       // Epoch timestamp seconds
 };

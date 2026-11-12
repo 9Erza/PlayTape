@@ -156,6 +156,19 @@ bool GameProfileManager::initialize()
 				p.aspect_ratio_mode = aspect_ratio_mode_from_string(obs_data_get_string(item, "aspect_ratio_mode"));
 				p.is_pinned = obs_data_get_bool(item, "is_pinned");
 				p.notes = obs_data_get_string(item, "notes");
+
+				// Audio settings (M2-D)
+				p.game_audio_volume = obs_data_has_user_value(item, "game_audio_volume")
+					? static_cast<float>(obs_data_get_double(item, "game_audio_volume"))
+					: 1.0f;
+				p.game_audio_muted = obs_data_get_bool(item, "game_audio_muted");
+				p.mic_enabled_override = obs_data_get_bool(item, "mic_enabled_override");
+				p.mic_enabled = obs_data_get_bool(item, "mic_enabled");
+				p.mic_volume_override = obs_data_has_user_value(item, "mic_volume_override")
+					? static_cast<float>(obs_data_get_double(item, "mic_volume_override"))
+					: -1.0f;
+				p.system_audio_enabled = obs_data_get_bool(item, "system_audio_enabled");
+
 				p.created_at = obs_data_get_int(item, "created_at");
 				p.updated_at = obs_data_get_int(item, "updated_at");
 
@@ -249,6 +262,15 @@ bool GameProfileManager::save() const
 		obs_data_set_string(item, "aspect_ratio_mode", aspect_ratio_mode_to_string(p.aspect_ratio_mode));
 		obs_data_set_bool(item, "is_pinned", p.is_pinned);
 		obs_data_set_string(item, "notes", p.notes.c_str());
+
+		// Audio settings (M2-D)
+		obs_data_set_double(item, "game_audio_volume", p.game_audio_volume);
+		obs_data_set_bool(item, "game_audio_muted", p.game_audio_muted);
+		obs_data_set_bool(item, "mic_enabled_override", p.mic_enabled_override);
+		obs_data_set_bool(item, "mic_enabled", p.mic_enabled);
+		obs_data_set_double(item, "mic_volume_override", p.mic_volume_override);
+		obs_data_set_bool(item, "system_audio_enabled", p.system_audio_enabled);
+
 		obs_data_set_int(item, "created_at", p.created_at);
 		obs_data_set_int(item, "updated_at", p.updated_at);
 
@@ -328,6 +350,27 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 		auto it_epic = profiles_.find(epic_id);
 		if (it_epic != profiles_.end()) {
 			return it_epic->second;
+		}
+	}
+
+	// 2b. Direct path verification (protect against FNV-1a 32-bit hash collision)
+	if (!identity.exe_name.empty() && !identity.exe_path.empty()) {
+		std::string lower_exe = to_lower_string(identity.exe_name);
+		fs::path cur_p(identity.exe_path);
+		std::string norm_target_dir = to_lower_string(cur_p.parent_path().string());
+		for (auto &c : norm_target_dir) {
+			if (c == '\\') c = '/';
+		}
+		for (const auto &[pid, p] : profiles_) {
+			if (to_lower_string(p.exe_name) == lower_exe && !p.install_dir.empty()) {
+				std::string p_dir = to_lower_string(p.install_dir);
+				for (auto &c : p_dir) {
+					if (c == '\\') c = '/';
+				}
+				if (p_dir == norm_target_dir) {
+					return p;
+				}
+			}
 		}
 	}
 

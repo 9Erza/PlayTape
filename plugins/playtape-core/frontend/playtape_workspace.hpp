@@ -22,6 +22,8 @@ class QAction;
 
 namespace playtape::frontend {
 
+class AudioMixerCard;
+
 enum class WorkspaceTab {
 	Games = 0,
 	Clips = 1,
@@ -114,6 +116,15 @@ private slots:
 	void on_settings_preview_startup_toggled(bool checked);
 	void on_settings_ui_mode_changed(int index);
 	void on_settings_browse_folder_clicked();
+
+	// Audio Settings Slots (M2-D)
+	void on_open_audio_settings_requested();
+	void on_settings_mic_device_changed(int index);
+	void on_settings_mic_hotkey_changed(int index);
+	void on_settings_audio_track_changed(int index);
+	void on_settings_system_audio_toggled(bool checked);
+	void on_settings_voice_preset_toggled(bool checked);
+	void on_settings_advanced_filters_clicked();
 
 private:
 	void setup_ui();
@@ -228,6 +239,16 @@ private:
 	QLabel *m_hardware_gpu_label = nullptr;
 	QLabel *m_hardware_encoder_label = nullptr;
 	QLabel *m_output_folder_label = nullptr;
+
+	// Audio Settings View Widgets (M2-D)
+	QComboBox *m_settings_mic_device_combo = nullptr;
+	QComboBox *m_settings_mic_hotkey_combo = nullptr;
+	QComboBox *m_settings_audio_track_combo = nullptr;
+	QCheckBox *m_settings_system_audio_box = nullptr;
+	QCheckBox *m_settings_voice_preset_box = nullptr;
+
+	// Studio Audio Mixer Card (M2-D)
+	AudioMixerCard *m_audio_mixer = nullptr;
 
 	// Periodic timer
 	QTimer *m_refresh_timer = nullptr;

@@ -8,9 +8,11 @@
 #include "../core/game_discovery_service.hpp"
 #include "../core/game_profile_manager.hpp"
 #include "../core/capture_state_manager.hpp"
+#include "../core/audio_manager.hpp"
 #include "../core/replay_models.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/encoder_manager.hpp"
+#include "audio_mixer_card.hpp"
 #include "obs_frontend_gateway.hpp"
 
 #include <obs-module.h>
@@ -763,6 +765,11 @@ void PlayTapeWorkspace::setup_studio_view()
 	workspace_body->setContentsMargins(0, 0, 0, 0);
 	workspace_body->setSpacing(12);
 
+	// Canvas & Audio Mixer Column (M2-D)
+	auto *canvas_and_mixer_layout = new QVBoxLayout();
+	canvas_and_mixer_layout->setContentsMargins(0, 0, 0, 0);
+	canvas_and_mixer_layout->setSpacing(8);
+
 	// Studio Canvas Frame (Holds native canvasEditor)
 	m_canvas_holder = new QFrame(m_studio_view);
 	m_canvas_holder->setObjectName("StudioCanvasFrame");
@@ -770,8 +777,14 @@ void PlayTapeWorkspace::setup_studio_view()
 	auto *canvas_layout = new QVBoxLayout(m_canvas_holder);
 	canvas_layout->setContentsMargins(0, 0, 0, 0);
 	canvas_layout->setSpacing(0);
+	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
 
-	workspace_body->addWidget(m_canvas_holder, 1);
+	// Native PlayTape Audio Mixer Card (M2-D)
+	m_audio_mixer = new AudioMixerCard(m_studio_view);
+	connect(m_audio_mixer, &AudioMixerCard::open_audio_settings_requested, this, &PlayTapeWorkspace::on_open_audio_settings_requested);
+	canvas_and_mixer_layout->addWidget(m_audio_mixer);
+
+	workspace_body->addLayout(canvas_and_mixer_layout, 1);
 
 	// Studio Sidebar (Sources, Selection, Controls)
 	m_studio_sidebar = new QFrame(m_studio_view);
@@ -1007,6 +1020,88 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	layout->addWidget(hw_card);
 
+	// Card 3: Audio & Microphone Settings (M2-D)
+	auto *audio_card = new QFrame(content);
+	audio_card->setProperty("class", "PlayTapeCard");
+	auto *audio_layout = new QVBoxLayout(audio_card);
+	audio_layout->setSpacing(12);
+
+	auto *audio_hdr = new QLabel(tr_text("PlayTape.Settings.AudioGroup", "Dźwięk, Mikrofon i Miksowanie"), audio_card);
+	audio_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	audio_layout->addWidget(audio_hdr);
+
+	// Mic Device Row
+	auto *mic_dev_row = new QHBoxLayout();
+	auto *mic_dev_lbl = new QLabel(tr_text("PlayTape.Settings.MicDevice", "Urządzenie mikrofonu:"), audio_card);
+	mic_dev_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	mic_dev_row->addWidget(mic_dev_lbl);
+
+	m_settings_mic_device_combo = new QComboBox(audio_card);
+	m_settings_mic_device_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	auto mic_devs = core::AudioManager::instance().get_available_microphones();
+	for (const auto &dev : mic_devs) {
+		m_settings_mic_device_combo->addItem(QString::fromStdString(dev.name), QString::fromStdString(dev.id));
+	}
+	int cur_dev_idx = m_settings_mic_device_combo->findData(QString::fromStdString(core::AudioManager::instance().get_mic_device_id()));
+	if (cur_dev_idx >= 0) m_settings_mic_device_combo->setCurrentIndex(cur_dev_idx);
+	connect(m_settings_mic_device_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_mic_device_changed);
+	mic_dev_row->addWidget(m_settings_mic_device_combo, 1);
+	audio_layout->addLayout(mic_dev_row);
+
+	// Mic Hotkey Mode Row
+	auto *mic_hotkey_row = new QHBoxLayout();
+	auto *mic_hotkey_lbl = new QLabel(tr_text("PlayTape.Settings.MicHotkeyMode", "Tryb skrótu mikrofonu:"), audio_card);
+	mic_hotkey_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	mic_hotkey_row->addWidget(mic_hotkey_lbl);
+
+	m_settings_mic_hotkey_combo = new QComboBox(audio_card);
+	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyToggle", "Przełącznik wyciszenia (Toggle Mute)"), "toggle");
+	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyPTT", "Naciśnij, aby mówić (Push-to-Talk)"), "ptt");
+	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyPTM", "Naciśnij, aby wyciszyć (Push-to-Mute)"), "ptm");
+	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyNone", "Brak (tylko przełącznik w mikserze)"), "none");
+	int cur_hotkey_idx = m_settings_mic_hotkey_combo->findData(QString::fromStdString(core::mic_hotkey_mode_to_string(core::AudioManager::instance().get_mic_hotkey_mode())));
+	if (cur_hotkey_idx >= 0) m_settings_mic_hotkey_combo->setCurrentIndex(cur_hotkey_idx);
+	connect(m_settings_mic_hotkey_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_mic_hotkey_changed);
+	mic_hotkey_row->addWidget(m_settings_mic_hotkey_combo, 1);
+	audio_layout->addLayout(mic_hotkey_row);
+
+	// Audio Track Mode Row
+	auto *track_row = new QHBoxLayout();
+	auto *track_lbl = new QLabel(tr_text("PlayTape.Settings.AudioTrackMode", "Tryb ścieżek audio:"), audio_card);
+	track_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	track_row->addWidget(track_lbl);
+
+	m_settings_audio_track_combo = new QComboBox(audio_card);
+	m_settings_audio_track_combo->addItem(tr_text("PlayTape.Settings.TrackStandard", "Standardowy miks Stereo AAC 48 kHz (Track 1)"), "standard");
+	m_settings_audio_track_combo->addItem(tr_text("PlayTape.Settings.TrackMulti", "Wielościeżkowy (Track 1 Miks • Track 2 Gra • Track 3 Mikrofon)"), "multitrack");
+	int cur_track_idx = (core::AudioManager::instance().get_audio_track_mode() == core::AudioTrackMode::MultiTrack) ? 1 : 0;
+	m_settings_audio_track_combo->setCurrentIndex(cur_track_idx);
+	connect(m_settings_audio_track_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_audio_track_changed);
+	track_row->addWidget(m_settings_audio_track_combo, 1);
+	audio_layout->addLayout(track_row);
+
+	// Voice Preset Checkbox & Advanced Filters Button
+	auto *preset_row = new QHBoxLayout();
+	m_settings_voice_preset_box = new QCheckBox(tr_text("PlayTape.Settings.VoicePreset", "Preset „Czysty Głos” (RNNoise + Kompresor + Limiter)"), audio_card);
+	m_settings_voice_preset_box->setChecked(core::AudioManager::instance().is_voice_preset_enabled());
+	connect(m_settings_voice_preset_box, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_voice_preset_toggled);
+	preset_row->addWidget(m_settings_voice_preset_box);
+	preset_row->addStretch(1);
+
+	auto *filter_btn = new QPushButton(tr_text("PlayTape.Settings.FiltersBtn", "Zaawansowane filtry mikrofonu..."), audio_card);
+	filter_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(filter_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_settings_advanced_filters_clicked);
+	preset_row->addWidget(filter_btn);
+	audio_layout->addLayout(preset_row);
+
+	// System Audio Privacy Checkbox
+	m_settings_system_audio_box = new QCheckBox(tr_text("PlayTape.Settings.SystemAudioEnable", "Rejestruj wszystkie dźwięki systemu (pulpit, przeglądarka, Discord) — domyślnie wyłączone dla prywatności"), audio_card);
+	m_settings_system_audio_box->setChecked(core::AudioManager::instance().is_system_audio_enabled());
+	connect(m_settings_system_audio_box, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_system_audio_toggled);
+	audio_layout->addWidget(m_settings_system_audio_box);
+
+	layout->addWidget(audio_card);
+
 	// Card 3: UI Mode & Display
 	auto *ui_card = new QFrame(content);
 	ui_card->setProperty("class", "PlayTapeCard");
@@ -1122,6 +1217,9 @@ void PlayTapeWorkspace::refresh_status()
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
+	if (m_audio_mixer) {
+		m_audio_mixer->refresh_mixer_state();
+	}
 }
 
 void PlayTapeWorkspace::update_game_status_ui()
@@ -2292,6 +2390,55 @@ void PlayTapeWorkspace::on_settings_browse_folder_clicked()
 	QString dir = QFileDialog::getExistingDirectory(this, tr_text("PlayTape.Settings.FolderGroup", "Katalog Nagrań"));
 	if (!dir.isEmpty()) {
 		m_output_folder_label->setText(dir);
+	}
+}
+
+// Audio Settings Slots (M2-D)
+void PlayTapeWorkspace::on_open_audio_settings_requested()
+{
+	switch_tab(WorkspaceTab::Settings);
+}
+
+void PlayTapeWorkspace::on_settings_mic_device_changed(int index)
+{
+	if (!m_settings_mic_device_combo) return;
+	QString dev_id = m_settings_mic_device_combo->itemData(index).toString();
+	core::AudioManager::instance().set_mic_device(dev_id.toStdString());
+	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
+}
+
+void PlayTapeWorkspace::on_settings_mic_hotkey_changed(int index)
+{
+	if (!m_settings_mic_hotkey_combo) return;
+	QString mode_str = m_settings_mic_hotkey_combo->itemData(index).toString();
+	core::AudioManager::instance().set_mic_hotkey_mode(core::mic_hotkey_mode_from_string(mode_str.toStdString()));
+	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
+}
+
+void PlayTapeWorkspace::on_settings_audio_track_changed(int index)
+{
+	if (!m_settings_audio_track_combo) return;
+	QString mode_str = m_settings_audio_track_combo->itemData(index).toString();
+	core::AudioManager::instance().set_audio_track_mode(core::audio_track_mode_from_string(mode_str.toStdString()));
+	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
+}
+
+void PlayTapeWorkspace::on_settings_system_audio_toggled(bool checked)
+{
+	core::AudioManager::instance().set_system_audio_enabled(checked);
+	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
+}
+
+void PlayTapeWorkspace::on_settings_voice_preset_toggled(bool checked)
+{
+	core::AudioManager::instance().apply_voice_preset(checked);
+	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
+}
+
+void PlayTapeWorkspace::on_settings_advanced_filters_clicked()
+{
+	if (m_audio_mixer) {
+		m_audio_mixer->on_mic_filters_clicked();
 	}
 }
 

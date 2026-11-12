@@ -10,6 +10,7 @@ class ReplayController;
 namespace core {
 class GameProfileManager;
 class CaptureStateManager;
+class AudioManager;
 }
 
 class ServiceManager {
@@ -27,6 +28,7 @@ public:
 	ReplayController &replay_controller();
 	core::GameProfileManager &profile_manager();
 	core::CaptureStateManager &capture_manager();
+	core::AudioManager &audio_manager();
 
 private:
 	ServiceManager() = default;
