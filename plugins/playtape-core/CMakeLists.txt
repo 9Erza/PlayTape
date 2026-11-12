@@ -37,6 +37,9 @@ target_sources(
     frontend/obs_frontend_gateway.cpp
     frontend/foundation_dock.hpp
     frontend/foundation_dock.cpp
+    frontend/workspace_theme.hpp
+    frontend/playtape_workspace.hpp
+    frontend/playtape_workspace.cpp
 )
 
 target_include_directories(

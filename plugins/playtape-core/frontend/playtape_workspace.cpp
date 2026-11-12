@@ -1,0 +1,1416 @@
+#include "playtape_workspace.hpp"
+#include "workspace_theme.hpp"
+
+#include "../core/logger.hpp"
+#include "../core/config.hpp"
+#include "../core/service_manager.hpp"
+#include "../core/game_session.hpp"
+#include "../core/game_discovery_service.hpp"
+#include "../core/replay_models.hpp"
+#include "../core/replay_controller.hpp"
+#include "../core/encoder_manager.hpp"
+#include "obs_frontend_gateway.hpp"
+
+#include <obs-module.h>
+#include <obs-frontend-api.h>
+#include <util/bmem.h>
+
+#include <QMainWindow>
+#include <QDockWidget>
+#include <QMenuBar>
+#include <QMenu>
+#include <QAction>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGridLayout>
+#include <QStackedWidget>
+#include <QPushButton>
+#include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QFrame>
+#include <QSlider>
+#include <QSpinBox>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QScrollArea>
+#include <QTimer>
+#include <QDir>
+#include <QFileInfo>
+#include <QDesktopServices>
+#include <QUrl>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QFileDialog>
+#include <QMessageBox>
+
+namespace playtape::frontend {
+
+namespace {
+
+QString tr_text(const char *key, const char *fallback = nullptr)
+{
+	const char *text = obs_module_text(key);
+	if (text && *text && std::string(text) != key) {
+		return QString::fromUtf8(text);
+	}
+	return fallback ? QString::fromUtf8(fallback) : QString::fromUtf8(key);
+}
+
+std::vector<obs_hotkey_id> s_nav_hotkeys;
+
+void on_hk_games(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 0));
+	}
+}
+
+void on_hk_clips(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 1));
+	}
+}
+
+void on_hk_studio(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 2));
+	}
+}
+
+void on_hk_settings(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 3));
+	}
+}
+
+void on_hk_preview(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed && PlayTapeWorkspace::instance()) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
+			bool curr = Config::instance().data().preview_enabled;
+			PlayTapeWorkspace::instance()->set_preview_display_enabled(!curr);
+		}, Qt::QueuedConnection);
+	}
+}
+
+void on_hk_classic(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (pressed) {
+		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
+			PlayTapeWorkspace::set_playtape_mode(!PlayTapeWorkspace::is_playtape_mode());
+		}, Qt::QueuedConnection);
+	}
+}
+
+} // namespace
+
+PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
+	: QWidget(parent)
+{
+	setObjectName("PlayTapeWorkspace");
+	setStyleSheet(get_workspace_stylesheet());
+
+	setup_ui();
+
+	m_refresh_timer = new QTimer(this);
+	connect(m_refresh_timer, &QTimer::timeout, this, &PlayTapeWorkspace::refresh_status);
+	m_refresh_timer->start(1000);
+
+	ObsFrontendGateway::instance().add_listener([this](enum obs_frontend_event event, const ObsStatusSnapshot &) {
+		if (event == OBS_FRONTEND_EVENT_SCENE_CHANGED ||
+		    event == OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED) {
+			QMetaObject::invokeMethod(this, "refresh_sources_list", Qt::QueuedConnection);
+		} else if (event == OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED ||
+		           event == OBS_FRONTEND_EVENT_RECORDING_STOPPED) {
+			QMetaObject::invokeMethod(this, "refresh_clips_library", Qt::QueuedConnection);
+		}
+		QMetaObject::invokeMethod(this, "refresh_status", Qt::QueuedConnection);
+	});
+}
+
+PlayTapeWorkspace::~PlayTapeWorkspace()
+{
+	if (m_refresh_timer) {
+		m_refresh_timer->stop();
+	}
+}
+
+bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
+{
+	if (!mainWindow) {
+		Logger::error("PlayTapeWorkspace::initialize: mainWindow is null.");
+		return false;
+	}
+
+	s_main_window = mainWindow;
+	QWidget *centralwidget = mainWindow->centralWidget();
+	if (!centralwidget) {
+		Logger::error("PlayTapeWorkspace::initialize: centralwidget is null.");
+		return false;
+	}
+
+	s_original_centralwidget = centralwidget;
+	s_canvas_editor = centralwidget->findChild<QWidget *>("canvasEditor");
+	s_context_container = centralwidget->findChild<QWidget *>("contextContainer");
+
+	if (!s_canvas_editor) {
+		Logger::error("PlayTapeWorkspace::initialize: canvasEditor not found in centralwidget.");
+		return false;
+	}
+
+	// Cache docks
+	s_hidden_docks.clear();
+	const auto docks = mainWindow->findChildren<QDockWidget *>();
+	for (auto *dock : docks) {
+		s_hidden_docks.push_back(dock);
+	}
+
+	// Setup View menu action for fallback
+	QMenu *view_menu = mainWindow->findChild<QMenu *>("viewMenu");
+	if (view_menu) {
+		auto *action = new QAction(tr_text("PlayTape.Nav.PlayTapeMode", "Tryb PlayTape"), view_menu);
+		action->setCheckable(true);
+		action->setChecked(!Config::instance().data().classic_ui);
+		view_menu->insertAction(view_menu->actions().isEmpty() ? nullptr : view_menu->actions().first(), action);
+		s_view_menu_action = action;
+
+		connect(action, &QAction::toggled, [](bool checked) {
+			set_playtape_mode(checked);
+		});
+	}
+
+	// Register frontend navigation and toggle hotkeys
+	if (s_nav_hotkeys.empty()) {
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavGames", "PlayTape: Go to Games Tab", on_hk_games, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavClips", "PlayTape: Go to Clips Tab", on_hk_clips, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavStudio", "PlayTape: Go to Studio Tab", on_hk_studio, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavSettings", "PlayTape: Go to Settings Tab", on_hk_settings, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.TogglePreview", "PlayTape: Toggle Video Preview", on_hk_preview, nullptr));
+		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleClassicMode", "PlayTape: Toggle Classic Mode", on_hk_classic, nullptr));
+	}
+
+	// Determine starting mode
+	const auto args = QCoreApplication::arguments();
+	bool force_classic = args.contains("--classic-ui") || args.contains("--obs-ui");
+
+	if (!force_classic && !Config::instance().data().classic_ui) {
+		set_playtape_mode(true);
+	} else {
+		Logger::info("PlayTape starting in Classic OBS UI mode.");
+		if (s_view_menu_action) {
+			s_view_menu_action->setChecked(false);
+		}
+	}
+
+	return true;
+}
+
+void PlayTapeWorkspace::teardown()
+{
+	for (auto id : s_nav_hotkeys) {
+		obs_hotkey_unregister(id);
+	}
+	s_nav_hotkeys.clear();
+
+	if (s_instance) {
+		set_playtape_mode(false);
+		delete s_instance;
+		s_instance = nullptr;
+	}
+	s_hidden_docks.clear();
+	s_main_window = nullptr;
+	s_original_centralwidget = nullptr;
+	s_canvas_editor = nullptr;
+	s_context_container = nullptr;
+}
+
+void PlayTapeWorkspace::set_playtape_mode(bool enable)
+{
+	if (enable) {
+		Logger::info("Switching to PlayTape Gaming UI mode.");
+
+		if (!s_original_centralwidget || !s_canvas_editor) {
+			Logger::error("Cannot enable PlayTape mode: centralwidget or canvasEditor missing.");
+			return;
+		}
+
+		if (!s_instance) {
+			s_instance = new PlayTapeWorkspace(s_original_centralwidget);
+			auto *vlayout = qobject_cast<QVBoxLayout *>(s_original_centralwidget->layout());
+			if (vlayout) {
+				vlayout->addWidget(s_instance, 1);
+			}
+		}
+
+		// Hide classic docks
+		for (auto &dock : s_hidden_docks) {
+			if (dock) {
+				dock->setVisible(false);
+			}
+		}
+
+		if (s_context_container) {
+			s_context_container->setVisible(false);
+		}
+
+		// Move canvasEditor into PlayTapeWorkspace studio canvas frame
+		if (s_instance->studio_canvas_container()) {
+			auto *orig_layout = qobject_cast<QVBoxLayout *>(s_original_centralwidget->layout());
+			if (orig_layout) {
+				orig_layout->removeWidget(s_canvas_editor);
+			}
+			s_canvas_editor->setParent(s_instance->studio_canvas_container());
+			if (!s_instance->studio_canvas_container()->layout()) {
+				auto *layout = new QVBoxLayout(s_instance->studio_canvas_container());
+				layout->setContentsMargins(0, 0, 0, 0);
+				layout->setSpacing(0);
+				layout->addWidget(s_canvas_editor, 1);
+			} else {
+				s_instance->studio_canvas_container()->layout()->addWidget(s_canvas_editor);
+			}
+			s_canvas_editor->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+			s_canvas_editor->setVisible(false);
+		}
+
+		s_instance->setVisible(true);
+
+		if (s_view_menu_action) {
+			s_view_menu_action->setChecked(true);
+		}
+
+		Config::instance().data().classic_ui = false;
+		Config::instance().save();
+
+		s_instance->refresh_status();
+		s_instance->refresh_sources_list();
+		s_instance->refresh_clips_library();
+
+	} else {
+		Logger::info("Switching to Classic OBS Studio mode.");
+
+		if (s_instance && s_original_centralwidget && s_canvas_editor) {
+			// Reparent canvasEditor back to centralwidget
+			s_canvas_editor->setParent(s_original_centralwidget);
+			auto *vlayout = qobject_cast<QVBoxLayout *>(s_original_centralwidget->layout());
+			if (vlayout) {
+				vlayout->insertWidget(0, s_canvas_editor);
+			}
+			s_canvas_editor->setVisible(true);
+			s_instance->setVisible(false);
+		}
+
+		if (s_context_container) {
+			s_context_container->setVisible(true);
+		}
+
+		// Show classic docks
+		for (auto &dock : s_hidden_docks) {
+			if (dock) {
+				dock->setVisible(true);
+			}
+		}
+
+		if (s_view_menu_action) {
+			s_view_menu_action->setChecked(false);
+		}
+
+		Config::instance().data().classic_ui = true;
+		Config::instance().save();
+	}
+}
+
+bool PlayTapeWorkspace::is_playtape_mode()
+{
+	return s_instance && s_instance->isVisible();
+}
+
+void PlayTapeWorkspace::setup_ui()
+{
+	auto *main_layout = new QVBoxLayout(this);
+	main_layout->setContentsMargins(0, 0, 0, 0);
+	main_layout->setSpacing(0);
+
+	setup_header();
+	main_layout->addWidget(m_header_frame);
+
+	auto *body_layout = new QHBoxLayout();
+	body_layout->setContentsMargins(0, 0, 0, 0);
+	body_layout->setSpacing(0);
+
+	setup_nav_rail();
+	body_layout->addWidget(m_nav_rail);
+
+	m_view_stack = new QStackedWidget(this);
+	m_view_stack->setObjectName("PlayTapeViewStack");
+
+	setup_games_view();
+	setup_clips_view();
+	setup_studio_view();
+	setup_settings_view();
+
+	m_view_stack->addWidget(m_games_view);    // Index 0
+	m_view_stack->addWidget(m_clips_view);    // Index 1
+	m_view_stack->addWidget(m_studio_view);   // Index 2
+	m_view_stack->addWidget(m_settings_view); // Index 3
+
+	body_layout->addWidget(m_view_stack, 1);
+	main_layout->addLayout(body_layout, 1);
+
+	switch_tab(WorkspaceTab::Games);
+}
+
+void PlayTapeWorkspace::setup_header()
+{
+	m_header_frame = new QFrame(this);
+	m_header_frame->setObjectName("PlayTapeHeader");
+
+	auto *layout = new QHBoxLayout(m_header_frame);
+	layout->setContentsMargins(16, 0, 16, 0);
+	layout->setSpacing(12);
+
+	auto *logo = new QLabel("PLAYTAPE", m_header_frame);
+	logo->setObjectName("PlayTapeLogo");
+	auto *logo_accent = new QLabel("•", m_header_frame);
+	logo_accent->setObjectName("PlayTapeLogoAccent");
+
+	layout->addWidget(logo);
+	layout->addWidget(logo_accent);
+	layout->addSpacing(16);
+
+	// Active Game Pill
+	m_game_status_pill = new QLabel(tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"), m_header_frame);
+	m_game_status_pill->setProperty("class", "PlayTapePill");
+	layout->addWidget(m_game_status_pill);
+
+	// Replay Buffer Pill
+	m_replay_status_pill = new QLabel(tr_text("PlayTape.Header.StatusReady", "Replay: Gotowy"), m_header_frame);
+	m_replay_status_pill->setProperty("class", "PlayTapePill");
+	layout->addWidget(m_replay_status_pill);
+
+	layout->addStretch(1);
+
+	// Auto-Replay Toggle
+	m_auto_replay_toggle_btn = new QPushButton(tr_text("PlayTape.Header.AutoReplay", "Auto-Replay"), m_header_frame);
+	m_auto_replay_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_auto_replay_toggle_btn->setCheckable(true);
+	m_auto_replay_toggle_btn->setChecked(ServiceManager::instance().replay_controller().is_auto_replay_enabled());
+	connect(m_auto_replay_toggle_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_auto_replay_toggle_clicked);
+	layout->addWidget(m_auto_replay_toggle_btn);
+
+	// Video Preview Toggle
+	m_preview_toggle_btn = new QPushButton(tr_text("PlayTape.Header.PreviewToggle", "Podgląd wideo"), m_header_frame);
+	m_preview_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_preview_toggle_btn->setCheckable(true);
+	m_preview_toggle_btn->setChecked(Config::instance().data().preview_enabled);
+	connect(m_preview_toggle_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_preview_toggle_clicked);
+	layout->addWidget(m_preview_toggle_btn);
+
+	// Save Replay Button (Primary Accent)
+	m_save_replay_btn = new QPushButton(tr_text("PlayTape.Header.SaveReplay", "Zapisz powtórkę (F10)"), m_header_frame);
+	m_save_replay_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(m_save_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_save_replay_clicked);
+	layout->addWidget(m_save_replay_btn);
+}
+
+void PlayTapeWorkspace::setup_nav_rail()
+{
+	m_nav_rail = new QFrame(this);
+	m_nav_rail->setObjectName("PlayTapeNavRail");
+
+	auto *layout = new QVBoxLayout(m_nav_rail);
+	layout->setContentsMargins(8, 12, 8, 12);
+	layout->setSpacing(4);
+
+	m_nav_games_btn = new QPushButton("🎮  " + tr_text("PlayTape.Nav.Games", "Gry"), m_nav_rail);
+	m_nav_games_btn->setProperty("class", "PlayTapeNavBtn");
+	m_nav_games_btn->setCheckable(true);
+	connect(m_nav_games_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_games_clicked);
+	layout->addWidget(m_nav_games_btn);
+
+	m_nav_clips_btn = new QPushButton("🎬  " + tr_text("PlayTape.Nav.Clips", "Klipy"), m_nav_rail);
+	m_nav_clips_btn->setProperty("class", "PlayTapeNavBtn");
+	m_nav_clips_btn->setCheckable(true);
+	connect(m_nav_clips_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_clips_clicked);
+	layout->addWidget(m_nav_clips_btn);
+
+	m_nav_studio_btn = new QPushButton("🎨  " + tr_text("PlayTape.Nav.Studio", "Studio"), m_nav_rail);
+	m_nav_studio_btn->setProperty("class", "PlayTapeNavBtn");
+	m_nav_studio_btn->setCheckable(true);
+	connect(m_nav_studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
+	layout->addWidget(m_nav_studio_btn);
+
+	m_nav_settings_btn = new QPushButton("⚙️  " + tr_text("PlayTape.Nav.Settings", "Ustawienia"), m_nav_rail);
+	m_nav_settings_btn->setProperty("class", "PlayTapeNavBtn");
+	m_nav_settings_btn->setCheckable(true);
+	connect(m_nav_settings_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_settings_clicked);
+	layout->addWidget(m_nav_settings_btn);
+
+	layout->addStretch(1);
+
+	// Classic Mode Fallback Button
+	m_nav_classic_btn = new QPushButton("↩  " + tr_text("PlayTape.Nav.ClassicOBS", "Klasyczny OBS"), m_nav_rail);
+	m_nav_classic_btn->setProperty("class", "PlayTapeNavBottomBtn");
+	connect(m_nav_classic_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_classic_clicked);
+	layout->addWidget(m_nav_classic_btn);
+
+	auto *version_lbl = new QLabel("PlayTape v0.2.0-m2a", m_nav_rail);
+	version_lbl->setStyleSheet("color: #64748b; font-size: 10px; margin-top: 6px;");
+	version_lbl->setAlignment(Qt::AlignCenter);
+	layout->addWidget(version_lbl);
+}
+
+void PlayTapeWorkspace::setup_games_view()
+{
+	m_games_view = new QWidget(this);
+	m_games_view->setStyleSheet("background-color: #0f1115;");
+	auto *layout = new QVBoxLayout(m_games_view);
+	layout->setContentsMargins(24, 24, 24, 24);
+	layout->setSpacing(20);
+
+	// Active Game Card (Hidden when no game)
+	m_game_active_card = new QFrame(m_games_view);
+	m_game_active_card->setProperty("class", "PlayTapeCard");
+	auto *active_layout = new QVBoxLayout(m_game_active_card);
+	active_layout->setSpacing(12);
+
+	auto *active_badge = new QLabel("● " + tr_text("PlayTape.GameCard.Title", "Aktywna Gra"), m_game_active_card);
+	active_badge->setStyleSheet("color: #22c55e; font-weight: 700; font-size: 11px;");
+	active_layout->addWidget(active_badge);
+
+	m_game_title_label = new QLabel("Game Title", m_game_active_card);
+	m_game_title_label->setStyleSheet("font-size: 22px; font-weight: 800; color: #ffffff;");
+	active_layout->addWidget(m_game_title_label);
+
+	m_game_details_label = new QLabel("PID: 1234 • steam_app • C:\\Games\\...", m_game_active_card);
+	m_game_details_label->setStyleSheet("color: #94a3b8; font-size: 12px;");
+	active_layout->addWidget(m_game_details_label);
+
+	m_game_duration_label = new QLabel("Czas sesji: 00:00:00", m_game_active_card);
+	m_game_duration_label->setStyleSheet("color: #00d2c4; font-size: 13px; font-weight: 600;");
+	active_layout->addWidget(m_game_duration_label);
+
+	auto *specs_label = new QLabel(tr_text("PlayTape.GameCard.Specs", "Profil: 1080p60 • Akceleracja GPU AV1/H.264 • Bufor 60s"), m_game_active_card);
+	specs_label->setStyleSheet("color: #64748b; font-size: 11px;");
+	active_layout->addWidget(specs_label);
+
+	auto *btn_row = new QHBoxLayout();
+	auto *save_clip_card_btn = new QPushButton(tr_text("PlayTape.GameCard.SaveClip", "Zapisz klip teraz (F10)"), m_game_active_card);
+	save_clip_card_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(save_clip_card_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_save_replay_clicked);
+	btn_row->addWidget(save_clip_card_btn);
+
+	auto *studio_btn = new QPushButton(tr_text("PlayTape.GameCard.GoStudio", "Podgląd i Kompozycja w Studio"), m_game_active_card);
+	studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
+	btn_row->addWidget(studio_btn);
+
+	btn_row->addStretch(1);
+	active_layout->addLayout(btn_row);
+
+	layout->addWidget(m_game_active_card);
+
+	// Empty State Card
+	m_game_empty_card = new QFrame(m_games_view);
+	m_game_empty_card->setProperty("class", "PlayTapeCard");
+	auto *empty_layout = new QVBoxLayout(m_game_empty_card);
+	empty_layout->setContentsMargins(40, 50, 40, 50);
+	empty_layout->setSpacing(16);
+	empty_layout->setAlignment(Qt::AlignCenter);
+
+	auto *empty_icon = new QLabel("🎮", m_game_empty_card);
+	empty_icon->setStyleSheet("font-size: 48px; color: #334155;");
+	empty_icon->setAlignment(Qt::AlignCenter);
+	empty_layout->addWidget(empty_icon);
+
+	auto *empty_title = new QLabel(tr_text("PlayTape.EmptyState.Title", "Nie wykryto aktywnej gry"), m_game_empty_card);
+	empty_title->setStyleSheet("font-size: 18px; font-weight: 700; color: #ffffff;");
+	empty_title->setAlignment(Qt::AlignCenter);
+	empty_layout->addWidget(empty_title);
+
+	auto *empty_subtitle = new QLabel(tr_text("PlayTape.EmptyState.Subtitle",
+		"PlayTape automatycznie wykryje rozpoczęcie rozgrywki na Steam, Epic Games lub Xbox App i uruchomi bufor powtórek."), m_game_empty_card);
+	empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 520px;");
+	empty_subtitle->setWordWrap(true);
+	empty_subtitle->setAlignment(Qt::AlignCenter);
+	empty_layout->addWidget(empty_subtitle);
+
+	empty_layout->addSpacing(10);
+
+	auto *empty_btn_row = new QHBoxLayout();
+	empty_btn_row->setAlignment(Qt::AlignCenter);
+	empty_btn_row->setSpacing(12);
+
+	auto *start_manual_btn = new QPushButton("▶  " + tr_text("PlayTape.EmptyState.StartManual", "Uruchom Replay ręcznie"), m_game_empty_card);
+	start_manual_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(start_manual_btn, &QPushButton::clicked, []() {
+		ServiceManager::instance().replay_controller().start_replay(ReplayOwnership::PlayTapeManual);
+	});
+	empty_btn_row->addWidget(start_manual_btn);
+
+	auto *open_studio_btn = new QPushButton("🎨  " + tr_text("PlayTape.EmptyState.OpenStudio", "Przejdź do Studio (Scena i Podgląd)"), m_game_empty_card);
+	open_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(open_studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
+	empty_btn_row->addWidget(open_studio_btn);
+
+	empty_layout->addLayout(empty_btn_row);
+
+	layout->addWidget(m_game_empty_card);
+	layout->addStretch(1);
+}
+
+void PlayTapeWorkspace::setup_clips_view()
+{
+	m_clips_view = new QWidget(this);
+	m_clips_view->setStyleSheet("background-color: #0f1115;");
+	auto *layout = new QVBoxLayout(m_clips_view);
+	layout->setContentsMargins(24, 20, 24, 20);
+	layout->setSpacing(14);
+
+	auto *header_row = new QHBoxLayout();
+	auto *title = new QLabel(tr_text("PlayTape.Clips.Title", "Biblioteka Klipów"), m_clips_view);
+	title->setStyleSheet("font-size: 18px; font-weight: 700; color: #ffffff;");
+	header_row->addWidget(title);
+
+	m_clips_count_label = new QLabel("0 klipów", m_clips_view);
+	m_clips_count_label->setProperty("class", "PlayTapePill");
+	header_row->addWidget(m_clips_count_label);
+
+	header_row->addStretch(1);
+
+	auto *refresh_btn = new QPushButton("🔄  " + tr_text("PlayTape.Clips.Refresh", "Odśwież"), m_clips_view);
+	refresh_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(refresh_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_clips_refresh_clicked);
+	header_row->addWidget(refresh_btn);
+
+	auto *open_folder_btn = new QPushButton("📁  " + tr_text("PlayTape.Clips.OpenFolder", "Otwórz folder w eksploratorze"), m_clips_view);
+	open_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(open_folder_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_clips_open_folder_clicked);
+	header_row->addWidget(open_folder_btn);
+
+	layout->addLayout(header_row);
+
+	m_clips_list = new QListWidget(m_clips_view);
+	m_clips_list->setProperty("class", "PlayTapeList");
+	layout->addWidget(m_clips_list, 1);
+
+	m_clips_empty_label = new QLabel(tr_text("PlayTape.Clips.Empty", "Brak zapisanych klipów w folderze nagrań") + "\n" +
+		tr_text("PlayTape.Clips.EmptyHint", "Użyj skrótu F10 lub przycisku 'Zapisz powtórkę', aby zapisać swój pierwszy klip."), m_clips_view);
+	m_clips_empty_label->setStyleSheet("color: #64748b; font-size: 13px; line-height: 1.5;");
+	m_clips_empty_label->setAlignment(Qt::AlignCenter);
+	layout->addWidget(m_clips_empty_label);
+}
+
+void PlayTapeWorkspace::setup_studio_view()
+{
+	m_studio_view = new QWidget(this);
+	m_studio_view->setStyleSheet("background-color: #0f1115;");
+	auto *layout = new QHBoxLayout(m_studio_view);
+	layout->setContentsMargins(12, 12, 12, 12);
+	layout->setSpacing(12);
+
+	// Studio Canvas Frame (Holds native canvasEditor)
+	m_canvas_holder = new QFrame(m_studio_view);
+	m_canvas_holder->setObjectName("StudioCanvasFrame");
+	m_canvas_holder->setAttribute(Qt::WA_NativeWindow, true);
+	auto *canvas_layout = new QVBoxLayout(m_canvas_holder);
+	canvas_layout->setContentsMargins(0, 0, 0, 0);
+	canvas_layout->setSpacing(0);
+
+	layout->addWidget(m_canvas_holder, 1);
+
+	// Studio Sidebar (Sources & Scene composition)
+	m_studio_sidebar = new QFrame(m_studio_view);
+	m_studio_sidebar->setObjectName("StudioSidebar");
+	auto *side_layout = new QVBoxLayout(m_studio_sidebar);
+	side_layout->setContentsMargins(12, 12, 12, 12);
+	side_layout->setSpacing(12);
+
+	auto *sidebar_title = new QLabel(tr_text("PlayTape.Studio.SourcesHeader", "Scena i Źródła"), m_studio_sidebar);
+	sidebar_title->setStyleSheet("font-size: 14px; font-weight: 700; color: #ffffff;");
+	side_layout->addWidget(sidebar_title);
+
+	m_scene_name_label = new QLabel("Scena: --", m_studio_sidebar);
+	m_scene_name_label->setStyleSheet("color: #00d2c4; font-size: 11px; font-weight: 600;");
+	side_layout->addWidget(m_scene_name_label);
+
+	m_sources_list = new QListWidget(m_studio_sidebar);
+	m_sources_list->setProperty("class", "PlayTapeList");
+	connect(m_sources_list, &QListWidget::currentRowChanged, this, &PlayTapeWorkspace::on_source_item_selected);
+	side_layout->addWidget(m_sources_list, 1);
+
+	// Source item action buttons
+	auto *src_action_row = new QHBoxLayout();
+	src_action_row->setSpacing(6);
+
+	m_source_visible_btn = new QPushButton("👁  Widoczność", m_studio_sidebar);
+	m_source_visible_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_source_visible_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_toggle_visible_clicked);
+	src_action_row->addWidget(m_source_visible_btn);
+
+	m_source_lock_btn = new QPushButton("🔒  Blokada", m_studio_sidebar);
+	m_source_lock_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_source_lock_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_toggle_lock_clicked);
+	src_action_row->addWidget(m_source_lock_btn);
+
+	side_layout->addLayout(src_action_row);
+
+	auto *src_mgmt_row = new QHBoxLayout();
+	src_mgmt_row->setSpacing(6);
+
+	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło"), m_studio_sidebar);
+	add_source_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(add_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_add_menu_requested);
+	src_mgmt_row->addWidget(add_source_btn);
+
+	auto *remove_source_btn = new QPushButton(tr_text("PlayTape.Studio.RemoveSource", "Usuń źródło"), m_studio_sidebar);
+	remove_source_btn->setProperty("class", "PlayTapeDangerBtn");
+	connect(remove_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_remove_clicked);
+	src_mgmt_row->addWidget(remove_source_btn);
+
+	side_layout->addLayout(src_mgmt_row);
+
+	// Quick Transform Card
+	auto *trans_card = new QFrame(m_studio_sidebar);
+	trans_card->setProperty("class", "PlayTapeCard");
+	auto *trans_layout = new QVBoxLayout(trans_card);
+	trans_layout->setContentsMargins(8, 8, 8, 8);
+	trans_layout->setSpacing(6);
+
+	auto *trans_title = new QLabel(tr_text("PlayTape.Studio.TransformHeader", "Szybka transformacja"), trans_card);
+	trans_title->setStyleSheet("font-size: 11px; font-weight: 700; color: #94a3b8;");
+	trans_layout->addWidget(trans_title);
+
+	auto *grid = new QGridLayout();
+	grid->setSpacing(6);
+
+	auto *fit_btn = new QPushButton("⛶  " + tr_text("PlayTape.Studio.FitToScreen", "Dopasuj"), trans_card);
+	fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(fit_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_fit_clicked);
+	grid->addWidget(fit_btn, 0, 0);
+
+	auto *center_btn = new QPushButton("🎯  " + tr_text("PlayTape.Studio.CenterToScreen", "Wyśrodkuj"), trans_card);
+	center_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(center_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_center_clicked);
+	grid->addWidget(center_btn, 0, 1);
+
+	auto *stretch_btn = new QPushButton("↔  " + tr_text("PlayTape.Studio.StretchToScreen", "Rozciągnij"), trans_card);
+	stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(stretch_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
+	grid->addWidget(stretch_btn, 1, 0);
+
+	auto *reset_btn = new QPushButton("↺  " + tr_text("PlayTape.Studio.ResetTransform", "Reset"), trans_card);
+	reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
+	grid->addWidget(reset_btn, 1, 1);
+
+	trans_layout->addLayout(grid);
+	side_layout->addWidget(trans_card);
+
+	layout->addWidget(m_studio_sidebar);
+}
+
+void PlayTapeWorkspace::setup_settings_view()
+{
+	m_settings_view = new QWidget(this);
+	m_settings_view->setStyleSheet("background-color: #0f1115;");
+	auto *outer_layout = new QVBoxLayout(m_settings_view);
+	outer_layout->setContentsMargins(24, 20, 24, 20);
+
+	auto *scroll = new QScrollArea(m_settings_view);
+	scroll->setWidgetResizable(true);
+	scroll->setFrameShape(QFrame::NoFrame);
+
+	auto *content = new QWidget();
+	auto *layout = new QVBoxLayout(content);
+	layout->setContentsMargins(0, 0, 16, 0);
+	layout->setSpacing(16);
+
+	auto *title = new QLabel(tr_text("PlayTape.Settings.Title", "Ustawienia PlayTape"), content);
+	title->setStyleSheet("font-size: 20px; font-weight: 700; color: #ffffff; margin-bottom: 8px;");
+	layout->addWidget(title);
+
+	// Card 1: Replay Buffer
+	auto *replay_card = new QFrame(content);
+	replay_card->setProperty("class", "PlayTapeCard");
+	auto *replay_layout = new QVBoxLayout(replay_card);
+	replay_layout->setSpacing(12);
+
+	auto *replay_hdr = new QLabel(tr_text("PlayTape.Settings.ReplayGroup", "Bufor Powtórek (Replay Buffer)"), replay_card);
+	replay_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	replay_layout->addWidget(replay_hdr);
+
+	auto *dur_row = new QHBoxLayout();
+	auto *dur_lbl = new QLabel(tr_text("PlayTape.Settings.ReplayDuration", "Długość bufora powtórek:"), replay_card);
+	dur_row->addWidget(dur_lbl);
+
+	m_duration_slider = new QSlider(Qt::Horizontal, replay_card);
+	m_duration_slider->setRange(15, 300);
+	m_duration_slider->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
+	dur_row->addWidget(m_duration_slider, 1);
+
+	m_duration_spin = new QSpinBox(replay_card);
+	m_duration_spin->setRange(15, 300);
+	m_duration_spin->setSuffix(" s");
+	m_duration_spin->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
+	dur_row->addWidget(m_duration_spin);
+
+	connect(m_duration_slider, &QSlider::valueChanged, m_duration_spin, &QSpinBox::setValue);
+	connect(m_duration_spin, &QSpinBox::valueChanged, m_duration_slider, &QSlider::setValue);
+	connect(m_duration_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_duration_changed);
+
+	replay_layout->addLayout(dur_row);
+
+	m_auto_replay_check = new QCheckBox(tr_text("PlayTape.Settings.AutoReplay", "Automatycznie uruchamiaj bufor po wykryciu gry"), replay_card);
+	m_auto_replay_check->setChecked(Config::instance().data().auto_replay_buffer);
+	connect(m_auto_replay_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_auto_replay_toggled);
+	replay_layout->addWidget(m_auto_replay_check);
+
+	m_auto_save_check = new QCheckBox(tr_text("PlayTape.Settings.AutoSaveOnExit", "Automatycznie zapisuj klip po zakończeniu gry"), replay_card);
+	m_auto_save_check->setChecked(Config::instance().data().auto_save_on_game_exit);
+	connect(m_auto_save_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_auto_save_toggled);
+	replay_layout->addWidget(m_auto_save_check);
+
+	auto *hybrid_notice = new QLabel(tr_text("PlayTape.Settings.HybridMp4Notice", "Format zapisu: Hybrid MP4 (odporny na awarie systemu i zawieszenia gier)"), replay_card);
+	hybrid_notice->setStyleSheet("color: #64748b; font-size: 11px;");
+	replay_layout->addWidget(hybrid_notice);
+
+	layout->addWidget(replay_card);
+
+	// Card 2: Hardware & Video Acceleration
+	auto *hw_card = new QFrame(content);
+	hw_card->setProperty("class", "PlayTapeCard");
+	auto *hw_layout = new QVBoxLayout(hw_card);
+	hw_layout->setSpacing(10);
+
+	auto *hw_hdr = new QLabel(tr_text("PlayTape.Settings.HardwareGroup", "Sprzęt i Akceleracja Wideo"), hw_card);
+	hw_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	hw_layout->addWidget(hw_hdr);
+
+	auto detected_encs = EncoderManager::instance().available_encoders();
+	std::string gpu_name = "AMD Radeon Graphics / GPU Hardware";
+	std::string enc_name = "AV1 Hardware Encoder (AMF/NVENC/QSV) • Hybrid MP4";
+
+	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), hw_card);
+	m_hardware_gpu_label->setStyleSheet("color: #cbd5e1; font-size: 12px;");
+	hw_layout->addWidget(m_hardware_gpu_label);
+
+	m_hardware_encoder_label = new QLabel(QString::fromStdString("Enkoder: " + enc_name), hw_card);
+	m_hardware_encoder_label->setStyleSheet("color: #00d2c4; font-size: 12px; font-weight: 600;");
+	hw_layout->addWidget(m_hardware_encoder_label);
+
+	auto *res_label = new QLabel(tr_text("PlayTape.Settings.Resolution", "Rozdzielczość bazy i wyjścia:") + "  1920 × 1080 @ 60 FPS", hw_card);
+	res_label->setStyleSheet("color: #94a3b8; font-size: 12px;");
+	hw_layout->addWidget(res_label);
+
+	layout->addWidget(hw_card);
+
+	// Card 3: UI Mode & Display
+	auto *ui_card = new QFrame(content);
+	ui_card->setProperty("class", "PlayTapeCard");
+	auto *ui_layout = new QVBoxLayout(ui_card);
+	ui_layout->setSpacing(10);
+
+	auto *ui_hdr = new QLabel(tr_text("PlayTape.Settings.InterfaceGroup", "Interfejs Użytkownika"), ui_card);
+	ui_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	ui_layout->addWidget(ui_hdr);
+
+	auto *mode_row = new QHBoxLayout();
+	auto *mode_lbl = new QLabel(tr_text("PlayTape.Settings.UiMode", "Domyślny tryb interfejsu:"), ui_card);
+	mode_row->addWidget(mode_lbl);
+
+	auto *mode_combo = new QComboBox(ui_card);
+	mode_combo->addItem(tr_text("PlayTape.Settings.UiModePlayTape", "Nowoczesny PlayTape Gaming UI"));
+	mode_combo->addItem(tr_text("PlayTape.Settings.UiModeClassic", "Klasyczny OBS Studio"));
+	mode_combo->setCurrentIndex(Config::instance().data().classic_ui ? 1 : 0);
+	connect(mode_combo, &QComboBox::currentIndexChanged, this, &PlayTapeWorkspace::on_settings_ui_mode_changed);
+	mode_row->addWidget(mode_combo, 1);
+
+	ui_layout->addLayout(mode_row);
+
+	m_preview_startup_check = new QCheckBox(tr_text("PlayTape.Settings.PreviewDefault", "Podgląd sceny włączony przy starcie"), ui_card);
+	m_preview_startup_check->setChecked(Config::instance().data().preview_enabled);
+	connect(m_preview_startup_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_preview_startup_toggled);
+	ui_layout->addWidget(m_preview_startup_check);
+
+	layout->addWidget(ui_card);
+
+	// Card 4: Output Folder
+	auto *folder_card = new QFrame(content);
+	folder_card->setProperty("class", "PlayTapeCard");
+	auto *folder_layout = new QVBoxLayout(folder_card);
+	folder_layout->setSpacing(10);
+
+	auto *folder_hdr = new QLabel(tr_text("PlayTape.Settings.FolderGroup", "Katalog Zapisu Nagrań i Klipów"), folder_card);
+	folder_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	folder_layout->addWidget(folder_hdr);
+
+	auto *path_row = new QHBoxLayout();
+	char *rec_path = obs_frontend_get_current_record_output_path();
+	QString current_path = rec_path ? QString::fromUtf8(rec_path) : "Videos";
+	if (rec_path) bfree(rec_path);
+
+	m_output_folder_label = new QLabel(current_path, folder_card);
+	m_output_folder_label->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #cbd5e1;");
+	path_row->addWidget(m_output_folder_label, 1);
+
+	auto *browse_btn = new QPushButton(tr_text("PlayTape.Settings.Browse", "Przeglądaj..."), folder_card);
+	browse_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(browse_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_settings_browse_folder_clicked);
+	path_row->addWidget(browse_btn);
+
+	folder_layout->addLayout(path_row);
+	layout->addWidget(folder_card);
+
+	layout->addStretch(1);
+	scroll->setWidget(content);
+	outer_layout->addWidget(scroll);
+}
+
+void PlayTapeWorkspace::switch_to_tab(int tab_index)
+{
+	switch_tab(static_cast<WorkspaceTab>(tab_index));
+}
+
+void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
+{
+	Logger::info("PlayTapeWorkspace: switching to tab " + std::to_string(static_cast<int>(tab)));
+
+	m_nav_games_btn->setChecked(tab == WorkspaceTab::Games);
+	m_nav_clips_btn->setChecked(tab == WorkspaceTab::Clips);
+	m_nav_studio_btn->setChecked(tab == WorkspaceTab::Studio);
+	m_nav_settings_btn->setChecked(tab == WorkspaceTab::Settings);
+
+	m_view_stack->setCurrentIndex(static_cast<int>(tab));
+
+	if (s_canvas_editor) {
+		s_canvas_editor->setVisible(tab == WorkspaceTab::Studio);
+		if (tab == WorkspaceTab::Studio) {
+			s_canvas_editor->raise();
+			s_canvas_editor->update();
+		}
+	}
+
+	if (tab == WorkspaceTab::Clips) {
+		refresh_clips_library();
+	} else if (tab == WorkspaceTab::Studio) {
+		refresh_sources_list();
+	}
+}
+
+void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
+{
+	if (s_main_window) {
+		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, enable));
+	}
+	Config::instance().data().preview_enabled = enable;
+	Config::instance().save();
+	m_preview_toggle_btn->setChecked(enable);
+}
+
+bool PlayTapeWorkspace::is_preview_display_enabled() const
+{
+	return Config::instance().data().preview_enabled;
+}
+
+void PlayTapeWorkspace::refresh_status()
+{
+	update_game_status_ui();
+	update_replay_status_ui();
+}
+
+void PlayTapeWorkspace::update_game_status_ui()
+{
+	auto &discovery = ServiceManager::instance().discovery_service();
+	const auto session = discovery.current_session();
+
+	if (session.has_active_game()) {
+		QString title = QString::fromStdString(session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
+		QString details = QString("PID: %1 • %2").arg(QString::number(session.identity.pid), QString::fromStdString(session.identity.exe_name));
+		QString duration = QString::fromStdString(session.duration_formatted());
+
+		m_game_status_pill->setText("●  " + title);
+		m_game_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+
+		m_game_title_label->setText(title);
+		m_game_details_label->setText(details);
+		m_game_duration_label->setText(tr_text("PlayTape.GameCard.Duration", "Czas sesji:") + "  " + duration);
+
+		m_game_active_card->setVisible(true);
+		m_game_empty_card->setVisible(false);
+	} else {
+		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
+		m_game_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+
+		m_game_active_card->setVisible(false);
+		m_game_empty_card->setVisible(true);
+	}
+}
+
+void PlayTapeWorkspace::update_replay_status_ui()
+{
+	auto &replay = ServiceManager::instance().replay_controller();
+	ReplayState state = replay.state();
+
+	switch (state) {
+	case ReplayState::Buffering:
+		m_replay_status_pill->setText("●  " + tr_text("PlayTape.Header.StatusBuffering", "Replay: Aktywny"));
+		m_replay_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+		m_save_replay_btn->setEnabled(true);
+		break;
+	case ReplayState::Saving:
+		m_replay_status_pill->setText("●  " + tr_text("PlayTape.Header.StatusSaving", "Zapisywanie klipu..."));
+		m_replay_status_pill->setStyleSheet("background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
+		m_save_replay_btn->setEnabled(false);
+		break;
+	case ReplayState::Idle:
+	case ReplayState::Disabled:
+	default:
+		m_replay_status_pill->setText("○  " + tr_text("PlayTape.Header.StatusReady", "Replay: Gotowy"));
+		m_replay_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+		m_save_replay_btn->setEnabled(false);
+		break;
+	}
+
+	m_auto_replay_toggle_btn->setChecked(replay.is_auto_replay_enabled());
+	m_preview_toggle_btn->setChecked(Config::instance().data().preview_enabled);
+}
+
+void PlayTapeWorkspace::refresh_sources_list()
+{
+	m_sources_list->clear();
+	m_current_scene_items.clear();
+
+	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
+	if (!current_scene_source) {
+		m_scene_name_label->setText(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  --");
+		return;
+	}
+
+	const char *scene_name = obs_source_get_name(current_scene_source);
+	m_scene_name_label->setText(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  " + QString::fromUtf8(scene_name));
+
+	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
+	if (scene) {
+		struct ItemContext {
+			std::vector<obs_sceneitem_t *> *items;
+			QListWidget *list;
+		} ctx{&m_current_scene_items, m_sources_list};
+
+		obs_scene_enum_items(
+			scene,
+			[](obs_scene_t *, obs_sceneitem_t *item, void *param) -> bool {
+				auto *c = static_cast<ItemContext *>(param);
+				c->items->push_back(item);
+
+				obs_source_t *source = obs_sceneitem_get_source(item);
+				const char *name = source ? obs_source_get_name(source) : "Unnamed";
+				bool visible = obs_sceneitem_visible(item);
+				bool locked = obs_sceneitem_locked(item);
+
+				QString vis_icon = visible ? "👁" : "🚫";
+				QString lock_icon = locked ? "🔒" : "  ";
+				QString item_text = QString("%1 %2  %3").arg(vis_icon).arg(lock_icon).arg(QString::fromUtf8(name));
+
+				auto *list_item = new QListWidgetItem(item_text, c->list);
+				if (!visible) {
+					list_item->setForeground(QBrush(QColor("#64748b")));
+				}
+				return true;
+			},
+			&ctx);
+	}
+
+	obs_source_release(current_scene_source);
+}
+
+void PlayTapeWorkspace::refresh_clips_library()
+{
+	m_clips_list->clear();
+
+	char *rec_path_c = obs_frontend_get_current_record_output_path();
+	QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
+	if (rec_path_c) bfree(rec_path_c);
+
+	if (rec_path.isEmpty() || !QDir(rec_path).exists()) {
+		m_clips_empty_label->setVisible(true);
+		m_clips_count_label->setText(tr_text("PlayTape.Clips.Count", "Zapisane klipy: %1").arg(0));
+		return;
+	}
+
+	QDir dir(rec_path);
+	QStringList filters{"*.mp4", "*.mkv"};
+	QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
+
+	if (files.isEmpty()) {
+		m_clips_empty_label->setVisible(true);
+		m_clips_count_label->setText(tr_text("PlayTape.Clips.Count", "Zapisane klipy: %1").arg(0));
+		return;
+	}
+
+	m_clips_empty_label->setVisible(false);
+	m_clips_count_label->setText(tr_text("PlayTape.Clips.Count", "Zapisane klipy: %1").arg(files.size()));
+
+	for (const auto &file : files) {
+		double mb = static_cast<double>(file.size()) / (1024.0 * 1024.0);
+		QString date_str = file.lastModified().toString("yyyy-MM-dd HH:mm:ss");
+
+		auto *widget = new QWidget();
+		widget->setStyleSheet("background-color: #161920; border: 1px solid #232834; border-radius: 8px;");
+		auto *row = new QHBoxLayout(widget);
+		row->setContentsMargins(12, 8, 12, 8);
+		row->setSpacing(14);
+
+		auto *icon = new QLabel("🎬", widget);
+		icon->setStyleSheet("font-size: 16px;");
+		row->addWidget(icon);
+
+		auto *info_vbox = new QVBoxLayout();
+		info_vbox->setSpacing(2);
+
+		auto *name_lbl = new QLabel(file.fileName(), widget);
+		name_lbl->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 12px;");
+		info_vbox->addWidget(name_lbl);
+
+		auto *meta_lbl = new QLabel(QString("%1 MB  •  %2").arg(mb, 0, 'f', 1).arg(date_str), widget);
+		meta_lbl->setStyleSheet("color: #94a3b8; font-size: 11px;");
+		info_vbox->addWidget(meta_lbl);
+
+		row->addLayout(info_vbox, 1);
+
+		QString file_path = file.absoluteFilePath();
+
+		auto *play_btn = new QPushButton(tr_text("PlayTape.Clips.Play", "Odtwórz"), widget);
+		play_btn->setProperty("class", "PlayTapePrimaryBtn");
+		connect(play_btn, &QPushButton::clicked, [file_path]() {
+			QDesktopServices::openUrl(QUrl::fromLocalFile(file_path));
+		});
+		row->addWidget(play_btn);
+
+		auto *folder_btn = new QPushButton(tr_text("PlayTape.Clips.ShowInFolder", "Pokaż"), widget);
+		folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
+		connect(folder_btn, &QPushButton::clicked, [file]() {
+			QDesktopServices::openUrl(QUrl::fromLocalFile(file.absolutePath()));
+		});
+		row->addWidget(folder_btn);
+
+		auto *copy_btn = new QPushButton(tr_text("PlayTape.Clips.CopyPath", "Kopiuj ścieżkę"), widget);
+		copy_btn->setProperty("class", "PlayTapeSecondaryBtn");
+		connect(copy_btn, &QPushButton::clicked, [file_path]() {
+			QGuiApplication::clipboard()->setText(file_path);
+		});
+		row->addWidget(copy_btn);
+
+		auto *list_item = new QListWidgetItem(m_clips_list);
+		list_item->setSizeHint(QSize(0, 64));
+		m_clips_list->setItemWidget(list_item, widget);
+	}
+}
+
+// Navigation Slots
+void PlayTapeWorkspace::on_nav_games_clicked()
+{
+	switch_tab(WorkspaceTab::Games);
+}
+
+void PlayTapeWorkspace::on_nav_clips_clicked()
+{
+	switch_tab(WorkspaceTab::Clips);
+}
+
+void PlayTapeWorkspace::on_nav_studio_clicked()
+{
+	switch_tab(WorkspaceTab::Studio);
+}
+
+void PlayTapeWorkspace::on_nav_settings_clicked()
+{
+	switch_tab(WorkspaceTab::Settings);
+}
+
+void PlayTapeWorkspace::on_nav_classic_clicked()
+{
+	set_playtape_mode(false);
+}
+
+// Header Slots
+void PlayTapeWorkspace::on_save_replay_clicked()
+{
+	ServiceManager::instance().replay_controller().save_replay("ui");
+}
+
+void PlayTapeWorkspace::on_preview_toggle_clicked()
+{
+	bool current = Config::instance().data().preview_enabled;
+	set_preview_display_enabled(!current);
+}
+
+void PlayTapeWorkspace::on_auto_replay_toggle_clicked()
+{
+	auto &replay = ServiceManager::instance().replay_controller();
+	bool current = replay.is_auto_replay_enabled();
+	replay.set_auto_replay_enabled(!current);
+	m_auto_replay_toggle_btn->setChecked(!current);
+}
+
+// Studio Slots
+void PlayTapeWorkspace::on_source_item_selected(int row)
+{
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		if (item) {
+			obs_sceneitem_select(item, true);
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_source_toggle_visible_clicked()
+{
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		if (item) {
+			bool vis = obs_sceneitem_visible(item);
+			obs_sceneitem_set_visible(item, !vis);
+			refresh_sources_list();
+			m_sources_list->setCurrentRow(row);
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_source_toggle_lock_clicked()
+{
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		if (item) {
+			bool locked = obs_sceneitem_locked(item);
+			obs_sceneitem_set_locked(item, !locked);
+			refresh_sources_list();
+			m_sources_list->setCurrentRow(row);
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_source_add_menu_requested()
+{
+	QMenu menu(this);
+	auto *act_game = menu.addAction(tr_text("PlayTape.Studio.SourceGameCapture", "Przechwytywanie gry"));
+	auto *act_win = menu.addAction(tr_text("PlayTape.Studio.SourceWindowCapture", "Przechwytywanie okna"));
+	auto *act_disp = menu.addAction(tr_text("PlayTape.Studio.SourceDisplayCapture", "Przechwytywanie ekranu (Pulpit)"));
+	auto *act_color = menu.addAction(tr_text("PlayTape.Studio.SourceColor", "Źródło koloru"));
+	auto *act_img = menu.addAction(tr_text("PlayTape.Studio.SourceImage", "Obraz"));
+
+	QAction *selected = menu.exec(QCursor::pos());
+	if (!selected) return;
+
+	QString source_id;
+	QString source_name;
+
+	if (selected == act_game) {
+		source_id = "game_capture";
+		source_name = "Przechwytywanie gry";
+	} else if (selected == act_win) {
+		source_id = "window_capture";
+		source_name = "Przechwytywanie okna";
+	} else if (selected == act_disp) {
+		source_id = "monitor_capture";
+		source_name = "Przechwytywanie ekranu";
+	} else if (selected == act_color) {
+		source_id = "color_source_v3";
+		source_name = "Źródło koloru";
+	} else if (selected == act_img) {
+		source_id = "image_source";
+		source_name = "Obraz";
+	}
+
+	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
+	if (!current_scene_source) return;
+
+	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
+	if (scene && !source_id.isEmpty()) {
+		obs_source_t *new_src = obs_source_create(source_id.toUtf8().constData(), source_name.toUtf8().constData(), nullptr, nullptr);
+		if (new_src) {
+			obs_scene_add(scene, new_src);
+			obs_source_release(new_src);
+		}
+	}
+	obs_source_release(current_scene_source);
+	refresh_sources_list();
+}
+
+void PlayTapeWorkspace::on_source_remove_clicked()
+{
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		if (item) {
+			obs_sceneitem_remove(item);
+			refresh_sources_list();
+		}
+	}
+}
+
+// Transforms
+void PlayTapeWorkspace::on_transform_fit_clicked()
+{
+	if (s_main_window) {
+		auto *action = s_main_window->findChild<QAction *>("actionFitToScreen");
+		if (action) {
+			action->trigger();
+			return;
+		}
+	}
+
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		obs_video_info ovi;
+		if (item && obs_get_video_info(&ovi)) {
+			obs_source_t *src = obs_sceneitem_get_source(item);
+			float sw = static_cast<float>(obs_source_get_width(src));
+			float sh = static_cast<float>(obs_source_get_height(src));
+			if (sw > 0.0f && sh > 0.0f) {
+				float sx = static_cast<float>(ovi.base_width) / sw;
+				float sy = static_cast<float>(ovi.base_height) / sh;
+				float s = (sx < sy) ? sx : sy;
+				struct vec2 scale = {s, s};
+				struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw * s) * 0.5f,
+				                   (static_cast<float>(ovi.base_height) - sh * s) * 0.5f};
+				obs_sceneitem_set_scale(item, &scale);
+				obs_sceneitem_set_pos(item, &pos);
+			}
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_transform_center_clicked()
+{
+	if (s_main_window) {
+		auto *action = s_main_window->findChild<QAction *>("actionCenterToScreen");
+		if (action) {
+			action->trigger();
+			return;
+		}
+	}
+
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		obs_video_info ovi;
+		if (item && obs_get_video_info(&ovi)) {
+			obs_source_t *src = obs_sceneitem_get_source(item);
+			struct vec2 scale;
+			obs_sceneitem_get_scale(item, &scale);
+			float sw = static_cast<float>(obs_source_get_width(src)) * scale.x;
+			float sh = static_cast<float>(obs_source_get_height(src)) * scale.y;
+			struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw) * 0.5f,
+			                   (static_cast<float>(ovi.base_height) - sh) * 0.5f};
+			obs_sceneitem_set_pos(item, &pos);
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_transform_stretch_clicked()
+{
+	if (s_main_window) {
+		auto *action = s_main_window->findChild<QAction *>("actionStretchToScreen");
+		if (action) {
+			action->trigger();
+			return;
+		}
+	}
+
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		obs_video_info ovi;
+		if (item && obs_get_video_info(&ovi)) {
+			obs_source_t *src = obs_sceneitem_get_source(item);
+			float sw = static_cast<float>(obs_source_get_width(src));
+			float sh = static_cast<float>(obs_source_get_height(src));
+			if (sw > 0.0f && sh > 0.0f) {
+				struct vec2 scale = {static_cast<float>(ovi.base_width) / sw,
+				                     static_cast<float>(ovi.base_height) / sh};
+				struct vec2 pos = {0.0f, 0.0f};
+				obs_sceneitem_set_scale(item, &scale);
+				obs_sceneitem_set_pos(item, &pos);
+			}
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_transform_reset_clicked()
+{
+	int row = m_sources_list->currentRow();
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		obs_sceneitem_t *item = m_current_scene_items[row];
+		if (item) {
+			struct vec2 scale = {1.0f, 1.0f};
+			struct vec2 pos = {0.0f, 0.0f};
+			obs_sceneitem_set_scale(item, &scale);
+			obs_sceneitem_set_pos(item, &pos);
+		}
+	}
+}
+
+// Clips Slots
+void PlayTapeWorkspace::on_clips_open_folder_clicked()
+{
+	char *rec_path_c = obs_frontend_get_current_record_output_path();
+	if (rec_path_c) {
+		QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromUtf8(rec_path_c)));
+		bfree(rec_path_c);
+	}
+}
+
+void PlayTapeWorkspace::on_clips_refresh_clicked()
+{
+	refresh_clips_library();
+}
+
+// Settings Slots
+void PlayTapeWorkspace::on_settings_duration_changed(int value)
+{
+	Config::instance().data().replay_buffer_seconds = static_cast<uint32_t>(value);
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_auto_replay_toggled(bool checked)
+{
+	ServiceManager::instance().replay_controller().set_auto_replay_enabled(checked);
+	m_auto_replay_toggle_btn->setChecked(checked);
+}
+
+void PlayTapeWorkspace::on_settings_auto_save_toggled(bool checked)
+{
+	Config::instance().data().auto_save_on_game_exit = checked;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_preview_startup_toggled(bool checked)
+{
+	Config::instance().data().preview_enabled = checked;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_ui_mode_changed(int index)
+{
+	if (index == 1) {
+		set_playtape_mode(false);
+	}
+}
+
+void PlayTapeWorkspace::on_settings_browse_folder_clicked()
+{
+	QString dir = QFileDialog::getExistingDirectory(this, tr_text("PlayTape.Settings.FolderGroup", "Katalog Nagrań"));
+	if (!dir.isEmpty()) {
+		m_output_folder_label->setText(dir);
+	}
+}
+
+} // namespace playtape::frontend

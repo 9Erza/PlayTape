@@ -33,6 +33,8 @@ int main()
 	assert(cfg.show_diagnostics_dock == true);
 	assert(cfg.language == "auto");
 	assert(cfg.game_discovery_enabled == true);
+	assert(cfg.classic_ui == false);
+	assert(cfg.preview_enabled == true);
 	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
 
 	// Test 2: ServiceManager status before initialization

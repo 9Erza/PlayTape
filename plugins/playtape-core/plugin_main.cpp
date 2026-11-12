@@ -8,6 +8,7 @@
 #include "core/service_manager.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 #include "frontend/foundation_dock.hpp"
+#include "frontend/playtape_workspace.hpp"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("playtape-core", "en-US")
@@ -60,6 +61,12 @@ void setup_playtape_ui()
 	}
 
 	obs_frontend_add_tools_menu_item(dock_title, show_foundation_dock, nullptr);
+
+	auto *main_win = static_cast<QMainWindow *>(obs_frontend_get_main_window());
+	if (main_win) {
+		playtape::frontend::PlayTapeWorkspace::initialize(main_win);
+	}
+
 	s_ui_initialized = true;
 }
 
@@ -70,6 +77,7 @@ void cleanup_playtape_ui()
 	}
 
 	playtape::Logger::info("Cleaning up PlayTape Foundation UI...");
+	playtape::frontend::PlayTapeWorkspace::teardown();
 	obs_frontend_remove_dock("playtape_foundation");
 	s_foundation_widget = nullptr;
 	s_ui_initialized = false;

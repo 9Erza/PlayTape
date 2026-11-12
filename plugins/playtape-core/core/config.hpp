@@ -15,6 +15,8 @@ struct ConfigData {
 	bool show_diagnostics_dock = true;
 	std::string language = "auto";
 	bool game_discovery_enabled = true;
+	bool classic_ui = false;
+	bool preview_enabled = true;
 };
 
 class Config {

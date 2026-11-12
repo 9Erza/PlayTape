@@ -1,0 +1,167 @@
+#pragma once
+
+#include <QWidget>
+#include <QFrame>
+#include <QPointer>
+#include <obs.h>
+#include <vector>
+#include <string>
+
+class QMainWindow;
+class QStackedWidget;
+class QPushButton;
+class QLabel;
+class QListWidget;
+class QListWidgetItem;
+class QSlider;
+class QSpinBox;
+class QCheckBox;
+class QTimer;
+class QAction;
+
+namespace playtape::frontend {
+
+enum class WorkspaceTab {
+	Games = 0,
+	Clips = 1,
+	Studio = 2,
+	Settings = 3
+};
+
+class PlayTapeWorkspace : public QWidget {
+	Q_OBJECT
+
+public:
+	explicit PlayTapeWorkspace(QWidget *parent = nullptr);
+	~PlayTapeWorkspace() override;
+
+	static bool initialize(QMainWindow *mainWindow);
+	static void teardown();
+	static PlayTapeWorkspace *instance() { return s_instance; }
+
+	static void set_playtape_mode(bool enable);
+	static bool is_playtape_mode();
+
+	void switch_tab(WorkspaceTab tab);
+	Q_INVOKABLE void switch_to_tab(int tab_index);
+	void set_preview_display_enabled(bool enable);
+	bool is_preview_display_enabled() const;
+
+	QWidget *studio_canvas_container() const { return m_canvas_holder; }
+
+public slots:
+	void refresh_status();
+	void refresh_sources_list();
+	void refresh_clips_library();
+
+private slots:
+	void on_nav_games_clicked();
+	void on_nav_clips_clicked();
+	void on_nav_studio_clicked();
+	void on_nav_settings_clicked();
+	void on_nav_classic_clicked();
+
+	void on_save_replay_clicked();
+	void on_preview_toggle_clicked();
+	void on_auto_replay_toggle_clicked();
+
+	void on_source_item_selected(int row);
+	void on_source_toggle_visible_clicked();
+	void on_source_toggle_lock_clicked();
+	void on_source_add_menu_requested();
+	void on_source_remove_clicked();
+
+	void on_transform_fit_clicked();
+	void on_transform_center_clicked();
+	void on_transform_stretch_clicked();
+	void on_transform_reset_clicked();
+
+	void on_clips_open_folder_clicked();
+	void on_clips_refresh_clicked();
+
+	void on_settings_duration_changed(int value);
+	void on_settings_auto_replay_toggled(bool checked);
+	void on_settings_auto_save_toggled(bool checked);
+	void on_settings_preview_startup_toggled(bool checked);
+	void on_settings_ui_mode_changed(int index);
+	void on_settings_browse_folder_clicked();
+
+private:
+	void setup_ui();
+	void setup_header();
+	void setup_nav_rail();
+	void setup_games_view();
+	void setup_clips_view();
+	void setup_studio_view();
+	void setup_settings_view();
+
+	void update_game_status_ui();
+	void update_replay_status_ui();
+
+	static inline PlayTapeWorkspace *s_instance = nullptr;
+	static inline QPointer<QMainWindow> s_main_window;
+	static inline QPointer<QWidget> s_original_centralwidget;
+	static inline QPointer<QWidget> s_canvas_editor;
+	static inline QPointer<QWidget> s_context_container;
+	static inline std::vector<QPointer<QWidget>> s_hidden_docks;
+	static inline QPointer<QAction> s_view_menu_action;
+
+	// UI Elements
+	QFrame *m_header_frame = nullptr;
+	QLabel *m_game_status_pill = nullptr;
+	QLabel *m_replay_status_pill = nullptr;
+	QPushButton *m_save_replay_btn = nullptr;
+	QPushButton *m_preview_toggle_btn = nullptr;
+	QPushButton *m_auto_replay_toggle_btn = nullptr;
+
+	// Navigation
+	QFrame *m_nav_rail = nullptr;
+	QPushButton *m_nav_games_btn = nullptr;
+	QPushButton *m_nav_clips_btn = nullptr;
+	QPushButton *m_nav_studio_btn = nullptr;
+	QPushButton *m_nav_settings_btn = nullptr;
+	QPushButton *m_nav_classic_btn = nullptr;
+
+	// View Stack
+	QStackedWidget *m_view_stack = nullptr;
+
+	// Games View
+	QWidget *m_games_view = nullptr;
+	QFrame *m_game_active_card = nullptr;
+	QLabel *m_game_title_label = nullptr;
+	QLabel *m_game_details_label = nullptr;
+	QLabel *m_game_duration_label = nullptr;
+	QFrame *m_game_empty_card = nullptr;
+
+	// Clips View
+	QWidget *m_clips_view = nullptr;
+	QLabel *m_clips_count_label = nullptr;
+	QListWidget *m_clips_list = nullptr;
+	QLabel *m_clips_empty_label = nullptr;
+
+	// Studio View
+	QWidget *m_studio_view = nullptr;
+	QFrame *m_canvas_holder = nullptr;
+	QFrame *m_studio_sidebar = nullptr;
+	QLabel *m_scene_name_label = nullptr;
+	QListWidget *m_sources_list = nullptr;
+	QPushButton *m_source_visible_btn = nullptr;
+	QPushButton *m_source_lock_btn = nullptr;
+	std::vector<obs_sceneitem_t *> m_current_scene_items;
+
+	// Settings View
+	QWidget *m_settings_view = nullptr;
+	QSlider *m_duration_slider = nullptr;
+	QSpinBox *m_duration_spin = nullptr;
+	QCheckBox *m_auto_replay_check = nullptr;
+	QCheckBox *m_auto_save_check = nullptr;
+	QCheckBox *m_preview_startup_check = nullptr;
+	QLabel *m_hardware_gpu_label = nullptr;
+	QLabel *m_hardware_encoder_label = nullptr;
+	QLabel *m_output_folder_label = nullptr;
+
+	// Periodic timer
+	QTimer *m_refresh_timer = nullptr;
+};
+
+} // namespace playtape::frontend
