@@ -51,6 +51,8 @@ public:
 	bool is_preview_display_enabled() const;
 
 	QWidget *studio_canvas_container() const { return m_canvas_holder; }
+	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
+	QListWidget *sources_list() const { return m_sources_list; }
 
 public slots:
 	void refresh_status();

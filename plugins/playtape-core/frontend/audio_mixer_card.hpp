@@ -18,13 +18,18 @@ public:
 	explicit AudioMixerCard(QWidget *parent = nullptr);
 	~AudioMixerCard() override = default;
 
+	bool is_collapsed() const { return m_collapsed; }
+	void set_collapsed(bool collapsed);
+
 public slots:
 	void refresh_mixer_state();
 	void refresh_meter_levels();
 	void on_mic_filters_clicked();
+	void toggle_collapsed();
 
 signals:
 	void open_audio_settings_requested();
+	void collapsed_changed(bool collapsed);
 
 private slots:
 	// Game Audio
@@ -41,6 +46,22 @@ private slots:
 
 private:
 	void setup_ui();
+
+	bool m_collapsed = false;
+
+	// Header & Collapse Controls
+	QWidget *m_header_container = nullptr;
+	QLabel *m_header_title_lbl = nullptr;
+	QWidget *m_collapsed_summary = nullptr;
+	QLabel *m_summary_game_lbl = nullptr;
+	QLabel *m_summary_mic_lbl = nullptr;
+	QLabel *m_summary_sys_lbl = nullptr;
+	QPushButton *m_collapse_btn = nullptr;
+	QPushButton *m_header_settings_btn = nullptr;
+
+	// Expandable Main Containers
+	QWidget *m_channels_container = nullptr;
+	QWidget *m_bottom_container = nullptr;
 
 	// Game Audio Controls
 	QLabel *m_game_title_lbl = nullptr;

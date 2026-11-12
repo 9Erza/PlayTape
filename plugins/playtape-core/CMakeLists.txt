@@ -45,6 +45,8 @@ target_sources(
     frontend/foundation_dock.hpp
     frontend/foundation_dock.cpp
     frontend/workspace_theme.hpp
+    frontend/icon_helper.hpp
+    frontend/icon_helper.cpp
     frontend/audio_meter_widget.hpp
     frontend/audio_meter_widget.cpp
     frontend/audio_mixer_card.hpp
