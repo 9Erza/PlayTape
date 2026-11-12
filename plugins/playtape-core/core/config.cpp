@@ -90,6 +90,21 @@ bool Config::load()
 	data_.system_audio_volume = static_cast<float>(obs_data_get_double(data, "system_audio_volume"));
 	data_.audio_track_mode = obs_data_get_string(data, "audio_track_mode");
 
+	// Hotkeys (M3-B)
+	obs_data_t *hotkeys_data = obs_data_get_obj(data, "hotkeys");
+	if (hotkeys_data) {
+		obs_data_item_t *item = obs_data_first(hotkeys_data);
+		while (item) {
+			const char *name = obs_data_item_get_name(item);
+			const char *val = obs_data_item_get_string(item);
+			if (name && val) {
+				data_.hotkeys[name] = val;
+			}
+			obs_data_item_next(&item);
+		}
+		obs_data_release(hotkeys_data);
+	}
+
 	obs_data_release(data);
 	Logger::info("Configuration successfully loaded from: " + config_path_);
 	return true;
@@ -141,6 +156,14 @@ bool Config::save() const
 	obs_data_set_bool(data, "system_audio_enabled", data_.system_audio_enabled);
 	obs_data_set_double(data, "system_audio_volume", data_.system_audio_volume);
 	obs_data_set_string(data, "audio_track_mode", data_.audio_track_mode.c_str());
+
+	// Hotkeys (M3-B)
+	obs_data_t *hotkeys_data = obs_data_create();
+	for (const auto &[k, v] : data_.hotkeys) {
+		obs_data_set_string(hotkeys_data, k.c_str(), v.c_str());
+	}
+	obs_data_set_obj(data, "hotkeys", hotkeys_data);
+	obs_data_release(hotkeys_data);
 
 	bool success = obs_data_save_json_safe(data, config_path_.c_str(), "tmp", "bak");
 	obs_data_release(data);

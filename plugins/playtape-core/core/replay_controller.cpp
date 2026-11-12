@@ -92,19 +92,6 @@ bool ReplayController::initialize()
 
 	Logger::info("Initializing PlayTape ReplayController (M1-C Smart Replay)...");
 
-	// Register OBS native frontend hotkey
-	if (!test_mode_) {
-		hotkey_save_id_ = obs_hotkey_register_frontend(
-			"PlayTape.SaveReplay",
-			"PlayTape: Save Replay Buffer",
-			on_hotkey_pressed,
-			this
-		);
-		if (hotkey_save_id_ != OBS_INVALID_HOTKEY_ID) {
-			Logger::info("Successfully registered native OBS frontend hotkey 'PlayTape.SaveReplay'.");
-		}
-	}
-
 	// Initial state evaluation (full output inspection occurs upon OBS_FRONTEND_EVENT_FINISHED_LOADING)
 	if (Config::instance().data().auto_replay_buffer) {
 		state_ = ReplayState::Idle;
@@ -139,34 +126,29 @@ void ReplayController::shutdown()
 
 	cancel_scheduled_stop();
 
-	if (hotkey_save_id_ != OBS_INVALID_HOTKEY_ID && !test_mode_) {
-		obs_hotkey_unregister(hotkey_save_id_);
-		hotkey_save_id_ = OBS_INVALID_HOTKEY_ID;
-	}
-
 	GameDiscoveryService::instance().remove_session_listener(this);
 
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		state_ = ReplayState::Disabled;
-		ownership_ = ReplayOwnership::None;
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		save_requested_.store(false);
+		save_op_state_ = ReplaySaveOperationState::Idle;
 	}
 
 	{
-		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		std::lock_guard<std::recursive_mutex> lock(listeners_mutex_);
 		listeners_.clear();
 	}
-
-	Logger::info("PlayTape ReplayController shut down cleanly.");
 }
 
 void ReplayController::refresh_obs_configuration()
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	diagnostics_.clear_errors();
 
 	if (test_mode_) {
 		diagnostics_.obs_replay_buffer_configured = true;
-		diagnostics_.obs_configured_duration_sec = 60;
+		diagnostics_.obs_configured_duration_sec = Config::instance().data().replay_buffer_seconds;
+		check_current_scene_capture_source();
 		return;
 	}
 
@@ -181,7 +163,7 @@ void ReplayController::refresh_obs_configuration()
 		obs_output_release(output);
 	} else {
 		diagnostics_.obs_replay_buffer_configured = false;
-		diagnostics_.last_warning = "Replay Buffer is not enabled in OBS Output settings.";
+		diagnostics_.obs_configured_duration_sec = 0;
 	}
 
 	check_current_scene_capture_source();
@@ -190,8 +172,8 @@ void ReplayController::refresh_obs_configuration()
 CaptureSourceStatus ReplayController::check_current_scene_capture_source()
 {
 	if (test_mode_) {
-		diagnostics_.capture_status = CaptureSourceStatus::NoScene;
-		return CaptureSourceStatus::NoScene;
+		diagnostics_.capture_status = CaptureSourceStatus::ReadyGameCapture;
+		return CaptureSourceStatus::ReadyGameCapture;
 	}
 
 	obs_source_t *scene_source = obs_frontend_get_current_scene();
@@ -214,7 +196,7 @@ CaptureSourceStatus ReplayController::check_current_scene_capture_source()
 
 bool ReplayController::start_replay(ReplayOwnership initiator)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 
 	if (state_ == ReplayState::Buffering || state_ == ReplayState::Starting || state_ == ReplayState::ExternallyControlled) {
 		Logger::debug("Start replay ignored: buffer is already active or starting.");
@@ -253,14 +235,26 @@ bool ReplayController::start_replay(ReplayOwnership initiator)
 	Logger::info("Invoking obs_frontend_replay_buffer_start() [Initiator: " +
 	             std::string(replay_ownership_to_string(initiator)) + "]...");
 	if (!test_mode_) {
-		obs_frontend_replay_buffer_start();
+		try {
+			obs_frontend_replay_buffer_start();
+		} catch (const std::exception &e) {
+			Logger::error(std::string("Exception in obs_frontend_replay_buffer_start: ") + e.what());
+			set_state(ReplayState::Error);
+			notify_listeners();
+			return false;
+		} catch (...) {
+			Logger::error("Unknown native exception in obs_frontend_replay_buffer_start.");
+			set_state(ReplayState::Error);
+			notify_listeners();
+			return false;
+		}
 	}
 	return true;
 }
 
 bool ReplayController::stop_replay(bool user_forced)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 
 	if (state_ == ReplayState::Saving) {
 		Logger::info("Save is in progress. Queueing deferred stop command until save completes.");
@@ -289,34 +283,75 @@ bool ReplayController::stop_replay(bool user_forced)
 
 	Logger::info("Invoking obs_frontend_replay_buffer_stop()...");
 	if (!test_mode_) {
-		obs_frontend_replay_buffer_stop();
+		try {
+			obs_frontend_replay_buffer_stop();
+		} catch (const std::exception &e) {
+			Logger::error(std::string("Exception in obs_frontend_replay_buffer_stop: ") + e.what());
+			set_state(ReplayState::Error);
+			notify_listeners();
+			return false;
+		} catch (...) {
+			Logger::error("Unknown native exception in obs_frontend_replay_buffer_stop.");
+			set_state(ReplayState::Error);
+			notify_listeners();
+			return false;
+		}
 	}
 	return true;
 }
 
-bool ReplayController::save_replay(const std::string &trigger)
+// Canonical thread-safe, non-crashing save entry point
+bool ReplayController::RequestSaveReplay(const std::string &trigger)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-	if (state_ == ReplayState::Saving) {
-		Logger::warning("Save already in progress; duplicate save request debounced to prevent disk conflict.");
+	// 1. Debounce protection against rapid double-clicks
+	if (save_op_state_ == ReplaySaveOperationState::Saving ||
+	    save_op_state_ == ReplaySaveOperationState::SaveRequested ||
+	    save_requested_.load()) {
+		Logger::warning("Save already requested or in progress; duplicate save request debounced.");
 		return false;
 	}
 
+	// 2. State verification: ensure Replay Buffer is running
 	bool is_active = test_mode_ || obs_frontend_replay_buffer_active();
 	if (!is_active && state_ != ReplayState::Buffering && state_ != ReplayState::ExternallyControlled) {
-		diagnostics_.last_error = "Cannot save clip: Replay Buffer is not active.";
+		diagnostics_.last_error = "Nie można zapisać powtórki: Replay Buffer nie jest aktywny.";
+		save_op_state_ = ReplaySaveOperationState::Failed;
 		Logger::warning(diagnostics_.last_error);
 		notify_listeners();
 		return false;
 	}
 
+	// 3. Update operation state to SaveRequested / Saving
+	save_requested_.store(true);
+	save_op_state_ = ReplaySaveOperationState::SaveRequested;
 	set_state(ReplayState::Saving);
 	notify_listeners();
 
 	Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
+
+	// 4. Safely invoke OBS native replay buffer save
 	if (!test_mode_) {
-		obs_frontend_replay_buffer_save();
+		try {
+			obs_frontend_replay_buffer_save();
+		} catch (const std::exception &e) {
+			Logger::error(std::string("Exception in obs_frontend_replay_buffer_save: ") + e.what());
+			save_requested_.store(false);
+			save_op_state_ = ReplaySaveOperationState::Failed;
+			diagnostics_.last_error = e.what();
+			set_state(ReplayState::Error);
+			notify_listeners();
+			return false;
+		} catch (...) {
+			Logger::error("Unknown native exception in obs_frontend_replay_buffer_save.");
+			save_requested_.store(false);
+			save_op_state_ = ReplaySaveOperationState::Failed;
+			diagnostics_.last_error = "Nieznany błąd podczas wywołania zapisu powtórki.";
+			set_state(ReplayState::Error);
+			notify_listeners();
+			return false;
+		}
 	}
 	return true;
 }
@@ -337,7 +372,7 @@ void ReplayController::set_auto_replay_enabled(bool enabled)
 	}
 
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		if (!is_active) {
 			set_state(enabled ? ReplayState::Idle : ReplayState::Disabled);
 		}
@@ -362,37 +397,43 @@ bool ReplayController::is_auto_replay_enabled() const
 
 ReplayState ReplayController::state() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return state_;
+}
+
+ReplaySaveOperationState ReplayController::save_operation_state() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return save_op_state_;
 }
 
 ReplayOwnership ReplayController::ownership() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return ownership_;
 }
 
 ReplayDiagnostics ReplayController::diagnostics() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return diagnostics_;
 }
 
 SavedClipInfo ReplayController::last_saved_clip() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return last_saved_clip_;
 }
 
 void ReplayController::add_state_listener(void *subscriber, ReplayStateCallback callback)
 {
-	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	std::lock_guard<std::recursive_mutex> lock(listeners_mutex_);
 	listeners_[subscriber] = std::move(callback);
 }
 
 void ReplayController::remove_state_listener(void *subscriber)
 {
-	std::lock_guard<std::mutex> lock(listeners_mutex_);
+	std::lock_guard<std::recursive_mutex> lock(listeners_mutex_);
 	listeners_.erase(subscriber);
 }
 
@@ -400,7 +441,7 @@ void ReplayController::notify_listeners()
 {
 	std::unordered_map<void *, ReplayStateCallback> callbacks;
 	{
-		std::lock_guard<std::mutex> lock(listeners_mutex_);
+		std::lock_guard<std::recursive_mutex> lock(listeners_mutex_);
 		callbacks = listeners_;
 	}
 
@@ -410,7 +451,13 @@ void ReplayController::notify_listeners()
 
 	for (const auto &[key, cb] : callbacks) {
 		if (cb) {
-			cb(current, owner, diag);
+			try {
+				cb(current, owner, diag);
+			} catch (const std::exception &e) {
+				Logger::error(std::string("Exception in ReplayController state listener: ") + e.what());
+			} catch (...) {
+				Logger::error("Unknown exception in ReplayController state listener.");
+			}
 		}
 	}
 }
@@ -422,7 +469,7 @@ void ReplayController::set_state(ReplayState new_state)
 
 void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 {
-	std::unique_lock<std::mutex> lock(mutex_);
+	std::unique_lock<std::recursive_mutex> lock(mutex_);
 
 	switch (event) {
 	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTING:
@@ -454,11 +501,16 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 		break;
 
 	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING:
+		save_requested_.store(true);
+		save_op_state_ = ReplaySaveOperationState::Saving;
 		set_state(ReplayState::Saving);
 		notify_listeners();
 		break;
 
 	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED: {
+		save_requested_.store(false);
+		save_op_state_ = ReplaySaveOperationState::Saved;
+
 		if (!test_mode_) {
 			char *last_path = obs_frontend_get_last_replay();
 			if (last_path && *last_path) {
@@ -478,7 +530,11 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 				auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
 				char time_buf[64];
 				struct tm timeinfo;
+#if defined(_WIN32)
 				localtime_s(&timeinfo, &now);
+#else
+				localtime_r(&now, &timeinfo);
+#endif
 				strftime(time_buf, sizeof(time_buf), "%Y-%m-%d %H:%M:%S", &timeinfo);
 				last_saved_clip_.timestamp_str = time_buf;
 
@@ -513,6 +569,8 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 		pending_playtape_start_.store(false);
 		pending_playtape_manual_start_.store(false);
 		deferred_stop_queued_ = false;
+		save_requested_.store(false);
+		save_op_state_ = ReplaySaveOperationState::Idle;
 
 		set_state(is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled);
 		Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
@@ -583,28 +641,35 @@ void ReplayController::handle_game_session_changed(const GameSessionInfo &sessio
 	}
 
 	case GameSessionState::GameRunningBackground:
-		// Alt+Tab: Do NOT stop Replay Buffer!
+		cancel_scheduled_stop();
 		Logger::debug("GameDiscovery event: GameRunningBackground. Active buffer retained during Alt+Tab.");
 		break;
 
-	case GameSessionState::GameExited:
-	case GameSessionState::NotRunning: {
-		user_interrupted_session_ = false; // Reset manual override on complete game exit
-
-		if (ownership_ == ReplayOwnership::PlayTapeAuto) {
-			uint32_t grace = Config::instance().data().replay_grace_period_seconds;
-			if (grace == 0) {
-				Logger::info("Game session ended. Stopping auto Replay Buffer (grace period: 0s)...");
-				stop_replay(false);
-			} else {
-				schedule_stop_grace_period(grace);
-			}
-		} else if (ownership_ == ReplayOwnership::ExternalOrUser) {
-			Logger::info("Game session ended, but buffer is externally controlled. Leaving active.");
+	case GameSessionState::GameExited: {
+		if (state_ != ReplayState::Buffering && state_ != ReplayState::Starting) {
+			user_interrupted_session_ = false;
+			return;
 		}
+
+		if (ownership_ != ReplayOwnership::PlayTapeAuto) {
+			Logger::info("Game session ended, but buffer is externally controlled. Leaving active.");
+			user_interrupted_session_ = false;
+			return;
+		}
+
+		uint32_t grace = Config::instance().data().replay_grace_period_seconds;
+		if (grace > 0) {
+			schedule_stop_grace_period(grace);
+		} else {
+			Logger::info("Game session ended. Stopping auto Replay Buffer (grace period: 0s)...");
+			stop_replay(false);
+		}
+
+		user_interrupted_session_ = false;
 		break;
 	}
 
+	case GameSessionState::NotRunning:
 	default:
 		break;
 	}
@@ -612,13 +677,9 @@ void ReplayController::handle_game_session_changed(const GameSessionInfo &sessio
 
 void ReplayController::schedule_stop_grace_period(uint32_t seconds)
 {
-	if (seconds > 30) {
-		seconds = 30;
-	}
-
 	cancel_scheduled_stop();
 
-	uint64_t session_id = ++stop_session_counter_;
+	uint64_t current_session = ++stop_session_counter_;
 	scheduled_stop_active_.store(true);
 
 	Logger::info("Scheduling Replay Buffer stop in " + std::to_string(seconds) + " seconds (grace period)...");
@@ -627,15 +688,15 @@ void ReplayController::schedule_stop_grace_period(uint32_t seconds)
 		grace_period_thread_.join();
 	}
 
-	grace_period_thread_ = std::thread(&ReplayController::grace_period_worker, this, seconds, session_id);
+	grace_period_thread_ = std::thread(&ReplayController::grace_period_worker, this, seconds, current_session);
 }
 
 void ReplayController::cancel_scheduled_stop()
 {
 	if (scheduled_stop_active_.load()) {
-		Logger::info("Cancelling scheduled Replay Buffer stop (game refocused or new game started).");
 		scheduled_stop_active_.store(false);
-		stop_session_counter_++;
+		++stop_session_counter_;
+		Logger::info("Cancelling scheduled Replay Buffer stop (game refocused or new game started).");
 	}
 
 	if (grace_period_thread_.joinable()) {
@@ -659,16 +720,6 @@ void ReplayController::grace_period_worker(uint32_t seconds, uint64_t session_id
 	}
 }
 
-void ReplayController::on_hotkey_pressed(void *data, obs_hotkey_id /*id*/, obs_hotkey_t * /*hotkey*/, bool pressed)
-{
-	if (!pressed || !data) {
-		return;
-	}
-
-	auto *controller = static_cast<ReplayController *>(data);
-	controller->save_replay("hotkey");
-}
-
 void ReplayController::inject_obs_event(enum obs_frontend_event event)
 {
 	handle_frontend_event(event);
@@ -676,14 +727,14 @@ void ReplayController::inject_obs_event(enum obs_frontend_event event)
 
 void ReplayController::record_game_transition(const std::string &prev_game, const std::string &new_game)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	diagnostics_.last_transition_note = "Przełączono z '" + prev_game + "' do '" + new_game + "'";
 	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
 }
 
 void ReplayController::defer_buffer_length_change(uint32_t new_seconds)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	deferred_buffer_length_ = new_seconds;
 	Logger::info("ReplayController: Deferred buffer duration change to " + std::to_string(new_seconds) + "s.");
 }

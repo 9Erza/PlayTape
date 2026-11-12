@@ -11,6 +11,7 @@ namespace core {
 class GameProfileManager;
 class CaptureStateManager;
 class AudioManager;
+class HotkeyManager;
 }
 
 class ServiceManager {
@@ -29,6 +30,7 @@ public:
 	core::GameProfileManager &profile_manager();
 	core::CaptureStateManager &capture_manager();
 	core::AudioManager &audio_manager();
+	core::HotkeyManager &hotkey_manager();
 
 private:
 	ServiceManager() = default;

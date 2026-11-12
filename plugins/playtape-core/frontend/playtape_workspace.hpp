@@ -24,6 +24,7 @@ namespace playtape::frontend {
 
 class AudioMixerCard;
 class ClipEditorWidget;
+class HotkeyRowWidget;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -117,6 +118,10 @@ private slots:
 	void on_clips_open_folder_clicked();
 	void on_clips_refresh_clicked();
 
+	void on_hotkey_setting_changed(int id, const QString &combo);
+	void handle_replay_saved_feedback();
+	void on_notification_close_clicked();
+
 	void on_settings_duration_changed(int value);
 	void on_settings_auto_replay_toggled(bool checked);
 	void on_settings_auto_save_toggled(bool checked);
@@ -145,6 +150,9 @@ private:
 	void update_game_status_ui();
 	void update_capture_status_ui();
 	void update_replay_status_ui();
+	void update_window_title();
+	void update_hotkey_labels();
+	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
 
 	void connect_scene_signals(obs_source_t *scene_source);
@@ -167,6 +175,14 @@ private:
 	static inline QPointer<QWidget> s_context_container;
 	static inline std::vector<QPointer<QWidget>> s_hidden_docks;
 	static inline QPointer<QAction> s_view_menu_action;
+
+	// Notification Banner
+	QFrame *m_notification_banner = nullptr;
+	QLabel *m_notification_label = nullptr;
+	QPushButton *m_notification_action_btn = nullptr;
+	QPushButton *m_notification_close_btn = nullptr;
+	QTimer *m_notification_timer = nullptr;
+	std::function<void()> m_notification_action;
 
 	// UI Elements
 	QFrame *m_header_frame = nullptr;
@@ -200,7 +216,21 @@ private:
 	QPushButton *m_game_pin_btn = nullptr;
 	QFrame *m_game_capture_banner = nullptr;
 	QLabel *m_game_capture_banner_text = nullptr;
+	QPushButton *m_save_clip_card_btn = nullptr;
 	QFrame *m_game_empty_card = nullptr;
+
+	// Enhanced Games View Dashboard & Recent Clip
+	QLabel *m_game_replay_status_lbl = nullptr;
+	QLabel *m_game_encoder_lbl = nullptr;
+	QLabel *m_game_hotkey_lbl = nullptr;
+	QLabel *m_game_audio_status_lbl = nullptr;
+	QLabel *m_game_mic_status_lbl = nullptr;
+	QFrame *m_recent_clip_card = nullptr;
+	QLabel *m_recent_clip_title = nullptr;
+	QLabel *m_recent_clip_meta = nullptr;
+	QPushButton *m_recent_clip_edit_btn = nullptr;
+	QPushButton *m_recent_clip_play_btn = nullptr;
+	QPushButton *m_recent_clip_folder_btn = nullptr;
 
 	// Clips View
 	QWidget *m_clips_view = nullptr;
@@ -256,6 +286,9 @@ private:
 	QComboBox *m_settings_audio_track_combo = nullptr;
 	QCheckBox *m_settings_system_audio_box = nullptr;
 	QCheckBox *m_settings_voice_preset_box = nullptr;
+
+	// Hotkeys Settings (M3-B)
+	std::vector<HotkeyRowWidget *> m_hotkey_rows;
 
 	// Studio Audio Mixer Card (M2-D)
 	AudioMixerCard *m_audio_mixer = nullptr;

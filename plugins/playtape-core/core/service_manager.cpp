@@ -6,6 +6,7 @@
 #include "game_profile_manager.hpp"
 #include "capture_state_manager.hpp"
 #include "audio_manager.hpp"
+#include "hotkey_manager.hpp"
 
 #include <cstdio>
 
@@ -42,6 +43,11 @@ core::AudioManager &ServiceManager::audio_manager()
 	return core::AudioManager::instance();
 }
 
+core::HotkeyManager &ServiceManager::hotkey_manager()
+{
+	return core::HotkeyManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -55,6 +61,7 @@ bool ServiceManager::initialize()
 	core::GameProfileManager::instance().initialize();
 	core::CaptureStateManager::instance().initialize();
 	core::AudioManager::instance().initialize();
+	core::HotkeyManager::instance().initialize();
 
 	if (Config::instance().data().game_discovery_enabled) {
 		GameDiscoveryService::instance().initialize();
@@ -110,6 +117,7 @@ void ServiceManager::shutdown()
 	core::GameProfileManager::instance().remove_profile_listener(this);
 	GameDiscoveryService::instance().remove_session_listener(this);
 
+	core::HotkeyManager::instance().shutdown();
 	ReplayController::instance().shutdown();
 	core::AudioManager::instance().shutdown();
 	core::CaptureStateManager::instance().shutdown();

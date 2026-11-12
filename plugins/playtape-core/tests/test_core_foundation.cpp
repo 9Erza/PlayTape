@@ -11,6 +11,7 @@
 
 namespace playtape::tests {
 void run_encoder_defaults_tests();
+void run_hotkeys_and_reliability_tests();
 }
 
 void run_game_profile_tests();
@@ -85,6 +86,9 @@ int main(int argc, char *argv[])
 	// Run Native Clip Editor & Timeline tests (M3-A)
 	run_clip_editor_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor) PASSED!" << std::endl;
+	// Run Hotkeys & Replay Reliability tests (M3-B)
+	playtape::tests::run_hotkeys_and_reliability_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys) PASSED!" << std::endl;
 	return 0;
 }

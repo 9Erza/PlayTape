@@ -17,6 +17,32 @@ enum class ReplayState {
 	ExternallyControlled
 };
 
+enum class ReplaySaveOperationState {
+	Idle,
+	SaveRequested,
+	Saving,
+	Saved,
+	Failed
+};
+
+inline const char *replay_save_op_to_string(ReplaySaveOperationState s)
+{
+	switch (s) {
+	case ReplaySaveOperationState::Idle:
+		return "Idle";
+	case ReplaySaveOperationState::SaveRequested:
+		return "SaveRequested";
+	case ReplaySaveOperationState::Saving:
+		return "Saving";
+	case ReplaySaveOperationState::Saved:
+		return "Saved";
+	case ReplaySaveOperationState::Failed:
+		return "Failed";
+	default:
+		return "Unknown";
+	}
+}
+
 inline const char *replay_state_to_string(ReplayState s)
 {
 	switch (s) {

@@ -29,7 +29,10 @@ public:
 	// Core Actions
 	bool start_replay(ReplayOwnership initiator = ReplayOwnership::PlayTapeManual);
 	bool stop_replay(bool user_forced = false);
-	bool save_replay(const std::string &trigger = "manual");
+
+	// Canonical Replay Save entry point (thread-safe, debounced, non-crashing)
+	bool RequestSaveReplay(const std::string &trigger = "manual");
+	bool save_replay(const std::string &trigger = "manual") { return RequestSaveReplay(trigger); }
 
 	// Automation control
 	void toggle_auto_replay();
@@ -38,6 +41,7 @@ public:
 
 	// State and diagnostics queries
 	ReplayState state() const;
+	ReplaySaveOperationState save_operation_state() const;
 	ReplayOwnership ownership() const;
 	ReplayDiagnostics diagnostics() const;
 	SavedClipInfo last_saved_clip() const;
@@ -77,19 +81,18 @@ private:
 	void cancel_scheduled_stop();
 	void grace_period_worker(uint32_t seconds, uint64_t session_id);
 
-	// Native Hotkey callback
-	static void on_hotkey_pressed(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey, bool pressed);
-
 	std::atomic<bool> initialized_{false};
-	mutable std::mutex mutex_;
+	mutable std::recursive_mutex mutex_;
 
 	ReplayState state_ = ReplayState::Disabled;
+	ReplaySaveOperationState save_op_state_ = ReplaySaveOperationState::Idle;
 	ReplayOwnership ownership_ = ReplayOwnership::None;
 	ReplayDiagnostics diagnostics_;
 	SavedClipInfo last_saved_clip_;
 
 	std::atomic<bool> pending_playtape_start_{false};
 	std::atomic<bool> pending_playtape_manual_start_{false};
+	std::atomic<bool> save_requested_{false};
 	bool user_interrupted_session_ = false;
 
 	// Command queue / deferred stop handling
@@ -102,11 +105,9 @@ private:
 	std::atomic<uint64_t> stop_session_counter_{0};
 	std::thread grace_period_thread_;
 
-	// Native Hotkey
-	obs_hotkey_id hotkey_save_id_ = OBS_INVALID_HOTKEY_ID;
 	bool test_mode_ = false;
 
-	mutable std::mutex listeners_mutex_;
+	mutable std::recursive_mutex listeners_mutex_;
 	std::unordered_map<void *, ReplayStateCallback> listeners_;
 };
 

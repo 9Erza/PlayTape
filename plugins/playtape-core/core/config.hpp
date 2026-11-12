@@ -2,6 +2,7 @@
 
 #include <string>
 #include <cstdint>
+#include <unordered_map>
 
 namespace playtape {
 
@@ -25,9 +26,13 @@ struct ConfigData {
 	std::string mic_hotkey_mode = "toggle";     // "toggle", "ptt", "ptm", "none"
 	std::string mic_hotkey_key = "F11";
 	bool mic_voice_preset_enabled = false;
+	std::string system_audio_enabled_legacy;
 	bool system_audio_enabled = false;          // Default FALSE for privacy
 	float system_audio_volume = 1.0f;
 	std::string audio_track_mode = "standard";  // "standard" or "multitrack"
+
+	// Configurable Global Hotkeys (M3-B)
+	std::unordered_map<std::string, std::string> hotkeys;
 };
 
 class Config {

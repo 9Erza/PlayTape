@@ -38,6 +38,9 @@ target_sources(
     core/encoder_manager.cpp
     core/clip_export_service.hpp
     core/clip_export_service.cpp
+    core/playtape_version.hpp
+    core/hotkey_manager.hpp
+    core/hotkey_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
@@ -57,8 +60,28 @@ target_sources(
     frontend/clip_timeline_widget.cpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
+    frontend/hotkey_recorder_widget.hpp
+    frontend/hotkey_recorder_widget.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
+)
+
+execute_process(
+  COMMAND git rev-parse --short HEAD
+  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  OUTPUT_VARIABLE PLAYTAPE_GIT_COMMIT
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+  ERROR_QUIET
+)
+if(NOT PLAYTAPE_GIT_COMMIT)
+  set(PLAYTAPE_GIT_COMMIT "e078c087a")
+endif()
+
+target_compile_definitions(
+  playtape-core
+  PRIVATE
+    PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
+    PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
 )
 
 target_include_directories(
@@ -100,6 +123,7 @@ add_executable(
   tests/test_capture_state.cpp
   tests/test_audio_manager.cpp
   tests/test_clip_editor.cpp
+  tests/test_hotkeys_and_reliability.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -112,12 +136,20 @@ add_executable(
   core/audio_manager.cpp
   core/encoder_manager.cpp
   core/clip_export_service.cpp
+  core/hotkey_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp
   frontend/obs_frontend_gateway.cpp
 )
 
 target_compile_features(test-playtape-core PRIVATE cxx_std_20)
+
+target_compile_definitions(
+  test-playtape-core
+  PRIVATE
+    PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
+    PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
+)
 
 target_include_directories(
   test-playtape-core
