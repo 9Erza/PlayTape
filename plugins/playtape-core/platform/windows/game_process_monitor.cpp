@@ -249,6 +249,15 @@ void GameProcessMonitor::process_window(HWND hwnd)
 		WideCharToMultiByte(CP_UTF8, 0, title_buf, -1, window_title.data(), title_len, nullptr, nullptr);
 	}
 
+	wchar_t class_buf[256] = {0};
+	GetClassNameW(hwnd, class_buf, sizeof(class_buf) / sizeof(class_buf[0]));
+	std::string window_class;
+	int class_len = WideCharToMultiByte(CP_UTF8, 0, class_buf, -1, nullptr, 0, nullptr, nullptr);
+	if (class_len > 1) {
+		window_class.resize(class_len - 1);
+		WideCharToMultiByte(CP_UTF8, 0, class_buf, -1, window_class.data(), class_len, nullptr, nullptr);
+	}
+
 	ForegroundWindowEvent evt;
 	evt.hwnd = hwnd;
 	evt.pid = pid;
@@ -256,6 +265,7 @@ void GameProcessMonitor::process_window(HWND hwnd)
 	evt.exe_path = std::move(exe_path);
 	evt.exe_name = std::move(exe_name);
 	evt.window_title = std::move(window_title);
+	evt.window_class = std::move(window_class);
 
 	if (callback_) {
 		callback_(evt);

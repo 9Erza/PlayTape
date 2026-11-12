@@ -157,6 +157,7 @@ struct ReplayDiagnostics {
 	bool obs_replay_buffer_configured = false;
 	uint32_t obs_configured_duration_sec = 0;
 	CaptureSourceStatus capture_status = CaptureSourceStatus::Missing;
+	std::string last_transition_note;
 
 	void clear_errors()
 	{

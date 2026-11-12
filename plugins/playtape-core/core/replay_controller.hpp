@@ -54,6 +54,10 @@ public:
 	void handle_frontend_event(enum obs_frontend_event event);
 	void handle_game_session_changed(const GameSessionInfo &session);
 
+	// Transition and buffer duration handling
+	void record_game_transition(const std::string &prev_game, const std::string &new_game);
+	void defer_buffer_length_change(uint32_t new_seconds);
+
 	// Test mode (bypasses direct OBS frontend calls in headless tests)
 	void set_test_mode(bool test_mode) { test_mode_ = test_mode; }
 	bool is_test_mode() const { return test_mode_; }
@@ -91,6 +95,7 @@ private:
 	// Command queue / deferred stop handling
 	bool deferred_stop_queued_ = false;
 	bool deferred_stop_user_forced_ = false;
+	uint32_t deferred_buffer_length_ = 0;
 
 	// Grace period cancellation
 	std::atomic<bool> scheduled_stop_active_{false};

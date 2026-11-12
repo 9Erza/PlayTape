@@ -157,6 +157,7 @@ void GameDiscoveryService::handle_foreground_event(const platform::ForegroundWin
 				matched.exe_path = evt.exe_path;
 				matched.exe_name = evt.exe_name;
 				matched.window_title = evt.window_title;
+				matched.window_class = evt.window_class;
 				matched.window_handle = reinterpret_cast<uintptr_t>(evt.hwnd);
 
 				if (active_session_.has_active_game()) {
@@ -196,6 +197,7 @@ void GameDiscoveryService::handle_foreground_event(const platform::ForegroundWin
 				candidate.exe_name = evt.exe_name;
 				candidate.game_name = evt.window_title.empty() ? evt.exe_name : evt.window_title;
 				candidate.window_title = evt.window_title;
+				candidate.window_class = evt.window_class;
 				candidate.window_handle = reinterpret_cast<uintptr_t>(evt.hwnd);
 				candidate.source = GameSource::UnknownCandidate;
 				current_candidate_ = candidate;

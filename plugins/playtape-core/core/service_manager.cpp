@@ -4,6 +4,7 @@
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
 #include "game_profile_manager.hpp"
+#include "capture_state_manager.hpp"
 
 #include <cstdio>
 
@@ -30,6 +31,11 @@ core::GameProfileManager &ServiceManager::profile_manager()
 	return core::GameProfileManager::instance();
 }
 
+core::CaptureStateManager &ServiceManager::capture_manager()
+{
+	return core::CaptureStateManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -41,12 +47,25 @@ bool ServiceManager::initialize()
 	Config::instance().load();
 
 	core::GameProfileManager::instance().initialize();
+	core::CaptureStateManager::instance().initialize();
 
 	if (Config::instance().data().game_discovery_enabled) {
 		GameDiscoveryService::instance().initialize();
 	}
 
 	ReplayController::instance().initialize();
+
+	// Connect session events from GameDiscoveryService to CaptureStateManager
+	GameDiscoveryService::instance().add_session_listener(
+		this, [](const GameSessionInfo &session) {
+			core::CaptureStateManager::instance().handle_game_session_changed(session);
+		});
+
+	// Connect profile events to CaptureStateManager
+	core::GameProfileManager::instance().add_profile_listener(
+		this, [](const core::GameProfile &profile) {
+			core::CaptureStateManager::instance().handle_profile_changed(profile);
+		});
 
 	start_time_ = std::chrono::steady_clock::now();
 	initialized_ = true;
@@ -61,7 +80,11 @@ void ServiceManager::shutdown()
 	}
 
 	Logger::info("Shutting down PlayTape Core Services...");
+	core::GameProfileManager::instance().remove_profile_listener(this);
+	GameDiscoveryService::instance().remove_session_listener(this);
+
 	ReplayController::instance().shutdown();
+	core::CaptureStateManager::instance().shutdown();
 	GameDiscoveryService::instance().shutdown();
 	core::GameProfileManager::instance().teardown();
 	Config::instance().save();

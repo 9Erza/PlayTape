@@ -79,6 +79,12 @@ private slots:
 	void on_profile_combo_changed(int index);
 	void on_profile_save_clicked();
 	void on_profile_new_clicked();
+	void on_profile_pin_clicked();
+
+	// Game Capture & Aspect Ratio Slots
+	void on_game_method_changed(int index);
+	void on_game_aspect_changed(int index);
+	void on_game_pin_clicked();
 
 	// Source List & Item Slots
 	void on_source_item_selected(int row);
@@ -119,6 +125,7 @@ private:
 	void setup_settings_view();
 
 	void update_game_status_ui();
+	void update_capture_status_ui();
 	void update_replay_status_ui();
 	void update_selected_source_properties(obs_sceneitem_t *item);
 
@@ -146,6 +153,7 @@ private:
 	// UI Elements
 	QFrame *m_header_frame = nullptr;
 	QLabel *m_game_status_pill = nullptr;
+	QLabel *m_capture_status_pill = nullptr;
 	QLabel *m_replay_status_pill = nullptr;
 	QPushButton *m_save_replay_btn = nullptr;
 	QPushButton *m_preview_toggle_btn = nullptr;
@@ -169,6 +177,11 @@ private:
 	QLabel *m_game_details_label = nullptr;
 	QLabel *m_game_duration_label = nullptr;
 	QLabel *m_game_profile_label = nullptr;
+	QComboBox *m_game_method_combo = nullptr;
+	QComboBox *m_game_aspect_combo = nullptr;
+	QPushButton *m_game_pin_btn = nullptr;
+	QFrame *m_game_capture_banner = nullptr;
+	QLabel *m_game_capture_banner_text = nullptr;
 	QFrame *m_game_empty_card = nullptr;
 
 	// Clips View
@@ -183,6 +196,7 @@ private:
 	QComboBox *m_profile_combo = nullptr;
 	QPushButton *m_profile_save_btn = nullptr;
 	QPushButton *m_profile_new_btn = nullptr;
+	QPushButton *m_profile_pin_btn = nullptr;
 	QLabel *m_profile_saved_indicator = nullptr;
 
 	QFrame *m_canvas_holder = nullptr;

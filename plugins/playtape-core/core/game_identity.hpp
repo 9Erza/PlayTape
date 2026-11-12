@@ -24,6 +24,7 @@ struct GameIdentity {
 	std::string exe_name;
 	std::string game_name;
 	std::string window_title;
+	std::string window_class;
 	uintptr_t window_handle = 0;
 	GameSource source = GameSource::None;
 	std::string extra_id; // e.g. Steam AppID or Epic Game AppName
@@ -63,6 +64,7 @@ struct GameIdentity {
 		exe_name.clear();
 		game_name.clear();
 		window_title.clear();
+		window_class.clear();
 		window_handle = 0;
 		source = GameSource::None;
 		extra_id.clear();

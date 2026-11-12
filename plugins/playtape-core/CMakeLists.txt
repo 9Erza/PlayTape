@@ -30,6 +30,8 @@ target_sources(
     core/game_profile.hpp
     core/game_profile_manager.hpp
     core/game_profile_manager.cpp
+    core/capture_state_manager.hpp
+    core/capture_state_manager.cpp
     core/encoder_manager.hpp
     core/encoder_manager.cpp
     platform/windows/platform_win.hpp
@@ -79,6 +81,7 @@ add_executable(
   tests/test_replay_controller.cpp
   tests/test_encoder_defaults.cpp
   tests/test_game_profiles.cpp
+  tests/test_capture_state.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -87,6 +90,7 @@ add_executable(
   core/replay_controller.cpp
   core/service_manager.cpp
   core/game_profile_manager.cpp
+  core/capture_state_manager.cpp
   core/encoder_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp

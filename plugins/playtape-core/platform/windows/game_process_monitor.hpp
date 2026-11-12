@@ -15,6 +15,7 @@ struct ForegroundWindowEvent {
 	std::wstring exe_path;
 	std::string exe_name;
 	std::string window_title;
+	std::string window_class;
 };
 
 using ForegroundWindowCallback = std::function<void(const ForegroundWindowEvent &)>;

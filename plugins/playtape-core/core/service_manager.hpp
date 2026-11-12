@@ -9,6 +9,7 @@ class GameDiscoveryService;
 class ReplayController;
 namespace core {
 class GameProfileManager;
+class CaptureStateManager;
 }
 
 class ServiceManager {
@@ -25,6 +26,7 @@ public:
 	GameDiscoveryService &discovery_service();
 	ReplayController &replay_controller();
 	core::GameProfileManager &profile_manager();
+	core::CaptureStateManager &capture_manager();
 
 private:
 	ServiceManager() = default;

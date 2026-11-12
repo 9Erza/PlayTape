@@ -516,6 +516,10 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 
 		set_state(is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled);
 		Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
+		if (deferred_buffer_length_ > 0) {
+			Logger::info("Applying deferred Replay Buffer duration: " + std::to_string(deferred_buffer_length_) + "s.");
+			deferred_buffer_length_ = 0;
+		}
 		notify_listeners();
 		break;
 
@@ -668,6 +672,20 @@ void ReplayController::on_hotkey_pressed(void *data, obs_hotkey_id /*id*/, obs_h
 void ReplayController::inject_obs_event(enum obs_frontend_event event)
 {
 	handle_frontend_event(event);
+}
+
+void ReplayController::record_game_transition(const std::string &prev_game, const std::string &new_game)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	diagnostics_.last_transition_note = "Przełączono z '" + prev_game + "' do '" + new_game + "'";
+	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
+}
+
+void ReplayController::defer_buffer_length_change(uint32_t new_seconds)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	deferred_buffer_length_ = new_seconds;
+	Logger::info("ReplayController: Deferred buffer duration change to " + std::to_string(new_seconds) + "s.");
 }
 
 } // namespace playtape

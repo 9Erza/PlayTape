@@ -7,6 +7,7 @@
 #include "../core/game_session.hpp"
 #include "../core/game_discovery_service.hpp"
 #include "../core/game_profile_manager.hpp"
+#include "../core/capture_state_manager.hpp"
 #include "../core/replay_models.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/encoder_manager.hpp"
@@ -427,6 +428,11 @@ void PlayTapeWorkspace::setup_header()
 	m_game_status_pill->setProperty("class", "PlayTapePill");
 	layout->addWidget(m_game_status_pill);
 
+	// Capture Status Pill
+	m_capture_status_pill = new QLabel(tr_text("PlayTape.Header.NoCapture", "Obraz: Oczekiwanie"), m_header_frame);
+	m_capture_status_pill->setProperty("class", "PlayTapePill");
+	layout->addWidget(m_capture_status_pill);
+
 	// Replay Buffer Pill
 	m_replay_status_pill = new QLabel(tr_text("PlayTape.Header.StatusReady", "Replay: Gotowy"), m_header_frame);
 	m_replay_status_pill->setProperty("class", "PlayTapePill");
@@ -537,6 +543,56 @@ void PlayTapeWorkspace::setup_games_view()
 	m_game_profile_label = new QLabel("Przypisany profil: --", m_game_active_card);
 	m_game_profile_label->setStyleSheet("color: #a855f7; font-size: 12px; font-weight: 600;");
 	active_layout->addWidget(m_game_profile_label);
+
+	// Real-time Capture Diagnostic Banner
+	m_game_capture_banner = new QFrame(m_game_active_card);
+	m_game_capture_banner->setStyleSheet("background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
+	auto *banner_layout = new QHBoxLayout(m_game_capture_banner);
+	banner_layout->setContentsMargins(12, 8, 12, 8);
+	m_game_capture_banner_text = new QLabel(tr_text("PlayTape.CaptureState.Preparing", "Nawiązywanie połączenia z grą..."), m_game_capture_banner);
+	m_game_capture_banner_text->setStyleSheet("font-size: 13px; font-weight: 600; color: #facc15;");
+	banner_layout->addWidget(m_game_capture_banner_text);
+	banner_layout->addStretch(1);
+	active_layout->addWidget(m_game_capture_banner);
+
+	// Capture Method & Aspect Ratio Controls Row
+	auto *controls_row = new QHBoxLayout();
+	controls_row->setSpacing(12);
+
+	auto *method_label = new QLabel(tr_text("PlayTape.GameCard.CaptureMethod", "Metoda:"), m_game_active_card);
+	method_label->setStyleSheet("color: #94a3b8; font-size: 12px; font-weight: 600;");
+	controls_row->addWidget(method_label);
+
+	m_game_method_combo = new QComboBox(m_game_active_card);
+	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.GameCapture", "Game Capture (Hook)"));
+	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.WindowCapture", "Window Capture (WGC / Antycheat)"));
+	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.DisplayCapture", "Display Capture (Ekran)"));
+	connect(m_game_method_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_game_method_changed);
+	controls_row->addWidget(m_game_method_combo);
+
+	controls_row->addSpacing(8);
+
+	auto *aspect_label = new QLabel(tr_text("PlayTape.GameCard.AspectRatio", "Proporcje:"), m_game_active_card);
+	aspect_label->setStyleSheet("color: #94a3b8; font-size: 12px; font-weight: 600;");
+	controls_row->addWidget(aspect_label);
+
+	m_game_aspect_combo = new QComboBox(m_game_active_card);
+	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Fit", "Dopasuj proporcje (Paski)"));
+	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Fill", "Wypełnij (Kadrowanie)"));
+	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Stretch", "Rozciągnij (Stretched 4:3)"));
+	connect(m_game_aspect_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_game_aspect_changed);
+	controls_row->addWidget(m_game_aspect_combo);
+
+	controls_row->addSpacing(8);
+
+	m_game_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "📌 Przypnij profil"), m_game_active_card);
+	m_game_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_game_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
+	connect(m_game_pin_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_game_pin_clicked);
+	controls_row->addWidget(m_game_pin_btn);
+
+	controls_row->addStretch(1);
+	active_layout->addLayout(controls_row);
 
 	auto *specs_label = new QLabel(tr_text("PlayTape.GameCard.Specs", "Profil: 1080p60 • Akceleracja GPU AV1/H.264 • Bufor 60s"), m_game_active_card);
 	specs_label->setStyleSheet("color: #64748b; font-size: 11px;");
@@ -682,6 +738,12 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_profile_save_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_profile_save_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_save_clicked);
 	top_bar_layout->addWidget(m_profile_save_btn);
+
+	m_profile_pin_btn = new QPushButton("📌 " + tr_text("PlayTape.Profile.Pin", "Przypnij"), m_studio_top_bar);
+	m_profile_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_profile_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
+	connect(m_profile_pin_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_pin_clicked);
+	top_bar_layout->addWidget(m_profile_pin_btn);
 
 	m_profile_new_btn = new QPushButton(tr_text("PlayTape.Profile.New", "+ Nowy profil"), m_studio_top_bar);
 	m_profile_new_btn->setProperty("class", "PlayTapeSecondaryBtn");
@@ -1056,7 +1118,9 @@ bool PlayTapeWorkspace::is_preview_display_enabled() const
 
 void PlayTapeWorkspace::refresh_status()
 {
+	ServiceManager::instance().capture_manager().tick();
 	update_game_status_ui();
+	update_capture_status_ui();
 	update_replay_status_ui();
 }
 
@@ -1088,6 +1152,95 @@ void PlayTapeWorkspace::update_game_status_ui()
 
 		m_game_active_card->setVisible(false);
 		m_game_empty_card->setVisible(true);
+	}
+}
+
+void PlayTapeWorkspace::update_capture_status_ui()
+{
+	auto &cap = ServiceManager::instance().capture_manager();
+	const auto cap_status = cap.status();
+
+	QString cap_text;
+	QString cap_style;
+
+	switch (cap_status.state) {
+	case core::CaptureState::Capturing:
+		cap_text = QString("●  %1 [%2x%3]")
+			.arg(tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny"))
+			.arg(cap_status.width)
+			.arg(cap_status.height);
+		cap_style = "background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;";
+		break;
+	case core::CaptureState::Preparing:
+		cap_text = QString("◌  %1").arg(tr_text("PlayTape.CaptureState.Preparing", "Obraz: Łączenie..."));
+		cap_style = "background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;";
+		break;
+	case core::CaptureState::TemporarilyUnavailable:
+		cap_text = QString("◌  %1").arg(tr_text("PlayTape.CaptureState.TemporarilyUnavailable", "Obraz: W tle (Alt+Tab)"));
+		cap_style = "background-color: rgba(249, 115, 22, 0.15); border: 1px solid #f97316; color: #fb923c;";
+		break;
+	case core::CaptureState::CaptureFailed:
+		cap_text = QString("✕  %1").arg(tr_text("PlayTape.CaptureState.CaptureFailed", "Obraz: Błąd"));
+		cap_style = "background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #f87171;";
+		break;
+	case core::CaptureState::Stopped:
+	case core::CaptureState::NotDetected:
+	default:
+		cap_text = QString("○  %1").arg(tr_text("PlayTape.CaptureState.NotDetected", "Obraz: Oczekiwanie"));
+		cap_style = "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
+		break;
+	}
+
+	if (m_capture_status_pill) {
+		m_capture_status_pill->setText(cap_text);
+		m_capture_status_pill->setStyleSheet(cap_style);
+		m_capture_status_pill->setToolTip(QString::fromStdString(cap_status.diagnostic_message));
+	}
+
+	// Update Games View banner & controls
+	if (m_game_capture_banner_text) {
+		QString banner_msg = QString::fromStdString(cap_status.diagnostic_message);
+		if (banner_msg.isEmpty()) {
+			banner_msg = cap_text;
+		}
+		m_game_capture_banner_text->setText(banner_msg);
+		if (m_game_capture_banner) {
+			m_game_capture_banner->setStyleSheet(
+				(cap_status.state == core::CaptureState::Capturing)
+					? "background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px;"
+					: (cap_status.state == core::CaptureState::CaptureFailed)
+						? "background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px;"
+						: "background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
+		}
+	}
+
+	// Synchronize combos with active profile
+	auto active_p = ServiceManager::instance().profile_manager().active_profile();
+	if (m_game_method_combo) {
+		m_game_method_combo->blockSignals(true);
+		m_game_method_combo->setCurrentIndex(static_cast<int>(active_p.capture_method));
+		m_game_method_combo->blockSignals(false);
+	}
+	if (m_game_aspect_combo) {
+		m_game_aspect_combo->blockSignals(true);
+		m_game_aspect_combo->setCurrentIndex(static_cast<int>(active_p.aspect_ratio_mode));
+		m_game_aspect_combo->blockSignals(false);
+	}
+
+	// Pin buttons
+	bool pinned = active_p.is_pinned;
+	QString pin_text = pinned ? tr_text("PlayTape.Profile.Pinned", "📌 Przypięty") : tr_text("PlayTape.Profile.Pin", "📌 Przypnij profil");
+	QString pin_style = pinned
+		? "background-color: rgba(234, 179, 8, 0.2); border: 1px solid #eab308; color: #facc15; font-weight: 700;"
+		: "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
+
+	if (m_game_pin_btn) {
+		m_game_pin_btn->setText(pin_text);
+		m_game_pin_btn->setStyleSheet(pin_style);
+	}
+	if (m_profile_pin_btn) {
+		m_profile_pin_btn->setText(pin_text);
+		m_profile_pin_btn->setStyleSheet(pin_style);
 	}
 }
 
@@ -1655,6 +1808,36 @@ void PlayTapeWorkspace::on_profile_new_clicked()
 		refresh_profiles_list();
 		refresh_sources_list();
 	}
+}
+
+void PlayTapeWorkspace::on_profile_pin_clicked()
+{
+	auto &pm = ServiceManager::instance().profile_manager();
+	auto active = pm.active_profile();
+	bool new_pinned = !active.is_pinned;
+	pm.set_profile_pinned(active.profile_id, new_pinned);
+	update_capture_status_ui();
+}
+
+void PlayTapeWorkspace::on_game_pin_clicked()
+{
+	on_profile_pin_clicked();
+}
+
+void PlayTapeWorkspace::on_game_method_changed(int index)
+{
+	if (index < 0) return;
+	auto method = static_cast<core::CaptureMethod>(index);
+	ServiceManager::instance().capture_manager().set_preferred_method(method);
+	update_capture_status_ui();
+}
+
+void PlayTapeWorkspace::on_game_aspect_changed(int index)
+{
+	if (index < 0) return;
+	auto aspect = static_cast<core::AspectRatioMode>(index);
+	ServiceManager::instance().capture_manager().set_aspect_ratio_mode(aspect);
+	update_capture_status_ui();
 }
 
 // Source Item Slots

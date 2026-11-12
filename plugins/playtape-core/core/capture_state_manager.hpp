@@ -1,0 +1,150 @@
+#pragma once
+
+#include "game_profile.hpp"
+#include "game_identity.hpp"
+#include "game_session.hpp"
+
+#include <obs.h>
+#include <string>
+#include <mutex>
+#include <functional>
+#include <unordered_map>
+#include <atomic>
+#include <cstdint>
+
+namespace playtape::core {
+
+enum class CaptureState {
+	NotDetected = 0,           // No game running
+	Detected = 1,              // Game process & window recognized
+	Preparing = 2,             // Hooking or initializing capture source
+	Capturing = 3,             // Video frames actively acquired (width > 0, height > 0)
+	TemporarilyUnavailable = 4,// Minimized or in background (Alt+Tab)
+	CaptureFailed = 5,         // Anti-cheat blocked hook or window lost
+	Stopped = 6                // Capture stopped / session ended
+};
+
+inline const char *capture_state_to_string(CaptureState state)
+{
+	switch (state) {
+	case CaptureState::NotDetected:
+		return "NotDetected";
+	case CaptureState::Detected:
+		return "Detected";
+	case CaptureState::Preparing:
+		return "Preparing";
+	case CaptureState::Capturing:
+		return "Capturing";
+	case CaptureState::TemporarilyUnavailable:
+		return "TemporarilyUnavailable";
+	case CaptureState::CaptureFailed:
+		return "CaptureFailed";
+	case CaptureState::Stopped:
+		return "Stopped";
+	default:
+		return "Unknown";
+	}
+}
+
+inline const char *capture_state_to_locale_key(CaptureState state)
+{
+	switch (state) {
+	case CaptureState::NotDetected:
+		return "PlayTape.CaptureState.NotDetected";
+	case CaptureState::Detected:
+		return "PlayTape.CaptureState.Detected";
+	case CaptureState::Preparing:
+		return "PlayTape.CaptureState.Preparing";
+	case CaptureState::Capturing:
+		return "PlayTape.CaptureState.Capturing";
+	case CaptureState::TemporarilyUnavailable:
+		return "PlayTape.CaptureState.TemporarilyUnavailable";
+	case CaptureState::CaptureFailed:
+		return "PlayTape.CaptureState.CaptureFailed";
+	case CaptureState::Stopped:
+		return "PlayTape.CaptureState.Stopped";
+	default:
+		return "PlayTape.CaptureState.NotDetected";
+	}
+}
+
+struct CaptureStatus {
+	CaptureState state = CaptureState::NotDetected;
+	CaptureMethod method = CaptureMethod::GameCapture;
+	AspectRatioMode aspect_mode = AspectRatioMode::Fit;
+	uint32_t width = 0;
+	uint32_t height = 0;
+	uint32_t fps = 60;
+	std::string source_name;
+	std::string scene_name;
+	std::string diagnostic_message;
+	bool is_hooked = false;
+	uint32_t retry_count = 0;
+	int64_t last_status_change_epoch = 0;
+};
+
+using CaptureStateCallback = std::function<void(const CaptureStatus &status)>;
+
+class CaptureStateManager {
+public:
+	static CaptureStateManager &instance();
+
+	bool initialize();
+	void shutdown();
+
+	bool is_initialized() const { return initialized_.load(); }
+
+	// Current status query
+	CaptureStatus status() const;
+	CaptureState state() const;
+	CaptureMethod active_method() const;
+
+	// Method & Mode updates
+	void set_preferred_method(CaptureMethod method);
+	void set_aspect_ratio_mode(AspectRatioMode mode);
+
+	// Periodic inspection tick (called by UI timer or service tick)
+	void tick();
+
+	// Session / Game event handlers
+	void handle_game_session_changed(const GameSessionInfo &session);
+	void handle_profile_changed(const GameProfile &profile);
+
+	// Scene & Source synchronization
+	bool ensure_capture_source_in_scene(obs_scene_t *scene, const GameProfile &profile, const GameIdentity &identity);
+	void apply_aspect_ratio_transform(obs_sceneitem_t *item, AspectRatioMode mode, uint32_t src_w, uint32_t src_h);
+
+	// Listeners
+	void add_status_listener(void *subscriber, CaptureStateCallback cb);
+	void remove_status_listener(void *subscriber);
+
+	// Test mode (bypasses direct Win32 / OBS graphics hooks)
+	void set_test_mode(bool test) { test_mode_ = test; }
+	bool is_test_mode() const { return test_mode_; }
+
+	// Manual state injection for unit testing
+	void inject_state(CaptureState state, uint32_t width, uint32_t height, const std::string &diag);
+
+private:
+	CaptureStateManager() = default;
+	~CaptureStateManager() = default;
+	CaptureStateManager(const CaptureStateManager &) = delete;
+	CaptureStateManager &operator=(const CaptureStateManager &) = delete;
+
+	void set_state_locked(CaptureState state, const std::string &diag = "");
+	void notify_listeners_locked();
+
+	std::atomic<bool> initialized_{false};
+	bool test_mode_ = false;
+
+	mutable std::mutex mutex_;
+	CaptureStatus status_;
+	GameIdentity current_identity_;
+	GameProfile current_profile_;
+	GameSessionState current_session_state_ = GameSessionState::NotRunning;
+
+	mutable std::mutex listeners_mutex_;
+	std::unordered_map<void *, CaptureStateCallback> listeners_;
+};
+
+} // namespace playtape::core

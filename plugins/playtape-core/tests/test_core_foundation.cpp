@@ -13,6 +13,7 @@ void run_encoder_defaults_tests();
 }
 
 void run_game_profile_tests();
+void run_capture_state_tests();
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -71,6 +72,9 @@ int main()
 	// Run Game Profiles tests (M2-B)
 	run_game_profile_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller + Defaults + Profiles) PASSED!" << std::endl;
+	// Run Capture State & Real-Game Reliability tests (M2-C)
+	run_capture_state_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Game Discovery + Replay Controller + Defaults + Profiles + Capture) PASSED!" << std::endl;
 	return 0;
 }

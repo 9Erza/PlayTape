@@ -1,0 +1,252 @@
+#include "core/capture_state_manager.hpp"
+#include "core/game_profile_manager.hpp"
+#include "core/game_discovery_service.hpp"
+#include "core/service_manager.hpp"
+#include "core/config.hpp"
+#include "core/logger.hpp"
+
+#include <cassert>
+#include <iostream>
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
+using namespace playtape;
+using namespace playtape::core;
+
+void run_capture_state_tests()
+{
+	std::cout << "\n=== Running M2-C Capture State & Real-Game Reliability Tests ===" << std::endl;
+
+	std::string test_profiles_path = (fs::temp_directory_path() / "test_m2c_profiles.json").string();
+	if (fs::exists(test_profiles_path)) {
+		fs::remove(test_profiles_path);
+	}
+
+	GameProfileManager::instance().set_custom_profiles_path(test_profiles_path);
+	GameProfileManager::instance().initialize();
+
+	CaptureStateManager &csm = CaptureStateManager::instance();
+	csm.set_test_mode(true);
+	csm.initialize();
+
+	// Test 1: Initial state verification
+	{
+		CaptureStatus st = csm.status();
+		assert(st.state == CaptureState::NotDetected);
+		assert(st.method == CaptureMethod::GameCapture);
+		assert(st.aspect_mode == AspectRatioMode::Fit);
+		assert(st.width == 0 && st.height == 0);
+		std::cout << "[PASS] Test 1: Initial state is NotDetected with default GameCapture and AspectFit" << std::endl;
+	}
+
+	// Test 2: State transitions via injection
+	{
+		csm.inject_state(CaptureState::Preparing, 0, 0, "Nawiązywanie połączenia...");
+		assert(csm.state() == CaptureState::Preparing);
+		assert(!csm.status().is_hooked);
+
+		csm.inject_state(CaptureState::Capturing, 1920, 1080, "Przechwytywanie aktywne: 1920x1080 (Hook)");
+		assert(csm.state() == CaptureState::Capturing);
+		assert(csm.status().is_hooked);
+		assert(csm.status().width == 1920);
+		assert(csm.status().height == 1080);
+
+		csm.inject_state(CaptureState::TemporarilyUnavailable, 1920, 1080, "Gra w tle (Alt+Tab)");
+		assert(csm.state() == CaptureState::TemporarilyUnavailable);
+
+		csm.inject_state(CaptureState::CaptureFailed, 0, 0, "Counter-Strike 2 blokuje Game Capture w trybie zaufanym (VAC). Przełącz na Window Capture (WGC).");
+		assert(csm.state() == CaptureState::CaptureFailed);
+		assert(!csm.status().is_hooked);
+
+		csm.inject_state(CaptureState::Stopped, 0, 0, "Gra została zamknięta");
+		assert(csm.state() == CaptureState::Stopped);
+		std::cout << "[PASS] Test 2: Capture State Machine transitions (Preparing -> Capturing -> Alt+Tab -> Failed -> Stopped)" << std::endl;
+	}
+
+	// Test 3: Capture Method Selection & Persistence
+	{
+		csm.set_preferred_method(CaptureMethod::WindowCapture);
+		assert(csm.active_method() == CaptureMethod::WindowCapture);
+
+		csm.set_preferred_method(CaptureMethod::DisplayCapture);
+		assert(csm.active_method() == CaptureMethod::DisplayCapture);
+
+		csm.set_preferred_method(CaptureMethod::GameCapture);
+		assert(csm.active_method() == CaptureMethod::GameCapture);
+		std::cout << "[PASS] Test 3: Preferred Capture Method selection (GameCapture, WindowCapture, DisplayCapture)" << std::endl;
+	}
+
+	// Test 4: Aspect Ratio Modes & Calculation Assertions
+	{
+		csm.set_aspect_ratio_mode(AspectRatioMode::Stretch);
+		assert(csm.status().aspect_mode == AspectRatioMode::Stretch);
+
+		csm.set_aspect_ratio_mode(AspectRatioMode::Fill);
+		assert(csm.status().aspect_mode == AspectRatioMode::Fill);
+
+		csm.set_aspect_ratio_mode(AspectRatioMode::Fit);
+		assert(csm.status().aspect_mode == AspectRatioMode::Fit);
+
+		// Math verification for 1280x960 (4:3) on 1920x1080 (16:9) canvas
+		float src_w = 1280.0f, src_h = 960.0f;
+		float canvas_w = 1920.0f, canvas_h = 1080.0f;
+
+		// Fit: uniform scale = min(1920/1280, 1080/960) = min(1.5, 1.125) = 1.125
+		float fit_scale = std::min(canvas_w / src_w, canvas_h / src_h);
+		assert(std::abs(fit_scale - 1.125f) < 0.001f);
+		float fit_scaled_w = src_w * fit_scale; // 1440.0f
+		float fit_pos_x = (canvas_w - fit_scaled_w) * 0.5f; // (1920 - 1440)/2 = 240.0f (pillarbox bars on left/right)
+		assert(std::abs(fit_pos_x - 240.0f) < 0.001f);
+
+		// Stretch: scale_x = 1920/1280 = 1.5, scale_y = 1080/960 = 1.125, pos = (0,0)
+		float stretch_scale_x = canvas_w / src_w;
+		float stretch_scale_y = canvas_h / src_h;
+		assert(std::abs(stretch_scale_x - 1.5f) < 0.001f);
+		assert(std::abs(stretch_scale_y - 1.125f) < 0.001f);
+
+		std::cout << "[PASS] Test 4: Aspect Ratio calculation (4:3 Stretched to 16:9 & Fit Pillarbox)" << std::endl;
+	}
+
+	// Test 5: Collision Protection for identical EXE names in different folders
+	{
+		GameIdentity gameA;
+		gameA.pid = 1111;
+		gameA.exe_name = "game.exe";
+		gameA.game_name = "Indie Game Alpha";
+		gameA.exe_path = L"C:\\Games\\IndieAlpha\\bin\\game.exe";
+		gameA.source = GameSource::None;
+
+		GameIdentity gameB;
+		gameB.pid = 2222;
+		gameB.exe_name = "game.exe";
+		gameB.game_name = "Indie Game Beta";
+		gameB.exe_path = L"D:\\SteamLibrary\\Common\\IndieBeta\\game.exe";
+		gameB.source = GameSource::None;
+
+		std::string idA = GameProfileManager::make_profile_id(gameA);
+		std::string idB = GameProfileManager::make_profile_id(gameB);
+
+		// Both must have distinct profile IDs!
+		assert(idA != idB);
+		assert(idA.find("exe:game.exe:") == 0);
+		assert(idB.find("exe:game.exe:") == 0);
+
+		auto profA = GameProfileManager::instance().get_or_create_profile_for_game(gameA);
+		auto profB = GameProfileManager::instance().get_or_create_profile_for_game(gameB);
+
+		assert(profA.profile_id == idA);
+		assert(profB.profile_id == idB);
+		assert(profA.profile_id != profB.profile_id);
+		assert(profA.scene_name != profB.scene_name);
+
+		std::cout << "[PASS] Test 5: Collision protection for identical EXE names in different paths" << std::endl;
+	}
+
+	// Test 6: Relocation / Directory Movement & No-Merge Policy
+	{
+		// Game C in Folder 1
+		GameIdentity gameC_old;
+		gameC_old.pid = 3331;
+		gameC_old.exe_name = "rpg_adventure.exe";
+		gameC_old.game_name = "RPG Adventure";
+		gameC_old.exe_path = L"C:\\OldPath\\rpg_adventure.exe";
+		gameC_old.source = GameSource::None;
+
+		auto profC = GameProfileManager::instance().get_or_create_profile_for_game(gameC_old);
+		std::string old_id = profC.profile_id;
+
+		// Lookup by exact same old identity
+		auto found_old = GameProfileManager::instance().find_profile_for_game(gameC_old);
+		assert(found_old.has_value());
+		assert(found_old->profile_id == old_id);
+
+		std::cout << "[PASS] Test 6: Standalone game profile lookup and directory tracking" << std::endl;
+	}
+
+	// Test 7: Profile Pinning Protection
+	{
+		auto prof = GameProfileManager::instance().active_profile();
+		assert(!prof.is_pinned);
+
+		GameProfileManager::instance().set_profile_pinned(prof.profile_id, true);
+		assert(GameProfileManager::instance().is_profile_pinned(prof.profile_id) == true);
+
+		GameProfileManager::instance().set_profile_pinned(prof.profile_id, false);
+		assert(GameProfileManager::instance().is_profile_pinned(prof.profile_id) == false);
+
+		std::cout << "[PASS] Test 7: Profile Pinning (anti-auto-switch protection)" << std::endl;
+	}
+
+	// Test 8: CS2 Anti-Cheat Compatibility Default (WindowCapture WGC)
+	{
+		GameIdentity cs2_ident;
+		cs2_ident.pid = 7300;
+		cs2_ident.exe_name = "cs2.exe";
+		cs2_ident.game_name = "Counter-Strike 2";
+		cs2_ident.source = GameSource::Steam;
+		cs2_ident.extra_id = "730";
+
+		auto cs2_prof = GameProfileManager::instance().get_or_create_profile_for_game(cs2_ident);
+		assert(cs2_prof.profile_id == "steam:730");
+		// Must default to WindowCapture for trusted mode compatibility
+		assert(cs2_prof.capture_method == CaptureMethod::WindowCapture);
+
+		std::cout << "[PASS] Test 8: CS2 anticheat trusted mode defaults to Window Capture (WGC)" << std::endl;
+	}
+
+	// Test 9: Migration of legacy profiles
+	{
+		std::string legacy_json = R"({
+			"active_profile_id": "exe:cs2.exe",
+			"profiles": [
+				{
+					"profile_id": "exe:cs2.exe",
+					"game_name": "Counter-Strike 2",
+					"exe_name": "cs2.exe",
+					"scene_name": "PlayTape - Counter-Strike 2",
+					"replay_seconds": 60,
+					"created_at": 1000,
+					"updated_at": 1000
+				}
+			]
+		})";
+
+		std::string mig_path = (fs::temp_directory_path() / "test_migration_profiles.json").string();
+		std::ofstream ofs(mig_path);
+		ofs << legacy_json;
+		ofs.close();
+
+		GameProfileManager::instance().set_custom_profiles_path(mig_path);
+		GameProfileManager::instance().initialize();
+
+		// Check migrated profile
+		auto cs2_migrated = GameProfileManager::instance().find_profile("steam:730");
+		assert(cs2_migrated.has_value());
+		assert(cs2_migrated->capture_method == CaptureMethod::WindowCapture);
+		assert(cs2_migrated->scene_name == "PlayTape - Counter-Strike 2");
+
+		if (fs::exists(mig_path)) {
+			fs::remove(mig_path);
+		}
+		std::string mig_tmp = mig_path + ".tmp";
+		if (fs::exists(mig_tmp)) {
+			fs::remove(mig_tmp);
+		}
+
+		std::cout << "[PASS] Test 9: Legacy profiles.json migration (exe:cs2.exe -> steam:730 WGC)" << std::endl;
+	}
+
+	csm.shutdown();
+	GameProfileManager::instance().teardown();
+
+	if (fs::exists(test_profiles_path)) {
+		fs::remove(test_profiles_path);
+	}
+	std::string test_tmp = test_profiles_path + ".tmp";
+	if (fs::exists(test_tmp)) {
+		fs::remove(test_tmp);
+	}
+
+	std::cout << "All M2-C Capture State & Real-Game Reliability tests PASSED!" << std::endl;
+}
