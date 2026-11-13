@@ -13,6 +13,7 @@ namespace playtape::tests {
 void run_encoder_defaults_tests();
 void run_hotkeys_and_reliability_tests();
 void run_diagnostics_and_updates_tests();
+void run_smart_clips_tests();
 }
 
 void run_game_profile_tests();
@@ -55,6 +56,14 @@ int main(int argc, char *argv[])
 	assert(cfg.notify_on_errors == true);
 	assert(cfg.notify_on_low_disk == true);
 	assert(cfg.low_disk_warning_mb == 2048);
+	assert(cfg.smart_clips_enabled == false);
+	assert(cfg.smart_cs2_enabled == true);
+	assert(cfg.smart_lol_enabled == true);
+	assert(cfg.smart_clip_pre_roll_seconds == 15);
+	assert(cfg.smart_clip_post_roll_seconds == 8);
+	assert(cfg.smart_clip_cooldown_seconds == 30);
+	assert(cfg.smart_clip_merge_window_seconds == 12);
+	assert(cfg.smart_clip_max_per_session == 20);
 	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
 
 	// Test 2: ServiceManager status before initialization
@@ -110,6 +119,9 @@ int main(int argc, char *argv[])
 	// Run Diagnostics & Updates tests (M4-A)
 	playtape::tests::run_diagnostics_and_updates_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime + DiagnosticsUpdates) PASSED!" << std::endl;
+	// Run Smart Clips & Game Events tests (M4-B)
+	playtape::tests::run_smart_clips_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime + DiagnosticsUpdates + SmartClips) PASSED!" << std::endl;
 	return 0;
 }

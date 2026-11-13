@@ -17,6 +17,7 @@ class DiagnosticsService;
 class RecordingDiagnosticsService;
 class CrashRecoveryManager;
 class PlayTapeUpdateManager;
+class SmartClipManager;
 }
 
 class ServiceManager {
@@ -41,6 +42,7 @@ public:
 	core::RecordingDiagnosticsService &recording_diagnostics();
 	core::CrashRecoveryManager &crash_recovery_manager();
 	core::PlayTapeUpdateManager &update_manager();
+	core::SmartClipManager &smart_clip_manager();
 
 private:
 	ServiceManager() = default;

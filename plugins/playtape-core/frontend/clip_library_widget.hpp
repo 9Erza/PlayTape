@@ -30,6 +30,7 @@ public:
 	void set_search_query_for_demo(const QString &text);
 	void toggle_favorites_for_demo(bool checked);
 	void select_game_filter_for_demo(int index);
+	void select_source_filter_for_demo(int index);
 
 signals:
 	void play_clip_requested(const QString &file_path);
@@ -42,6 +43,7 @@ private slots:
 	void on_search_text_changed(const QString &text);
 	void on_game_filter_changed(int index);
 	void on_date_filter_changed(int index);
+	void on_source_filter_changed(int index);
 	void on_sort_mode_changed(int index);
 	void on_favorites_toggled(bool checked);
 	void on_refresh_clicked();
@@ -71,6 +73,7 @@ private:
 
 	QLineEdit *m_search_input = nullptr;
 	QComboBox *m_game_filter_combo = nullptr;
+	QComboBox *m_source_filter_combo = nullptr;
 	QComboBox *m_date_filter_combo = nullptr;
 	QComboBox *m_sort_combo = nullptr;
 	QPushButton *m_fav_filter_btn = nullptr;

@@ -49,6 +49,19 @@ struct ConfigData {
 	std::string update_channel = "stable";
 	std::string custom_update_manifest_path;
 
+	// Smart Clips & Automatic Highlights (M4-B)
+	bool smart_clips_enabled = false;            // Default false (strictly opt-in)
+	bool smart_cs2_enabled = true;                // CS2 GSI enabled when Smart Clips active
+	bool smart_lol_enabled = true;                // LoL API enabled when Smart Clips active
+	uint32_t smart_clip_pre_roll_seconds = 15;    // Pre-event buffer (default 15s)
+	uint32_t smart_clip_post_roll_seconds = 8;    // Post-event buffer (default 8s)
+	uint32_t smart_clip_cooldown_seconds = 30;    // Cooldown between triggers of same rule (default 30s)
+	uint32_t smart_clip_merge_window_seconds = 12;// Merge window for overlapping events (default 12s)
+	uint32_t smart_clip_max_per_session = 20;     // Max automatic clips per session
+	bool smart_clip_notifications = true;         // Notify on smart clip saved
+	uint16_t cs2_gsi_port = 31337;                // Local HTTP port for CS2 GSI (127.0.0.1 only)
+	std::string cs2_gsi_auth_token;               // Generated or stored secret auth token
+
 	// Configurable Global Hotkeys (M3-B)
 	std::unordered_map<std::string, std::string> hotkeys;
 };

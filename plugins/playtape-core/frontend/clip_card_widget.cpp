@@ -73,6 +73,18 @@ void ClipCardWidget::setup_ui()
 	m_export_badge->setVisible(false);
 	top_overlay->addWidget(m_export_badge);
 
+	m_smart_badge = new QLabel("⚡ SMART", m_thumb_container);
+	m_smart_badge->setStyleSheet(
+		"background-color: rgba(168, 85, 247, 0.9);"
+		"color: #ffffff;"
+		"font-size: 10px;"
+		"font-weight: 800;"
+		"padding: 2px 6px;"
+		"border-radius: 4px;"
+	);
+	m_smart_badge->setVisible(false);
+	top_overlay->addWidget(m_smart_badge);
+
 	top_overlay->addStretch(1);
 
 	m_fav_btn = new QPushButton("★", m_thumb_container);
@@ -253,6 +265,18 @@ void ClipCardWidget::refresh_display()
 	m_duration_badge->setText(QString::fromStdString(m_meta.formatted_duration()));
 	m_codec_badge->setText(QString("%1 • %2").arg(QString::fromStdString(m_meta.codec_badge()), QString::fromStdString(m_meta.resolution_fps_string())));
 	m_export_badge->setVisible(m_meta.is_exported);
+
+	if (m_meta.is_smart_clip) {
+		m_smart_badge->setVisible(true);
+		if (!m_meta.smart_event_type.empty()) {
+			m_smart_badge->setText(QString("⚡ %1").arg(QString::fromStdString(m_meta.smart_event_type)));
+		} else {
+			m_smart_badge->setText("⚡ SMART");
+		}
+		m_smart_badge->setToolTip(QString::fromStdString(m_meta.smart_event_description));
+	} else {
+		m_smart_badge->setVisible(false);
+	}
 
 	// Favorite button styling
 	if (m_meta.is_favorite) {

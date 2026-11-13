@@ -140,9 +140,18 @@ void ClipLibraryWidget::setup_ui()
 	// Game Filter Combo
 	m_game_filter_combo = new QComboBox(filter_card);
 	m_game_filter_combo->addItem("Wszystkie gry", "all");
-	m_game_filter_combo->setMinimumWidth(160);
+	m_game_filter_combo->setMinimumWidth(150);
 	connect(m_game_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_game_filter_changed);
 	filter_layout->addWidget(m_game_filter_combo, 1);
+
+	// Source Filter Combo (M4-B)
+	m_source_filter_combo = new QComboBox(filter_card);
+	m_source_filter_combo->addItem("Wszystkie źródła", static_cast<int>(core::ClipSourceFilter::All));
+	m_source_filter_combo->addItem("⚡ Tylko Smart Clips", static_cast<int>(core::ClipSourceFilter::SmartOnly));
+	m_source_filter_combo->addItem("Ręczne powtórki", static_cast<int>(core::ClipSourceFilter::ManualOnly));
+	m_source_filter_combo->setMinimumWidth(150);
+	connect(m_source_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_source_filter_changed);
+	filter_layout->addWidget(m_source_filter_combo, 1);
 
 	// Date Filter Combo
 	m_date_filter_combo = new QComboBox(filter_card);
@@ -288,6 +297,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 {
 	m_current_filter.search_query = m_search_input->text().trimmed().toStdString();
 	m_current_filter.game_filter = m_game_filter_combo->currentData().toString().toStdString();
+	m_current_filter.source_filter = static_cast<core::ClipSourceFilter>(m_source_filter_combo->currentData().toInt());
 	m_current_filter.date_filter = static_cast<core::ClipDateFilter>(m_date_filter_combo->currentData().toInt());
 	m_current_filter.sort_mode = static_cast<core::ClipSortMode>(m_sort_combo->currentData().toInt());
 	m_current_filter.favorites_only = m_fav_filter_btn->isChecked();
@@ -390,6 +400,11 @@ void ClipLibraryWidget::on_game_filter_changed(int)
 }
 
 void ClipLibraryWidget::on_date_filter_changed(int)
+{
+	apply_filters_and_rebuild_grid();
+}
+
+void ClipLibraryWidget::on_source_filter_changed(int)
 {
 	apply_filters_and_rebuild_grid();
 }
@@ -511,6 +526,13 @@ void ClipLibraryWidget::select_game_filter_for_demo(int index)
 {
 	if (m_game_filter_combo && index >= 0 && index < m_game_filter_combo->count()) {
 		m_game_filter_combo->setCurrentIndex(index);
+	}
+}
+
+void ClipLibraryWidget::select_source_filter_for_demo(int index)
+{
+	if (m_source_filter_combo && index >= 0 && index < m_source_filter_combo->count()) {
+		m_source_filter_combo->setCurrentIndex(index);
 	}
 }
 

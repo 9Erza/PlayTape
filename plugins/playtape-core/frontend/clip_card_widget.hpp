@@ -47,6 +47,7 @@ private:
 	QLabel *m_duration_badge = nullptr;
 	QLabel *m_codec_badge = nullptr;
 	QLabel *m_export_badge = nullptr;
+	QLabel *m_smart_badge = nullptr;
 	QPushButton *m_fav_btn = nullptr;
 
 	QLabel *m_game_badge = nullptr;

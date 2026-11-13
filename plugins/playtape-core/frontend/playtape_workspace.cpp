@@ -14,6 +14,7 @@
 #include "../core/encoder_manager.hpp"
 #include "audio_mixer_card.hpp"
 #include "clip_editor_widget.hpp"
+#include "clip_timeline_widget.hpp"
 #include "clip_library_widget.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
@@ -32,6 +33,9 @@
 #include "../core/recording_diagnostics.hpp"
 #include "../core/crash_recovery_manager.hpp"
 #include "../core/update_manager.hpp"
+#include "../core/smart_clip_manager.hpp"
+#include "../core/smart_clip_scheduler.hpp"
+#include "../core/cs2_gsi_provider.hpp"
 #include "../platform/windows/autostart_manager.hpp"
 #include "../platform/windows/single_instance_manager.hpp"
 
@@ -335,6 +339,11 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 		QMetaObject::invokeMethod(this, "refresh_sources_list", Qt::QueuedConnection);
 	});
 
+	// Listen to SmartClipManager telemetry updates
+	ServiceManager::instance().smart_clip_manager().add_status_listener(this, [this]() {
+		QMetaObject::invokeMethod(this, "update_smart_clips_ui", Qt::QueuedConnection);
+	});
+
 	update_hotkey_labels();
 	update_window_title();
 
@@ -352,6 +361,7 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 
 PlayTapeWorkspace::~PlayTapeWorkspace()
 {
+	ServiceManager::instance().smart_clip_manager().remove_status_listener(this);
 	core::HotkeyManager::instance().remove_listener(this);
 	ServiceManager::instance().discovery_service().remove_session_listener(this);
 	ServiceManager::instance().profile_manager().remove_profile_listener(this);
@@ -533,6 +543,99 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	if (args.contains("--simulate-update-available")) {
 		QTimer::singleShot(250, []() {
 			if (s_instance) s_instance->simulate_update_found_for_demo();
+		});
+	}
+
+	if (args.contains("--demo-smart-settings")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) {
+				s_instance->switch_tab(WorkspaceTab::Settings);
+				if (s_instance->m_smart_master_check) s_instance->m_smart_master_check->setChecked(true);
+				if (s_instance->m_smart_status_lbl) {
+					s_instance->m_smart_status_lbl->setStyleSheet("background-color: #1a1625; border: 1px solid #a855f7; border-radius: 4px; padding: 6px 10px; color: #c084fc; font-size: 11px;");
+					s_instance->m_smart_status_lbl->setText("⚡ Smart Clips: Aktywne nasłuchiwanie (CS2: 31337 • LoL: 2999) • Gotowy");
+				}
+			}
+		});
+	}
+
+	if (args.contains("--demo-smart-cs2")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) {
+				s_instance->switch_tab(WorkspaceTab::Games);
+				if (s_instance->m_game_smart_status_lbl) {
+					s_instance->m_game_smart_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 700;");
+					s_instance->m_game_smart_status_lbl->setText("⚡ Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia");
+				}
+			}
+		});
+	}
+
+	if (args.contains("--demo-smart-lol")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) {
+				s_instance->switch_tab(WorkspaceTab::Games);
+				if (s_instance->m_game_smart_status_lbl) {
+					s_instance->m_game_smart_status_lbl->setStyleSheet("color: #00e5ff; font-size: 12px; font-weight: 700;");
+					s_instance->m_game_smart_status_lbl->setText("⚡ Smart Clips: Połączono z Riot Live Client API (Eryk) • Oczekiwanie na zdarzenia");
+				}
+			}
+		});
+	}
+
+	if (args.contains("--demo-smart-event")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) {
+				s_instance->switch_tab(WorkspaceTab::Games);
+				s_instance->show_notification(
+					"⚡ Smart Clip wykryty: CS2: Potrójne zabójstwo (Triple Kill)! Zapisywanie za 8s...",
+					false,
+					"Szczegóły zdarzenia"
+				);
+			}
+		});
+	}
+
+	if (args.contains("--demo-smart-scheduled")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) {
+				s_instance->switch_tab(WorkspaceTab::Games);
+				if (s_instance->m_game_smart_status_lbl) {
+					s_instance->m_game_smart_status_lbl->setStyleSheet("color: #facc15; font-size: 12px; font-weight: 700;");
+					s_instance->m_game_smart_status_lbl->setText("⚡ Smart Clips: Zdarzenie zarejestrowane! Trwa zbieranie materiału post-roll (5s)...");
+				}
+			}
+		});
+	}
+
+	if (args.contains("--demo-smart-library")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) {
+				s_instance->switch_tab(WorkspaceTab::Clips);
+				if (s_instance->m_clip_library) {
+					s_instance->m_clip_library->select_source_filter_for_demo(1);
+				}
+			}
+		});
+	}
+
+	if (args.contains("--demo-smart-editor")) {
+		QTimer::singleShot(350, []() {
+			if (s_instance && s_instance->m_clip_editor_widget) {
+				auto clips = core::ClipIndexManager::instance().get_all_clips();
+				QString clip_path;
+				if (!clips.empty()) {
+					clip_path = QString::fromStdString(clips.front().file_path);
+				}
+				s_instance->switch_tab(WorkspaceTab::ClipEditor);
+				if (!clip_path.isEmpty() && QFile::exists(clip_path)) {
+					s_instance->m_clip_editor_widget->load_clip(clip_path);
+				}
+				if (s_instance->m_clip_editor_widget->timeline()) {
+					s_instance->m_clip_editor_widget->timeline()->set_highlight_marker(42500);
+					s_instance->m_clip_editor_widget->timeline()->set_position(42500);
+				}
+			}
 		});
 	}
 
@@ -1057,6 +1160,10 @@ void PlayTapeWorkspace::setup_games_view()
 	m_game_hotkey_lbl = new QLabel("Skrót zapisu klipu:  [ F10 ]", dash_replay_card);
 	m_game_hotkey_lbl->setStyleSheet("color: #00e5ff; font-weight: 700; font-size: 12px;");
 	dash_replay_layout->addWidget(m_game_hotkey_lbl);
+
+	m_game_smart_status_lbl = new QLabel("⚡ Smart Clips: Wyłączone", dash_replay_card);
+	m_game_smart_status_lbl->setStyleSheet("color: #c084fc; font-size: 12px; font-weight: 600;");
+	dash_replay_layout->addWidget(m_game_smart_status_lbl);
 
 	auto *goto_hotkeys_btn = new QPushButton("Konfiguruj skróty w Ustawieniach", dash_replay_card);
 	goto_hotkeys_btn->setProperty("class", "PlayTapeSecondaryBtn");
@@ -2026,6 +2133,125 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	layout->addWidget(diag_card);
 
+	// Card 7: Smart Clips — Automatyczne powtórki (M4-B)
+	auto *smart_card = new QFrame(content);
+	smart_card->setProperty("class", "PlayTapeCard");
+	auto *smart_layout = new QVBoxLayout(smart_card);
+	smart_layout->setSpacing(12);
+
+	auto *smart_hdr = new QLabel("⚡ Smart Clips — Automatyczne powtórki zdarzeń", smart_card);
+	smart_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	smart_layout->addWidget(smart_hdr);
+
+	auto *smart_desc = new QLabel("Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych. Bezpieczne dla antycheatów (oficjalne API Valve GSI i Riot Live Client).", smart_card);
+	smart_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	smart_desc->setWordWrap(true);
+	smart_layout->addWidget(smart_desc);
+
+	// Master opt-in
+	m_smart_master_check = new QCheckBox("Włącz Smart Clips (automatyczne zapisywanie powtórek)", smart_card);
+	m_smart_master_check->setChecked(Config::instance().data().smart_clips_enabled);
+	m_smart_master_check->setStyleSheet("font-weight: 700; color: #a855f7;");
+	connect(m_smart_master_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_master_toggled);
+	smart_layout->addWidget(m_smart_master_check);
+
+	// Games toggles row
+	auto *games_toggles_layout = new QHBoxLayout();
+	m_smart_cs2_check = new QCheckBox("Counter-Strike 2 (Valve GSI)", smart_card);
+	m_smart_cs2_check->setChecked(Config::instance().data().smart_cs2_enabled);
+	connect(m_smart_cs2_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_cs2_toggled);
+	games_toggles_layout->addWidget(m_smart_cs2_check);
+
+	m_smart_lol_check = new QCheckBox("League of Legends (Riot Live Client API)", smart_card);
+	m_smart_lol_check->setChecked(Config::instance().data().smart_lol_enabled);
+	connect(m_smart_lol_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_lol_toggled);
+	games_toggles_layout->addWidget(m_smart_lol_check);
+	games_toggles_layout->addStretch(1);
+	smart_layout->addLayout(games_toggles_layout);
+
+	// Timing Controls Grid
+	auto *timing_grid = new QGridLayout();
+	timing_grid->setSpacing(8);
+
+	// Pre-roll
+	auto *pre_lbl = new QLabel("Czas przed zdarzeniem (Pre-roll):", smart_card);
+	timing_grid->addWidget(pre_lbl, 0, 0);
+	m_smart_pre_slider = new QSlider(Qt::Horizontal, smart_card);
+	m_smart_pre_slider->setRange(5, 30);
+	m_smart_pre_slider->setValue(Config::instance().data().smart_clip_pre_roll_seconds);
+	timing_grid->addWidget(m_smart_pre_slider, 0, 1);
+	m_smart_pre_spin = new QSpinBox(smart_card);
+	m_smart_pre_spin->setRange(5, 30);
+	m_smart_pre_spin->setSuffix(" s");
+	m_smart_pre_spin->setValue(Config::instance().data().smart_clip_pre_roll_seconds);
+	timing_grid->addWidget(m_smart_pre_spin, 0, 2);
+	connect(m_smart_pre_slider, &QSlider::valueChanged, m_smart_pre_spin, &QSpinBox::setValue);
+	connect(m_smart_pre_spin, &QSpinBox::valueChanged, m_smart_pre_slider, &QSlider::setValue);
+	connect(m_smart_pre_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_pre_roll_changed);
+
+	// Post-roll
+	auto *post_lbl = new QLabel("Czas po zdarzeniu (Post-roll):", smart_card);
+	timing_grid->addWidget(post_lbl, 1, 0);
+	m_smart_post_slider = new QSlider(Qt::Horizontal, smart_card);
+	m_smart_post_slider->setRange(3, 20);
+	m_smart_post_slider->setValue(Config::instance().data().smart_clip_post_roll_seconds);
+	timing_grid->addWidget(m_smart_post_slider, 1, 1);
+	m_smart_post_spin = new QSpinBox(smart_card);
+	m_smart_post_spin->setRange(3, 20);
+	m_smart_post_spin->setSuffix(" s");
+	m_smart_post_spin->setValue(Config::instance().data().smart_clip_post_roll_seconds);
+	timing_grid->addWidget(m_smart_post_spin, 1, 2);
+	connect(m_smart_post_slider, &QSlider::valueChanged, m_smart_post_spin, &QSpinBox::setValue);
+	connect(m_smart_post_spin, &QSpinBox::valueChanged, m_smart_post_slider, &QSlider::setValue);
+	connect(m_smart_post_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_post_roll_changed);
+
+	// Cooldown
+	auto *cd_lbl = new QLabel("Minimalny odstęp (Cooldown):", smart_card);
+	timing_grid->addWidget(cd_lbl, 2, 0);
+	m_smart_cooldown_slider = new QSlider(Qt::Horizontal, smart_card);
+	m_smart_cooldown_slider->setRange(10, 120);
+	m_smart_cooldown_slider->setValue(Config::instance().data().smart_clip_cooldown_seconds);
+	timing_grid->addWidget(m_smart_cooldown_slider, 2, 1);
+	m_smart_cooldown_spin = new QSpinBox(smart_card);
+	m_smart_cooldown_spin->setRange(10, 120);
+	m_smart_cooldown_spin->setSuffix(" s");
+	m_smart_cooldown_spin->setValue(Config::instance().data().smart_clip_cooldown_seconds);
+	timing_grid->addWidget(m_smart_cooldown_spin, 2, 2);
+	connect(m_smart_cooldown_slider, &QSlider::valueChanged, m_smart_cooldown_spin, &QSpinBox::setValue);
+	connect(m_smart_cooldown_spin, &QSpinBox::valueChanged, m_smart_cooldown_slider, &QSlider::setValue);
+	connect(m_smart_cooldown_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_cooldown_changed);
+
+	// Max per session
+	auto *max_lbl = new QLabel("Limit klipów na sesję/mecz:", smart_card);
+	timing_grid->addWidget(max_lbl, 3, 0);
+	m_smart_max_session_spin = new QSpinBox(smart_card);
+	m_smart_max_session_spin->setRange(5, 50);
+	m_smart_max_session_spin->setValue(Config::instance().data().smart_clip_max_per_session);
+	timing_grid->addWidget(m_smart_max_session_spin, 3, 1, 1, 2);
+	connect(m_smart_max_session_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_max_session_changed);
+
+	smart_layout->addLayout(timing_grid);
+
+	// Notifications
+	m_smart_notifications_check = new QCheckBox("Powiadamiaj w zasobniku po automatycznym zapisaniu Smart Clipa", smart_card);
+	m_smart_notifications_check->setChecked(Config::instance().data().smart_clip_notifications);
+	connect(m_smart_notifications_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_notifications_toggled);
+	smart_layout->addWidget(m_smart_notifications_check);
+
+	// Status & CS2 install button row
+	auto *smart_footer_row = new QHBoxLayout();
+	m_smart_status_lbl = new QLabel("Status: Inicjalizacja modułów telemetrycznych...", smart_card);
+	m_smart_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #94a3b8; font-size: 11px;");
+	smart_footer_row->addWidget(m_smart_status_lbl, 1);
+
+	m_smart_cs2_install_btn = new QPushButton("Instaluj cfg CS2 GSI", smart_card);
+	m_smart_cs2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_smart_cs2_install_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_install_cs2_gsi_clicked);
+	smart_footer_row->addWidget(m_smart_cs2_install_btn);
+
+	smart_layout->addLayout(smart_footer_row);
+	layout->addWidget(smart_card);
+
 	layout->addStretch(1);
 	scroll->setWidget(content);
 	outer_layout->addWidget(scroll);
@@ -2106,6 +2332,7 @@ void PlayTapeWorkspace::refresh_status()
 	update_capture_status_ui();
 	update_replay_status_ui();
 	update_diagnostics_ui();
+	update_smart_clips_ui();
 	if (m_audio_mixer) {
 		m_audio_mixer->refresh_mixer_state();
 	}
@@ -3497,7 +3724,8 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 	auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
 	if (!clip.path.empty()) {
 		auto session = ServiceManager::instance().discovery_service().current_session();
-		core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
+		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
+		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
 
 		QFileInfo fi(QString::fromStdString(clip.path));
 		QString filename = fi.fileName();
@@ -3518,8 +3746,12 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 		if (m_recent_clip_play_btn) m_recent_clip_play_btn->setVisible(true);
 		if (m_recent_clip_folder_btn) m_recent_clip_folder_btn->setVisible(true);
 
+		QString notif_text = registered_meta.is_smart_clip
+			? QString("⚡ Smart Clip zapisany: %1!").arg(QString::fromStdString(registered_meta.smart_event_description.empty() ? filename.toStdString() : registered_meta.smart_event_description))
+			: QString("Powtórka zapisana pomyślnie (%1)!").arg(filename);
+
 		show_notification(
-			QString("Powtórka zapisana pomyślnie (%1)!").arg(filename),
+			notif_text,
 			false,
 			"Edytuj klip",
 			[this, path = QString::fromStdString(clip.path)]() {
@@ -3819,6 +4051,91 @@ void PlayTapeWorkspace::simulate_update_found_for_demo()
 		m_update_status_lbl->setStyleSheet("background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
 		m_update_status_lbl->setText("Dostępna nowa wersja: PlayTape 0.12.0 (132 MB) • Kanał: Stable • Nowości: Rozszerzona diagnostyka HDR, optymalizacja kodeka AV1");
 		m_apply_update_btn->setEnabled(true);
+	}
+}
+
+void PlayTapeWorkspace::on_settings_smart_master_toggled(bool checked)
+{
+	Config::instance().data().smart_clips_enabled = checked;
+	Config::instance().save();
+	ServiceManager::instance().smart_clip_manager().refresh_configuration();
+	update_smart_clips_ui();
+}
+
+void PlayTapeWorkspace::on_settings_smart_cs2_toggled(bool checked)
+{
+	Config::instance().data().smart_cs2_enabled = checked;
+	Config::instance().save();
+	ServiceManager::instance().smart_clip_manager().refresh_configuration();
+	update_smart_clips_ui();
+}
+
+void PlayTapeWorkspace::on_settings_smart_lol_toggled(bool checked)
+{
+	Config::instance().data().smart_lol_enabled = checked;
+	Config::instance().save();
+	ServiceManager::instance().smart_clip_manager().refresh_configuration();
+	update_smart_clips_ui();
+}
+
+void PlayTapeWorkspace::on_settings_smart_pre_roll_changed(int value)
+{
+	Config::instance().data().smart_clip_pre_roll_seconds = value;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_smart_post_roll_changed(int value)
+{
+	Config::instance().data().smart_clip_post_roll_seconds = value;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_smart_cooldown_changed(int value)
+{
+	Config::instance().data().smart_clip_cooldown_seconds = value;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_smart_max_session_changed(int value)
+{
+	Config::instance().data().smart_clip_max_per_session = value;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_smart_notifications_toggled(bool checked)
+{
+	Config::instance().data().smart_clip_notifications = checked;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_install_cs2_gsi_clicked()
+{
+	const auto &cfg = Config::instance().data();
+	bool ok = core::CS2GameEventProvider::install_gsi_config(cfg.cs2_gsi_port, cfg.cs2_gsi_auth_token);
+	if (ok) {
+		QMessageBox::information(this, "PlayTape — CS2 GSI",
+			"Plik konfiguracji 'gamestate_integration_playtape.cfg' został pomyślnie utworzony w katalogu CS2 cfg.\n\n"
+			"Gra Counter-Strike 2 będzie automatycznie przesyłać zdarzenia rozgrywki do PlayTape.");
+	} else {
+		QMessageBox::warning(this, "PlayTape — CS2 GSI",
+			"Nie odnaleziono automatycznie folderu instalacji gry Counter-Strike 2.\n"
+			"Uruchom grę CS2 chociaż raz przez platformę Steam lub utwórz plik 'gamestate_integration_playtape.cfg' ręcznie w folderze 'game/csgo/cfg'.");
+	}
+	update_smart_clips_ui();
+}
+
+void PlayTapeWorkspace::update_smart_clips_ui()
+{
+	auto &mgr = ServiceManager::instance().smart_clip_manager();
+	std::string status = mgr.combined_telemetry_status();
+	QString status_qstr = QString::fromStdString(status);
+
+	if (m_smart_status_lbl) {
+		m_smart_status_lbl->setText(status_qstr);
+	}
+
+	if (m_game_smart_status_lbl) {
+		m_game_smart_status_lbl->setText(QString("⚡ %1").arg(status_qstr));
 	}
 }
 

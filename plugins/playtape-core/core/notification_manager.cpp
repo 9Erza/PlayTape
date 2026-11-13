@@ -57,6 +57,26 @@ void NotificationManager::notify_replay_saved(const std::string &game_title, int
 	}
 }
 
+void NotificationManager::notify_smart_clip_saved(const std::string &description, const std::string &file_path)
+{
+	auto &cfg = Config::instance().data();
+	if (!cfg.notifications_enabled || !cfg.smart_clip_notifications) {
+		return;
+	}
+
+	m_last_saved_clip_path = file_path;
+	m_last_notification_type = "replay_saved";
+
+	if (m_tray_icon && m_tray_icon->isVisible()) {
+		QString title = tr("PlayTape — Smart Clip");
+		QString msg = QString("⚡ Automatycznie zapisano klip: %1\nKliknij, aby otworzyć edytor.")
+		              .arg(QString::fromStdString(description));
+
+		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Information, 6000);
+		Logger::info("NotificationManager: Dispatched smart clip notification for: " + file_path);
+	}
+}
+
 void NotificationManager::notify_replay_error(const std::string &error_msg)
 {
 	auto &cfg = Config::instance().data();

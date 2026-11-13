@@ -1,0 +1,552 @@
+#include <cassert>
+#include <iostream>
+#include <vector>
+#include <string>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QTcpSocket>
+#include <QHostAddress>
+
+#include "../core/game_event.hpp"
+#include "../core/highlight_rules.hpp"
+#include "../core/cs2_gsi_provider.hpp"
+#include "../core/lol_api_provider.hpp"
+#include "../core/smart_clip_scheduler.hpp"
+#include "../core/smart_clip_manager.hpp"
+#include "../core/clip_metadata.hpp"
+#include "../core/clip_index_manager.hpp"
+#include "../core/config.hpp"
+
+namespace playtape::tests {
+
+void test_cs2_gsi_parsing()
+{
+	std::cout << "Testing CS2 Game State Integration Parser..." << std::endl;
+
+	core::CS2GameEventProvider provider(31337, "SECRET_TEST_TOKEN");
+
+	std::vector<core::GameEvent> emitted_events;
+	provider.set_event_callback([&emitted_events](const core::GameEvent &ev) {
+		emitted_events.push_back(ev);
+	});
+
+	// Payload 1: Bad auth token
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "WRONG_TOKEN";
+		root["auth"] = auth;
+
+		bool ok = provider.process_json_payload(root, 1000);
+		assert(!ok); // Rejected due to wrong token
+		assert(emitted_events.empty());
+	}
+
+	// Payload 2: Round 1 Start, 0 kills
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "SECRET_TEST_TOKEN";
+		root["auth"] = auth;
+
+		QJsonObject map_obj;
+		map_obj["round"] = 1;
+		map_obj["phase"] = "live";
+		root["map"] = map_obj;
+
+		QJsonObject player_obj;
+		QJsonObject state_obj;
+		state_obj["round_kills"] = 0;
+		player_obj["state"] = state_obj;
+		root["player"] = player_obj;
+
+		bool ok = provider.process_json_payload(root, 2000);
+		assert(ok);
+		assert(emitted_events.empty());
+	}
+
+	// Payload 3: Kill 1 in Round 1
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "SECRET_TEST_TOKEN";
+		root["auth"] = auth;
+
+		QJsonObject map_obj;
+		map_obj["round"] = 1;
+		root["map"] = map_obj;
+
+		QJsonObject player_obj;
+		QJsonObject state_obj;
+		state_obj["round_kills"] = 1;
+		state_obj["round_killhs"] = 1;
+		player_obj["state"] = state_obj;
+		root["player"] = player_obj;
+
+		bool ok = provider.process_json_payload(root, 5000);
+		assert(ok);
+		assert(emitted_events.size() == 1);
+		assert(emitted_events.back().type == core::GameEventType::Kill);
+		assert(emitted_events.back().subtype == "SingleKill");
+		assert(emitted_events.back().streak_count == 1);
+		assert(emitted_events.back().details["round_killhs"] == "1");
+	}
+
+	// Payload 4: Kill 2 (Double Kill streak)
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "SECRET_TEST_TOKEN";
+		root["auth"] = auth;
+
+		QJsonObject map_obj;
+		map_obj["round"] = 1;
+		root["map"] = map_obj;
+
+		QJsonObject player_obj;
+		QJsonObject state_obj;
+		state_obj["round_kills"] = 2;
+		player_obj["state"] = state_obj;
+		root["player"] = player_obj;
+
+		bool ok = provider.process_json_payload(root, 8000);
+		assert(ok);
+		assert(emitted_events.size() == 2);
+		assert(emitted_events.back().type == core::GameEventType::MultiKill);
+		assert(emitted_events.back().subtype == "DoubleKill");
+		assert(emitted_events.back().streak_count == 2);
+	}
+
+	// Payload 5: Kill 3 (Triple Kill streak)
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "SECRET_TEST_TOKEN";
+		root["auth"] = auth;
+
+		QJsonObject map_obj;
+		map_obj["round"] = 1;
+		root["map"] = map_obj;
+
+		QJsonObject player_obj;
+		QJsonObject state_obj;
+		state_obj["round_kills"] = 3;
+		player_obj["state"] = state_obj;
+		root["player"] = player_obj;
+
+		bool ok = provider.process_json_payload(root, 11000);
+		assert(ok);
+		assert(emitted_events.size() == 3);
+		assert(emitted_events.back().type == core::GameEventType::MultiKill);
+		assert(emitted_events.back().subtype == "TripleKill");
+		assert(emitted_events.back().streak_count == 3);
+	}
+
+	// Payload 6: Kill 5 (Ace)
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "SECRET_TEST_TOKEN";
+		root["auth"] = auth;
+
+		QJsonObject map_obj;
+		map_obj["round"] = 1;
+		root["map"] = map_obj;
+
+		QJsonObject player_obj;
+		QJsonObject state_obj;
+		state_obj["round_kills"] = 5;
+		player_obj["state"] = state_obj;
+		root["player"] = player_obj;
+
+		bool ok = provider.process_json_payload(root, 15000);
+		assert(ok);
+		assert(emitted_events.size() == 4);
+		assert(emitted_events.back().type == core::GameEventType::Ace);
+		assert(emitted_events.back().subtype == "Ace");
+		assert(emitted_events.back().streak_count == 5);
+	}
+
+	// Payload 7: Round transition to Round 2 (resets kills streak)
+	{
+		QJsonObject root;
+		QJsonObject auth;
+		auth["token"] = "SECRET_TEST_TOKEN";
+		root["auth"] = auth;
+
+		QJsonObject map_obj;
+		map_obj["round"] = 2;
+		root["map"] = map_obj;
+
+		QJsonObject player_obj;
+		QJsonObject state_obj;
+		state_obj["round_kills"] = 0;
+		player_obj["state"] = state_obj;
+		root["player"] = player_obj;
+
+		bool ok = provider.process_json_payload(root, 20000);
+		assert(ok);
+		assert(emitted_events.size() == 4); // No new kill event emitted on reset
+	}
+
+	std::cout << "[PASS] CS2 GSI Parsing (Auth, SingleKill, MultiKill streaks, Ace, Round reset)" << std::endl;
+}
+
+void test_lol_api_parsing()
+{
+	std::cout << "Testing LoL Live Client Data API Parser..." << std::endl;
+
+	core::LoLGameEventProvider provider(1000);
+	provider.set_active_player_name("Eryk");
+
+	std::vector<core::GameEvent> emitted_events;
+	provider.set_event_callback([&emitted_events](const core::GameEvent &ev) {
+		emitted_events.push_back(ev);
+	});
+
+	// Payload with multiple events
+	QJsonObject root;
+	QJsonArray events_arr;
+
+	// Event 0: GameStart (ignored)
+	{
+		QJsonObject ev;
+		ev["EventID"] = 0;
+		ev["EventName"] = "GameStart";
+		events_arr.append(ev);
+	}
+
+	// Event 1: ChampionKill by local player
+	{
+		QJsonObject ev;
+		ev["EventID"] = 1;
+		ev["EventName"] = "ChampionKill";
+		ev["KillerName"] = "Eryk";
+		ev["VictimName"] = "EnemyMid";
+		events_arr.append(ev);
+	}
+
+	// Event 2: ChampionKill by other player (ignored)
+	{
+		QJsonObject ev;
+		ev["EventID"] = 2;
+		ev["EventName"] = "ChampionKill";
+		ev["KillerName"] = "EnemyTop";
+		ev["VictimName"] = "AllyTop";
+		events_arr.append(ev);
+	}
+
+	// Event 3: Multikill streak 2 (Double Kill)
+	{
+		QJsonObject ev;
+		ev["EventID"] = 3;
+		ev["EventName"] = "Multikill";
+		ev["KillerName"] = "Eryk";
+		ev["KillStreak"] = 2;
+		events_arr.append(ev);
+	}
+
+	// Event 4: BaronKill stolen
+	{
+		QJsonObject ev;
+		ev["EventID"] = 4;
+		ev["EventName"] = "BaronKill";
+		ev["KillerName"] = "Eryk";
+		ev["Stolen"] = "True";
+		events_arr.append(ev);
+	}
+
+	// Event 5: DragonKill (Ocean)
+	{
+		QJsonObject ev;
+		ev["EventID"] = 5;
+		ev["EventName"] = "DragonKill";
+		ev["KillerName"] = "AllyJungler";
+		ev["DragonType"] = "Water";
+		events_arr.append(ev);
+	}
+
+	// Event 6: Team Ace
+	{
+		QJsonObject ev;
+		ev["EventID"] = 6;
+		ev["EventName"] = "Ace";
+		ev["Acerer"] = "Eryk";
+		events_arr.append(ev);
+	}
+
+	root["Events"] = events_arr;
+
+	bool ok = provider.process_json_payload(root, 30000);
+	assert(ok);
+
+	// We expect 5 events emitted:
+	// Event 1 (ChampionKill), Event 3 (Multikill), Event 4 (BaronKill), Event 5 (DragonKill), Event 6 (Ace)
+	assert(emitted_events.size() == 5);
+	assert(emitted_events[0].subtype == "ChampionKill");
+	assert(emitted_events[1].subtype == "DoubleKill");
+	assert(emitted_events[2].subtype == "Baron");
+	assert(emitted_events[2].description.find("Kradzież") != std::string::npos);
+	assert(emitted_events[3].subtype == "Dragon");
+	assert(emitted_events[4].type == core::GameEventType::Ace);
+
+	// Deduplication test: re-feeding the same payload should NOT emit anything new
+	emitted_events.clear();
+	provider.process_json_payload(root, 31000);
+	assert(emitted_events.empty());
+
+	std::cout << "[PASS] LoL Live Client Data API Parsing (Player Filtering, MultiKill, Baron Steal, Dragon, Ace, Deduplication)" << std::endl;
+}
+
+void test_highlight_rules_engine()
+{
+	std::cout << "Testing Highlight Rules Engine..." << std::endl;
+
+	auto &engine = core::HighlightRulesEngine::instance();
+	engine.load_defaults();
+	engine.reset_cooldowns();
+
+	// Test 1: Match CS2 MultiKill
+	core::GameEvent cs2_ev;
+	cs2_ev.game_name = "Counter-Strike 2";
+	cs2_ev.type = core::GameEventType::MultiKill;
+	cs2_ev.subtype = "DoubleKill";
+	cs2_ev.streak_count = 2;
+
+	auto match1 = engine.evaluate_event(cs2_ev, 100000);
+	assert(match1.has_value());
+	assert(match1->id == "cs2_multikill");
+	assert(match1->priority == 8);
+
+	// Test 2: Cooldown check — repeating identical evaluation within 5 seconds must return nullopt
+	auto match2 = engine.evaluate_event(cs2_ev, 102000); // Only 2s later, cooldown is 20s
+	assert(!match2.has_value());
+
+	// After cooldown passes (25s later = 125000)
+	auto match3 = engine.evaluate_event(cs2_ev, 125000);
+	assert(match3.has_value());
+
+	// Test 3: LoL Objective Match
+	core::GameEvent lol_baron;
+	lol_baron.game_name = "League of Legends";
+	lol_baron.type = core::GameEventType::Objective;
+	lol_baron.subtype = "Baron";
+	lol_baron.streak_count = 1;
+
+	auto match_baron = engine.evaluate_event(lol_baron, 130000);
+	assert(match_baron.has_value());
+	assert(match_baron->id == "lol_objective");
+	assert(match_baron->priority == 9);
+
+	// Test 4: JSON serialization and deserialization
+	QJsonObject json = engine.to_json();
+	assert(json.contains("rules"));
+	core::HighlightRulesEngine engine2;
+	engine2.from_json(json);
+	assert(engine2.get_all_rules().size() >= 8);
+
+	std::cout << "[PASS] Highlight Rules Engine (Priority Matching, Cooldowns, JSON persistence)" << std::endl;
+}
+
+void test_smart_clip_scheduler()
+{
+	std::cout << "Testing Smart Clip Scheduler..." << std::endl;
+
+	auto &sched = core::SmartClipScheduler::instance();
+	sched.set_test_mode(true);
+	sched.reset_session_count();
+	sched.cancel_pending();
+
+	core::HighlightRule rule;
+	rule.id = "test_rule";
+	rule.name = "Test Rule";
+	rule.pre_roll_sec = 15;
+	rule.post_roll_sec = 8;
+	rule.cooldown_sec = 20;
+
+	core::GameEvent ev1;
+	ev1.game_name = "Counter-Strike 2";
+	ev1.type = core::GameEventType::MultiKill;
+	ev1.subtype = "DoubleKill";
+	ev1.description = "CS2: Double Kill";
+	ev1.priority = 7;
+	ev1.streak_count = 2;
+
+	// Event 1 scheduled at T = 10000ms
+	bool ok1 = sched.schedule_event(ev1, rule, 10000);
+	assert(ok1);
+	assert(sched.has_pending_task());
+	auto t1 = sched.current_task();
+	assert(t1.has_value());
+	assert(t1->deadline_ms == 10000 + 8000); // 18000
+	assert(t1->merged_events_count == 1);
+
+	// Event 2 arrives at T = 14000ms (within 12s merge window)
+	core::GameEvent ev2;
+	ev2.game_name = "Counter-Strike 2";
+	ev2.type = core::GameEventType::MultiKill;
+	ev2.subtype = "TripleKill";
+	ev2.description = "CS2: Triple Kill";
+	ev2.priority = 8;
+	ev2.streak_count = 3;
+
+	bool ok2 = sched.schedule_event(ev2, rule, 14000);
+	assert(ok2);
+	auto t2 = sched.current_task();
+	assert(t2.has_value());
+	assert(t2->merged_events_count == 2);
+	assert(t2->deadline_ms == 14000 + 8000); // extended to 22000
+	assert(t2->combined_description == "CS2: Triple Kill"); // Upgraded!
+
+	// Force flush
+	sched.force_flush();
+	assert(!sched.has_pending_task());
+	assert(sched.session_clip_count() == 1);
+
+	std::cout << "[PASS] Smart Clip Scheduler (Deadline Timing, Event Merging, Force Flush)" << std::endl;
+}
+
+void test_clip_metadata_and_library_smart_integration()
+{
+	std::cout << "Testing ClipMetadata & ClipIndexManager Smart Clips Integration..." << std::endl;
+
+	core::ClipMetadata clip;
+	clip.id = "smart_clip_test_01";
+	clip.file_path = "C:/PlayTape/SmartClip_2026.mp4";
+	clip.file_name = "SmartClip_2026.mp4";
+	clip.duration_seconds = 60.0;
+	clip.is_smart_clip = true;
+	clip.smart_event_type = "MultiKill";
+	clip.smart_event_description = "CS2: Triple Kill";
+	clip.smart_provider = "cs2_gsi";
+	clip.highlight_marker_sec = 42.5;
+
+	// Badge test
+	std::string badge = clip.smart_clip_badge();
+	assert(badge.find("MultiKill") != std::string::npos);
+
+	// JSON Roundtrip test
+	QJsonObject json = clip.to_json();
+	assert(json["is_smart_clip"].toBool() == true);
+	assert(json["smart_event_type"].toString() == "MultiKill");
+	assert(json["highlight_marker_sec"].toDouble() == 42.5);
+
+	core::ClipMetadata restored = core::ClipMetadata::from_json(json);
+	assert(restored.is_smart_clip == true);
+	assert(restored.smart_event_description == "CS2: Triple Kill");
+	assert(restored.highlight_marker_sec == 42.5);
+
+	// ClipIndexManager source filter test
+	auto &idx = core::ClipIndexManager::instance();
+	idx.set_test_mode(true);
+
+	core::ClipMetadata manual_clip;
+	manual_clip.id = "manual_clip_01";
+	manual_clip.file_path = "C:/PlayTape/Manual_2026.mp4";
+	manual_clip.file_name = "Manual_2026.mp4";
+	manual_clip.is_smart_clip = false;
+
+	idx.add_or_update_clip(clip);
+	idx.add_or_update_clip(manual_clip);
+
+	core::ClipFilterOptions filter_all;
+	filter_all.source_filter = core::ClipSourceFilter::All;
+	auto all_clips = idx.get_filtered_clips(filter_all);
+	assert(all_clips.size() >= 2);
+
+	core::ClipFilterOptions filter_smart;
+	filter_smart.source_filter = core::ClipSourceFilter::SmartOnly;
+	auto smart_clips = idx.get_filtered_clips(filter_smart);
+	for (const auto &c : smart_clips) {
+		assert(c.is_smart_clip);
+	}
+
+	core::ClipFilterOptions filter_manual;
+	filter_manual.source_filter = core::ClipSourceFilter::ManualOnly;
+	auto manual_clips = idx.get_filtered_clips(filter_manual);
+	for (const auto &c : manual_clips) {
+		assert(!c.is_smart_clip);
+	}
+
+	std::cout << "[PASS] ClipMetadata & ClipIndexManager Smart Clips Integration (JSON, Badges, Filters)" << std::endl;
+}
+
+void test_smart_clips_manager_end_to_end()
+{
+	std::cout << "Testing SmartClipManager End-to-End Simulation..." << std::endl;
+
+	auto &mgr = core::SmartClipManager::instance();
+	mgr.set_test_mode(true);
+	mgr.initialize();
+
+	// Ensure config has smart clips enabled for this test
+	auto &cfg = playtape::Config::instance().data();
+	bool orig_enabled = cfg.smart_clips_enabled;
+	cfg.smart_clips_enabled = true;
+	cfg.smart_cs2_enabled = true;
+	cfg.smart_lol_enabled = true;
+
+	// Telemetry query check
+	std::string status = mgr.combined_telemetry_status();
+	assert(!status.empty());
+
+	// Simulate receiving CS2 Ace event
+	core::GameEvent ace_ev;
+	ace_ev.game_name = "Counter-Strike 2";
+	ace_ev.type = core::GameEventType::Ace;
+	ace_ev.subtype = "Ace";
+	ace_ev.streak_count = 5;
+	ace_ev.description = "CS2: As rundy (Ace 5K)";
+	ace_ev.priority = 10;
+	ace_ev.timestamp_ms = 500000;
+
+	bool saved_callback_invoked = false;
+	core::SmartClipScheduler::instance().set_clip_saved_listener(
+		[&saved_callback_invoked](const std::string &path, const core::ScheduledClipTask &task) {
+			saved_callback_invoked = true;
+			assert(task.combined_description == "CS2: As rundy (Ace 5K)");
+		}
+	);
+
+	mgr.handle_game_event(ace_ev);
+
+	// Check scheduler caught it
+	assert(core::SmartClipScheduler::instance().has_pending_task());
+
+	// Simulate Replay save trigger
+	core::SmartClipScheduler::instance().force_flush();
+
+	// Simulate OBS finishing replay buffer save
+	core::SmartClipScheduler::instance().on_replay_buffer_saved("C:/PlayTape/Replay_Ace_CS2.mp4");
+	assert(saved_callback_invoked);
+
+	// Verify clip was registered in index as a Smart Clip
+	auto registered = core::ClipIndexManager::instance().get_clip_by_path("C:/PlayTape/Replay_Ace_CS2.mp4");
+	assert(registered.has_value());
+	assert(registered->is_smart_clip == true);
+	assert(registered->smart_event_description == "CS2: As rundy (Ace 5K)");
+
+	// Restore config
+	cfg.smart_clips_enabled = orig_enabled;
+
+	std::cout << "[PASS] SmartClipManager End-to-End Simulation" << std::endl;
+}
+
+void run_smart_clips_tests()
+{
+	std::cout << "\n========================================" << std::endl;
+	std::cout << "RUNNING SMART CLIPS & EVENT TESTS (M4-B)" << std::endl;
+	std::cout << "========================================" << std::endl;
+
+	test_cs2_gsi_parsing();
+	test_lol_api_parsing();
+	test_highlight_rules_engine();
+	test_smart_clip_scheduler();
+	test_clip_metadata_and_library_smart_integration();
+	test_smart_clips_manager_end_to_end();
+
+	std::cout << "All Smart Clips & Event tests PASSED!" << std::endl;
+}
+
+} // namespace playtape::tests

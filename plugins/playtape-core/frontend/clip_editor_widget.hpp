@@ -23,6 +23,7 @@ public:
 	void load_clip(const QString &file_path);
 	void unload_clip();
 	const QString &current_clip_path() const { return m_clip_path; }
+	ClipTimelineWidget *timeline() const { return m_timeline; }
 
 	// Demo / Presentation helpers
 	void set_export_preset_index(int idx);

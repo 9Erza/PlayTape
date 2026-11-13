@@ -58,6 +58,17 @@ target_sources(
     core/diagnostic_bundle_service.cpp
     core/update_manager.hpp
     core/update_manager.cpp
+    core/game_event.hpp
+    core/highlight_rules.hpp
+    core/highlight_rules.cpp
+    core/cs2_gsi_provider.hpp
+    core/cs2_gsi_provider.cpp
+    core/lol_api_provider.hpp
+    core/lol_api_provider.cpp
+    core/smart_clip_scheduler.hpp
+    core/smart_clip_scheduler.cpp
+    core/smart_clip_manager.hpp
+    core/smart_clip_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
@@ -135,7 +146,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.11.0-m4a"
+    PLAYTAPE_VERSION_STRING="0.12.0-m4b"
 )
 
 target_include_directories(
@@ -216,13 +227,19 @@ add_executable(
   frontend/native_video_player.cpp
   frontend/composition_doctor.cpp
   frontend/about_dialog.cpp
-  tests/test_background_runtime.cpp
+   tests/test_background_runtime.cpp
   tests/test_diagnostics_and_updates.cpp
+  tests/test_smart_clips.cpp
   core/diagnostics_service.cpp
   core/recording_diagnostics.cpp
   core/crash_recovery_manager.cpp
   core/diagnostic_bundle_service.cpp
   core/update_manager.cpp
+  core/highlight_rules.cpp
+  core/cs2_gsi_provider.cpp
+  core/lol_api_provider.cpp
+  core/smart_clip_scheduler.cpp
+  core/smart_clip_manager.cpp
 )
 
 target_compile_features(test-playtape-core PRIVATE cxx_std_20)
@@ -233,7 +250,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.11.0-m4a"
+    PLAYTAPE_VERSION_STRING="0.12.0-m4b"
 )
 
 target_include_directories(

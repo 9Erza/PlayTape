@@ -143,6 +143,14 @@ std::vector<ClipMetadata> ClipIndexManager::get_filtered_clips(const ClipFilterO
 			continue;
 		}
 
+		// Source filter (M4-B)
+		if (options.source_filter == ClipSourceFilter::ManualOnly && clip.is_smart_clip) {
+			continue;
+		}
+		if (options.source_filter == ClipSourceFilter::SmartOnly && !clip.is_smart_clip) {
+			continue;
+		}
+
 		// Game filter
 		if (!game_lower.empty() && game_lower != "all" && game_lower != "wszystkie gry") {
 			if (to_lower_str(clip.game_name) != game_lower) {
@@ -443,6 +451,17 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 
 ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path, const GameIdentity &identity)
 {
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = id_by_path_.find(file_path);
+		if (it != id_by_path_.end()) {
+			auto cit = clips_by_id_.find(it->second);
+			if (cit != clips_by_id_.end()) {
+				return cit->second;
+			}
+		}
+	}
+
 	QFileInfo fi(QString::fromStdString(file_path));
 	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
@@ -462,6 +481,48 @@ ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path,
 		meta.game_id = "other";
 		meta.game_name = "Inne nagrania";
 	}
+
+	add_or_update_clip(meta);
+	request_thumbnail(meta.id, true);
+	return meta;
+}
+
+ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
+                                                 const GameIdentity &identity,
+                                                 const std::string &event_type,
+                                                 const std::string &event_description,
+                                                 const std::string &provider,
+                                                 const std::string &rule_id,
+                                                 int64_t event_timestamp,
+                                                 double highlight_marker_sec)
+{
+	QFileInfo fi(QString::fromStdString(file_path));
+	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch()).count();
+
+	ClipMetadata meta = probe_file_technical_info(file_path);
+	meta.id = generate_clip_id(file_path, now_sec);
+	meta.file_path = file_path;
+	meta.file_name = fi.fileName().toStdString();
+	meta.display_title = fi.completeBaseName().toStdString();
+	meta.created_at = now_sec;
+	meta.is_missing = false;
+
+	if (identity.is_valid() && !identity.game_name.empty()) {
+		meta.game_id = identity.game_name;
+		meta.game_name = identity.game_name;
+	} else {
+		meta.game_id = "other";
+		meta.game_name = "Inne nagrania";
+	}
+
+	meta.is_smart_clip = true;
+	meta.smart_event_type = event_type;
+	meta.smart_event_description = event_description;
+	meta.smart_provider = provider;
+	meta.smart_rule_id = rule_id;
+	meta.smart_event_timestamp = event_timestamp > 0 ? event_timestamp : (now_sec * 1000);
+	meta.highlight_marker_sec = highlight_marker_sec;
 
 	add_or_update_clip(meta);
 	request_thumbnail(meta.id, true);

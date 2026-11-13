@@ -12,6 +12,7 @@
 #include "recording_diagnostics.hpp"
 #include "crash_recovery_manager.hpp"
 #include "update_manager.hpp"
+#include "smart_clip_manager.hpp"
 
 #include <cstdio>
 
@@ -78,6 +79,11 @@ core::PlayTapeUpdateManager &ServiceManager::update_manager()
 	return core::PlayTapeUpdateManager::instance();
 }
 
+core::SmartClipManager &ServiceManager::smart_clip_manager()
+{
+	return core::SmartClipManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
@@ -103,11 +109,13 @@ bool ServiceManager::initialize()
 	}
 
 	ReplayController::instance().initialize();
+	core::SmartClipManager::instance().initialize();
 
 	// Connect session events from GameDiscoveryService to CaptureStateManager & AudioManager & Diagnostics
 	GameDiscoveryService::instance().add_session_listener(
 		this, [](const GameSessionInfo &session) {
 			core::CaptureStateManager::instance().handle_game_session_changed(session);
+			core::SmartClipManager::instance().handle_game_session_changed(session);
 
 			if (session.has_active_game()) {
 				core::DiagnosticsService::instance().info("GameDiscovery", "GameActive",
@@ -159,6 +167,7 @@ void ServiceManager::shutdown()
 	core::GameProfileManager::instance().remove_profile_listener(this);
 	GameDiscoveryService::instance().remove_session_listener(this);
 
+	core::SmartClipManager::instance().shutdown();
 	core::HotkeyManager::instance().shutdown();
 	core::ClipIndexManager::instance().shutdown();
 	ReplayController::instance().shutdown();

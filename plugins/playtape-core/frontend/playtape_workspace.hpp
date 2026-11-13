@@ -172,6 +172,18 @@ private slots:
 	void update_diagnostics_ui();
 	void simulate_update_found_for_demo();
 
+	// M4-B Smart Clips Slots
+	void on_settings_smart_master_toggled(bool checked);
+	void on_settings_smart_cs2_toggled(bool checked);
+	void on_settings_smart_lol_toggled(bool checked);
+	void on_settings_smart_pre_roll_changed(int value);
+	void on_settings_smart_post_roll_changed(int value);
+	void on_settings_smart_cooldown_changed(int value);
+	void on_settings_smart_max_session_changed(int value);
+	void on_settings_smart_notifications_toggled(bool checked);
+	void on_install_cs2_gsi_clicked();
+	void update_smart_clips_ui();
+
 private:
 	void setup_ui();
 	void setup_header();
@@ -348,6 +360,22 @@ private:
 	QLabel *m_diag_disk_lbl = nullptr;
 	QPushButton *m_export_diagnostics_btn = nullptr;
 	QPushButton *m_open_logs_btn = nullptr;
+
+	// Smart Clips Widgets (M4-B)
+	QCheckBox *m_smart_master_check = nullptr;
+	QCheckBox *m_smart_cs2_check = nullptr;
+	QCheckBox *m_smart_lol_check = nullptr;
+	QSlider *m_smart_pre_slider = nullptr;
+	QSpinBox *m_smart_pre_spin = nullptr;
+	QSlider *m_smart_post_slider = nullptr;
+	QSpinBox *m_smart_post_spin = nullptr;
+	QSlider *m_smart_cooldown_slider = nullptr;
+	QSpinBox *m_smart_cooldown_spin = nullptr;
+	QSpinBox *m_smart_max_session_spin = nullptr;
+	QCheckBox *m_smart_notifications_check = nullptr;
+	QLabel *m_smart_status_lbl = nullptr;
+	QLabel *m_game_smart_status_lbl = nullptr;
+	QPushButton *m_smart_cs2_install_btn = nullptr;
 
 	// Hotkeys Settings (M3-B)
 	std::vector<HotkeyRowWidget *> m_hotkey_rows;

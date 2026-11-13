@@ -63,6 +63,12 @@ void ClipTimelineWidget::set_out_point(qint64 ms)
 	}
 }
 
+void ClipTimelineWidget::set_highlight_marker(qint64 ms)
+{
+	m_highlight_marker_ms = ms;
+	update();
+}
+
 void ClipTimelineWidget::reset_range()
 {
 	m_in_ms = 0;
@@ -299,6 +305,19 @@ void ClipTimelineWidget::paintEvent(QPaintEvent *)
 	// Grip lines on OUT handle
 	p.setPen(QPen(QColor("#ffffff"), 1));
 	p.drawLine(out_box.center().x(), out_box.top() + 8, out_box.center().x(), out_box.bottom() - 8);
+
+	// 6.5. Smart Highlight Marker (M4-B)
+	if (m_highlight_marker_ms >= 0 && m_highlight_marker_ms <= m_duration_ms) {
+		int mark_x = x_from_ms(m_highlight_marker_ms);
+		p.setPen(QPen(QColor("#c084fc"), 2, Qt::DashLine));
+		p.drawLine(mark_x, track_top(), mark_x, track_bottom());
+
+		QPolygon diamond;
+		diamond << QPoint(mark_x, 4) << QPoint(mark_x + 5, 10) << QPoint(mark_x, 16) << QPoint(mark_x - 5, 10);
+		p.setBrush(QColor("#a855f7"));
+		p.setPen(QPen(QColor("#ffffff"), 1));
+		p.drawPolygon(diamond);
+	}
 
 	// 7. Playhead
 	p.setPen(QPen(QColor("#ffffff"), 2));

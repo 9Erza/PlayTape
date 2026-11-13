@@ -18,6 +18,7 @@ public:
 
 	// Notification triggers
 	void notify_replay_saved(const std::string &game_title, int duration_sec, const std::string &file_path);
+	void notify_smart_clip_saved(const std::string &description, const std::string &file_path);
 	void notify_replay_error(const std::string &error_msg);
 	void notify_low_disk(uint64_t free_mb, const std::string &folder_path);
 	void notify_capture_lost(const std::string &game_title);

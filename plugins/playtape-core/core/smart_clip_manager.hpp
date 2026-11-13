@@ -1,0 +1,75 @@
+#pragma once
+
+#include "game_event.hpp"
+#include "cs2_gsi_provider.hpp"
+#include "lol_api_provider.hpp"
+#include "highlight_rules.hpp"
+#include "smart_clip_scheduler.hpp"
+#include "game_session.hpp"
+
+#include <memory>
+#include <string>
+#include <mutex>
+#include <functional>
+#include <unordered_map>
+
+namespace playtape::core {
+
+using SmartClipStatusListener = std::function<void()>;
+
+class SmartClipManager {
+public:
+	static SmartClipManager &instance();
+
+	bool initialize();
+	void shutdown();
+	bool is_initialized() const { return initialized_; }
+
+	void set_test_mode(bool test_mode);
+	bool is_test_mode() const { return test_mode_; }
+
+	// Provider management
+	CS2GameEventProvider *cs2_provider() const { return cs2_provider_.get(); }
+	LoLGameEventProvider *lol_provider() const { return lol_provider_.get(); }
+
+	// Session handling
+	void handle_game_session_changed(const playtape::GameSessionInfo &session);
+
+	// Event handling
+	void handle_game_event(const GameEvent &event);
+
+	// Status and diagnostics
+	bool is_cs2_running() const;
+	bool is_cs2_connected() const;
+	std::string cs2_status() const;
+
+	bool is_lol_running() const;
+	bool is_lol_connected() const;
+	std::string lol_status() const;
+
+	std::string combined_telemetry_status() const;
+
+	// Config sync
+	void refresh_configuration();
+
+	// Observer
+	void add_status_listener(void *subscriber, SmartClipStatusListener listener);
+	void remove_status_listener(void *subscriber);
+
+private:
+	SmartClipManager();
+	~SmartClipManager();
+
+	void notify_status_changed();
+
+	bool initialized_ = false;
+	bool test_mode_ = false;
+
+	std::unique_ptr<CS2GameEventProvider> cs2_provider_;
+	std::unique_ptr<LoLGameEventProvider> lol_provider_;
+
+	mutable std::mutex mutex_;
+	std::unordered_map<void *, SmartClipStatusListener> status_listeners_;
+};
+
+} // namespace playtape::core

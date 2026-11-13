@@ -33,11 +33,18 @@ enum class ClipDateFilter {
 	Last30Days = 4
 };
 
+enum class ClipSourceFilter {
+	All = 0,
+	ManualOnly = 1,
+	SmartOnly = 2
+};
+
 struct ClipFilterOptions {
 	std::string search_query;
 	std::string game_filter; // Empty or "all" for all games
 	std::string game_name;   // Alias for game_filter
 	ClipDateFilter date_filter = ClipDateFilter::All;
+	ClipSourceFilter source_filter = ClipSourceFilter::All;
 	ClipSortMode sort_mode = ClipSortMode::NewestFirst;
 	bool favorites_only = false;
 };
@@ -79,6 +86,14 @@ public:
 	void scan_directory(const std::string &dir_path);
 	ClipMetadata register_new_replay(const std::string &file_path,
 	                                 const GameIdentity &identity = GameIdentity());
+	ClipMetadata register_smart_clip(const std::string &file_path,
+	                                 const GameIdentity &identity,
+	                                 const std::string &event_type,
+	                                 const std::string &event_description,
+	                                 const std::string &provider = "",
+	                                 const std::string &rule_id = "",
+	                                 int64_t event_timestamp = 0,
+	                                 double highlight_marker_sec = -1.0);
 	ClipMetadata register_exported_clip(const std::string &file_path,
 	                                    const std::string &source_clip_id,
 	                                    const std::string &game_name);

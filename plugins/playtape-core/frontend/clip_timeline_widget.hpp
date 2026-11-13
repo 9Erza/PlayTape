@@ -24,12 +24,14 @@ public:
 	void set_position(qint64 ms);
 	void set_in_point(qint64 ms);
 	void set_out_point(qint64 ms);
+	void set_highlight_marker(qint64 ms);
 	void reset_range();
 
 	qint64 duration() const { return m_duration_ms; }
 	qint64 position() const { return m_position_ms; }
 	qint64 in_point() const { return m_in_ms; }
 	qint64 out_point() const { return m_out_ms; }
+	qint64 highlight_marker() const { return m_highlight_marker_ms; }
 
 	void load_filmstrip(const QString &clip_path, qint64 duration_ms);
 	void clear_filmstrip();
@@ -71,6 +73,7 @@ private:
 	qint64 m_position_ms = 0;
 	qint64 m_in_ms = 0;
 	qint64 m_out_ms = 60000;
+	qint64 m_highlight_marker_ms = -1;
 
 	QVector<FilmstripThumbnail> m_thumbnails;
 	QProcess *m_thumbnail_proc = nullptr;

@@ -115,6 +115,26 @@ bool Config::load()
 	}
 	data_.custom_update_manifest_path = obs_data_get_string(data, "custom_update_manifest_path");
 
+	// Smart Clips (M4-B)
+	data_.smart_clips_enabled = obs_data_get_bool(data, "smart_clips_enabled");
+	data_.smart_cs2_enabled = obs_data_has_user_value(data, "smart_cs2_enabled") ? obs_data_get_bool(data, "smart_cs2_enabled") : true;
+	data_.smart_lol_enabled = obs_data_has_user_value(data, "smart_lol_enabled") ? obs_data_get_bool(data, "smart_lol_enabled") : true;
+	data_.smart_clip_pre_roll_seconds = obs_data_has_user_value(data, "smart_clip_pre_roll_seconds")
+		? static_cast<uint32_t>(obs_data_get_int(data, "smart_clip_pre_roll_seconds")) : 15;
+	data_.smart_clip_post_roll_seconds = obs_data_has_user_value(data, "smart_clip_post_roll_seconds")
+		? static_cast<uint32_t>(obs_data_get_int(data, "smart_clip_post_roll_seconds")) : 8;
+	data_.smart_clip_cooldown_seconds = obs_data_has_user_value(data, "smart_clip_cooldown_seconds")
+		? static_cast<uint32_t>(obs_data_get_int(data, "smart_clip_cooldown_seconds")) : 30;
+	data_.smart_clip_merge_window_seconds = obs_data_has_user_value(data, "smart_clip_merge_window_seconds")
+		? static_cast<uint32_t>(obs_data_get_int(data, "smart_clip_merge_window_seconds")) : 12;
+	data_.smart_clip_max_per_session = obs_data_has_user_value(data, "smart_clip_max_per_session")
+		? static_cast<uint32_t>(obs_data_get_int(data, "smart_clip_max_per_session")) : 20;
+	data_.smart_clip_notifications = obs_data_has_user_value(data, "smart_clip_notifications")
+		? obs_data_get_bool(data, "smart_clip_notifications") : true;
+	data_.cs2_gsi_port = obs_data_has_user_value(data, "cs2_gsi_port")
+		? static_cast<uint16_t>(obs_data_get_int(data, "cs2_gsi_port")) : 31337;
+	data_.cs2_gsi_auth_token = obs_data_get_string(data, "cs2_gsi_auth_token");
+
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_get_obj(data, "hotkeys");
 	if (hotkeys_data) {
@@ -193,6 +213,19 @@ bool Config::save() const
 	obs_data_set_bool(data, "close_action_prompted", data_.close_action_prompted);
 	obs_data_set_string(data, "update_channel", data_.update_channel.c_str());
 	obs_data_set_string(data, "custom_update_manifest_path", data_.custom_update_manifest_path.c_str());
+
+	// Smart Clips (M4-B)
+	obs_data_set_bool(data, "smart_clips_enabled", data_.smart_clips_enabled);
+	obs_data_set_bool(data, "smart_cs2_enabled", data_.smart_cs2_enabled);
+	obs_data_set_bool(data, "smart_lol_enabled", data_.smart_lol_enabled);
+	obs_data_set_int(data, "smart_clip_pre_roll_seconds", data_.smart_clip_pre_roll_seconds);
+	obs_data_set_int(data, "smart_clip_post_roll_seconds", data_.smart_clip_post_roll_seconds);
+	obs_data_set_int(data, "smart_clip_cooldown_seconds", data_.smart_clip_cooldown_seconds);
+	obs_data_set_int(data, "smart_clip_merge_window_seconds", data_.smart_clip_merge_window_seconds);
+	obs_data_set_int(data, "smart_clip_max_per_session", data_.smart_clip_max_per_session);
+	obs_data_set_bool(data, "smart_clip_notifications", data_.smart_clip_notifications);
+	obs_data_set_int(data, "cs2_gsi_port", data_.cs2_gsi_port);
+	obs_data_set_string(data, "cs2_gsi_auth_token", data_.cs2_gsi_auth_token.c_str());
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_create();

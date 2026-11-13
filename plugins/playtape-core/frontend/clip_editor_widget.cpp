@@ -2,6 +2,7 @@
 #include "clip_timeline_widget.hpp"
 #include "icon_helper.hpp"
 #include "../core/clip_export_service.hpp"
+#include "../core/clip_index_manager.hpp"
 #include "../core/logger.hpp"
 
 #include <QVBoxLayout>
@@ -392,6 +393,27 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 
 	m_in_ms = 0;
 	m_out_ms = dur;
+
+	// Check for Smart Clip highlight marker (M4-B)
+	auto meta = core::ClipIndexManager::instance().get_clip_by_path(file_path.toStdString());
+	if (meta.has_value() && meta->is_smart_clip) {
+		if (!meta->smart_event_description.empty()) {
+			m_title_label->setText(QString("⚡ %1 — %2").arg(
+				QString::fromStdString(meta->smart_event_description),
+				fi.fileName()));
+		}
+		if (meta->highlight_marker_sec >= 0.0) {
+			qint64 marker_ms = static_cast<qint64>(meta->highlight_marker_sec * 1000.0);
+			if (marker_ms > 0 && marker_ms <= dur) {
+				m_timeline->set_highlight_marker(marker_ms);
+				m_timeline->set_position(marker_ms);
+				m_native_player->seek(marker_ms);
+			}
+		}
+	} else {
+		m_timeline->set_highlight_marker(-1);
+	}
+
 	update_time_display();
 	update_range_display();
 }
@@ -408,6 +430,7 @@ void ClipEditorWidget::unload_clip()
 
 	if (m_timeline) {
 		m_timeline->clear_filmstrip();
+		m_timeline->set_highlight_marker(-1);
 	}
 
 	m_clip_path.clear();

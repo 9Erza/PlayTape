@@ -29,12 +29,23 @@ struct ClipMetadata {
 	std::string thumbnail_path;                 // Path to cached thumbnail on disk
 	bool is_missing = false;                    // File missing/unreachable on disk
 
+	// Smart Clips Metadata (M4-B)
+	bool is_smart_clip = false;                 // Automatically recorded by Smart Clips
+	std::string smart_event_type;               // e.g. "Kill", "MultiKill", "RoundEnd", "Objective"
+	std::string smart_event_description;        // e.g. "CS2 — seria 3 zabójstw", "LoL — Baron Steal"
+	std::string smart_provider;                 // "cs2_gsi", "lol_live_client"
+	std::string smart_rule_id;                  // Triggered rule ID
+	int64_t smart_event_timestamp = 0;          // Epoch milliseconds of event
+	double highlight_marker_sec = -1.0;         // Offset in seconds within the clip where highlight occurred
+	bool is_trimmed = false;                    // Whether sub-clip was trimmed
+
 	std::string formatted_duration() const;
 	std::string formatted_date() const;
 	std::string formatted_size() const;
 	std::string resolution_fps_string() const;
 	std::string codec_badge() const;
 	std::string audio_tracks_badge() const;
+	std::string smart_clip_badge() const;
 
 	QJsonObject to_json() const;
 	static ClipMetadata from_json(const QJsonObject &obj);

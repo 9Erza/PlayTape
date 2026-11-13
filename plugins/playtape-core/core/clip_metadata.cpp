@@ -97,6 +97,15 @@ std::string ClipMetadata::audio_tracks_badge() const
 	return std::string(buf);
 }
 
+std::string ClipMetadata::smart_clip_badge() const
+{
+	if (!is_smart_clip) return "";
+	if (!smart_event_type.empty()) {
+		return "⚡ " + smart_event_type;
+	}
+	return "⚡ Smart Clip";
+}
+
 QJsonObject ClipMetadata::to_json() const
 {
 	QJsonObject obj;
@@ -124,6 +133,17 @@ QJsonObject ClipMetadata::to_json() const
 	obj["source_clip_id"] = QString::fromStdString(source_clip_id);
 	obj["thumbnail_path"] = QString::fromStdString(thumbnail_path);
 	obj["is_missing"] = is_missing;
+
+	// Smart Clips M4-B
+	obj["is_smart_clip"] = is_smart_clip;
+	obj["smart_event_type"] = QString::fromStdString(smart_event_type);
+	obj["smart_event_description"] = QString::fromStdString(smart_event_description);
+	obj["smart_provider"] = QString::fromStdString(smart_provider);
+	obj["smart_rule_id"] = QString::fromStdString(smart_rule_id);
+	obj["smart_event_timestamp"] = static_cast<qint64>(smart_event_timestamp);
+	obj["highlight_marker_sec"] = highlight_marker_sec;
+	obj["is_trimmed"] = is_trimmed;
+
 	return obj;
 }
 
@@ -155,6 +175,17 @@ ClipMetadata ClipMetadata::from_json(const QJsonObject &obj)
 	clip.source_clip_id = obj["source_clip_id"].toString().toStdString();
 	clip.thumbnail_path = obj["thumbnail_path"].toString().toStdString();
 	clip.is_missing = obj["is_missing"].toBool(false);
+
+	// Smart Clips M4-B
+	clip.is_smart_clip = obj["is_smart_clip"].toBool(false);
+	clip.smart_event_type = obj["smart_event_type"].toString().toStdString();
+	clip.smart_event_description = obj["smart_event_description"].toString().toStdString();
+	clip.smart_provider = obj["smart_provider"].toString().toStdString();
+	clip.smart_rule_id = obj["smart_rule_id"].toString().toStdString();
+	clip.smart_event_timestamp = static_cast<int64_t>(obj["smart_event_timestamp"].toInteger(0));
+	clip.highlight_marker_sec = obj["highlight_marker_sec"].toDouble(-1.0);
+	clip.is_trimmed = obj["is_trimmed"].toBool(false);
+
 	return clip;
 }
 
