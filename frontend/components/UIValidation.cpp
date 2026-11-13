@@ -1,6 +1,7 @@
 #include "UIValidation.hpp"
 
 #include <OBSApp.hpp>
+#include <obs-frontend-api.h>
 
 #include <QMessageBox>
 #include <QPushButton>
@@ -29,6 +30,12 @@ static int CountVideoSources()
 
 bool UIValidation::NoSourcesConfirmation(QWidget *parent)
 {
+	// In PlayTape mode, suppress the stock OBS confirmation dialog;
+	// PlayTape workspace manages source presence and user onboarding natively.
+	if (obs_frontend_is_playtape_mode()) {
+		return true;
+	}
+
 	// There are sources, don't need confirmation
 	if (CountVideoSources() != 0) {
 		return true;

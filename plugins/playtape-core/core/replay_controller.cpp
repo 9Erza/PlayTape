@@ -113,6 +113,12 @@ bool ReplayController::initialize()
 	initialized_.store(true);
 	Logger::info("PlayTape ReplayController initialized. State=" + std::string(replay_state_to_string(state_)) +
 	             ", AutoReplay=" + (is_auto_replay_enabled() ? "ON" : "OFF"));
+
+	// Check if game is already active in foreground upon initialization
+	const auto session = GameDiscoveryService::instance().current_session();
+	if (session.has_active_game() && session.state == GameSessionState::GameRunningForeground) {
+		handle_game_session_changed(session);
+	}
 	return true;
 }
 
@@ -605,6 +611,11 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 		if (!test_mode_ && obs_frontend_replay_buffer_active()) {
 			ownership_ = ReplayOwnership::ExternalOrUser;
 			set_state(ReplayState::ExternallyControlled);
+		} else if (is_auto_replay_enabled()) {
+			const auto sess = GameDiscoveryService::instance().current_session();
+			if (sess.has_active_game() && sess.state == GameSessionState::GameRunningForeground) {
+				handle_game_session_changed(sess);
+			}
 		}
 		notify_listeners();
 		break;

@@ -39,9 +39,9 @@ bool Config::load()
 	}
 
 	obs_data_set_default_bool(data, "enabled", true);
-	obs_data_set_default_bool(data, "auto_replay_buffer", false);
+	obs_data_set_default_bool(data, "auto_replay_buffer", true);
 	obs_data_set_default_int(data, "replay_buffer_seconds", 60);
-	obs_data_set_default_int(data, "replay_grace_period_seconds", 0);
+	obs_data_set_default_int(data, "replay_grace_period_seconds", 5);
 	obs_data_set_default_bool(data, "manual_override_enabled", true);
 	obs_data_set_default_bool(data, "auto_save_on_game_exit", false);
 	obs_data_set_default_bool(data, "show_diagnostics_dock", true);

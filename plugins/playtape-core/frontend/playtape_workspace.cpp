@@ -17,6 +17,7 @@
 #include "clip_timeline_widget.hpp"
 #include "clip_library_widget.hpp"
 #include "clip_player_dialog.hpp"
+#include "no_sources_dialog.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
 #include "composition_doctor.hpp"
@@ -535,6 +536,15 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
+	if (args.contains("--open-no-sources")) {
+		QTimer::singleShot(350, []() {
+			if (s_instance) {
+				NoSourcesDialog dlg(s_instance);
+				dlg.exec();
+			}
+		});
+	}
+
 	if (args.contains("--open-crash-dialog")) {
 		QTimer::singleShot(350, []() {
 			if (s_instance) s_instance->on_crash_details_clicked();
@@ -788,14 +798,14 @@ void PlayTapeWorkspace::setup_ui()
 
 	// Notification Banner (for Replay save feedback)
 	m_notification_banner = new QFrame(this);
-	m_notification_banner->setStyleSheet("background-color: #142420; border: 1px solid #22c55e; border-radius: 6px; margin: 4px 16px; padding: 6px 14px;");
+	m_notification_banner->setStyleSheet("background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
 	m_notification_banner->setVisible(false);
 	auto *notif_layout = new QHBoxLayout(m_notification_banner);
 	notif_layout->setContentsMargins(8, 4, 8, 4);
 	notif_layout->setSpacing(12);
 
 	m_notification_label = new QLabel(m_notification_banner);
-	m_notification_label->setStyleSheet("color: #4ade80; font-weight: 600; font-size: 12px;");
+	m_notification_label->setStyleSheet("color: #6ee7b7; font-weight: 600; font-size: 12px;");
 	notif_layout->addWidget(m_notification_label, 1);
 
 	m_notification_action_btn = new QPushButton(m_notification_banner);
@@ -823,9 +833,9 @@ void PlayTapeWorkspace::setup_ui()
 
 	main_layout->addWidget(m_notification_banner);
 
-	// Crash Recovery Notice Banner (M4-A)
+	// Crash Recovery Notice Banner (M4-A / M4-D)
 	m_crash_recovery_banner = new QFrame(this);
-	m_crash_recovery_banner->setStyleSheet("background-color: #2b1318; border: 1px solid #ef4444; border-radius: 6px; margin: 4px 16px; padding: 6px 14px;");
+	m_crash_recovery_banner->setStyleSheet("background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
 	m_crash_recovery_banner->setVisible(core::CrashRecoveryManager::instance().had_abnormal_shutdown());
 	auto *crash_layout = new QHBoxLayout(m_crash_recovery_banner);
 	crash_layout->setContentsMargins(8, 4, 8, 4);
@@ -850,6 +860,12 @@ void PlayTapeWorkspace::setup_ui()
 	crash_logs_btn->setStyleSheet("padding: 4px 10px; font-size: 11px;");
 	connect(crash_logs_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_open_folder_clicked);
 	crash_layout->addWidget(crash_logs_btn);
+
+	auto *crash_ack_btn = new QPushButton(tr_text("PlayTape.Crash.AckBtn", "Oznacz jako przeczytane"), m_crash_recovery_banner);
+	crash_ack_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	crash_ack_btn->setStyleSheet("padding: 4px 12px; font-size: 11px; font-weight: 600; color: #cbd5e1;");
+	connect(crash_ack_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_dismiss_clicked);
+	crash_layout->addWidget(crash_ack_btn);
 
 	auto *crash_dismiss_btn = new QPushButton("✕", m_crash_recovery_banner);
 	crash_dismiss_btn->setFixedSize(22, 22);
@@ -1148,6 +1164,60 @@ void PlayTapeWorkspace::setup_games_view()
 
 	layout->addWidget(m_game_active_card);
 
+	// Hero Empty State Card (Visible when waiting for game)
+	m_game_empty_card = new QFrame(content);
+	m_game_empty_card->setProperty("class", "PlayTapeCard");
+	auto *empty_layout = new QVBoxLayout(m_game_empty_card);
+	empty_layout->setContentsMargins(32, 28, 32, 28);
+	empty_layout->setSpacing(14);
+	empty_layout->setAlignment(Qt::AlignCenter);
+
+	auto *badge_row = new QHBoxLayout();
+	badge_row->setAlignment(Qt::AlignCenter);
+	auto *hero_badge = new QLabel("●  " + tr_text("PlayTape.EmptyState.Badge", "Gotowy do nagrywania • Auto-Replay Aktywny"), m_game_empty_card);
+	hero_badge->setStyleSheet("background-color: rgba(99, 102, 241, 0.15); border: 1px solid #6366f1; border-radius: 12px; color: #a5b4fc; font-size: 11px; font-weight: 700; padding: 4px 12px;");
+	badge_row->addWidget(hero_badge);
+	empty_layout->addLayout(badge_row);
+
+	auto *empty_title = new QLabel(tr_text("PlayTape.EmptyState.Title", "Oczekiwanie na uruchomienie gry"), m_game_empty_card);
+	empty_title->setStyleSheet("font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;");
+	empty_title->setAlignment(Qt::AlignCenter);
+	empty_layout->addWidget(empty_title);
+
+	auto *empty_subtitle = new QLabel(tr_text("PlayTape.EmptyState.Subtitle",
+		"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
+		"W dowolnym momencie naciśnij Alt+0, aby zapisać klip z ostatnich 60 sekund."), m_game_empty_card);
+	empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 600px; line-height: 1.4;");
+	empty_subtitle->setWordWrap(true);
+	empty_subtitle->setAlignment(Qt::AlignCenter);
+	empty_layout->addWidget(empty_subtitle);
+
+	auto *empty_btn_row = new QHBoxLayout();
+	empty_btn_row->setAlignment(Qt::AlignCenter);
+	empty_btn_row->setSpacing(12);
+
+	auto *start_manual_btn = new QPushButton(tr_text("PlayTape.EmptyState.StartManual", "▶ Uruchom bufor ręcznie"), m_game_empty_card);
+	start_manual_btn->setProperty("class", "PlayTapePrimaryBtn");
+	start_manual_btn->setStyleSheet("padding: 8px 18px; font-size: 12px; font-weight: 700;");
+	connect(start_manual_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
+	empty_btn_row->addWidget(start_manual_btn);
+
+	auto *open_studio_btn = new QPushButton(tr_text("PlayTape.EmptyState.OpenStudio", "🎛 Konfiguruj scenę w Studio"), m_game_empty_card);
+	open_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	open_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
+	connect(open_studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
+	empty_btn_row->addWidget(open_studio_btn);
+
+	auto *open_clips_btn = new QPushButton(tr_text("PlayTape.EmptyState.OpenClips", "📁 Biblioteka klipów"), m_game_empty_card);
+	open_clips_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	open_clips_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
+	connect(open_clips_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_clips_clicked);
+	empty_btn_row->addWidget(open_clips_btn);
+
+	empty_layout->addLayout(empty_btn_row);
+
+	layout->addWidget(m_game_empty_card);
+
 	// Dashboard 2-Column Row (Replay & Audio Status)
 	auto *dash_row = new QHBoxLayout();
 	dash_row->setSpacing(16);
@@ -1305,55 +1375,6 @@ void PlayTapeWorkspace::setup_games_view()
 	recent_layout->addLayout(recent_btns_row);
 
 	layout->addWidget(m_recent_clip_card);
-
-	// Empty State Card (Visible when no active game)
-	m_game_empty_card = new QFrame(content);
-	m_game_empty_card->setProperty("class", "PlayTapeCard");
-	auto *empty_layout = new QVBoxLayout(m_game_empty_card);
-	empty_layout->setContentsMargins(40, 50, 40, 50);
-	empty_layout->setSpacing(16);
-	empty_layout->setAlignment(Qt::AlignCenter);
-
-	auto *empty_icon = new QLabel(m_game_empty_card);
-	empty_icon->setPixmap(IconHelper::gamepad_icon(48, QColor("#334155")).pixmap(48, 48));
-	empty_icon->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(empty_icon);
-
-	auto *empty_title = new QLabel(tr_text("PlayTape.EmptyState.Title", "Nie wykryto aktywnej gry"), m_game_empty_card);
-	empty_title->setStyleSheet("font-size: 18px; font-weight: 700; color: #ffffff;");
-	empty_title->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(empty_title);
-
-	auto *empty_subtitle = new QLabel(tr_text("PlayTape.EmptyState.Subtitle",
-		"PlayTape automatycznie wykryje rozpoczęcie rozgrywki na Steam, Epic Games, Riot lub Xbox App i uruchomi bufor powtórek."), m_game_empty_card);
-	empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 520px;");
-	empty_subtitle->setWordWrap(true);
-	empty_subtitle->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(empty_subtitle);
-
-	empty_layout->addSpacing(10);
-
-	auto *empty_btn_row = new QHBoxLayout();
-	empty_btn_row->setAlignment(Qt::AlignCenter);
-	empty_btn_row->setSpacing(12);
-
-	auto *start_manual_btn = new QPushButton(tr_text("PlayTape.EmptyState.StartManual", "Uruchom Replay ręcznie"), m_game_empty_card);
-	start_manual_btn->setIcon(IconHelper::play_icon(12, QColor("#081318")));
-	start_manual_btn->setProperty("class", "PlayTapePrimaryBtn");
-	connect(start_manual_btn, &QPushButton::clicked, []() {
-		ServiceManager::instance().replay_controller().start_replay(ReplayOwnership::PlayTapeManual);
-	});
-	empty_btn_row->addWidget(start_manual_btn);
-
-	auto *open_studio_btn = new QPushButton(tr_text("PlayTape.EmptyState.OpenStudio", "Przejdź do Studio (Scena i Podgląd)"), m_game_empty_card);
-	open_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#cbd5e1")));
-	open_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(open_studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
-	empty_btn_row->addWidget(open_studio_btn);
-
-	empty_layout->addLayout(empty_btn_row);
-
-	layout->addWidget(m_game_empty_card);
 
 	layout->addStretch(1);
 	scroll->setWidget(content);
@@ -1580,24 +1601,25 @@ void PlayTapeWorkspace::setup_studio_view()
 	side_layout->addWidget(m_sources_empty_card);
 	m_sources_empty_card->setVisible(false);
 
-	// Source Management Row (+ Dodaj, - Usuń, Zmień nazwę)
-	auto *src_mgmt_row = new QHBoxLayout();
-	src_mgmt_row->setSpacing(6);
-
-	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło"), m_studio_sidebar);
+	// Source Management Row (Prominent Add + Actions)
+	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło do sceny"), m_studio_sidebar);
 	add_source_btn->setProperty("class", "PlayTapePrimaryBtn");
+	add_source_btn->setMinimumHeight(32);
 	connect(add_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_add_menu_requested);
-	src_mgmt_row->addWidget(add_source_btn, 1);
+	side_layout->addWidget(add_source_btn);
+
+	auto *src_mgmt_row = new QHBoxLayout();
+	src_mgmt_row->setSpacing(8);
 
 	m_source_rename_btn = new QPushButton(tr_text("PlayTape.Studio.Rename", "Zmień nazwę"), m_studio_sidebar);
 	m_source_rename_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_source_rename_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_rename_clicked);
-	src_mgmt_row->addWidget(m_source_rename_btn);
+	src_mgmt_row->addWidget(m_source_rename_btn, 1);
 
-	m_remove_source_btn = new QPushButton(tr_text("PlayTape.Studio.RemoveSource", "Usuń"), m_studio_sidebar);
+	m_remove_source_btn = new QPushButton(tr_text("PlayTape.Studio.RemoveSource", "Usuń źródło"), m_studio_sidebar);
 	m_remove_source_btn->setProperty("class", "PlayTapeDangerBtn");
 	connect(m_remove_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_remove_clicked);
-	src_mgmt_row->addWidget(m_remove_source_btn);
+	src_mgmt_row->addWidget(m_remove_source_btn, 1);
 
 	side_layout->addLayout(src_mgmt_row);
 
@@ -1627,15 +1649,15 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_fit_btn = new QPushButton(tr_text("PlayTape.Studio.FitToScreen", "Dopasuj"), m_selected_source_card);
 	m_fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
 	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_fit_btn->setMinimumHeight(30);
+	m_fit_btn->setMinimumHeight(32);
 	m_fit_btn->setToolTip(tr_text("PlayTape.Studio.FitTooltip", "Dopasuj do ekranu z zachowaniem proporcji"));
 	connect(m_fit_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_fit_clicked);
 	trans_grid->addWidget(m_fit_btn, 0, 0);
 
-	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Wyśrodkuj"), m_selected_source_card);
+	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Środek"), m_selected_source_card);
 	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
 	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_center_btn->setMinimumHeight(30);
+	m_center_btn->setMinimumHeight(32);
 	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj na ekranie"));
 	connect(m_center_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_center_clicked);
 	trans_grid->addWidget(m_center_btn, 0, 1);
@@ -1643,7 +1665,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_stretch_btn = new QPushButton(tr_text("PlayTape.Studio.StretchToScreen", "Rozciągnij"), m_selected_source_card);
 	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
 	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_stretch_btn->setMinimumHeight(30);
+	m_stretch_btn->setMinimumHeight(32);
 	m_stretch_btn->setToolTip(tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu (16:9)"));
 	connect(m_stretch_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
 	trans_grid->addWidget(m_stretch_btn, 1, 0);
@@ -1651,6 +1673,10 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Reset"), m_selected_source_card);
 	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
 	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_reset_btn->setMinimumHeight(32);
+	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar 1:1"));
+	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
+	trans_grid->addWidget(m_reset_btn, 1, 1);
 	m_reset_btn->setMinimumHeight(30);
 	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar 1:1"));
 	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
@@ -3069,19 +3095,62 @@ void PlayTapeWorkspace::on_nav_classic_clicked()
 	set_playtape_mode(false);
 }
 
+int PlayTapeWorkspace::count_video_sources()
+{
+	int count = 0;
+	auto countSources = [](void *param, obs_source_t *source) {
+		if (!source) {
+			return true;
+		}
+
+		uint32_t flags = obs_source_get_output_flags(source);
+		if ((flags & OBS_SOURCE_VIDEO) != 0) {
+			(*static_cast<int *>(param))++;
+		}
+
+		return true;
+	};
+
+	obs_enum_sources(countSources, &count);
+	return count;
+}
+
 // Header Slots
 void PlayTapeWorkspace::on_toggle_replay_clicked()
 {
 	auto &rc = ServiceManager::instance().replay_controller();
 	if (rc.state() == ReplayState::Buffering) {
 		rc.stop_replay();
-		show_notification("Zatrzymano bufor Replay.");
+		show_notification(tr_text("PlayTape.Notif.ReplayStopped", "Zatrzymano bufor Replay."));
 	} else {
+		// M4-D Phase 2: Native No-Sources check
+		bool has_active_game = ServiceManager::instance().discovery_service().current_session().has_active_game();
+		int video_sources = count_video_sources();
+		if (!has_active_game && video_sources == 0) {
+			NoSourcesDialog dlg(this);
+			int res = dlg.exec();
+			if (res != QDialog::Accepted) {
+				return;
+			}
+			auto action = dlg.selected_action();
+			if (action == NoSourcesAction::Cancel) {
+				return;
+			} else if (action == NoSourcesAction::OpenStudio) {
+				on_nav_studio_clicked();
+				return;
+			} else if (action == NoSourcesAction::AddSource) {
+				on_nav_studio_clicked();
+				on_source_add_menu_requested();
+				return;
+			}
+			// If Action::StartAnyway, proceed to start replay
+		}
+
 		bool started = rc.start_replay(ReplayOwnership::PlayTapeManual);
 		if (started) {
-			show_notification("Uruchomiono bufor Replay.");
+			show_notification(tr_text("PlayTape.Notif.ReplayStarted", "Uruchomiono bufor Replay."));
 		} else {
-			show_notification("Nie udało się uruchomić bufora Replay. Sprawdź konfigurację.", true);
+			show_notification(tr_text("PlayTape.Notif.ReplayStartFailed", "Nie udało się uruchomić bufora Replay. Sprawdź konfigurację."), true);
 		}
 	}
 	update_replay_status_ui();
@@ -3962,11 +4031,11 @@ void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, co
 	m_notification_action = action;
 
 	if (is_error) {
-		m_notification_banner->setStyleSheet("background-color: #7f1d1d; border-bottom: 2px solid #ef4444; padding: 6px 16px;");
-		m_notification_label->setStyleSheet("color: #fecaca; font-weight: 600; font-size: 12px;");
+		m_notification_banner->setStyleSheet("background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
+		m_notification_label->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px;");
 	} else {
-		m_notification_banner->setStyleSheet("background-color: #064e3b; border-bottom: 2px solid #10b981; padding: 6px 16px;");
-		m_notification_label->setStyleSheet("color: #a7f3d0; font-weight: 600; font-size: 12px;");
+		m_notification_banner->setStyleSheet("background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
+		m_notification_label->setStyleSheet("color: #6ee7b7; font-weight: 600; font-size: 12px;");
 	}
 
 	if (!action_text.isEmpty() && action) {

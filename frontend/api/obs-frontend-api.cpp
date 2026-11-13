@@ -388,6 +388,17 @@ bool obs_frontend_ensure_replay_buffer_output(void)
 	return !!callbacks_valid() ? c->obs_frontend_ensure_replay_buffer_output() : false;
 }
 
+bool obs_frontend_is_playtape_mode(void)
+{
+	return !!callbacks_valid() ? c->obs_frontend_is_playtape_mode() : false;
+}
+
+void obs_frontend_set_playtape_mode(bool enabled)
+{
+	if (callbacks_valid())
+		c->obs_frontend_set_playtape_mode(enabled);
+}
+
 config_t *obs_frontend_get_profile_config(void)
 {
 	return !!callbacks_valid() ? c->obs_frontend_get_profile_config() : nullptr;

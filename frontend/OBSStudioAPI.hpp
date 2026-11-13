@@ -134,6 +134,8 @@ struct OBSStudioAPI : obs_frontend_callbacks {
 
 	obs_output_t *obs_frontend_get_replay_buffer_output(void) override;
 	bool obs_frontend_ensure_replay_buffer_output(void) override;
+	bool obs_frontend_is_playtape_mode(void) override;
+	void obs_frontend_set_playtape_mode(bool enabled) override;
 
 	config_t *obs_frontend_get_profile_config(void) override;
 

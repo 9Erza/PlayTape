@@ -7,6 +7,7 @@
 #include "core/logger.hpp"
 #include "core/service_manager.hpp"
 #include "core/audio_manager.hpp"
+#include "core/crash_recovery_manager.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 #include "frontend/foundation_dock.hpp"
 #include "frontend/playtape_workspace.hpp"
@@ -95,6 +96,8 @@ void on_frontend_event(enum obs_frontend_event event, void *)
 		playtape::core::AudioManager::instance().ensure_sources();
 	} else if (event == OBS_FRONTEND_EVENT_EXIT) {
 		cleanup_playtape_ui();
+		playtape::core::CrashRecoveryManager::instance().shutdown_cleanly();
+		playtape::ServiceManager::instance().shutdown();
 	}
 }
 

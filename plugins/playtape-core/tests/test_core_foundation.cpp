@@ -37,9 +37,9 @@ int main(int argc, char *argv[])
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
 	playtape::ConfigData cfg;
 	assert(cfg.enabled == true);
-	assert(cfg.auto_replay_buffer == false);
+	assert(cfg.auto_replay_buffer == true);
 	assert(cfg.replay_buffer_seconds == 60);
-	assert(cfg.replay_grace_period_seconds == 0);
+	assert(cfg.replay_grace_period_seconds == 5);
 	assert(cfg.manual_override_enabled == true);
 	assert(cfg.auto_save_on_game_exit == false);
 	assert(cfg.show_diagnostics_dock == true);

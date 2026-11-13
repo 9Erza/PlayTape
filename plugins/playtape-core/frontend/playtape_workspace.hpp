@@ -205,6 +205,7 @@ private:
 	void update_hotkey_descriptions(uint32_t duration_sec);
 	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
+	int count_video_sources();
 
 	void connect_scene_signals(obs_source_t *scene_source);
 	void disconnect_scene_signals();

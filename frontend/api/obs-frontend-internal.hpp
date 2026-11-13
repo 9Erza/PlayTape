@@ -69,6 +69,8 @@ struct obs_frontend_callbacks {
 	virtual obs_output_t *obs_frontend_get_recording_output(void) = 0;
 	virtual obs_output_t *obs_frontend_get_replay_buffer_output(void) = 0;
 	virtual bool obs_frontend_ensure_replay_buffer_output(void) = 0;
+	virtual bool obs_frontend_is_playtape_mode(void) = 0;
+	virtual void obs_frontend_set_playtape_mode(bool enabled) = 0;
 
 	virtual config_t *obs_frontend_get_profile_config(void) = 0;
 

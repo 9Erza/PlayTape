@@ -8,9 +8,9 @@ namespace playtape {
 
 struct ConfigData {
 	bool enabled = true;
-	bool auto_replay_buffer = false;
+	bool auto_replay_buffer = true;
 	uint32_t replay_buffer_seconds = 60;
-	uint32_t replay_grace_period_seconds = 0;
+	uint32_t replay_grace_period_seconds = 5;
 	bool manual_override_enabled = true;
 	bool auto_save_on_game_exit = false;
 	bool show_diagnostics_dock = true;

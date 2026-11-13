@@ -172,8 +172,22 @@ bool CrashRecoveryManager::initialize(const std::string &config_dir)
 				arc.close();
 			}
 
-			DiagnosticsService::instance().critical("CrashRecovery", "AbnormalShutdownDetected",
-								"Previous session terminated uncleanly. Archived to " + archive_path);
+			// Check if this crash was already acknowledged previously
+			std::string ack_path = (std::filesystem::path(crash_dir_) / "last_acknowledged_crash.txt").string();
+			if (std::filesystem::exists(std::filesystem::path(ack_path), ec)) {
+				std::ifstream ack_in(ack_path);
+				std::string ack_sess;
+				if (std::getline(ack_in, ack_sess) && !last_crash_info_.session_id.empty()) {
+					if (ack_sess.find(last_crash_info_.session_id) != std::string::npos) {
+						had_abnormal_shutdown_.store(false);
+					}
+				}
+			}
+
+			if (had_abnormal_shutdown_.load()) {
+				DiagnosticsService::instance().critical("CrashRecovery", "AbnormalShutdownDetected",
+									"Previous session terminated uncleanly. Archived to " + archive_path);
+			}
 		}
 	}
 
@@ -270,6 +284,12 @@ void CrashRecoveryManager::shutdown_cleanly()
 void CrashRecoveryManager::acknowledge_crash()
 {
 	had_abnormal_shutdown_.store(false);
+	std::string ack_path = (std::filesystem::path(crash_dir_) / "last_acknowledged_crash.txt").string();
+	std::ofstream ack_out(ack_path, std::ios::trunc);
+	if (ack_out.is_open()) {
+		ack_out << last_crash_info_.session_id << "\n" << get_current_time_iso() << "\n";
+		ack_out.close();
+	}
 }
 
 void CrashRecoveryManager::simulate_abnormal_shutdown_for_test(const std::string &reason)

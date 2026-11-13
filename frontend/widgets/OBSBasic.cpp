@@ -637,7 +637,7 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_bool(activeConfiguration, "SimpleOutput", "UseAdvanced", false);
 	config_set_default_string(activeConfiguration, "SimpleOutput", "Preset", "veryfast");
 	config_set_default_string(activeConfiguration, "SimpleOutput", "NVENCPreset2", "p5");
-	config_set_default_string(activeConfiguration, "SimpleOutput", "RecQuality", "Stream");
+	config_set_default_string(activeConfiguration, "SimpleOutput", "RecQuality", "HQ");
 	config_set_default_bool(activeConfiguration, "SimpleOutput", "RecRB", true);
 	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBTime", 60);
 	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBSize", 1024);
@@ -711,17 +711,10 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_bool(activeConfiguration, "Output", "NewSocketLoopEnable", false);
 	config_set_default_bool(activeConfiguration, "Output", "LowLatencyEnable", false);
 
-	int i = 0;
+	/* In PlayTape, default output resolution matches base canvas 1:1 (e.g. 1920x1080),
+	 * without default down-scaling to 1280x720 */
 	uint32_t scale_cx = cx;
 	uint32_t scale_cy = cy;
-
-	/* use a default scaled resolution that has a pixel count no higher
-	 * than 1280x720 */
-	while (((scale_cx * scale_cy) > (1280 * 720)) && scaled_vals[i] > 0.0) {
-		double scale = scaled_vals[i++];
-		scale_cx = uint32_t(double(cx) / scale);
-		scale_cy = uint32_t(double(cy) / scale);
-	}
 
 	config_set_default_uint(activeConfiguration, "Video", "OutputCX", scale_cx);
 	config_set_default_uint(activeConfiguration, "Video", "OutputCY", scale_cy);
@@ -764,12 +757,23 @@ bool OBSBasic::InitBasicConfigDefaults()
 void OBSBasic::InitBasicConfigDefaults2()
 {
 	bool oldEncDefaults = config_get_bool(App()->GetUserConfig(), "General", "Pre23Defaults");
-	bool useNV = EncoderAvailable("ffmpeg_nvenc") && !oldEncDefaults;
+	const char *hw_enc = SIMPLE_ENCODER_X264;
+	if (EncoderAvailable("amd_av1") || EncoderAvailable("ffmpeg_amf_av1")) {
+		hw_enc = "amd_av1";
+	} else if (EncoderAvailable("jim_av1") || EncoderAvailable("ffmpeg_nvenc_av1")) {
+		hw_enc = "jim_av1";
+	} else if (EncoderAvailable("obs_qsv11_av1")) {
+		hw_enc = "obs_qsv11_av1";
+	} else if (EncoderAvailable("ffmpeg_nvenc") && !oldEncDefaults) {
+		hw_enc = SIMPLE_ENCODER_NVENC;
+	} else if (EncoderAvailable("ffmpeg_amf_h264")) {
+		hw_enc = "amd_amf_h264";
+	} else if (EncoderAvailable("obs_qsv11")) {
+		hw_enc = SIMPLE_ENCODER_QSV;
+	}
 
-	config_set_default_string(activeConfiguration, "SimpleOutput", "StreamEncoder",
-				  useNV ? SIMPLE_ENCODER_NVENC : SIMPLE_ENCODER_X264);
-	config_set_default_string(activeConfiguration, "SimpleOutput", "RecEncoder",
-				  useNV ? SIMPLE_ENCODER_NVENC : SIMPLE_ENCODER_X264);
+	config_set_default_string(activeConfiguration, "SimpleOutput", "StreamEncoder", hw_enc);
+	config_set_default_string(activeConfiguration, "SimpleOutput", "RecEncoder", hw_enc);
 
 	const char *aac_default = "ffmpeg_aac";
 	if (EncoderAvailable("CoreAudio_AAC")) {
