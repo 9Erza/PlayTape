@@ -4,13 +4,13 @@
     Validates file integrity, checksums, package contents, portable mode,
     silent test installation, file structure, and clean uninstallation.
 .PARAMETER Version
-    Product release version string (default: 0.10.0).
+    Product release version string (default: 0.11.0).
 .PARAMETER DistDir
     Directory containing distribution artifacts (default: dist).
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.10.0",
+    [string]$Version = "0.11.0",
     [string]$DistDir = "dist"
 )
 

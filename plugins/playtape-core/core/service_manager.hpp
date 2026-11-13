@@ -13,6 +13,10 @@ class CaptureStateManager;
 class AudioManager;
 class HotkeyManager;
 class ClipIndexManager;
+class DiagnosticsService;
+class RecordingDiagnosticsService;
+class CrashRecoveryManager;
+class PlayTapeUpdateManager;
 }
 
 class ServiceManager {
@@ -33,6 +37,10 @@ public:
 	core::AudioManager &audio_manager();
 	core::HotkeyManager &hotkey_manager();
 	core::ClipIndexManager &clip_index_manager();
+	core::DiagnosticsService &diagnostics_service();
+	core::RecordingDiagnosticsService &recording_diagnostics();
+	core::CrashRecoveryManager &crash_recovery_manager();
+	core::PlayTapeUpdateManager &update_manager();
 
 private:
 	ServiceManager() = default;

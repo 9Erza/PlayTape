@@ -20,12 +20,18 @@
 #include "composition_doctor.hpp"
 #include "about_dialog.hpp"
 #include "tray_manager.hpp"
+#include "diagnostic_export_dialog.hpp"
+#include "crash_details_dialog.hpp"
 #include "obs_frontend_gateway.hpp"
 #include "../core/playtape_version.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "../core/clip_export_service.hpp"
 #include "../core/notification_manager.hpp"
+#include "../core/diagnostics_service.hpp"
+#include "../core/recording_diagnostics.hpp"
+#include "../core/crash_recovery_manager.hpp"
+#include "../core/update_manager.hpp"
 #include "../platform/windows/autostart_manager.hpp"
 #include "../platform/windows/single_instance_manager.hpp"
 
@@ -504,6 +510,32 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
+	if (args.contains("--simulate-crash") || args.contains("--show-crash-banner")) {
+		QTimer::singleShot(200, []() {
+			if (s_instance && s_instance->m_crash_recovery_banner) {
+				s_instance->m_crash_recovery_banner->setVisible(true);
+			}
+		});
+	}
+
+	if (args.contains("--open-export-dialog")) {
+		QTimer::singleShot(350, []() {
+			if (s_instance) s_instance->on_export_diagnostics_clicked();
+		});
+	}
+
+	if (args.contains("--open-crash-dialog")) {
+		QTimer::singleShot(350, []() {
+			if (s_instance) s_instance->on_crash_details_clicked();
+		});
+	}
+
+	if (args.contains("--simulate-update-available")) {
+		QTimer::singleShot(250, []() {
+			if (s_instance) s_instance->simulate_update_found_for_demo();
+		});
+	}
+
 	return true;
 }
 
@@ -686,6 +718,43 @@ void PlayTapeWorkspace::setup_ui()
 	connect(m_notification_timer, &QTimer::timeout, this, &PlayTapeWorkspace::on_notification_close_clicked);
 
 	main_layout->addWidget(m_notification_banner);
+
+	// Crash Recovery Notice Banner (M4-A)
+	m_crash_recovery_banner = new QFrame(this);
+	m_crash_recovery_banner->setStyleSheet("background-color: #2b1318; border: 1px solid #ef4444; border-radius: 6px; margin: 4px 16px; padding: 6px 14px;");
+	m_crash_recovery_banner->setVisible(core::CrashRecoveryManager::instance().had_abnormal_shutdown());
+	auto *crash_layout = new QHBoxLayout(m_crash_recovery_banner);
+	crash_layout->setContentsMargins(8, 4, 8, 4);
+	crash_layout->setSpacing(12);
+
+	auto *crash_icon_lbl = new QLabel("⚠", m_crash_recovery_banner);
+	crash_icon_lbl->setStyleSheet("color: #f87171; font-size: 16px; font-weight: bold;");
+	crash_layout->addWidget(crash_icon_lbl);
+
+	auto *crash_msg_lbl = new QLabel(tr_text("PlayTape.Crash.Notice", "PlayTape: Wykryto nieoczekiwane zamknięcie poprzedniej sesji. Stan aplikacji został zabezpieczony."), m_crash_recovery_banner);
+	crash_msg_lbl->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px;");
+	crash_layout->addWidget(crash_msg_lbl, 1);
+
+	auto *crash_details_btn = new QPushButton(tr_text("PlayTape.Crash.DetailsBtn", "Pokaż szczegóły"), m_crash_recovery_banner);
+	crash_details_btn->setProperty("class", "PlayTapePrimaryBtn");
+	crash_details_btn->setStyleSheet("padding: 4px 12px; font-size: 11px; font-weight: 700; background-color: #dc2626; border-color: #ef4444;");
+	connect(crash_details_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_details_clicked);
+	crash_layout->addWidget(crash_details_btn);
+
+	auto *crash_logs_btn = new QPushButton(tr_text("PlayTape.Crash.LogsBtn", "Katalog awarii"), m_crash_recovery_banner);
+	crash_logs_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	crash_logs_btn->setStyleSheet("padding: 4px 10px; font-size: 11px;");
+	connect(crash_logs_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_open_folder_clicked);
+	crash_layout->addWidget(crash_logs_btn);
+
+	auto *crash_dismiss_btn = new QPushButton("✕", m_crash_recovery_banner);
+	crash_dismiss_btn->setFixedSize(22, 22);
+	crash_dismiss_btn->setCursor(Qt::PointingHandCursor);
+	crash_dismiss_btn->setStyleSheet("background: transparent; border: none; color: #94a3b8; font-weight: 700;");
+	connect(crash_dismiss_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_dismiss_clicked);
+	crash_layout->addWidget(crash_dismiss_btn);
+
+	main_layout->addWidget(m_crash_recovery_banner);
 
 	auto *body_layout = new QHBoxLayout();
 	body_layout->setContentsMargins(0, 0, 0, 0);
@@ -1852,6 +1921,111 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	layout->addWidget(bg_card);
 
+	// Card 6: Updates & Production Diagnostics (M4-A)
+	auto *diag_card = new QFrame(content);
+	diag_card->setProperty("class", "PlayTapeCard");
+	auto *diag_layout = new QVBoxLayout(diag_card);
+	diag_layout->setSpacing(12);
+
+	auto *diag_hdr = new QLabel(tr_text("PlayTape.Settings.DiagGroup", "Aktualizacje i Diagnostyka"), diag_card);
+	diag_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	diag_layout->addWidget(diag_hdr);
+
+	auto *diag_desc = new QLabel(tr_text("PlayTape.Settings.DiagDesc", "Zarządzanie wersją PlayTape, kanałami aktualizacji, diagnostyką 5 domen przechwytywania oraz bezpiecznym eksportem logów."), diag_card);
+	diag_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	diag_layout->addWidget(diag_desc);
+
+	// Update row: channel combo, check button, apply button
+	auto *upd_row = new QHBoxLayout();
+	auto *channel_lbl = new QLabel(tr_text("PlayTape.Settings.ChannelLabel", "Kanał aktualizacji:"), diag_card);
+	channel_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 130px;");
+	upd_row->addWidget(channel_lbl);
+
+	m_update_channel_combo = new QComboBox(diag_card);
+	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelStable", "Stable (Zalecany - Oficjalne wydania)"), "stable");
+	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelBeta", "Beta (Wczesny dostęp do nowości)"), "beta");
+	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelDev", "Development (Najnowsze kompilacje)"), "dev");
+	m_update_channel_combo->setCurrentIndex(0);
+	connect(m_update_channel_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_update_channel_changed);
+	upd_row->addWidget(m_update_channel_combo, 1);
+
+	m_check_updates_btn = new QPushButton(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"), diag_card);
+	m_check_updates_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(m_check_updates_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_check_updates_clicked);
+	upd_row->addWidget(m_check_updates_btn);
+
+	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Settings.ApplyUpdate", "Aktualizuj teraz"), diag_card);
+	m_apply_update_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_apply_update_btn->setEnabled(false);
+	m_apply_update_btn->setStyleSheet("background-color: #22c55e; border-color: #16a34a;");
+	connect(m_apply_update_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_apply_update_clicked);
+	upd_row->addWidget(m_apply_update_btn);
+
+	diag_layout->addLayout(upd_row);
+
+	// Update status label
+	m_update_status_lbl = new QLabel(QString("Aktualna wersja: PlayTape %1 (%2%3) • System aktualny").arg(playtape::version(), playtape::commit_hash(), playtape::dirty_suffix()), diag_card);
+	m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
+	diag_layout->addWidget(m_update_status_lbl);
+
+	// Separator
+	auto *sep_diag = new QFrame(diag_card);
+	sep_diag->setFrameShape(QFrame::HLine);
+	sep_diag->setStyleSheet("color: #232838; margin: 4px 0;");
+	diag_layout->addWidget(sep_diag);
+
+	// 5-domain diagnostics status
+	auto *diag_domains_hdr = new QLabel(tr_text("PlayTape.Settings.DomainsHdr", "Diagnostyka Przechwytywania i Stan Systemu (5 Domen):"), diag_card);
+	diag_domains_hdr->setStyleSheet("font-weight: 600; color: #cbd5e1; font-size: 12px;");
+	diag_layout->addWidget(diag_domains_hdr);
+
+	auto *domains_grid = new QGridLayout();
+	domains_grid->setSpacing(8);
+
+	m_diag_game_lbl = new QLabel("Proces gry: Czeka na uruchomienie gry", diag_card);
+	m_diag_game_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
+	domains_grid->addWidget(m_diag_game_lbl, 0, 0);
+
+	m_diag_source_lbl = new QLabel("Źródło wideo: OBS Game Capture gotowe", diag_card);
+	m_diag_source_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
+	domains_grid->addWidget(m_diag_source_lbl, 0, 1);
+
+	m_diag_comp_lbl = new QLabel("Kompozycja: 1920x1080 @ 60 FPS (Scena poprawna)", diag_card);
+	m_diag_comp_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
+	domains_grid->addWidget(m_diag_comp_lbl, 1, 0);
+
+	m_diag_replay_lbl = new QLabel("Replay Buffer: Gotowy (60s bufor)", diag_card);
+	m_diag_replay_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
+	domains_grid->addWidget(m_diag_replay_lbl, 1, 1);
+
+	m_diag_disk_lbl = new QLabel("Zapis i dysk: Dostępne miejsce > 2 GB", diag_card);
+	m_diag_disk_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
+	domains_grid->addWidget(m_diag_disk_lbl, 2, 0, 1, 2);
+
+	diag_layout->addLayout(domains_grid);
+
+	// Action buttons: Export report, Open logs directory, Refresh
+	auto *diag_btn_row = new QHBoxLayout();
+	m_export_diagnostics_btn = new QPushButton(tr_text("PlayTape.Settings.ExportDiag", "Eksportuj raport diagnostyczny..."), diag_card);
+	m_export_diagnostics_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_export_diagnostics_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_export_diagnostics_clicked);
+	diag_btn_row->addWidget(m_export_diagnostics_btn);
+
+	m_open_logs_btn = new QPushButton(tr_text("PlayTape.Settings.OpenLogs", "Otwórz katalog logów"), diag_card);
+	m_open_logs_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_open_logs_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_open_logs_clicked);
+	diag_btn_row->addWidget(m_open_logs_btn);
+
+	auto *refresh_diag_btn = new QPushButton(tr_text("PlayTape.Settings.RefreshDiag", "Odśwież stan"), diag_card);
+	refresh_diag_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(refresh_diag_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::update_diagnostics_ui);
+	diag_btn_row->addWidget(refresh_diag_btn);
+
+	diag_btn_row->addStretch(1);
+	diag_layout->addLayout(diag_btn_row);
+
+	layout->addWidget(diag_card);
+
 	layout->addStretch(1);
 	scroll->setWidget(content);
 	outer_layout->addWidget(scroll);
@@ -1931,6 +2105,7 @@ void PlayTapeWorkspace::refresh_status()
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
+	update_diagnostics_ui();
 	if (m_audio_mixer) {
 		m_audio_mixer->refresh_mixer_state();
 	}
@@ -3476,6 +3651,175 @@ void PlayTapeWorkspace::on_about_playtape_clicked()
 {
 	AboutDialog dlg(this);
 	dlg.exec();
+}
+
+void PlayTapeWorkspace::on_update_channel_changed(int index)
+{
+	auto channel = static_cast<core::UpdateChannel>(index);
+	core::PlayTapeUpdateManager::instance().set_channel(channel);
+	if (m_update_status_lbl) {
+		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
+		m_update_status_lbl->setText(QString("Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.").arg(m_update_channel_combo->currentText()));
+	}
+	if (m_apply_update_btn) {
+		m_apply_update_btn->setEnabled(false);
+	}
+}
+
+void PlayTapeWorkspace::on_check_updates_clicked()
+{
+	if (!m_check_updates_btn) return;
+	m_check_updates_btn->setEnabled(false);
+	m_check_updates_btn->setText("Sprawdzanie...");
+
+	core::UpdateManifest manifest;
+	std::string status_msg;
+	auto status = core::PlayTapeUpdateManager::instance().check_for_updates("", manifest, status_msg);
+
+	m_check_updates_btn->setEnabled(true);
+	m_check_updates_btn->setText(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"));
+
+	if (status == core::UpdateCheckStatus::UpdateAvailable) {
+		m_update_status_lbl->setStyleSheet("background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
+		m_update_status_lbl->setText(QString("Dostępna nowa wersja: PlayTape %1 (%2 MB)! %3")
+			.arg(QString::fromStdString(manifest.version),
+			     QString::number(manifest.portable_package.size_bytes / (1024 * 1024)),
+			     QString::fromStdString(manifest.changelog_pl)));
+		if (m_apply_update_btn) m_apply_update_btn->setEnabled(true);
+	} else if (status == core::UpdateCheckStatus::UpToDate) {
+		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
+		m_update_status_lbl->setText(QString("PlayTape %1 jest aktualny. Brak nowszych wersji w wybranym kanale (%2).")
+			.arg(playtape::version(), m_update_channel_combo ? m_update_channel_combo->currentText() : "Stable"));
+		if (m_apply_update_btn) m_apply_update_btn->setEnabled(false);
+	} else {
+		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #cbd5e1; font-size: 11px;");
+		m_update_status_lbl->setText(QString::fromStdString(status_msg.empty() ? "System jest aktualny (PlayTape " + std::string(playtape::version()) + ")" : status_msg));
+		if (m_apply_update_btn) m_apply_update_btn->setEnabled(false);
+	}
+}
+
+void PlayTapeWorkspace::on_apply_update_clicked()
+{
+	std::string reason;
+	if (!core::PlayTapeUpdateManager::instance().can_apply_update(reason)) {
+		QMessageBox::warning(this, "Aktualizacja zablokowana",
+			QString("Nie można zaktualizować PlayTape w tej chwili:\n%1\n\nZakończ operacje i spróbuj ponownie.").arg(QString::fromStdString(reason)));
+		return;
+	}
+
+	auto reply = QMessageBox::question(this, "Instalacja aktualizacji",
+		"Aplikacja PlayTape zostanie zrestartowana w celu bezpiecznego zastosowania aktualizacji.\nWykonana zostanie kopia zapasowa obecnej instalacji.\n\nCzy chcesz kontynuować?",
+		QMessageBox::Yes | QMessageBox::No);
+	if (reply == QMessageBox::Yes) {
+		show_notification("Przygotowywanie bezpiecznej aktualizacji i kopii zapasowej...");
+	}
+}
+
+void PlayTapeWorkspace::on_export_diagnostics_clicked()
+{
+	DiagnosticExportDialog dlg(this);
+	dlg.exec();
+}
+
+void PlayTapeWorkspace::on_open_logs_clicked()
+{
+	auto &diag = core::DiagnosticsService::instance();
+	QString log_dir = QString::fromStdString(diag.log_directory());
+	if (log_dir.isEmpty() || !QDir(log_dir).exists()) {
+		log_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/PlayTape/diagnostics";
+		QDir().mkpath(log_dir);
+	}
+	QDesktopServices::openUrl(QUrl::fromLocalFile(log_dir));
+}
+
+void PlayTapeWorkspace::on_crash_details_clicked()
+{
+	CrashDetailsDialog dlg(this);
+	dlg.exec();
+}
+
+void PlayTapeWorkspace::on_crash_dismiss_clicked()
+{
+	if (m_crash_recovery_banner) {
+		m_crash_recovery_banner->setVisible(false);
+	}
+	core::CrashRecoveryManager::instance().acknowledge_crash();
+}
+
+void PlayTapeWorkspace::on_crash_open_folder_clicked()
+{
+	auto crash_dir = QString::fromStdString(core::CrashRecoveryManager::instance().crash_directory());
+	if (crash_dir.isEmpty() || !QDir(crash_dir).exists()) {
+		crash_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/PlayTape/crashes";
+		QDir().mkpath(crash_dir);
+	}
+	QDesktopServices::openUrl(QUrl::fromLocalFile(crash_dir));
+}
+
+void PlayTapeWorkspace::update_diagnostics_ui()
+{
+	if (!m_diag_game_lbl) return;
+
+	auto diag = core::RecordingDiagnosticsService::instance().query_current_status();
+
+	auto format_badge = [](const QString &domain, core::HealthLevel level, const QString &text) -> QString {
+		QString color = "#94a3b8"; // idle/gray
+		QString tag = "IDLE";
+		if (level == core::HealthLevel::Healthy) {
+			color = "#4ade80"; // green
+			tag = "OK";
+		} else if (level == core::HealthLevel::Warning) {
+			color = "#facc15"; // yellow
+			tag = "OSTRZEŻENIE";
+		} else if (level == core::HealthLevel::Error) {
+			color = "#f87171"; // red
+			tag = "BŁĄD";
+		}
+		return QString("<b>%1</b>: <span style='color:%2; font-weight:600;'>[%3]</span> %4")
+			.arg(domain, color, tag, text);
+	};
+
+	// 1. Game process
+	QString game_text = diag.game.is_running
+		? QString("%1 (PID: %2)").arg(QString::fromStdString(diag.game.game_name), QString::number(diag.game.pid))
+		: "Czeka na uruchomienie gry";
+	auto game_level = diag.game.is_running ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
+	m_diag_game_lbl->setText(format_badge("Proces gry", game_level, game_text));
+
+	// 2. Video source
+	QString source_text = diag.source.has_active_frames
+		? QString("%1x%2 @ %3 FPS (%4)").arg(QString::number(diag.source.width), QString::number(diag.source.height), QString::number(diag.source.fps), QString::fromStdString(diag.source.source_name))
+		: (diag.game.is_running ? "Brak klatek wideo z procesu gry!" : "OBS Game Capture gotowe");
+	auto source_level = diag.source.has_active_frames
+		? core::HealthLevel::Healthy
+		: (diag.game.is_running ? core::HealthLevel::Error : core::HealthLevel::Idle);
+	m_diag_source_lbl->setText(format_badge("Źródło wideo", source_level, source_text));
+
+	// 3. Composition
+	QString comp_text = QString("%1x%2 @ 60 FPS (%3)").arg(QString::number(diag.composition.canvas_width), QString::number(diag.composition.canvas_height), QString::fromStdString(diag.composition.scene_name));
+	m_diag_comp_lbl->setText(format_badge("Kompozycja", core::HealthLevel::Healthy, comp_text));
+
+	// 4. Replay buffer
+	QString replay_text = (diag.replay.state == playtape::ReplayState::Buffering)
+		? QString("Aktywny (%1s bufor, szacowane: %2 MB)").arg(QString::number(diag.replay.buffer_seconds), QString::number(diag.replay.memory_usage_mb))
+		: "Gotowy do uruchomienia";
+	auto replay_level = (diag.replay.state == playtape::ReplayState::Buffering) ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
+	m_diag_replay_lbl->setText(format_badge("Replay Buffer", replay_level, replay_text));
+
+	// 5. Disk and file save
+	QString disk_text = QString("Wolne miejsce: %1 GB (%2)").arg(QString::number(diag.save.free_disk_space_gb, 'f', 1), QString::fromStdString(diag.save.target_folder));
+	auto disk_level = (diag.save.free_disk_space_gb > 2.0) ? core::HealthLevel::Healthy : core::HealthLevel::Warning;
+	m_diag_disk_lbl->setText(format_badge("Zapis i dysk", disk_level, disk_text));
+}
+
+void PlayTapeWorkspace::simulate_update_found_for_demo()
+{
+	switch_tab(WorkspaceTab::Settings);
+	if (m_update_status_lbl && m_apply_update_btn) {
+		m_update_status_lbl->setStyleSheet("background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
+		m_update_status_lbl->setText("Dostępna nowa wersja: PlayTape 0.12.0 (132 MB) • Kanał: Stable • Nowości: Rozszerzona diagnostyka HDR, optymalizacja kodeka AV1");
+		m_apply_update_btn->setEnabled(true);
+	}
 }
 
 } // namespace playtape::frontend

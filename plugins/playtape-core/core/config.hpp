@@ -45,6 +45,10 @@ struct ConfigData {
 	uint32_t low_disk_warning_mb = 2048;         // Threshold in MB (default 2 GB)
 	bool close_action_prompted = false;          // Has user been informed about X button behavior?
 
+	// Safe Updates & Production Diagnostics (M4-A)
+	std::string update_channel = "stable";
+	std::string custom_update_manifest_path;
+
 	// Configurable Global Hotkeys (M3-B)
 	std::unordered_map<std::string, std::string> hotkeys;
 };

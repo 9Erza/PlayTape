@@ -48,6 +48,16 @@ target_sources(
     core/clip_index_manager.cpp
     core/notification_manager.hpp
     core/notification_manager.cpp
+    core/diagnostics_service.hpp
+    core/diagnostics_service.cpp
+    core/recording_diagnostics.hpp
+    core/recording_diagnostics.cpp
+    core/crash_recovery_manager.hpp
+    core/crash_recovery_manager.cpp
+    core/diagnostic_bundle_service.hpp
+    core/diagnostic_bundle_service.cpp
+    core/update_manager.hpp
+    core/update_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
@@ -85,6 +95,10 @@ target_sources(
     frontend/about_dialog.cpp
     frontend/tray_manager.hpp
     frontend/tray_manager.cpp
+    frontend/diagnostic_export_dialog.hpp
+    frontend/diagnostic_export_dialog.cpp
+    frontend/crash_details_dialog.hpp
+    frontend/crash_details_dialog.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
@@ -121,7 +135,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.10.0-m3f"
+    PLAYTAPE_VERSION_STRING="0.11.0-m4a"
 )
 
 target_include_directories(
@@ -149,6 +163,13 @@ target_link_libraries(
 if(OS_WINDOWS)
   configure_file(cmake/windows/obs-module.rc.in playtape-core.rc)
   target_sources(playtape-core PRIVATE playtape-core.rc)
+  target_link_libraries(
+    playtape-core
+    PRIVATE
+      wintrust
+      crypt32
+      dbghelp
+  )
 endif()
 
 set_target_properties_obs(
@@ -196,6 +217,12 @@ add_executable(
   frontend/composition_doctor.cpp
   frontend/about_dialog.cpp
   tests/test_background_runtime.cpp
+  tests/test_diagnostics_and_updates.cpp
+  core/diagnostics_service.cpp
+  core/recording_diagnostics.cpp
+  core/crash_recovery_manager.cpp
+  core/diagnostic_bundle_service.cpp
+  core/update_manager.cpp
 )
 
 target_compile_features(test-playtape-core PRIVATE cxx_std_20)
@@ -206,7 +233,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.10.0-m3f"
+    PLAYTAPE_VERSION_STRING="0.11.0-m4a"
 )
 
 target_include_directories(
@@ -231,6 +258,16 @@ target_link_libraries(
     FFmpeg::swscale
     FFmpeg::swresample
 )
+
+if(OS_WINDOWS)
+  target_link_libraries(
+    test-playtape-core
+    PRIVATE
+      wintrust
+      crypt32
+      dbghelp
+  )
+endif()
 
 set_target_properties_obs(
   test-playtape-core

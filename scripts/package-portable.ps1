@@ -8,7 +8,7 @@
 .PARAMETER OutDir
     Output directory for staged files and ZIP (default: dist).
 .PARAMETER Version
-    Product release version string (default: 0.10.0).
+    Product release version string (default: 0.11.0).
 .PARAMETER StageOnly
     If set, only creates the staged folder without creating the ZIP archive.
 #>
@@ -17,7 +17,7 @@ param(
     [string]$Config = "RelWithDebInfo",
     [string]$BuildDir = "build_x64",
     [string]$OutDir = "dist",
-    [string]$Version = "0.10.0",
+    [string]$Version = "0.11.0",
     [switch]$StageOnly
 )
 

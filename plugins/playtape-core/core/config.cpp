@@ -109,6 +109,11 @@ bool Config::load()
 	data_.notify_on_low_disk = obs_data_get_bool(data, "notify_on_low_disk");
 	data_.low_disk_warning_mb = static_cast<uint32_t>(obs_data_get_int(data, "low_disk_warning_mb"));
 	data_.close_action_prompted = obs_data_get_bool(data, "close_action_prompted");
+	data_.update_channel = obs_data_get_string(data, "update_channel");
+	if (data_.update_channel.empty()) {
+		data_.update_channel = "stable";
+	}
+	data_.custom_update_manifest_path = obs_data_get_string(data, "custom_update_manifest_path");
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_get_obj(data, "hotkeys");
@@ -186,6 +191,8 @@ bool Config::save() const
 	obs_data_set_bool(data, "notify_on_low_disk", data_.notify_on_low_disk);
 	obs_data_set_int(data, "low_disk_warning_mb", data_.low_disk_warning_mb);
 	obs_data_set_bool(data, "close_action_prompted", data_.close_action_prompted);
+	obs_data_set_string(data, "update_channel", data_.update_channel.c_str());
+	obs_data_set_string(data, "custom_update_manifest_path", data_.custom_update_manifest_path.c_str());
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_create();

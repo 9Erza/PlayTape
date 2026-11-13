@@ -2,7 +2,7 @@
 .SYNOPSIS
     Compiles the PlayTape Windows installer executable using Inno Setup 6.
 .PARAMETER Version
-    Product release version string (default: 0.10.0).
+    Product release version string (default: 0.11.0).
 .PARAMETER StagingDir
     Directory containing staged standalone application files (default: dist\staging).
 .PARAMETER OutDir
@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.10.0",
+    [string]$Version = "0.11.0",
     [string]$StagingDir = "dist\staging",
     [string]$OutDir = "dist"
 )

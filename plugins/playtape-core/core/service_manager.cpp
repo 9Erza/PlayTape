@@ -8,6 +8,10 @@
 #include "audio_manager.hpp"
 #include "hotkey_manager.hpp"
 #include "clip_index_manager.hpp"
+#include "diagnostics_service.hpp"
+#include "recording_diagnostics.hpp"
+#include "crash_recovery_manager.hpp"
+#include "update_manager.hpp"
 
 #include <cstdio>
 
@@ -54,12 +58,36 @@ core::ClipIndexManager &ServiceManager::clip_index_manager()
 	return core::ClipIndexManager::instance();
 }
 
+core::DiagnosticsService &ServiceManager::diagnostics_service()
+{
+	return core::DiagnosticsService::instance();
+}
+
+core::RecordingDiagnosticsService &ServiceManager::recording_diagnostics()
+{
+	return core::RecordingDiagnosticsService::instance();
+}
+
+core::CrashRecoveryManager &ServiceManager::crash_recovery_manager()
+{
+	return core::CrashRecoveryManager::instance();
+}
+
+core::PlayTapeUpdateManager &ServiceManager::update_manager()
+{
+	return core::PlayTapeUpdateManager::instance();
+}
+
 bool ServiceManager::initialize()
 {
 	if (initialized_) {
 		Logger::warning("ServiceManager already initialized.");
 		return true;
 	}
+
+	core::DiagnosticsService::instance().initialize();
+	core::CrashRecoveryManager::instance().initialize();
+	core::PlayTapeUpdateManager::instance().initialize();
 
 	Logger::info("Initializing PlayTape Core Services...");
 	Config::instance().load();
@@ -76,12 +104,14 @@ bool ServiceManager::initialize()
 
 	ReplayController::instance().initialize();
 
-	// Connect session events from GameDiscoveryService to CaptureStateManager & AudioManager
+	// Connect session events from GameDiscoveryService to CaptureStateManager & AudioManager & Diagnostics
 	GameDiscoveryService::instance().add_session_listener(
 		this, [](const GameSessionInfo &session) {
 			core::CaptureStateManager::instance().handle_game_session_changed(session);
 
 			if (session.has_active_game()) {
+				core::DiagnosticsService::instance().info("GameDiscovery", "GameActive",
+									  session.identity.game_name + " (PID " + std::to_string(session.identity.pid) + ")");
 				auto prof = core::GameProfileManager::instance().find_profile_for_game(session.identity);
 				if (!prof) {
 					prof = core::GameProfileManager::instance().active_profile();
@@ -90,6 +120,8 @@ bool ServiceManager::initialize()
 					core::AudioManager::instance().update_game_audio(session.identity, *prof);
 				}
 			} else if (session.state == GameSessionState::GameExited || session.state == GameSessionState::NotRunning) {
+				core::DiagnosticsService::instance().info("GameDiscovery", "GameExited",
+									  session.identity.game_name);
 				core::AudioManager::instance().clear_game_audio();
 			}
 		});
@@ -97,6 +129,7 @@ bool ServiceManager::initialize()
 	// Connect profile events to CaptureStateManager & AudioManager
 	core::GameProfileManager::instance().add_profile_listener(
 		this, [](const core::GameProfile &profile) {
+			core::DiagnosticsService::instance().info("ProfileManager", "ProfileSwitched", profile.game_name);
 			core::CaptureStateManager::instance().handle_profile_changed(profile);
 			core::AudioManager::instance().set_game_audio_volume(profile.game_audio_volume);
 			core::AudioManager::instance().set_game_audio_muted(profile.game_audio_muted);
@@ -111,6 +144,8 @@ bool ServiceManager::initialize()
 	start_time_ = std::chrono::steady_clock::now();
 	initialized_ = true;
 	Logger::info("PlayTape Core Services initialized successfully.");
+	core::DiagnosticsService::instance().info("ServiceManager", "StartupComplete",
+						  "All PlayTape core services initialized successfully.");
 	return true;
 }
 
@@ -132,6 +167,9 @@ void ServiceManager::shutdown()
 	GameDiscoveryService::instance().shutdown();
 	core::GameProfileManager::instance().teardown();
 	Config::instance().save();
+
+	core::CrashRecoveryManager::instance().shutdown_cleanly();
+	core::DiagnosticsService::instance().shutdown();
 
 	initialized_ = false;
 	Logger::info("PlayTape Core Services shut down cleanly.");

@@ -160,6 +160,18 @@ private slots:
 	void on_settings_voice_preset_toggled(bool checked);
 	void on_settings_advanced_filters_clicked();
 
+	// M4-A Diagnostics & Safe Updates Slots
+	void on_check_updates_clicked();
+	void on_apply_update_clicked();
+	void on_update_channel_changed(int index);
+	void on_export_diagnostics_clicked();
+	void on_open_logs_clicked();
+	void on_crash_details_clicked();
+	void on_crash_dismiss_clicked();
+	void on_crash_open_folder_clicked();
+	void update_diagnostics_ui();
+	void simulate_update_found_for_demo();
+
 private:
 	void setup_ui();
 	void setup_header();
@@ -206,6 +218,9 @@ private:
 	QPushButton *m_notification_close_btn = nullptr;
 	QTimer *m_notification_timer = nullptr;
 	std::function<void()> m_notification_action;
+
+	// Crash Recovery Banner (M4-A)
+	QFrame *m_crash_recovery_banner = nullptr;
 
 	// UI Elements
 	QFrame *m_header_frame = nullptr;
@@ -320,6 +335,19 @@ private:
 	QCheckBox *m_notify_saved_checkbox = nullptr;
 	QCheckBox *m_notify_errors_checkbox = nullptr;
 	QPushButton *m_about_btn = nullptr;
+
+	// Diagnostics & Safe Updates Widgets (M4-A)
+	QComboBox *m_update_channel_combo = nullptr;
+	QPushButton *m_check_updates_btn = nullptr;
+	QPushButton *m_apply_update_btn = nullptr;
+	QLabel *m_update_status_lbl = nullptr;
+	QLabel *m_diag_game_lbl = nullptr;
+	QLabel *m_diag_source_lbl = nullptr;
+	QLabel *m_diag_comp_lbl = nullptr;
+	QLabel *m_diag_replay_lbl = nullptr;
+	QLabel *m_diag_disk_lbl = nullptr;
+	QPushButton *m_export_diagnostics_btn = nullptr;
+	QPushButton *m_open_logs_btn = nullptr;
 
 	// Hotkeys Settings (M3-B)
 	std::vector<HotkeyRowWidget *> m_hotkey_rows;

@@ -12,6 +12,7 @@
 namespace playtape::tests {
 void run_encoder_defaults_tests();
 void run_hotkeys_and_reliability_tests();
+void run_diagnostics_and_updates_tests();
 }
 
 void run_game_profile_tests();
@@ -106,6 +107,9 @@ int main(int argc, char *argv[])
 	// Run Background Runtime, Tray & Autostart tests (M3-E)
 	run_background_runtime_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime) PASSED!" << std::endl;
+	// Run Diagnostics & Updates tests (M4-A)
+	playtape::tests::run_diagnostics_and_updates_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime + DiagnosticsUpdates) PASSED!" << std::endl;
 	return 0;
 }

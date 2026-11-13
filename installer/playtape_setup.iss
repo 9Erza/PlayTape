@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M3-F: Standalone Windows Application, Installer & Distribution Readiness
+; M4-A: Production Diagnostics, Safe Updates & Recovery
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.10.0"
+#define MyAppVersion "0.11.0"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"
