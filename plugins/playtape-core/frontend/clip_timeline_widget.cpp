@@ -363,7 +363,7 @@ void ClipTimelineWidget::mousePressEvent(QMouseEvent *event)
 	} else if (playhead_head_rect().adjusted(-3, -3, 3, 3).contains(event->pos()) || std::abs(mx - pos_x) <= 5) {
 		m_drag_mode = DragMode::SeekingPlayhead;
 		setCursor(Qt::PointingHandCursor);
-	} else if (event->modifiers() & Qt::AltModifier || (my < track_top() + 4 && mx >= in_x && mx <= out_x)) {
+	} else if (event->modifiers() & Qt::AltModifier) {
 		m_drag_mode = DragMode::ShiftingRange;
 		setCursor(Qt::ClosedHandCursor);
 	} else {

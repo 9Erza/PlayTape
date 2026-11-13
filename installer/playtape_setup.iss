@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M4-D: Auto-Replay, Recording Consistency, Crash Recovery & Premium UX Redesign
+; M4-E: Universal Recording Engine, Advanced Encoder Profiles, Audio Boost & Performance Optimization
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.12.2"
+#define MyAppVersion "0.13.0"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

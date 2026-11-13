@@ -48,7 +48,7 @@ bool Config::load()
 	obs_data_set_default_string(data, "language", "auto");
 	obs_data_set_default_bool(data, "game_discovery_enabled", true);
 	obs_data_set_default_bool(data, "classic_ui", false);
-	obs_data_set_default_bool(data, "preview_enabled", true);
+	obs_data_set_default_bool(data, "preview_enabled", false);
 
 	// Audio defaults (M2-D)
 	obs_data_set_default_string(data, "mic_device_id", "default");

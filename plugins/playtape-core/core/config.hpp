@@ -17,7 +17,7 @@ struct ConfigData {
 	std::string language = "auto";
 	bool game_discovery_enabled = true;
 	bool classic_ui = false;
-	bool preview_enabled = true;
+	bool preview_enabled = false;
 
 	// Audio settings (M2-D)
 	std::string mic_device_id = "default";

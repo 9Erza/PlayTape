@@ -12,8 +12,37 @@
 #include <QUrl>
 #include <QKeyEvent>
 #include <QCloseEvent>
+#include <QMouseEvent>
+#include <algorithm>
 
 namespace playtape::frontend {
+
+class ClickableSeekSlider : public QSlider {
+public:
+	explicit ClickableSeekSlider(Qt::Orientation orientation, QWidget *parent = nullptr)
+		: QSlider(orientation, parent)
+	{
+	}
+
+protected:
+	void mousePressEvent(QMouseEvent *event) override
+	{
+		if (event->button() == Qt::LeftButton) {
+			double w = static_cast<double>(width());
+			if (w > 0.0) {
+				double pos = event->position().x() / w;
+				pos = std::clamp(pos, 0.0, 1.0);
+				int val = minimum() + static_cast<int>(std::round(pos * (maximum() - minimum())));
+				setValue(val);
+				emit sliderMoved(val);
+				emit sliderReleased();
+				event->accept();
+				return;
+			}
+		}
+		QSlider::mousePressEvent(event);
+	}
+};
 
 ClipPlayerDialog::ClipPlayerDialog(const QString &file_path, QWidget *parent)
 	: QDialog(parent)
@@ -91,7 +120,7 @@ void ClipPlayerDialog::setup_ui()
 	layout->addWidget(m_player, 1);
 
 	// Seek Slider Row
-	m_seek_slider = new QSlider(Qt::Horizontal, this);
+	m_seek_slider = new ClickableSeekSlider(Qt::Horizontal, this);
 	m_seek_slider->setRange(0, 1000);
 	m_seek_slider->setStyleSheet(
 		"QSlider::groove:horizontal {"

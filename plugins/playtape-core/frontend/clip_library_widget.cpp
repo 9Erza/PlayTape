@@ -1,4 +1,5 @@
 #include "clip_library_widget.hpp"
+#include "delete_clip_dialog.hpp"
 #include "icon_helper.hpp"
 #include "../core/logger.hpp"
 
@@ -468,16 +469,9 @@ void ClipLibraryWidget::handle_delete_requested(const QString &clip_id)
 	if (!opt) return;
 
 	QString name = QString::fromStdString(opt->display_title.empty() ? opt->file_name : opt->display_title);
-	auto reply = QMessageBox::question(
-		this,
-		"Przenieś nagranie do Kosza",
-		QString("Czy na pewno chcesz przenieść to nagranie do systemowego Kosza Windows?\n\nKlip: %1\nPlik: %2")
-			.arg(name, QString::fromStdString(opt->file_path)),
-		QMessageBox::Yes | QMessageBox::No,
-		QMessageBox::No
-	);
+	DeleteClipDialog dlg(name, QString::fromStdString(opt->file_path), this);
 
-	if (reply == QMessageBox::Yes) {
+	if (dlg.exec() == QDialog::Accepted) {
 		bool ok = core::ClipIndexManager::instance().delete_clip(clip_id.toStdString(), true);
 		if (!ok) {
 			QMessageBox::warning(this, "Błąd usuwania", "Nie udało się przenieść pliku do Kosza.");

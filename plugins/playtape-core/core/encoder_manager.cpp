@@ -35,18 +35,24 @@ void EncoderManager::detect_encoders()
 
 	std::vector<HardwareEncoder> candidates = {
 		// AV1 Hardware
-		{"amd_av1", "av1_texture_amf", "AMD AMF AV1", GpuVendor::AMD, true, true, false, false},
-		{"nvenc_av1", "jim_av1_nvenc", "NVIDIA NVENC AV1", GpuVendor::NVIDIA, true, true, false, false},
-		{"nvenc_av1", "ffmpeg_av1_nvenc", "NVIDIA NVENC AV1 (FFmpeg)", GpuVendor::NVIDIA, true, true, false, false},
-		{"qsv_av1", "obs_qsv11_av1", "Intel QuickSync AV1", GpuVendor::Intel, true, true, false, false},
+		{"amd_av1", "av1_texture_amf", "AMD AMF AV1", GpuVendor::AMD, true, false, true, false, false},
+		{"nvenc_av1", "jim_av1_nvenc", "NVIDIA NVENC AV1", GpuVendor::NVIDIA, true, false, true, false, false},
+		{"nvenc_av1", "ffmpeg_av1_nvenc", "NVIDIA NVENC AV1 (FFmpeg)", GpuVendor::NVIDIA, true, false, true, false, false},
+		{"qsv_av1", "obs_qsv11_av1", "Intel QuickSync AV1", GpuVendor::Intel, true, false, true, false, false},
+
+		// HEVC Hardware
+		{"amd_hevc", "h265_texture_amf", "AMD AMF HEVC", GpuVendor::AMD, false, true, true, false, false},
+		{"nvenc_hevc", "jim_hevc_nvenc", "NVIDIA NVENC HEVC", GpuVendor::NVIDIA, false, true, true, false, false},
+		{"nvenc_hevc", "ffmpeg_hevc_nvenc", "NVIDIA NVENC HEVC (FFmpeg)", GpuVendor::NVIDIA, false, true, true, false, false},
+		{"qsv_hevc", "obs_qsv11_hevc", "Intel QuickSync HEVC", GpuVendor::Intel, false, true, true, false, false},
 
 		// H.264 Hardware
-		{"amd", "h264_texture_amf", "AMD AMF H.264", GpuVendor::AMD, false, true, false, false},
-		{"nvenc", "ffmpeg_nvenc", "NVIDIA NVENC H.264", GpuVendor::NVIDIA, false, true, false, false},
-		{"qsv", "obs_qsv11", "Intel QuickSync H.264", GpuVendor::Intel, false, true, false, false},
+		{"amd", "h264_texture_amf", "AMD AMF H.264", GpuVendor::AMD, false, false, true, false, false},
+		{"nvenc", "ffmpeg_nvenc", "NVIDIA NVENC H.264", GpuVendor::NVIDIA, false, false, true, false, false},
+		{"qsv", "obs_qsv11", "Intel QuickSync H.264", GpuVendor::Intel, false, false, true, false, false},
 
 		// Fallback Software
-		{"x264", "obs_x264", "Software (x264)", GpuVendor::Unknown, false, false, false, false}
+		{"x264", "obs_x264", "Software (x264)", GpuVendor::Unknown, false, false, false, false, false}
 	};
 
 	if (!obs_initialized()) {
@@ -123,13 +129,19 @@ std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 			return enc;
 		}
 	}
-	// 2. Try functional Hardware H.264
+	// 2. Try functional Hardware HEVC
 	for (const auto &enc : encoders_) {
-		if (enc.is_hardware && !enc.is_av1 && enc.is_functional) {
+		if (enc.is_hardware && enc.is_hevc && enc.is_functional) {
 			return enc;
 		}
 	}
-	// 3. Fallback
+	// 3. Try functional Hardware H.264
+	for (const auto &enc : encoders_) {
+		if (enc.is_hardware && !enc.is_av1 && !enc.is_hevc && enc.is_functional) {
+			return enc;
+		}
+	}
+	// 4. Fallback
 	for (const auto &enc : encoders_) {
 		if (enc.is_functional) {
 			return enc;
@@ -139,6 +151,31 @@ std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 		return encoders_.front();
 	}
 	return std::nullopt;
+}
+
+std::optional<HardwareEncoder> EncoderManager::find_best_for_codec(const std::string &codec) const
+{
+	if (codec == "av1") {
+		for (const auto &enc : encoders_) {
+			if (enc.is_hardware && enc.is_av1 && enc.is_functional) return enc;
+		}
+	} else if (codec == "hevc" || codec == "h265") {
+		for (const auto &enc : encoders_) {
+			if (enc.is_hardware && enc.is_hevc && enc.is_functional) return enc;
+		}
+	} else if (codec == "h264" || codec == "avc") {
+		for (const auto &enc : encoders_) {
+			if (enc.is_hardware && !enc.is_av1 && !enc.is_hevc && enc.is_functional) return enc;
+		}
+	}
+
+	// If requested hardware codec is not available, check for exact match by simple_name
+	for (const auto &enc : encoders_) {
+		if (enc.simple_name == codec && enc.is_functional) return enc;
+	}
+
+	// Fallback to best recommended
+	return best_recommended_encoder();
 }
 
 std::optional<HardwareEncoder> EncoderManager::find_encoder(const std::string &simple_name) const
@@ -258,6 +295,22 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 		}
 	}
 
+	uint32_t base_cx = options.base_width & ~1u;
+	uint32_t base_cy = options.base_height & ~1u;
+	uint32_t out_cx = options.output_width & ~1u;
+	uint32_t out_cy = options.output_height & ~1u;
+	if (base_cx == 0) base_cx = 1920;
+	if (base_cy == 0) base_cy = 1080;
+	if (out_cx == 0) out_cx = 1920;
+	if (out_cy == 0) out_cy = 1080;
+
+	// Never upscale
+	if (out_cx > base_cx) out_cx = base_cx;
+	if (out_cy > base_cy) out_cy = base_cy;
+
+	std::string scale_type = options.scale_type.empty() ? "lanczos" : options.scale_type;
+	bool is_cbr = (options.rate_control == "cbr" || options.recording_quality == "Stream");
+
 	out << "[General]\n";
 	out << "Name=" << profile_name << "\n\n";
 
@@ -269,8 +322,11 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 		out << "FilePath=" << replaced_path << "\n";
 	}
 	out << "RecFormat2=" << options.recording_format << "\n";
-	out << "RecQuality=" << options.recording_quality << "\n";
+	out << "RecQuality=" << (is_cbr ? "Stream" : "HQ") << "\n";
 	out << "RecEncoder=" << options.encoder_simple_id << "\n";
+	if (is_cbr) {
+		out << "VBitrate=" << options.video_bitrate_kbps << "\n";
+	}
 	out << "RecRB=true\n";
 	out << "RecRBTime=" << options.replay_buffer_seconds << "\n";
 	out << "RecRBSize=" << options.replay_buffer_max_mb << "\n";
@@ -284,21 +340,32 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 		out << "RecFilePath=" << replaced_path << "\n";
 	}
 	out << "RecFormat2=" << options.recording_format << "\n";
+	out << "RecEncoder=" << options.encoder_simple_id << "\n";
+	out << "RecTracks=1\n";
+	if (is_cbr) {
+		out << "RateControl=CBR\n";
+		out << "RecBitrate=" << options.video_bitrate_kbps << "\n";
+	} else {
+		out << "RateControl=CQP\n";
+		out << "CQP=" << options.cqp_value << "\n";
+	}
+	out << "KeyintSec=" << options.keyframe_interval_sec << "\n";
+	out << "Preset=" << options.preset << "\n";
 	out << "RecRB=true\n";
 	out << "RecRBTime=" << options.replay_buffer_seconds << "\n";
 	out << "RecRBSize=" << options.replay_buffer_max_mb << "\n\n";
 
 	out << "[Video]\n";
-	out << "BaseCX=" << options.base_width << "\n";
-	out << "BaseCY=" << options.base_height << "\n";
-	out << "OutputCX=" << options.output_width << "\n";
-	out << "OutputCY=" << options.output_height << "\n";
+	out << "BaseCX=" << base_cx << "\n";
+	out << "BaseCY=" << base_cy << "\n";
+	out << "OutputCX=" << out_cx << "\n";
+	out << "OutputCY=" << out_cy << "\n";
 	out << "FPSType=0\n";
 	out << "FPSCommon=" << options.fps << "\n";
 	out << "FPSInt=" << options.fps << "\n";
 	out << "FPSNum=" << options.fps << "\n";
 	out << "FPSDen=1\n";
-	out << "ScaleType=bicubic\n";
+	out << "ScaleType=" << scale_type << "\n";
 	out << "ColorFormat=NV12\n";
 	out << "ColorSpace=709\n";
 	out << "ColorRange=Partial\n";

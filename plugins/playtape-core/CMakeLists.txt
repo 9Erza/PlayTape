@@ -37,6 +37,8 @@ target_sources(
     core/audio_manager.cpp
     core/encoder_manager.hpp
     core/encoder_manager.cpp
+    core/recording_profile.hpp
+    core/recording_profile.cpp
     core/clip_export_service.hpp
     core/clip_export_service.cpp
     core/playtape_version.hpp
@@ -92,6 +94,8 @@ target_sources(
     frontend/clip_timeline_widget.cpp
     frontend/native_video_player.hpp
     frontend/native_video_player.cpp
+    frontend/delete_clip_dialog.hpp
+    frontend/delete_clip_dialog.cpp
     frontend/clip_player_dialog.hpp
     frontend/clip_player_dialog.cpp
     frontend/clip_editor_widget.hpp
@@ -150,7 +154,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.12.2-m4d"
+    PLAYTAPE_VERSION_STRING="0.13.0-m4e"
 )
 
 target_include_directories(
@@ -208,6 +212,7 @@ add_executable(
   tests/test_clip_editor.cpp
   tests/test_hotkeys_and_reliability.cpp
   tests/test_clip_library.cpp
+  tests/test_recording_profiles.cpp
   core/logger.cpp
   core/config.cpp
   core/game_identity.cpp
@@ -219,6 +224,7 @@ add_executable(
   core/capture_state_manager.cpp
   core/audio_manager.cpp
   core/encoder_manager.cpp
+  core/recording_profile.cpp
   core/clip_export_service.cpp
   core/hotkey_manager.cpp
   core/clip_metadata.cpp
@@ -255,7 +261,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.12.2-m4d"
+    PLAYTAPE_VERSION_STRING="0.13.0-m4e"
 )
 
 target_include_directories(

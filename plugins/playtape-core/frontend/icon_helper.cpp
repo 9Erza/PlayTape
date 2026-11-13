@@ -722,4 +722,34 @@ QIcon IconHelper::scissors_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::trash_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	// Lid handle and bar
+	p.drawLine(QPointF(s * 0.40f, s * 0.18f), QPointF(s * 0.60f, s * 0.18f));
+	p.drawLine(QPointF(s * 0.20f, s * 0.26f), QPointF(s * 0.80f, s * 0.26f));
+
+	// Can body
+	QPainterPath can;
+	can.moveTo(s * 0.26f, s * 0.32f);
+	can.lineTo(s * 0.30f, s * 0.84f);
+	can.lineTo(s * 0.70f, s * 0.84f);
+	can.lineTo(s * 0.74f, s * 0.32f);
+	p.drawPath(can);
+
+	// Vertical lines inside can
+	p.drawLine(QPointF(s * 0.42f, s * 0.40f), QPointF(s * 0.42f, s * 0.74f));
+	p.drawLine(QPointF(s * 0.58f, s * 0.40f), QPointF(s * 0.58f, s * 0.74f));
+
+	p.end();
+	return QIcon(pm);
+}
+
 } // namespace playtape::frontend

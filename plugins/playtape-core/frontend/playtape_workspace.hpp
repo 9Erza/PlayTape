@@ -176,6 +176,18 @@ private slots:
 	void update_diagnostics_ui();
 	void simulate_update_found_for_demo();
 
+	// M4-E Recording Engine & Profiles Slots
+	void on_settings_display_changed(int index);
+	void on_settings_res_changed(int index);
+	void on_settings_fps_changed(int index);
+	void on_settings_codec_changed(int index);
+	void on_settings_rc_changed(int index);
+	void on_settings_cbr_changed(int value);
+	void on_settings_advanced_toggled(bool checked);
+	void on_recording_apply_clicked();
+	void on_recording_reset_clicked();
+	void update_recording_summary_ui();
+
 	// M4-B Smart Clips Slots
 	void on_settings_smart_master_toggled(bool checked);
 	void on_settings_smart_cs2_toggled(bool checked);
@@ -346,6 +358,34 @@ private:
 	QLabel *m_output_folder_label = nullptr;
 	QLabel *m_folder_warning_badge = nullptr;
 	QPushButton *m_reset_folder_btn = nullptr;
+
+	// M4-E Studio Preview GPU Optimization Placeholder
+	QWidget *m_preview_placeholder = nullptr;
+	QPushButton *m_preview_enable_btn = nullptr;
+
+	// M4-E Recording Engine & Profiles View
+	QComboBox *m_settings_display_combo = nullptr;
+	QComboBox *m_settings_res_combo = nullptr;
+	QComboBox *m_settings_fps_combo = nullptr;
+	QComboBox *m_settings_codec_combo = nullptr;
+	QComboBox *m_settings_rc_combo = nullptr;
+	QLabel *m_settings_cbr_lbl = nullptr;
+	QSpinBox *m_settings_cbr_spin = nullptr;
+	QLabel *m_settings_ram_calc_lbl = nullptr;
+	QCheckBox *m_settings_advanced_toggle = nullptr;
+	QWidget *m_settings_advanced_container = nullptr;
+	QSpinBox *m_adv_width_spin = nullptr;
+	QSpinBox *m_adv_height_spin = nullptr;
+	QSpinBox *m_adv_fps_spin = nullptr;
+	QSlider *m_adv_cqp_slider = nullptr;
+	QSpinBox *m_adv_cqp_spin = nullptr;
+	QSpinBox *m_adv_keyint_spin = nullptr;
+	QComboBox *m_adv_preset_combo = nullptr;
+	QComboBox *m_adv_scale_combo = nullptr;
+	QPushButton *m_recording_apply_btn = nullptr;
+	QPushButton *m_recording_reset_btn = nullptr;
+	QLabel *m_recording_status_msg = nullptr;
+	bool m_updating_recording_ui = false;
 
 	// Audio Settings View Widgets (M2-D)
 	QComboBox *m_settings_mic_device_combo = nullptr;

@@ -14,6 +14,7 @@ void run_encoder_defaults_tests();
 void run_hotkeys_and_reliability_tests();
 void run_diagnostics_and_updates_tests();
 void run_smart_clips_tests();
+void run_recording_profiles_tests();
 }
 
 void run_game_profile_tests();
@@ -46,7 +47,7 @@ int main(int argc, char *argv[])
 	assert(cfg.language == "auto");
 	assert(cfg.game_discovery_enabled == true);
 	assert(cfg.classic_ui == false);
-	assert(cfg.preview_enabled == true);
+	assert(cfg.preview_enabled == false);
 	assert(cfg.recordings_path.empty());
 	assert(cfg.minimize_to_tray_on_close == true);
 	assert(cfg.start_minimized_to_tray == false);
@@ -122,6 +123,9 @@ int main(int argc, char *argv[])
 	// Run Smart Clips & Game Events tests (M4-B)
 	playtape::tests::run_smart_clips_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime + DiagnosticsUpdates + SmartClips) PASSED!" << std::endl;
+	// Run Universal Recording Engine & Profiles tests (M4-E)
+	playtape::tests::run_recording_profiles_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime + DiagnosticsUpdates + SmartClips + RecordingProfiles) PASSED!" << std::endl;
 	return 0;
 }

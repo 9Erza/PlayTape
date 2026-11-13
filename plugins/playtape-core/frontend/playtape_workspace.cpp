@@ -12,6 +12,7 @@
 #include "../core/replay_models.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/encoder_manager.hpp"
+#include "../core/recording_profile.hpp"
 #include "audio_mixer_card.hpp"
 #include "clip_editor_widget.hpp"
 #include "clip_timeline_widget.hpp"
@@ -1483,6 +1484,42 @@ void PlayTapeWorkspace::setup_studio_view()
 	auto *canvas_layout = new QVBoxLayout(m_canvas_holder);
 	canvas_layout->setContentsMargins(0, 0, 0, 0);
 	canvas_layout->setSpacing(0);
+
+	// Studio Preview GPU Optimization Placeholder (Default OFF)
+	m_preview_placeholder = new QWidget(m_canvas_holder);
+	m_preview_placeholder->setStyleSheet("background-color: #0c0e12; border-radius: 6px;");
+	auto *ph_layout = new QVBoxLayout(m_preview_placeholder);
+	ph_layout->setAlignment(Qt::AlignCenter);
+	ph_layout->setSpacing(12);
+
+	auto *ph_icon = new QLabel(m_preview_placeholder);
+	ph_icon->setPixmap(IconHelper::eye_icon(false, 32, QColor("#64748b")).pixmap(32, 32));
+	ph_icon->setAlignment(Qt::AlignCenter);
+	ph_layout->addWidget(ph_icon);
+
+	auto *ph_title = new QLabel("Podgląd sceny wstrzymany (oszczędzanie zasobów GPU)", m_preview_placeholder);
+	ph_title->setStyleSheet("color: #cbd5e1; font-size: 13px; font-weight: 700;");
+	ph_title->setAlignment(Qt::AlignCenter);
+	ph_layout->addWidget(ph_title);
+
+	auto *ph_desc = new QLabel("Przechwytywanie gry, bufor powtórek i sprzętowy enkoder działają w tle z pełną wydajnością.", m_preview_placeholder);
+	ph_desc->setStyleSheet("color: #64748b; font-size: 11px;");
+	ph_desc->setAlignment(Qt::AlignCenter);
+	ph_layout->addWidget(ph_desc);
+
+	m_preview_enable_btn = new QPushButton("Włącz podgląd w Studio", m_preview_placeholder);
+	m_preview_enable_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_preview_enable_btn->setFixedWidth(190);
+	m_preview_enable_btn->setStyleSheet("padding: 8px 16px; font-weight: 700;");
+	connect(m_preview_enable_btn, &QPushButton::clicked, this, [this]() {
+		set_preview_display_enabled(true);
+	});
+	ph_layout->addWidget(m_preview_enable_btn, 0, Qt::AlignCenter);
+
+	canvas_layout->addWidget(m_preview_placeholder, 1);
+	bool prev_on = Config::instance().data().preview_enabled;
+	m_preview_placeholder->setVisible(!prev_on);
+
 	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
 
 	// Native PlayTape Audio Mixer Card (M2-D)
@@ -1677,10 +1714,6 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar 1:1"));
 	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
 	trans_grid->addWidget(m_reset_btn, 1, 1);
-	m_reset_btn->setMinimumHeight(30);
-	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar 1:1"));
-	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
-	trans_grid->addWidget(m_reset_btn, 1, 1);
 
 	sel_layout->addLayout(trans_grid);
 
@@ -1787,76 +1820,257 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	QWidget *content = m_settings_stack;
 
-	// Card 1: Replay Buffer
-	auto *replay_card = new QFrame(content);
-	replay_card->setProperty("class", "PlayTapeCard");
-	auto *replay_layout = new QVBoxLayout(replay_card);
-	replay_layout->setSpacing(12);
+	// =============================================================
+	// Card 1: Główne Parametry Nagrywania i Enkoderów (M4-E)
+	// =============================================================
+	auto *recording_card = new QFrame(content);
+	recording_card->setProperty("class", "PlayTapeCard");
+	auto *rec_layout = new QVBoxLayout(recording_card);
+	rec_layout->setSpacing(14);
 
-	auto *replay_hdr = new QLabel(tr_text("PlayTape.Settings.ReplayGroup", "Bufor Powtórek (Replay Buffer)"), replay_card);
-	replay_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	replay_layout->addWidget(replay_hdr);
+	auto *rec_hdr = new QLabel("Główne Parametry Nagrywania i Enkoderów", recording_card);
+	rec_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 14px;");
+	rec_layout->addWidget(rec_hdr);
 
-	auto *dur_row = new QHBoxLayout();
-	auto *dur_lbl = new QLabel(tr_text("PlayTape.Settings.ReplayDuration", "Długość bufora powtórek:"), replay_card);
-	dur_row->addWidget(dur_lbl);
-
-	m_duration_slider = new QSlider(Qt::Horizontal, replay_card);
-	m_duration_slider->setRange(15, 300);
-	m_duration_slider->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
-	dur_row->addWidget(m_duration_slider, 1);
-
-	m_duration_spin = new QSpinBox(replay_card);
-	m_duration_spin->setRange(15, 300);
-	m_duration_spin->setSuffix(" s");
-	m_duration_spin->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
-	dur_row->addWidget(m_duration_spin);
-
-	connect(m_duration_slider, &QSlider::valueChanged, m_duration_spin, &QSpinBox::setValue);
-	connect(m_duration_spin, &QSpinBox::valueChanged, m_duration_slider, &QSlider::setValue);
-	connect(m_duration_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_duration_changed);
-
-	replay_layout->addLayout(dur_row);
-
-	m_auto_replay_check = new QCheckBox(tr_text("PlayTape.Settings.AutoReplay", "Automatycznie uruchamiaj bufor po wykryciu gry"), replay_card);
-	m_auto_replay_check->setChecked(Config::instance().data().auto_replay_buffer);
-	connect(m_auto_replay_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_auto_replay_toggled);
-	replay_layout->addWidget(m_auto_replay_check);
-
-	m_auto_save_check = new QCheckBox(tr_text("PlayTape.Settings.AutoSaveOnExit", "Automatycznie zapisuj klip po zakończeniu gry"), replay_card);
-	m_auto_save_check->setChecked(Config::instance().data().auto_save_on_game_exit);
-	connect(m_auto_save_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_auto_save_toggled);
-	replay_layout->addWidget(m_auto_save_check);
-
-	auto *hybrid_notice = new QLabel(tr_text("PlayTape.Settings.HybridMp4Notice", "Format zapisu: Hybrid MP4 (odporny na awarie systemu i zawieszenia gier)"), replay_card);
-	hybrid_notice->setStyleSheet("color: #64748b; font-size: 11px;");
-	replay_layout->addWidget(hybrid_notice);
-
-	// Card 2: Hardware & Video Acceleration
-	auto *hw_card = new QFrame(content);
-	hw_card->setProperty("class", "PlayTapeCard");
-	auto *hw_layout = new QVBoxLayout(hw_card);
-	hw_layout->setSpacing(10);
-
-	auto *hw_hdr = new QLabel(tr_text("PlayTape.Settings.HardwareGroup", "Sprzęt i Akceleracja Wideo"), hw_card);
-	hw_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	hw_layout->addWidget(hw_hdr);
+	// Hardware detection badges row
+	auto *hw_badges_row = new QHBoxLayout();
+	hw_badges_row->setSpacing(8);
 
 	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
 	auto best_enc = EncoderManager::instance().best_recommended_encoder();
 	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
 
-	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), hw_card);
-	m_hardware_gpu_label->setStyleSheet("color: #cbd5e1; font-size: 12px; font-weight: 600;");
-	hw_layout->addWidget(m_hardware_gpu_label);
+	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), recording_card);
+	m_hardware_gpu_label->setStyleSheet("background-color: #161922; border: 1px solid #232838; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px; font-weight: 600;");
+	hw_badges_row->addWidget(m_hardware_gpu_label);
 
-	m_hardware_encoder_label = new QLabel(QString::fromStdString("Enkoder: " + enc_name + " • Hybrid MP4"), hw_card);
-	m_hardware_encoder_label->setStyleSheet("color: #00d2c4; font-size: 12px; font-weight: 600;");
-	hw_layout->addWidget(m_hardware_encoder_label);
+	m_hardware_encoder_label = new QLabel(QString::fromStdString("Enkoder: " + enc_name + " • Hybrid MP4"), recording_card);
+	m_hardware_encoder_label->setStyleSheet("background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; padding: 6px 10px; color: #34d399; font-size: 11px; font-weight: 600;");
+	hw_badges_row->addWidget(m_hardware_encoder_label);
+	hw_badges_row->addStretch(1);
+	rec_layout->addLayout(hw_badges_row);
 
-	auto *res_label = new QLabel(tr_text("PlayTape.Settings.Resolution", "Rozdzielczość bazy i wyjścia:") + "  1920 × 1080 @ 60 FPS", hw_card);
-	res_label->setStyleSheet("color: #94a3b8; font-size: 12px;");
-	hw_layout->addWidget(res_label);
+	// Grid for primary parameters
+	auto *param_grid = new QGridLayout();
+	param_grid->setSpacing(10);
+
+	// 1. Display selection
+	auto *disp_lbl = new QLabel("Ekran źródłowy:", recording_card);
+	disp_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px; min-width: 150px;");
+	param_grid->addWidget(disp_lbl, 0, 0);
+
+	m_settings_display_combo = new QComboBox(recording_card);
+	auto displays = core::RecordingProfileService::detect_displays();
+	for (const auto &d : displays) {
+		m_settings_display_combo->addItem(QString::fromStdString(d.name), d.id);
+	}
+	connect(m_settings_display_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_display_changed);
+	param_grid->addWidget(m_settings_display_combo, 0, 1);
+
+	// 2. Output Resolution
+	auto *res_lbl = new QLabel("Rozdzielczość wyjściowa:", recording_card);
+	res_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(res_lbl, 1, 0);
+
+	m_settings_res_combo = new QComboBox(recording_card);
+	connect(m_settings_res_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_res_changed);
+	param_grid->addWidget(m_settings_res_combo, 1, 1);
+
+	// 3. FPS
+	auto *fps_lbl = new QLabel("Płynność klatek (FPS):", recording_card);
+	fps_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(fps_lbl, 2, 0);
+
+	m_settings_fps_combo = new QComboBox(recording_card);
+	m_settings_fps_combo->addItem("60 FPS (Zalecane dla gier)", 60);
+	m_settings_fps_combo->addItem("30 FPS (Oszczędne dla słabszych GPU)", 30);
+	m_settings_fps_combo->addItem("120 FPS (Wysoka płynność / High Refresh)", 120);
+	m_settings_fps_combo->setCurrentIndex(0);
+	connect(m_settings_fps_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_fps_changed);
+	param_grid->addWidget(m_settings_fps_combo, 2, 1);
+
+	// 4. Codec
+	auto *codec_lbl = new QLabel("Kodek wideo:", recording_card);
+	codec_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(codec_lbl, 3, 0);
+
+	m_settings_codec_combo = new QComboBox(recording_card);
+	m_settings_codec_combo->addItem("AV1 (Zalecany, najlepsza jakość / rozmiar)", "av1");
+	m_settings_codec_combo->addItem("HEVC / H.265 (Wysoka wydajność sprzętowa)", "hevc");
+	m_settings_codec_combo->addItem("H.264 / AVC (Maksymalna kompatybilność)", "h264");
+	connect(m_settings_codec_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_codec_changed);
+	param_grid->addWidget(m_settings_codec_combo, 3, 1);
+
+	// 5. Rate Control
+	auto *rc_lbl = new QLabel("Tryb jakości (Rate Control):", recording_card);
+	rc_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(rc_lbl, 4, 0);
+
+	m_settings_rc_combo = new QComboBox(recording_card);
+	m_settings_rc_combo->addItem("Stała jakość (CQP 22, zalecana — brak strat detali)", "cqp");
+	m_settings_rc_combo->addItem("Stały bitrate (CBR — zoptymalizowany pod rozdzielczość)", "cbr");
+	connect(m_settings_rc_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_rc_changed);
+	param_grid->addWidget(m_settings_rc_combo, 4, 1);
+
+	// 6. CBR Bitrate (active when CBR selected)
+	m_settings_cbr_lbl = new QLabel("Przepływność CBR (kbps):", recording_card);
+	m_settings_cbr_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(m_settings_cbr_lbl, 5, 0);
+
+	m_settings_cbr_spin = new QSpinBox(recording_card);
+	m_settings_cbr_spin->setRange(2000, 150000);
+	m_settings_cbr_spin->setSingleStep(500);
+	m_settings_cbr_spin->setSuffix(" kbps");
+	m_settings_cbr_spin->setValue(12000);
+	connect(m_settings_cbr_spin, QOverload<int>::of(&QSpinBox::valueChanged), this, &PlayTapeWorkspace::on_settings_cbr_changed);
+	param_grid->addWidget(m_settings_cbr_spin, 5, 1);
+	m_settings_cbr_lbl->setVisible(false);
+	m_settings_cbr_spin->setVisible(false);
+
+	// 7. Replay duration slider
+	auto *dur_lbl = new QLabel("Długość bufora powtórek:", recording_card);
+	dur_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(dur_lbl, 6, 0);
+
+	auto *dur_box = new QHBoxLayout();
+	m_duration_slider = new QSlider(Qt::Horizontal, recording_card);
+	m_duration_slider->setRange(15, 300);
+	m_duration_slider->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
+	dur_box->addWidget(m_duration_slider, 1);
+
+	m_duration_spin = new QSpinBox(recording_card);
+	m_duration_spin->setRange(15, 300);
+	m_duration_spin->setSuffix(" s");
+	m_duration_spin->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
+	dur_box->addWidget(m_duration_spin);
+	connect(m_duration_slider, &QSlider::valueChanged, m_duration_spin, &QSpinBox::setValue);
+	connect(m_duration_spin, &QSpinBox::valueChanged, m_duration_slider, &QSlider::setValue);
+	connect(m_duration_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_duration_changed);
+	param_grid->addLayout(dur_box, 6, 1);
+
+	rec_layout->addLayout(param_grid);
+
+	// Dynamic RAM calculation badge
+	m_settings_ram_calc_lbl = new QLabel("Szacowane zużycie RAM bufora: ~256 MB (dynamicznie przydzielane)", recording_card);
+	m_settings_ram_calc_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 12px; color: #38bdf8; font-size: 11px; font-weight: 600;");
+	rec_layout->addWidget(m_settings_ram_calc_lbl);
+
+	// Automation checkboxes
+	m_auto_replay_check = new QCheckBox(tr_text("PlayTape.Settings.AutoReplay", "Automatycznie uruchamiaj bufor po wykryciu gry"), recording_card);
+	m_auto_replay_check->setChecked(Config::instance().data().auto_replay_buffer);
+	connect(m_auto_replay_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_auto_replay_toggled);
+	rec_layout->addWidget(m_auto_replay_check);
+
+	m_auto_save_check = new QCheckBox(tr_text("PlayTape.Settings.AutoSaveOnExit", "Automatycznie zapisuj klip po zakończeniu gry"), recording_card);
+	m_auto_save_check->setChecked(Config::instance().data().auto_save_on_game_exit);
+	connect(m_auto_save_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_auto_save_toggled);
+	rec_layout->addWidget(m_auto_save_check);
+
+	// Advanced Settings Collapsible Container
+	m_settings_advanced_toggle = new QCheckBox("Włącz zaawansowane parametry enkodera i skalowania (dla ekspertów)", recording_card);
+	m_settings_advanced_toggle->setStyleSheet("font-weight: 700; color: #a855f7; margin-top: 6px;");
+	connect(m_settings_advanced_toggle, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_advanced_toggled);
+	rec_layout->addWidget(m_settings_advanced_toggle);
+
+	m_settings_advanced_container = new QWidget(recording_card);
+	m_settings_advanced_container->setStyleSheet("background-color: #131620; border: 1px solid #232838; border-radius: 6px; padding: 10px;");
+	m_settings_advanced_container->setVisible(false);
+	auto *adv_layout = new QGridLayout(m_settings_advanced_container);
+	adv_layout->setSpacing(10);
+
+	// Custom WxH
+	auto *c_res_lbl = new QLabel("Własna rozdzielczość (szer x wys):", m_settings_advanced_container);
+	adv_layout->addWidget(c_res_lbl, 0, 0);
+	auto *c_res_box = new QHBoxLayout();
+	m_adv_width_spin = new QSpinBox(m_settings_advanced_container);
+	m_adv_width_spin->setRange(640, 7680);
+	m_adv_width_spin->setValue(1920);
+	m_adv_width_spin->setSingleStep(2);
+	c_res_box->addWidget(m_adv_width_spin);
+	auto *x_lbl = new QLabel("x", m_settings_advanced_container);
+	x_lbl->setAlignment(Qt::AlignCenter);
+	c_res_box->addWidget(x_lbl);
+	m_adv_height_spin = new QSpinBox(m_settings_advanced_container);
+	m_adv_height_spin->setRange(360, 4320);
+	m_adv_height_spin->setValue(1080);
+	m_adv_height_spin->setSingleStep(2);
+	c_res_box->addWidget(m_adv_height_spin);
+	adv_layout->addLayout(c_res_box, 0, 1);
+
+	// Custom FPS
+	auto *c_fps_lbl = new QLabel("Własny klatkaż FPS:", m_settings_advanced_container);
+	adv_layout->addWidget(c_fps_lbl, 1, 0);
+	m_adv_fps_spin = new QSpinBox(m_settings_advanced_container);
+	m_adv_fps_spin->setRange(15, 240);
+	m_adv_fps_spin->setValue(60);
+	adv_layout->addWidget(m_adv_fps_spin, 1, 1);
+
+	// CQP quality factor
+	auto *c_cqp_lbl = new QLabel("Wartość CQP (stała jakość, niższa = lepsza):", m_settings_advanced_container);
+	adv_layout->addWidget(c_cqp_lbl, 2, 0);
+	auto *c_cqp_box = new QHBoxLayout();
+	m_adv_cqp_slider = new QSlider(Qt::Horizontal, m_settings_advanced_container);
+	m_adv_cqp_slider->setRange(15, 35);
+	m_adv_cqp_slider->setValue(22);
+	c_cqp_box->addWidget(m_adv_cqp_slider, 1);
+	m_adv_cqp_spin = new QSpinBox(m_settings_advanced_container);
+	m_adv_cqp_spin->setRange(15, 35);
+	m_adv_cqp_spin->setValue(22);
+	c_cqp_box->addWidget(m_adv_cqp_spin);
+	connect(m_adv_cqp_slider, &QSlider::valueChanged, m_adv_cqp_spin, &QSpinBox::setValue);
+	connect(m_adv_cqp_spin, &QSpinBox::valueChanged, m_adv_cqp_slider, &QSlider::setValue);
+	adv_layout->addLayout(c_cqp_box, 2, 1);
+
+	// Keyframe interval
+	auto *key_lbl = new QLabel("Interwał klatek kluczowych (Keyframe):", m_settings_advanced_container);
+	adv_layout->addWidget(key_lbl, 3, 0);
+	m_adv_keyint_spin = new QSpinBox(m_settings_advanced_container);
+	m_adv_keyint_spin->setRange(1, 5);
+	m_adv_keyint_spin->setValue(2);
+	m_adv_keyint_spin->setSuffix(" s");
+	adv_layout->addWidget(m_adv_keyint_spin, 3, 1);
+
+	// Encoder Preset
+	auto *preset_lbl = new QLabel("Preset kodowania GPU:", m_settings_advanced_container);
+	adv_layout->addWidget(preset_lbl, 4, 0);
+	m_adv_preset_combo = new QComboBox(m_settings_advanced_container);
+	m_adv_preset_combo->addItem("Jakość (Quality — zalecana)", "quality");
+	m_adv_preset_combo->addItem("Zrównoważony (Balanced)", "balanced");
+	m_adv_preset_combo->addItem("Szybkość (Speed / Low Latency)", "speed");
+	adv_layout->addWidget(m_adv_preset_combo, 4, 1);
+
+	// Downscale filter
+	auto *scale_lbl = new QLabel("Filtr skalowania downscale:", m_settings_advanced_container);
+	adv_layout->addWidget(scale_lbl, 5, 0);
+	m_adv_scale_combo = new QComboBox(m_settings_advanced_container);
+	m_adv_scale_combo->addItem("Lanczos (36 próbek, najwyższa ostrość detali)", "lanczos");
+	m_adv_scale_combo->addItem("Bicubic (16 próbek, standardowy)", "bicubic");
+	adv_layout->addWidget(m_adv_scale_combo, 5, 1);
+
+	rec_layout->addWidget(m_settings_advanced_container);
+
+	// Action buttons row: [Przywróć zalecane] and [Zastosuj parametry nagrywania]
+	auto *action_btn_row = new QHBoxLayout();
+	action_btn_row->setSpacing(10);
+
+	m_recording_reset_btn = new QPushButton("Przywróć zalecane (AMD RX 9070 XT)", recording_card);
+	m_recording_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_recording_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_recording_reset_clicked);
+	action_btn_row->addWidget(m_recording_reset_btn);
+
+	action_btn_row->addStretch(1);
+
+	m_recording_status_msg = new QLabel("", recording_card);
+	m_recording_status_msg->setStyleSheet("color: #4ade80; font-weight: 600; font-size: 11px;");
+	action_btn_row->addWidget(m_recording_status_msg);
+
+	m_recording_apply_btn = new QPushButton("Zastosuj parametry nagrywania", recording_card);
+	m_recording_apply_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_recording_apply_btn->setStyleSheet("padding: 8px 18px; font-weight: 700;");
+	connect(m_recording_apply_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_recording_apply_clicked);
+	action_btn_row->addWidget(m_recording_apply_btn);
+
+	rec_layout->addLayout(action_btn_row);
 
 	// Card 3: Audio & Microphone Settings (M2-D)
 	auto *audio_card = new QFrame(content);
@@ -2387,7 +2601,7 @@ void PlayTapeWorkspace::setup_settings_view()
 	smart_layout->addLayout(smart_footer_row);
 
 	// Add category pages to stacked widget
-	m_settings_stack->addWidget(make_scroll_page("Ustawienia Nagrywania i Akceleracji GPU", {replay_card, hw_card, folder_card}));
+	m_settings_stack->addWidget(make_scroll_page("Ustawienia Nagrywania i Akceleracji GPU", {recording_card, folder_card}));
 	m_settings_stack->addWidget(make_scroll_page("Dźwięk, Mikrofon i Miksowanie", {audio_card}));
 	m_settings_stack->addWidget(make_scroll_page("Globalne Skróty Klawiszowe", {hotkey_card}));
 	m_settings_stack->addWidget(make_scroll_page("Smart Clips — Automatyczne Zdarzenia z Gier", {smart_card}));
@@ -2397,6 +2611,7 @@ void PlayTapeWorkspace::setup_settings_view()
 	outer_layout->addWidget(m_settings_stack, 1);
 	m_settings_nav_list->setCurrentRow(0);
 
+	on_settings_display_changed(0);
 	update_hotkey_descriptions(Config::instance().data().replay_buffer_seconds);
 }
 
@@ -2425,11 +2640,29 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
 
-	if (s_canvas_editor) {
-		s_canvas_editor->setVisible(tab == WorkspaceTab::Studio);
-		if (tab == WorkspaceTab::Studio) {
-			s_canvas_editor->raise();
-			s_canvas_editor->update();
+	if (tab != WorkspaceTab::Studio) {
+		// Suspend preview rendering when not on Studio tab to save GPU cycles
+		if (s_main_window) {
+			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
+		}
+		if (s_canvas_editor) {
+			s_canvas_editor->setVisible(false);
+		}
+	} else {
+		// In Studio: respect preview_enabled setting
+		bool prev_enabled = Config::instance().data().preview_enabled;
+		if (s_main_window) {
+			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
+		}
+		if (s_canvas_editor) {
+			s_canvas_editor->setVisible(prev_enabled);
+			if (prev_enabled) {
+				s_canvas_editor->raise();
+				s_canvas_editor->update();
+			}
+		}
+		if (m_preview_placeholder) {
+			m_preview_placeholder->setVisible(!prev_enabled);
 		}
 	}
 
@@ -2453,12 +2686,28 @@ void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
 
 void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 {
+	bool in_studio = (m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
 	if (s_main_window) {
-		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, enable));
+		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, enable && in_studio));
+	}
+	if (s_canvas_editor) {
+		s_canvas_editor->setVisible(enable && in_studio);
+		if (enable && in_studio) {
+			s_canvas_editor->raise();
+			s_canvas_editor->update();
+		}
+	}
+	if (m_preview_placeholder) {
+		m_preview_placeholder->setVisible(!enable);
 	}
 	Config::instance().data().preview_enabled = enable;
 	Config::instance().save();
-	m_preview_toggle_btn->setChecked(enable);
+	if (m_preview_toggle_btn) {
+		m_preview_toggle_btn->setChecked(enable);
+		m_preview_toggle_btn->setText(enable ? tr_text("PlayTape.Header.PreviewEnabled", "Podgląd wideo: Wł")
+		                                     : tr_text("PlayTape.Header.PreviewDisabled", "Podgląd wideo: Wył"));
+		m_preview_toggle_btn->setIcon(IconHelper::eye_icon(enable, 14, enable ? QColor("#00d2c4") : QColor("#94a3b8")));
+	}
 }
 
 bool PlayTapeWorkspace::is_preview_display_enabled() const
@@ -3795,6 +4044,305 @@ void PlayTapeWorkspace::on_clips_refresh_clicked()
 	refresh_clips_library();
 }
 
+// M4-E Recording Engine & Profiles Slots
+void PlayTapeWorkspace::on_settings_display_changed(int index)
+{
+	if (m_updating_recording_ui || index < 0) return;
+	auto displays = core::RecordingProfileService::detect_displays();
+	if (index >= static_cast<int>(displays.size())) return;
+
+	const auto &disp = displays[index];
+	if (m_settings_res_combo) {
+		m_settings_res_combo->blockSignals(true);
+		m_settings_res_combo->clear();
+
+		auto standard_res = core::RecordingProfileService::get_standard_resolutions(disp.width, disp.height);
+		for (const auto &res : standard_res) {
+			QString label = QString("%1 × %2").arg(res.first).arg(res.second);
+			if (res.first == disp.width && res.second == disp.height) {
+				label += " (Natywna)";
+			} else if (res.second == 1080) {
+				label += " (1080p Full HD)";
+			} else if (res.second == 720) {
+				label += " (720p HD)";
+			} else if (res.second == 1440) {
+				label += " (1440p QHD)";
+			} else if (res.second == 2160) {
+				label += " (4K UHD)";
+			}
+			m_settings_res_combo->addItem(label, QPoint(res.first, res.second));
+		}
+		m_settings_res_combo->setCurrentIndex(0);
+		m_settings_res_combo->blockSignals(false);
+	}
+
+	if (m_adv_width_spin && m_adv_height_spin) {
+		m_adv_width_spin->setValue(disp.width);
+		m_adv_height_spin->setValue(disp.height);
+	}
+
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::on_settings_res_changed(int)
+{
+	if (m_updating_recording_ui || !m_settings_res_combo) return;
+	QPoint pt = m_settings_res_combo->currentData().toPoint();
+	if (pt.x() > 0 && pt.y() > 0 && m_adv_width_spin && m_adv_height_spin) {
+		m_adv_width_spin->setValue(pt.x());
+		m_adv_height_spin->setValue(pt.y());
+	}
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::on_settings_fps_changed(int)
+{
+	if (m_updating_recording_ui || !m_settings_fps_combo) return;
+	if (m_adv_fps_spin) {
+		m_adv_fps_spin->setValue(m_settings_fps_combo->currentData().toInt());
+	}
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::on_settings_codec_changed(int)
+{
+	if (m_updating_recording_ui) return;
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::on_settings_rc_changed(int index)
+{
+	if (m_updating_recording_ui) return;
+	bool is_cbr = (index == 1);
+	if (m_settings_cbr_lbl) m_settings_cbr_lbl->setVisible(is_cbr);
+	if (m_settings_cbr_spin) m_settings_cbr_spin->setVisible(is_cbr);
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::on_settings_cbr_changed(int)
+{
+	if (m_updating_recording_ui) return;
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::on_settings_advanced_toggled(bool checked)
+{
+	if (m_settings_advanced_container) {
+		m_settings_advanced_container->setVisible(checked);
+	}
+	update_recording_summary_ui();
+}
+
+void PlayTapeWorkspace::update_recording_summary_ui()
+{
+	m_updating_recording_ui = true;
+
+	uint32_t width = 1920;
+	uint32_t height = 1080;
+	if (m_settings_advanced_toggle && m_settings_advanced_toggle->isChecked() && m_adv_width_spin && m_adv_height_spin) {
+		width = static_cast<uint32_t>(m_adv_width_spin->value());
+		height = static_cast<uint32_t>(m_adv_height_spin->value());
+	} else if (m_settings_res_combo) {
+		QPoint pt = m_settings_res_combo->currentData().toPoint();
+		if (pt.x() > 0 && pt.y() > 0) {
+			width = pt.x();
+			height = pt.y();
+		}
+	}
+
+	uint32_t fps = 60;
+	if (m_settings_fps_combo) {
+		fps = m_settings_fps_combo->currentData().toUInt();
+	}
+
+	std::string codec_str = "av1";
+	if (m_settings_codec_combo) {
+		codec_str = m_settings_codec_combo->currentData().toString().toStdString();
+	}
+	auto codec_enum = core::video_codec_from_string(codec_str);
+
+	bool is_cbr = (m_settings_rc_combo && m_settings_rc_combo->currentIndex() == 1);
+	auto rc_enum = is_cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP;
+
+	// Calculate canonical or interpolated CBR bitrate
+	uint32_t calc_cbr = core::RecordingProfileService::calculate_cbr_bitrate_kbps(width, height, fps, codec_enum);
+	if (m_settings_cbr_spin) {
+		m_settings_cbr_spin->blockSignals(true);
+		m_settings_cbr_spin->setValue(calc_cbr);
+		m_settings_cbr_spin->blockSignals(false);
+	}
+
+	// Calculate dynamic RAM limit for Replay Buffer
+	uint32_t dur = m_duration_spin ? static_cast<uint32_t>(m_duration_spin->value()) : 60;
+	uint32_t ram_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+		dur, calc_cbr, rc_enum, width, height, fps, codec_enum);
+
+	if (m_settings_ram_calc_lbl) {
+		m_settings_ram_calc_lbl->setText(QString("Szacowane zużycie RAM bufora: ~%1 MB (dynamicznie przydzielane dla %2x%3 @ %4 FPS, %5s)")
+			.arg(ram_mb).arg(width).arg(height).arg(fps).arg(dur));
+	}
+
+	// Update Encoder badge
+	auto best_enc = EncoderManager::instance().find_best_for_codec(codec_str);
+	if (m_hardware_encoder_label) {
+		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name) : "AMD AMF AV1";
+		m_hardware_encoder_label->setText("Enkoder: " + enc_disp + " • Format: Hybrid MP4");
+	}
+
+	m_updating_recording_ui = false;
+}
+
+void PlayTapeWorkspace::on_recording_reset_clicked()
+{
+	m_updating_recording_ui = true;
+	auto defaults = core::RecordingProfileService::get_recommended_settings();
+
+	if (m_settings_display_combo) m_settings_display_combo->setCurrentIndex(defaults.monitor_id);
+	on_settings_display_changed(defaults.monitor_id);
+
+	if (m_settings_fps_combo) m_settings_fps_combo->setCurrentIndex(0); // 60 FPS
+	if (m_settings_codec_combo) m_settings_codec_combo->setCurrentIndex(0); // AV1
+	if (m_settings_rc_combo) {
+		m_settings_rc_combo->setCurrentIndex(0); // CQP
+		if (m_settings_cbr_lbl) m_settings_cbr_lbl->setVisible(false);
+		if (m_settings_cbr_spin) m_settings_cbr_spin->setVisible(false);
+	}
+	if (m_duration_slider) m_duration_slider->setValue(60);
+	if (m_duration_spin) m_duration_spin->setValue(60);
+	if (m_settings_advanced_toggle) {
+		m_settings_advanced_toggle->setChecked(false);
+		if (m_settings_advanced_container) m_settings_advanced_container->setVisible(false);
+	}
+	if (m_adv_cqp_slider) m_adv_cqp_slider->setValue(22);
+	if (m_adv_cqp_spin) m_adv_cqp_spin->setValue(22);
+	if (m_adv_keyint_spin) m_adv_keyint_spin->setValue(2);
+	if (m_adv_preset_combo) m_adv_preset_combo->setCurrentIndex(0);
+	if (m_adv_scale_combo) m_adv_scale_combo->setCurrentIndex(0);
+
+	m_updating_recording_ui = false;
+	update_recording_summary_ui();
+
+	if (m_recording_status_msg) {
+		m_recording_status_msg->setText("Przywrócono zalecane parametry dla AMD Radeon RX 9070 XT.");
+		QTimer::singleShot(3000, this, [this]() {
+			if (m_recording_status_msg) m_recording_status_msg->clear();
+		});
+	}
+}
+
+void PlayTapeWorkspace::on_recording_apply_clicked()
+{
+	core::RecordingSettings s;
+	auto displays = core::RecordingProfileService::detect_displays();
+	int disp_idx = m_settings_display_combo ? m_settings_display_combo->currentIndex() : 0;
+	if (disp_idx < 0 || disp_idx >= static_cast<int>(displays.size())) disp_idx = 0;
+	const auto &disp = displays[disp_idx];
+
+	s.monitor_id = disp.id;
+	s.base_width = disp.width;
+	s.base_height = disp.height;
+
+	if (m_settings_advanced_toggle && m_settings_advanced_toggle->isChecked() && m_adv_width_spin && m_adv_height_spin) {
+		s.output_width = static_cast<uint32_t>(m_adv_width_spin->value());
+		s.output_height = static_cast<uint32_t>(m_adv_height_spin->value());
+		s.fps = static_cast<uint32_t>(m_adv_fps_spin ? m_adv_fps_spin->value() : 60);
+		s.quality_cqp = m_adv_cqp_spin ? m_adv_cqp_spin->value() : 22;
+		s.keyframe_interval_sec = m_adv_keyint_spin ? m_adv_keyint_spin->value() : 2;
+		s.preset = m_adv_preset_combo ? core::encoder_preset_from_string(m_adv_preset_combo->currentData().toString().toStdString()) : core::EncoderPreset::Quality;
+		s.advanced_mode_enabled = true;
+	} else {
+		QPoint pt = m_settings_res_combo ? m_settings_res_combo->currentData().toPoint() : QPoint(1920, 1080);
+		s.output_width = (pt.x() > 0) ? pt.x() : 1920;
+		s.output_height = (pt.y() > 0) ? pt.y() : 1080;
+		s.fps = m_settings_fps_combo ? m_settings_fps_combo->currentData().toUInt() : 60;
+		s.quality_cqp = 22;
+		s.keyframe_interval_sec = 2;
+		s.preset = core::EncoderPreset::Quality;
+		s.advanced_mode_enabled = false;
+	}
+
+	std::string codec_str = m_settings_codec_combo ? m_settings_codec_combo->currentData().toString().toStdString() : "av1";
+	s.codec = core::video_codec_from_string(codec_str);
+	s.rate_control = (m_settings_rc_combo && m_settings_rc_combo->currentIndex() == 1) ? core::RateControlMode::CBR : core::RateControlMode::CQP;
+	s.target_bitrate_kbps = m_settings_cbr_spin ? static_cast<uint32_t>(m_settings_cbr_spin->value()) : 12000;
+	s.replay_duration_sec = m_duration_spin ? static_cast<uint32_t>(m_duration_spin->value()) : 60;
+	s.replay_memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+		s.replay_duration_sec, s.target_bitrate_kbps, s.rate_control,
+		s.output_width, s.output_height, s.fps, s.codec);
+
+	auto enc = EncoderManager::instance().find_best_for_codec(codec_str);
+	s.encoder_id = enc ? enc->simple_name : "amd_av1";
+
+	if (m_output_folder_label) {
+		s.output_path = m_output_folder_label->text().toStdString();
+	}
+
+	// Safe Change Check: If Replay buffer is active, warn and gracefully restart
+	auto &replay = ServiceManager::instance().replay_controller();
+	bool replay_active = (replay.state() == ReplayState::Buffering) || obs_frontend_replay_buffer_active();
+
+	auto apply_routine = [this, s]() {
+		core::RecordingProfileService::apply_settings_to_obs(s);
+
+		config_t *cfg = obs_frontend_get_profile_config();
+		if (cfg) {
+			config_set_uint(cfg, "Video", "BaseCX", s.base_width);
+			config_set_uint(cfg, "Video", "BaseCY", s.base_height);
+			config_set_uint(cfg, "Video", "OutputCX", s.output_width);
+			config_set_uint(cfg, "Video", "OutputCY", s.output_height);
+			config_set_uint(cfg, "Video", "FPSCommon", s.fps);
+			config_set_uint(cfg, "Video", "FPSInt", s.fps);
+			config_set_uint(cfg, "Video", "FPSNum", s.fps);
+			config_set_uint(cfg, "Video", "FPSDen", 1);
+			config_set_string(cfg, "Video", "ScaleType", "lanczos");
+
+			config_set_string(cfg, "SimpleOutput", "RecFormat2", "hybrid_mp4");
+			config_set_string(cfg, "SimpleOutput", "RecEncoder", s.encoder_id.c_str());
+			config_set_string(cfg, "SimpleOutput", "RecQuality", (s.rate_control == core::RateControlMode::CBR) ? "Stream" : "HQ");
+			if (s.rate_control == core::RateControlMode::CBR) {
+				config_set_uint(cfg, "SimpleOutput", "VBitrate", s.target_bitrate_kbps);
+			}
+			config_set_uint(cfg, "SimpleOutput", "RecRBTime", s.replay_duration_sec);
+			config_set_uint(cfg, "SimpleOutput", "RecRBSize", s.replay_memory_mb);
+			config_save(cfg);
+		}
+
+		if (s_main_window) {
+			QMetaObject::invokeMethod(s_main_window, "ResetOutputs");
+		}
+
+		if (m_recording_status_msg) {
+			m_recording_status_msg->setText("Zastosowano parametry nagrywania!");
+			QTimer::singleShot(3500, this, [this]() {
+				if (m_recording_status_msg) m_recording_status_msg->clear();
+			});
+		}
+	};
+
+	if (replay_active) {
+		auto reply = QMessageBox::question(
+			this,
+			"Aktywny bufor powtórek",
+			"Bufor powtórek (Replay Buffer) jest aktualnie aktywny.\n\n"
+			"Aby natychmiast zastosować nowe parametry kodowania (rozdzielczość, FPS, kodek), bufor powtórek zostanie bezpiecznie zrestartowany.\n\n"
+			"Czy chcesz zrestartować Replay Buffer teraz bez utraty bieżącej sesji?",
+			QMessageBox::Yes | QMessageBox::No,
+			QMessageBox::Yes
+		);
+		if (reply != QMessageBox::Yes) {
+			return;
+		}
+
+		replay.stop_replay();
+		apply_routine();
+		QTimer::singleShot(600, this, [&replay]() {
+			replay.start_replay(ReplayOwnership::PlayTapeAuto);
+		});
+	} else {
+		apply_routine();
+	}
+}
+
 // Settings Slots
 void PlayTapeWorkspace::on_settings_duration_changed(int value)
 {
@@ -4122,6 +4670,9 @@ void PlayTapeWorkspace::show_and_activate_window()
 void PlayTapeWorkspace::on_window_hidden_to_tray()
 {
 	Logger::info("PlayTapeWorkspace: Window hidden to tray, enabling resource throttling.");
+	if (s_main_window) {
+		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
+	}
 	if (m_audio_mixer) {
 		m_audio_mixer->set_meter_updates_enabled(false);
 	}
@@ -4136,6 +4687,12 @@ void PlayTapeWorkspace::on_window_hidden_to_tray()
 void PlayTapeWorkspace::on_window_restored_from_tray()
 {
 	Logger::info("PlayTapeWorkspace: Window restored from tray, restoring standard UI timers.");
+	if (m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
+		bool prev_enabled = Config::instance().data().preview_enabled;
+		if (s_main_window) {
+			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
+		}
+	}
 	if (m_audio_mixer) {
 		m_audio_mixer->set_meter_updates_enabled(true);
 	}

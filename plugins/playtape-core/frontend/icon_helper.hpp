@@ -48,6 +48,7 @@ public:
 	static QIcon stop_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon edit_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon scissors_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon trash_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon mic_icon(bool muted, int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon filters_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon chevron_down_icon(int size = 14, const QColor &color = QColor("#94a3b8"));

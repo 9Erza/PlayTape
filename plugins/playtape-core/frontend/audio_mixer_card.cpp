@@ -22,6 +22,9 @@ QString format_vol_text(float vol)
 		return QString::number(pct) + "% • -inf dB";
 	}
 	float db = 20.0f * std::log10(vol);
+	if (vol > 1.001f) {
+		return QString::number(pct) + "% • +" + QString::number(db, 'f', 1) + " dB (Boost)";
+	}
 	return QString::number(pct) + "% • " + QString::number(db, 'f', 1) + " dB";
 }
 
@@ -154,13 +157,13 @@ void AudioMixerCard::setup_ui()
 
 	auto *game_vol_row = new QHBoxLayout();
 	m_game_vol_slider = new QSlider(Qt::Horizontal, m_channels_container);
-	m_game_vol_slider->setRange(0, 100);
+	m_game_vol_slider->setRange(0, 200);
 	m_game_vol_slider->setValue(100);
 	connect(m_game_vol_slider, &QSlider::valueChanged, this, &AudioMixerCard::on_game_vol_changed);
 	game_vol_row->addWidget(m_game_vol_slider, 1);
 
 	m_game_vol_lbl = new QLabel("100% • 0.0 dB", m_channels_container);
-	m_game_vol_lbl->setFixedWidth(90);
+	m_game_vol_lbl->setFixedWidth(130);
 	m_game_vol_lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 	m_game_vol_lbl->setStyleSheet("font-size: 10px; color: #94a3b8; font-family: monospace;");
 	game_vol_row->addWidget(m_game_vol_lbl);
@@ -210,13 +213,13 @@ void AudioMixerCard::setup_ui()
 
 	auto *mic_vol_row = new QHBoxLayout();
 	m_mic_vol_slider = new QSlider(Qt::Horizontal, m_channels_container);
-	m_mic_vol_slider->setRange(0, 100);
+	m_mic_vol_slider->setRange(0, 200);
 	m_mic_vol_slider->setValue(100);
 	connect(m_mic_vol_slider, &QSlider::valueChanged, this, &AudioMixerCard::on_mic_vol_changed);
 	mic_vol_row->addWidget(m_mic_vol_slider, 1);
 
 	m_mic_vol_lbl = new QLabel("100% • 0.0 dB", m_channels_container);
-	m_mic_vol_lbl->setFixedWidth(90);
+	m_mic_vol_lbl->setFixedWidth(130);
 	m_mic_vol_lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 	m_mic_vol_lbl->setStyleSheet("font-size: 10px; color: #94a3b8; font-family: monospace;");
 	mic_vol_row->addWidget(m_mic_vol_lbl);
@@ -258,13 +261,13 @@ void AudioMixerCard::setup_ui()
 
 	auto *sys_vol_row = new QHBoxLayout();
 	m_system_vol_slider = new QSlider(Qt::Horizontal, m_channels_container);
-	m_system_vol_slider->setRange(0, 100);
+	m_system_vol_slider->setRange(0, 200);
 	m_system_vol_slider->setValue(100);
 	connect(m_system_vol_slider, &QSlider::valueChanged, this, &AudioMixerCard::on_system_vol_changed);
 	sys_vol_row->addWidget(m_system_vol_slider, 1);
 
 	m_system_vol_lbl = new QLabel("100% • 0.0 dB", m_channels_container);
-	m_system_vol_lbl->setFixedWidth(90);
+	m_system_vol_lbl->setFixedWidth(130);
 	m_system_vol_lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 	m_system_vol_lbl->setStyleSheet("font-size: 10px; color: #94a3b8; font-family: monospace;");
 	sys_vol_row->addWidget(m_system_vol_lbl);
@@ -351,6 +354,8 @@ void AudioMixerCard::refresh_mixer_state()
 	m_game_vol_slider->setValue(static_cast<int>(std::round(g_vol * 100.0f)));
 	m_game_vol_slider->blockSignals(false);
 	m_game_vol_lbl->setText(format_vol_text(g_vol));
+	m_game_vol_lbl->setStyleSheet(g_vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
+	                                             : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 
 	int g_pct = static_cast<int>(std::round(g_vol * 100.0f));
 	if (g_muted) {
@@ -367,8 +372,9 @@ void AudioMixerCard::refresh_mixer_state()
 		m_game_status_pill->setText(QString::fromStdString(status));
 		if (status.rfind("Aktywne", 0) == 0) {
 			m_game_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
-			m_summary_game_lbl->setText(QString("Gra: %1%").arg(g_pct));
-			m_summary_game_lbl->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+			m_summary_game_lbl->setText(QString("Gra: %1%%2").arg(g_pct).arg(g_pct > 100 ? " (Boost)" : ""));
+			m_summary_game_lbl->setStyleSheet(g_pct > 100 ? "background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;"
+			                                              : "background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
 		} else {
 			m_game_status_pill->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
 			m_summary_game_lbl->setText(QString("Gra: %1% (Czuwanie)").arg(g_pct));
@@ -384,6 +390,8 @@ void AudioMixerCard::refresh_mixer_state()
 	m_mic_vol_slider->setValue(static_cast<int>(std::round(mic_vol * 100.0f)));
 	m_mic_vol_slider->blockSignals(false);
 	m_mic_vol_lbl->setText(format_vol_text(mic_vol));
+	m_mic_vol_lbl->setStyleSheet(mic_vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
+	                                               : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 
 	int m_pct = static_cast<int>(std::round(mic_vol * 100.0f));
 	if (!mic_conn) {
@@ -400,8 +408,9 @@ void AudioMixerCard::refresh_mixer_state()
 		m_mic_mute_btn->setStyleSheet("background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; color: #34d399; font-size: 10px; padding: 0 6px; font-weight: 600;");
 		m_mic_status_pill->setText("Aktywny");
 		m_mic_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
-		m_summary_mic_lbl->setText(QString("Mic: %1%").arg(m_pct));
-		m_summary_mic_lbl->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		m_summary_mic_lbl->setText(QString("Mic: %1%%2").arg(m_pct).arg(m_pct > 100 ? " (Boost)" : ""));
+		m_summary_mic_lbl->setStyleSheet(m_pct > 100 ? "background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;"
+		                                             : "background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
 	} else {
 		m_mic_mute_btn->setText("Włącz");
 		m_mic_mute_btn->setIcon(IconHelper::mic_icon(true, 13, QColor("#cbd5e1")));
@@ -419,6 +428,8 @@ void AudioMixerCard::refresh_mixer_state()
 	m_system_vol_slider->setValue(static_cast<int>(std::round(sys_vol * 100.0f)));
 	m_system_vol_slider->blockSignals(false);
 	m_system_vol_lbl->setText(format_vol_text(sys_vol));
+	m_system_vol_lbl->setStyleSheet(sys_vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
+	                                                 : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 
 	int s_pct = static_cast<int>(std::round(sys_vol * 100.0f));
 	if (sys_on) {
@@ -427,8 +438,9 @@ void AudioMixerCard::refresh_mixer_state()
 		m_system_mute_btn->setStyleSheet("background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; color: #34d399; font-size: 10px; padding: 0 6px; font-weight: 600;");
 		m_system_status_pill->setText("Aktywny");
 		m_system_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
-		m_summary_sys_lbl->setText(QString("Sys: %1%").arg(s_pct));
-		m_summary_sys_lbl->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		m_summary_sys_lbl->setText(QString("Sys: %1%%2").arg(s_pct).arg(s_pct > 100 ? " (Boost)" : ""));
+		m_summary_sys_lbl->setStyleSheet(s_pct > 100 ? "background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;"
+		                                             : "background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
 	} else {
 		m_system_mute_btn->setText("Włącz");
 		m_system_mute_btn->setIcon(IconHelper::volume_icon(true, 13, QColor("#cbd5e1")));
@@ -482,6 +494,8 @@ void AudioMixerCard::on_game_vol_changed(int value)
 	float vol = value / 100.0f;
 	core::AudioManager::instance().set_game_audio_volume(vol);
 	m_game_vol_lbl->setText(format_vol_text(vol));
+	m_game_vol_lbl->setStyleSheet(vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
+	                                           : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 }
 
 void AudioMixerCard::on_game_mute_clicked()
@@ -497,6 +511,8 @@ void AudioMixerCard::on_mic_vol_changed(int value)
 	float vol = value / 100.0f;
 	core::AudioManager::instance().set_mic_volume(vol);
 	m_mic_vol_lbl->setText(format_vol_text(vol));
+	m_mic_vol_lbl->setStyleSheet(vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
+	                                          : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 }
 
 void AudioMixerCard::on_mic_mute_clicked()
@@ -576,6 +592,8 @@ void AudioMixerCard::on_system_vol_changed(int value)
 	float vol = value / 100.0f;
 	core::AudioManager::instance().set_system_audio_volume(vol);
 	m_system_vol_lbl->setText(format_vol_text(vol));
+	m_system_vol_lbl->setStyleSheet(vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
+	                                             : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 }
 
 void AudioMixerCard::on_system_mute_clicked()
