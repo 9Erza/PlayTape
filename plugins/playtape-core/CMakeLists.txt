@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28...3.30)
 
-find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets)
+find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network)
 find_package(FFmpeg 8.0 REQUIRED avcodec avformat avutil swscale swresample)
 
 add_library(playtape-core MODULE)
@@ -46,10 +46,16 @@ target_sources(
     core/clip_metadata.cpp
     core/clip_index_manager.hpp
     core/clip_index_manager.cpp
+    core/notification_manager.hpp
+    core/notification_manager.cpp
     platform/windows/platform_win.hpp
     platform/windows/platform_win.cpp
     platform/windows/game_process_monitor.hpp
     platform/windows/game_process_monitor.cpp
+    platform/windows/autostart_manager.hpp
+    platform/windows/autostart_manager.cpp
+    platform/windows/single_instance_manager.hpp
+    platform/windows/single_instance_manager.cpp
     frontend/obs_frontend_gateway.hpp
     frontend/obs_frontend_gateway.cpp
     frontend/foundation_dock.hpp
@@ -75,6 +81,10 @@ target_sources(
     frontend/hotkey_recorder_widget.cpp
     frontend/composition_doctor.hpp
     frontend/composition_doctor.cpp
+    frontend/about_dialog.hpp
+    frontend/about_dialog.cpp
+    frontend/tray_manager.hpp
+    frontend/tray_manager.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
@@ -85,16 +95,33 @@ execute_process(
   OUTPUT_VARIABLE PLAYTAPE_GIT_COMMIT
   OUTPUT_STRIP_TRAILING_WHITESPACE
   ERROR_QUIET
+  RESULT_VARIABLE _git_rev_res
 )
-if(NOT PLAYTAPE_GIT_COMMIT)
-  set(PLAYTAPE_GIT_COMMIT "61c6f8c2b")
+execute_process(
+  COMMAND git status --porcelain
+  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  OUTPUT_VARIABLE _git_status_porcelain
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+  ERROR_QUIET
+)
+if(_git_rev_res EQUAL 0 AND PLAYTAPE_GIT_COMMIT)
+  if(_git_status_porcelain)
+    set(PLAYTAPE_GIT_DIRTY_STR " (dirty)")
+  else()
+    set(PLAYTAPE_GIT_DIRTY_STR "")
+  endif()
+else()
+  set(PLAYTAPE_GIT_COMMIT "551f4c538")
+  set(PLAYTAPE_GIT_DIRTY_STR "")
 endif()
 
 target_compile_definitions(
   playtape-core
   PRIVATE
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
+    PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
+    PLAYTAPE_VERSION_STRING="0.9.0-m3e"
 )
 
 target_include_directories(
@@ -111,6 +138,7 @@ target_link_libraries(
     Qt::Widgets
     Qt::Multimedia
     Qt::MultimediaWidgets
+    Qt::Network
     FFmpeg::avcodec
     FFmpeg::avformat
     FFmpeg::avutil
@@ -158,11 +186,16 @@ add_executable(
   core/hotkey_manager.cpp
   core/clip_metadata.cpp
   core/clip_index_manager.cpp
+  core/notification_manager.cpp
   platform/windows/platform_win.cpp
   platform/windows/game_process_monitor.cpp
+  platform/windows/autostart_manager.cpp
+  platform/windows/single_instance_manager.cpp
   frontend/obs_frontend_gateway.cpp
   frontend/native_video_player.cpp
   frontend/composition_doctor.cpp
+  frontend/about_dialog.cpp
+  tests/test_background_runtime.cpp
 )
 
 target_compile_features(test-playtape-core PRIVATE cxx_std_20)
@@ -171,7 +204,9 @@ target_compile_definitions(
   test-playtape-core
   PRIVATE
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
+    PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
+    PLAYTAPE_VERSION_STRING="0.9.0-m3e"
 )
 
 target_include_directories(
@@ -189,6 +224,7 @@ target_link_libraries(
     Qt::Widgets
     Qt::Multimedia
     Qt::MultimediaWidgets
+    Qt::Network
     FFmpeg::avcodec
     FFmpeg::avformat
     FFmpeg::avutil

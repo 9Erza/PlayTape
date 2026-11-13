@@ -302,6 +302,20 @@ void AudioMixerCard::toggle_collapsed()
 	set_collapsed(!m_collapsed);
 }
 
+void AudioMixerCard::set_meter_updates_enabled(bool enabled)
+{
+	if (m_meter_timer) {
+		if (enabled && !m_meter_timer->isActive()) {
+			m_meter_timer->start(40);
+		} else if (!enabled && m_meter_timer->isActive()) {
+			m_meter_timer->stop();
+			if (m_game_meter) m_game_meter->reset_levels();
+			if (m_mic_meter) m_mic_meter->reset_levels();
+			if (m_system_meter) m_system_meter->reset_levels();
+		}
+	}
+}
+
 void AudioMixerCard::set_collapsed(bool collapsed)
 {
 	if (m_collapsed == collapsed) return;

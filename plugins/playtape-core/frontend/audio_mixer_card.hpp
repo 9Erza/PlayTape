@@ -26,6 +26,7 @@ public slots:
 	void refresh_meter_levels();
 	void on_mic_filters_clicked();
 	void toggle_collapsed();
+	void set_meter_updates_enabled(bool enabled);
 
 signals:
 	void open_audio_settings_requested();

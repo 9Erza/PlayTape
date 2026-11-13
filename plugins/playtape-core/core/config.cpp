@@ -61,6 +61,15 @@ bool Config::load()
 	obs_data_set_default_double(data, "system_audio_volume", 1.0);
 	obs_data_set_default_string(data, "audio_track_mode", "standard");
 	obs_data_set_default_string(data, "recordings_path", "");
+	obs_data_set_default_bool(data, "minimize_to_tray_on_close", true);
+	obs_data_set_default_bool(data, "start_minimized_to_tray", false);
+	obs_data_set_default_bool(data, "autostart_with_windows", false);
+	obs_data_set_default_bool(data, "notifications_enabled", true);
+	obs_data_set_default_bool(data, "notify_on_replay_saved", true);
+	obs_data_set_default_bool(data, "notify_on_errors", true);
+	obs_data_set_default_bool(data, "notify_on_low_disk", true);
+	obs_data_set_default_int(data, "low_disk_warning_mb", 2048);
+	obs_data_set_default_bool(data, "close_action_prompted", false);
 
 	data_.enabled = obs_data_get_bool(data, "enabled");
 	data_.auto_replay_buffer = obs_data_get_bool(data, "auto_replay_buffer");
@@ -91,6 +100,15 @@ bool Config::load()
 	data_.system_audio_volume = static_cast<float>(obs_data_get_double(data, "system_audio_volume"));
 	data_.audio_track_mode = obs_data_get_string(data, "audio_track_mode");
 	data_.recordings_path = obs_data_get_string(data, "recordings_path");
+	data_.minimize_to_tray_on_close = obs_data_get_bool(data, "minimize_to_tray_on_close");
+	data_.start_minimized_to_tray = obs_data_get_bool(data, "start_minimized_to_tray");
+	data_.autostart_with_windows = obs_data_get_bool(data, "autostart_with_windows");
+	data_.notifications_enabled = obs_data_get_bool(data, "notifications_enabled");
+	data_.notify_on_replay_saved = obs_data_get_bool(data, "notify_on_replay_saved");
+	data_.notify_on_errors = obs_data_get_bool(data, "notify_on_errors");
+	data_.notify_on_low_disk = obs_data_get_bool(data, "notify_on_low_disk");
+	data_.low_disk_warning_mb = static_cast<uint32_t>(obs_data_get_int(data, "low_disk_warning_mb"));
+	data_.close_action_prompted = obs_data_get_bool(data, "close_action_prompted");
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_get_obj(data, "hotkeys");
@@ -159,6 +177,15 @@ bool Config::save() const
 	obs_data_set_double(data, "system_audio_volume", data_.system_audio_volume);
 	obs_data_set_string(data, "audio_track_mode", data_.audio_track_mode.c_str());
 	obs_data_set_string(data, "recordings_path", data_.recordings_path.c_str());
+	obs_data_set_bool(data, "minimize_to_tray_on_close", data_.minimize_to_tray_on_close);
+	obs_data_set_bool(data, "start_minimized_to_tray", data_.start_minimized_to_tray);
+	obs_data_set_bool(data, "autostart_with_windows", data_.autostart_with_windows);
+	obs_data_set_bool(data, "notifications_enabled", data_.notifications_enabled);
+	obs_data_set_bool(data, "notify_on_replay_saved", data_.notify_on_replay_saved);
+	obs_data_set_bool(data, "notify_on_errors", data_.notify_on_errors);
+	obs_data_set_bool(data, "notify_on_low_disk", data_.notify_on_low_disk);
+	obs_data_set_int(data, "low_disk_warning_mb", data_.low_disk_warning_mb);
+	obs_data_set_bool(data, "close_action_prompted", data_.close_action_prompted);
 
 	// Hotkeys (M3-B)
 	obs_data_t *hotkeys_data = obs_data_create();

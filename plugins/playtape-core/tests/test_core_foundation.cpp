@@ -19,6 +19,7 @@ void run_capture_state_tests();
 void run_audio_manager_tests();
 void run_clip_editor_tests();
 void run_clip_library_tests();
+void run_background_runtime_tests();
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -45,6 +46,14 @@ int main(int argc, char *argv[])
 	assert(cfg.classic_ui == false);
 	assert(cfg.preview_enabled == true);
 	assert(cfg.recordings_path.empty());
+	assert(cfg.minimize_to_tray_on_close == true);
+	assert(cfg.start_minimized_to_tray == false);
+	assert(cfg.autostart_with_windows == false);
+	assert(cfg.notifications_enabled == true);
+	assert(cfg.notify_on_replay_saved == true);
+	assert(cfg.notify_on_errors == true);
+	assert(cfg.notify_on_low_disk == true);
+	assert(cfg.low_disk_warning_mb == 2048);
 	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
 
 	// Test 2: ServiceManager status before initialization
@@ -94,6 +103,9 @@ int main(int argc, char *argv[])
 	// Run Clip Library 2.0 & Recording Experience tests (M3-C)
 	run_clip_library_tests();
 
-	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary) PASSED!" << std::endl;
+	// Run Background Runtime, Tray & Autostart tests (M3-E)
+	run_background_runtime_tests();
+
+	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime) PASSED!" << std::endl;
 	return 0;
 }

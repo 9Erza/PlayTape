@@ -34,6 +34,7 @@ add_executable(OBS::studio ALIAS obs-studio)
 target_link_libraries(
   obs-studio
   PRIVATE
+    Qt::Network
     CURL::libcurl
     FFmpeg::avcodec
     FFmpeg::avutil

@@ -34,6 +34,17 @@ struct ConfigData {
 	// Recordings storage path (M3-D)
 	std::string recordings_path;
 
+	// Background Runtime & System Tray (M3-E)
+	bool minimize_to_tray_on_close = true;       // X button minimizes to tray (default true)
+	bool start_minimized_to_tray = false;        // Launch minimized directly to tray
+	bool autostart_with_windows = false;         // Start with Windows login (default false)
+	bool notifications_enabled = true;           // System tray notifications enabled
+	bool notify_on_replay_saved = true;          // Balloon notification when replay saved
+	bool notify_on_errors = true;                // Balloon notification on errors
+	bool notify_on_low_disk = true;              // Warning when recording drive is low on space
+	uint32_t low_disk_warning_mb = 2048;         // Threshold in MB (default 2 GB)
+	bool close_action_prompted = false;          // Has user been informed about X button behavior?
+
 	// Configurable Global Hotkeys (M3-B)
 	std::unordered_map<std::string, std::string> hotkeys;
 };

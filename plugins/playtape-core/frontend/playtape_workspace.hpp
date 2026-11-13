@@ -63,11 +63,19 @@ public:
 	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
 	QListWidget *sources_list() const { return m_sources_list; }
 
+	// M3-E Window control
+	void show_and_activate_window();
+
 public slots:
 	void refresh_status();
 	void refresh_sources_list();
 	void refresh_clips_library();
 	void refresh_profiles_list();
+
+	// M3-E Background Runtime & System Tray Slots
+	void on_window_hidden_to_tray();
+	void on_window_restored_from_tray();
+	void on_notification_clicked(const QString &action_type, const QString &target_path);
 
 	// Scene Signal Qt Handlers
 	void handle_scene_item_selected(obs_sceneitem_t *item);
@@ -133,6 +141,15 @@ private slots:
 	void on_settings_browse_folder_clicked();
 	void on_settings_reset_folder_clicked();
 	void on_composition_doctor_clicked();
+
+	// M3-E Background Runtime & System Tray
+	void on_settings_autostart_toggled(bool checked);
+	void on_settings_start_minimized_toggled(bool checked);
+	void on_settings_close_action_changed(int index);
+	void on_settings_notifications_toggled(bool checked);
+	void on_settings_notify_saved_toggled(bool checked);
+	void on_settings_notify_errors_toggled(bool checked);
+	void on_about_playtape_clicked();
 
 	// Audio Settings Slots (M2-D)
 	void on_open_audio_settings_requested();
@@ -294,6 +311,15 @@ private:
 	QComboBox *m_settings_audio_track_combo = nullptr;
 	QCheckBox *m_settings_system_audio_box = nullptr;
 	QCheckBox *m_settings_voice_preset_box = nullptr;
+
+	// Background Runtime Widgets (M3-E)
+	QCheckBox *m_autostart_checkbox = nullptr;
+	QCheckBox *m_start_minimized_checkbox = nullptr;
+	QComboBox *m_close_action_combo = nullptr;
+	QCheckBox *m_notifications_enabled_checkbox = nullptr;
+	QCheckBox *m_notify_saved_checkbox = nullptr;
+	QCheckBox *m_notify_errors_checkbox = nullptr;
+	QPushButton *m_about_btn = nullptr;
 
 	// Hotkeys Settings (M3-B)
 	std::vector<HotkeyRowWidget *> m_hotkey_rows;

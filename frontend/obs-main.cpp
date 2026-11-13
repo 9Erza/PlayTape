@@ -36,6 +36,7 @@
 #include <QFontDatabase>
 #include <QProcess>
 #include <QPushButton>
+#include <QLocalSocket>
 #include <curl/curl.h>
 
 #include <fstream>
@@ -562,6 +563,31 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 		}
 
 		if (!multi) {
+#ifdef _WIN32
+			// PlayTape Single Instance Activation:
+			// Signal existing instance to restore window, then exit cleanly.
+			UINT activateMsg = RegisterWindowMessageW(L"PlayTape_ActivateWindow");
+			if (activateMsg) {
+				PostMessageW(HWND_BROADCAST, activateMsg, 0, 0);
+			}
+
+			DWORD sessId = 0;
+			ProcessIdToSessionId(GetCurrentProcessId(), &sessId);
+			QLocalSocket socket;
+			socket.connectToServer(QString("PlayTape_IPC_Session_%1").arg(sessId));
+			if (socket.waitForConnected(600)) {
+				socket.write("ACTIVATE\n");
+				socket.flush();
+				socket.waitForBytesWritten(400);
+				socket.waitForReadyRead(400);
+				socket.disconnectFromServer();
+				blog(LOG_INFO, "[PlayTape] Existing instance activated via IPC. Exiting second instance.");
+				return 0;
+			} else if (activateMsg) {
+				blog(LOG_INFO, "[PlayTape] Broadcasted WM_PLAYTAPE_ACTIVATE to existing instance. Exiting second instance.");
+				return 0;
+			}
+#endif
 			QMessageBox mb(QMessageBox::Question, QTStr("AlreadyRunning.Title"),
 				       QTStr("AlreadyRunning.Text"));
 			mb.addButton(QTStr("AlreadyRunning.LaunchAnyway"), QMessageBox::YesRole);

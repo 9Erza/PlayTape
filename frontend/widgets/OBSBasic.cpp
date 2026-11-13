@@ -1618,6 +1618,28 @@ bool OBSBasic::nativeEvent(const QByteArray &, void *message, qintptr *)
 {
 #ifdef _WIN32
 	const MSG &msg = *static_cast<MSG *>(message);
+
+	static const UINT s_playtape_activate_msg = RegisterWindowMessageW(L"PlayTape_ActivateWindow");
+	if (s_playtape_activate_msg && msg.message == s_playtape_activate_msg) {
+		blog(LOG_INFO, "[PlayTape] Received WM_PLAYTAPE_ACTIVATE broadcast. Restoring window.");
+		if (isHidden()) {
+			show();
+		}
+		if (isMinimized()) {
+			showNormal();
+		}
+		raise();
+		activateWindow();
+		SetForegroundWindow(reinterpret_cast<HWND>(winId()));
+		return true;
+	}
+
+	static const UINT s_taskbar_created_msg = RegisterWindowMessageW(L"TaskbarCreated");
+	if (s_taskbar_created_msg && msg.message == s_taskbar_created_msg) {
+		blog(LOG_INFO, "[PlayTape] Received TaskbarCreated. Recreating tray icon.");
+		SystemTray(false);
+	}
+
 	switch (msg.message) {
 	case WM_MOVE:
 		for (OBSQTDisplay *const display : findChildren<OBSQTDisplay *>()) {

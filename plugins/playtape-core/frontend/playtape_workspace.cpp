@@ -18,10 +18,15 @@
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
 #include "composition_doctor.hpp"
+#include "about_dialog.hpp"
+#include "tray_manager.hpp"
 #include "obs_frontend_gateway.hpp"
 #include "../core/playtape_version.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "../core/clip_index_manager.hpp"
+#include "../core/notification_manager.hpp"
+#include "../platform/windows/autostart_manager.hpp"
+#include "../platform/windows/single_instance_manager.hpp"
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -442,11 +447,79 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		}
 	}
 
+	// M3-E: Initialize Windows Single Instance Manager
+	platform::SingleInstanceManager::instance().check_and_claim_instance(args.contains("--multi"));
+
+	// M3-E: Initialize System Tray Manager & Notifications
+	frontend::TrayManager::instance().initialize(mainWindow);
+	core::NotificationManager::instance().set_tray_icon(frontend::TrayManager::instance().tray_icon());
+
+	// Connect Tray and Single Instance signals
+	QObject::connect(&frontend::TrayManager::instance(), &frontend::TrayManager::window_hidden, []() {
+		if (s_instance) {
+			s_instance->on_window_hidden_to_tray();
+		}
+	});
+	QObject::connect(&frontend::TrayManager::instance(), &frontend::TrayManager::window_restored, []() {
+		if (s_instance) {
+			s_instance->on_window_restored_from_tray();
+		}
+	});
+	QObject::connect(&platform::SingleInstanceManager::instance(), &platform::SingleInstanceManager::activation_requested, []() {
+		if (s_instance) {
+			s_instance->show_and_activate_window();
+		} else if (s_main_window) {
+			s_main_window->showNormal();
+			s_main_window->activateWindow();
+			s_main_window->raise();
+		}
+	});
+	QObject::connect(&platform::SingleInstanceManager::instance(), &platform::SingleInstanceManager::quit_requested, []() {
+		Logger::info("PlayTapeWorkspace: IPC quit requested, initiating clean exit via TrayManager.");
+		frontend::TrayManager::instance().request_exit();
+	});
+	QObject::connect(&core::NotificationManager::instance(), &core::NotificationManager::notification_clicked, [](const QString &action_type, const QString &target_path) {
+		if (s_instance) {
+			s_instance->on_notification_clicked(action_type, target_path);
+		}
+	});
+
+	// Check if starting minimized to tray
+	if (args.contains("--minimize-to-tray") || Config::instance().data().start_minimized_to_tray) {
+		QTimer::singleShot(100, []() {
+			frontend::TrayManager::instance().hide_to_tray();
+		});
+	}
+
+	// Automation & Testing Helpers
+	if (args.contains("--tab-settings") || args.contains("--settings")) {
+		QTimer::singleShot(150, []() {
+			if (s_instance) s_instance->switch_to_tab(3);
+		});
+	} else if (args.contains("--tab-clips")) {
+		QTimer::singleShot(150, []() {
+			if (s_instance) s_instance->switch_to_tab(1);
+		});
+	} else if (args.contains("--tab-studio")) {
+		QTimer::singleShot(150, []() {
+			if (s_instance) s_instance->switch_to_tab(2);
+		});
+	}
+
+	if (args.contains("--open-about")) {
+		QTimer::singleShot(350, []() {
+			if (s_instance) s_instance->on_about_playtape_clicked();
+		});
+	}
+
 	return true;
 }
 
 void PlayTapeWorkspace::teardown()
 {
+	frontend::TrayManager::instance().teardown();
+	platform::SingleInstanceManager::instance().shutdown();
+
 	for (auto id : s_nav_hotkeys) {
 		obs_hotkey_unregister(id);
 	}
@@ -1692,6 +1765,100 @@ void PlayTapeWorkspace::setup_settings_view()
 	folder_layout->addWidget(m_folder_warning_badge);
 
 	layout->addWidget(folder_card);
+
+	// Card 5: Application & Background Runtime (M3-E)
+	auto *bg_card = new QFrame(content);
+	bg_card->setProperty("class", "PlayTapeCard");
+	auto *bg_layout = new QVBoxLayout(bg_card);
+	bg_layout->setSpacing(12);
+
+	auto *bg_hdr = new QLabel(tr_text("PlayTape.Settings.BgGroup", "Aplikacja i Działanie w Tle"), bg_card);
+	bg_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	bg_layout->addWidget(bg_hdr);
+
+	auto *bg_desc = new QLabel(tr_text("PlayTape.Settings.BgDesc", "Konfiguracja autostartu z systemem Windows, zachowania zasobnika systemowego oraz powiadomień."), bg_card);
+	bg_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	bg_layout->addWidget(bg_desc);
+
+	// Autostart checkbox
+	m_autostart_checkbox = new QCheckBox(tr_text("PlayTape.Settings.Autostart", "Uruchamiaj PlayTape razem ze startem systemu Windows"), bg_card);
+	m_autostart_checkbox->setChecked(Config::instance().data().autostart_with_windows);
+	connect(m_autostart_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_autostart_toggled);
+	bg_layout->addWidget(m_autostart_checkbox);
+
+	// Start minimized checkbox
+	auto *min_indent_layout = new QHBoxLayout();
+	min_indent_layout->setContentsMargins(24, 0, 0, 0);
+	m_start_minimized_checkbox = new QCheckBox(tr_text("PlayTape.Settings.StartMinimized", "Uruchamiaj zminimalizowany do zasobnika systemowego"), bg_card);
+	m_start_minimized_checkbox->setChecked(Config::instance().data().start_minimized_to_tray);
+	connect(m_start_minimized_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_start_minimized_toggled);
+	min_indent_layout->addWidget(m_start_minimized_checkbox);
+	bg_layout->addLayout(min_indent_layout);
+
+	// Close action row
+	auto *close_row = new QHBoxLayout();
+	auto *close_lbl = new QLabel(tr_text("PlayTape.Settings.CloseAction", "Zachowanie przycisku zamknięcia (X):"), bg_card);
+	close_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 220px;");
+	close_row->addWidget(close_lbl);
+
+	m_close_action_combo = new QComboBox(bg_card);
+	m_close_action_combo->addItem(tr_text("PlayTape.Settings.CloseActionTray", "Minimalizuj do zasobnika systemowego (działa w tle)"), "tray");
+	m_close_action_combo->addItem(tr_text("PlayTape.Settings.CloseActionExit", "Zakończ aplikację PlayTape"), "exit");
+	m_close_action_combo->setCurrentIndex(Config::instance().data().minimize_to_tray_on_close ? 0 : 1);
+	connect(m_close_action_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_close_action_changed);
+	close_row->addWidget(m_close_action_combo, 1);
+	bg_layout->addLayout(close_row);
+
+	// Notifications separator and controls
+	auto *sep_notif = new QFrame(bg_card);
+	sep_notif->setFrameShape(QFrame::HLine);
+	sep_notif->setStyleSheet("color: #232838; margin: 4px 0;");
+	bg_layout->addWidget(sep_notif);
+
+	m_notifications_enabled_checkbox = new QCheckBox(tr_text("PlayTape.Settings.NotificationsEnabled", "Włącz powiadomienia w zasobniku systemowym"), bg_card);
+	m_notifications_enabled_checkbox->setChecked(Config::instance().data().notifications_enabled);
+	connect(m_notifications_enabled_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_notifications_toggled);
+	bg_layout->addWidget(m_notifications_enabled_checkbox);
+
+	auto *notif_indent_layout = new QVBoxLayout();
+	notif_indent_layout->setContentsMargins(24, 0, 0, 0);
+	notif_indent_layout->setSpacing(6);
+
+	m_notify_saved_checkbox = new QCheckBox(tr_text("PlayTape.Settings.NotifySaved", "Powiadamiaj o pomyślnym zapisaniu powtórki"), bg_card);
+	m_notify_saved_checkbox->setChecked(Config::instance().data().notify_on_replay_saved);
+	m_notify_saved_checkbox->setEnabled(Config::instance().data().notifications_enabled);
+	connect(m_notify_saved_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_notify_saved_toggled);
+	notif_indent_layout->addWidget(m_notify_saved_checkbox);
+
+	m_notify_errors_checkbox = new QCheckBox(tr_text("PlayTape.Settings.NotifyErrors", "Powiadamiaj o błędach i niskim poziomie miejsca na dysku (< 2 GB)"), bg_card);
+	m_notify_errors_checkbox->setChecked(Config::instance().data().notify_on_errors);
+	m_notify_errors_checkbox->setEnabled(Config::instance().data().notifications_enabled);
+	connect(m_notify_errors_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_notify_errors_toggled);
+	notif_indent_layout->addWidget(m_notify_errors_checkbox);
+
+	bg_layout->addLayout(notif_indent_layout);
+
+	// About section separator and row
+	auto *sep_about = new QFrame(bg_card);
+	sep_about->setFrameShape(QFrame::HLine);
+	sep_about->setStyleSheet("color: #232838; margin: 4px 0;");
+	bg_layout->addWidget(sep_about);
+
+	auto *about_row = new QHBoxLayout();
+	auto *ver_lbl = new QLabel(QString("PlayTape v%1 (%2%3)").arg(playtape::version(), playtape::commit_hash(), playtape::dirty_suffix()), bg_card);
+	ver_lbl->setStyleSheet("color: #64748b; font-size: 11px;");
+	about_row->addWidget(ver_lbl);
+	about_row->addStretch(1);
+
+	m_about_btn = new QPushButton(tr_text("PlayTape.Settings.AboutBtn", "O programie PlayTape..."), bg_card);
+	m_about_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_about_btn->setCursor(Qt::PointingHandCursor);
+	connect(m_about_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_about_playtape_clicked);
+	about_row->addWidget(m_about_btn);
+
+	bg_layout->addLayout(about_row);
+
+	layout->addWidget(bg_card);
 
 	layout->addStretch(1);
 	scroll->setWidget(content);
@@ -3192,7 +3359,131 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 				open_clip_editor(path);
 			}
 		);
+
+		// M3-E: System tray notification & disk space check
+		core::NotificationManager::instance().notify_replay_saved(
+			game_name.toStdString(),
+			static_cast<int>(Config::instance().data().replay_buffer_seconds),
+			clip.path
+		);
+		core::NotificationManager::instance().check_disk_space(fi.absolutePath().toStdString());
 	}
+}
+
+// M3-E Background Runtime & System Tray Implementations
+
+void PlayTapeWorkspace::show_and_activate_window()
+{
+	frontend::TrayManager::instance().restore_from_tray();
+}
+
+void PlayTapeWorkspace::on_window_hidden_to_tray()
+{
+	Logger::info("PlayTapeWorkspace: Window hidden to tray, enabling resource throttling.");
+	if (m_audio_mixer) {
+		m_audio_mixer->set_meter_updates_enabled(false);
+	}
+	if (m_clip_editor_widget) {
+		m_clip_editor_widget->unload_clip();
+	}
+	if (m_refresh_timer && m_refresh_timer->isActive()) {
+		m_refresh_timer->setInterval(3000); // Throttle status refresh to 0.33 Hz in background
+	}
+}
+
+void PlayTapeWorkspace::on_window_restored_from_tray()
+{
+	Logger::info("PlayTapeWorkspace: Window restored from tray, restoring standard UI timers.");
+	if (m_audio_mixer) {
+		m_audio_mixer->set_meter_updates_enabled(true);
+	}
+	if (m_refresh_timer) {
+		m_refresh_timer->setInterval(1000); // Restore normal 1 Hz refresh
+		if (!m_refresh_timer->isActive()) {
+			m_refresh_timer->start();
+		}
+	}
+	refresh_status();
+}
+
+void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, const QString &target_path)
+{
+	Logger::info(QString("PlayTapeWorkspace: Notification clicked, action=%1, target=%2").arg(action_type, target_path).toStdString());
+	show_and_activate_window();
+
+	if (action_type == "replay_saved") {
+		switch_tab(WorkspaceTab::Clips);
+		if (!target_path.isEmpty() && m_clip_editor_widget) {
+			open_clip_editor(target_path);
+		}
+	} else if (action_type == "low_disk") {
+		if (!target_path.isEmpty()) {
+			QDesktopServices::openUrl(QUrl::fromLocalFile(target_path));
+		}
+	}
+}
+
+void PlayTapeWorkspace::on_settings_autostart_toggled(bool checked)
+{
+	if (checked && platform::AutostartManager::instance().is_dev_build()) {
+		show_notification("Uwaga: PlayTape jest uruchomiony z folderu deweloperskiego. Autostart zarejestruje bieżącą ścieżkę kompilacji.");
+	}
+
+	platform::AutostartManager::instance().set_enabled(checked, Config::instance().data().start_minimized_to_tray);
+	Config::instance().data().autostart_with_windows = checked;
+	Config::instance().save();
+
+	show_notification(checked ? "Włączono autostart z systemem Windows." : "Wyłączono autostart z systemem Windows.");
+}
+
+void PlayTapeWorkspace::on_settings_start_minimized_toggled(bool checked)
+{
+	Config::instance().data().start_minimized_to_tray = checked;
+	Config::instance().save();
+
+	if (Config::instance().data().autostart_with_windows) {
+		platform::AutostartManager::instance().set_enabled(true, checked);
+	}
+	show_notification(checked ? "PlayTape uruchomi się zminimalizowany do traya." : "PlayTape uruchomi się z otwartym oknem.");
+}
+
+void PlayTapeWorkspace::on_settings_close_action_changed(int index)
+{
+	bool min_to_tray = (index == 0);
+	Config::instance().data().minimize_to_tray_on_close = min_to_tray;
+	Config::instance().save();
+
+	show_notification(min_to_tray ? "Przycisk X zminimalizuje aplikację do zasobnika systemowego." : "Przycisk X zamknie aplikację PlayTape.");
+}
+
+void PlayTapeWorkspace::on_settings_notifications_toggled(bool checked)
+{
+	Config::instance().data().notifications_enabled = checked;
+	Config::instance().save();
+
+	if (m_notify_saved_checkbox) m_notify_saved_checkbox->setEnabled(checked);
+	if (m_notify_errors_checkbox) m_notify_errors_checkbox->setEnabled(checked);
+
+	show_notification(checked ? "Włączono powiadomienia w zasobniku systemowym." : "Wyłączono powiadomienia w zasobniku systemowym.");
+}
+
+void PlayTapeWorkspace::on_settings_notify_saved_toggled(bool checked)
+{
+	Config::instance().data().notify_on_replay_saved = checked;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_settings_notify_errors_toggled(bool checked)
+{
+	Config::instance().data().notify_on_errors = checked;
+	Config::instance().data().notify_on_low_disk = checked;
+	Config::instance().save();
+}
+
+void PlayTapeWorkspace::on_about_playtape_clicked()
+{
+	AboutDialog dlg(this);
+	dlg.exec();
 }
 
 } // namespace playtape::frontend
