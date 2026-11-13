@@ -253,10 +253,11 @@ SceneCollection &OBSBasic::CreateSceneCollection(const std::string &collectionNa
 					    collectionName);
 	}
 
+	const std::string sceneSuffix = App()->GetSceneCollectionPathSuffix();
 	std::string collectionFile;
-	collectionFile.reserve(App()->userScenesLocation.u8string().size() + SceneCollectionPath.size() +
+	collectionFile.reserve(App()->userScenesLocation.u8string().size() + sceneSuffix.size() +
 			       fileName.size());
-	collectionFile.append(App()->userScenesLocation.u8string()).append(SceneCollectionPath).append(fileName);
+	collectionFile.append(App()->userScenesLocation.u8string()).append(sceneSuffix).append(fileName);
 
 	if (!GetClosestUnusedFileName(collectionFile, "json")) {
 		throw std::invalid_argument("Failed to get closest file name for new scene collection: " + fileName);
@@ -429,8 +430,14 @@ void OBSBasic::RefreshSceneCollectionCache()
 {
 	OBSSceneCollectionCache foundCollections{};
 
+	const std::string sceneSuffix = App()->GetSceneCollectionPathSuffix();
 	const std::filesystem::path collectionsPath =
-		App()->userScenesLocation / std::filesystem::u8path(SceneCollectionPath.substr(1));
+		App()->userScenesLocation / std::filesystem::u8path(sceneSuffix.substr(1));
+
+	if (!std::filesystem::exists(collectionsPath)) {
+		std::error_code ec;
+		std::filesystem::create_directories(collectionsPath, ec);
+	}
 
 	if (!std::filesystem::exists(collectionsPath)) {
 		blog(LOG_WARNING, "Failed to get scene collections config path");

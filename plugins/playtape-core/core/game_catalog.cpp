@@ -202,6 +202,7 @@ void GameCatalog::load_built_in_exclusions()
 {
 	// System / Windows Shell
 	const char *exclusions[] = {
+		"playtape.exe",
 		"obs64.exe",
 		"obs32.exe",
 		"obs.exe",

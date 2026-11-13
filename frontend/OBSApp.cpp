@@ -486,18 +486,65 @@ static bool MakeUserDirs()
 	return true;
 }
 
-constexpr std::string_view OBSProfileSubDirectory = "obs-studio/basic/profiles";
-constexpr std::string_view OBSScenesSubDirectory = "obs-studio/basic/scenes";
-constexpr std::string_view OBSPluginManagerSubDirectory = "obs-studio/plugin_manager";
+#if defined(__APPLE__) || defined(__linux__)
+#define BASE_PATH ".."
+#else
+#define BASE_PATH "../.."
+#endif
+
+#define CONFIG_PATH BASE_PATH "/config"
+
+std::string redirect_playtape_config(const char *name, bool is_portable)
+{
+	if (!name || !*name) {
+		return "";
+	}
+	std::string s = name;
+
+	// In portable mode: if the dev build already has config/obs-studio, preserve it for dev convenience
+	if (is_portable) {
+		static bool s_has_legacy_portable = os_file_exists(CONFIG_PATH "/obs-studio");
+		if (s_has_legacy_portable) {
+			return s;
+		}
+	}
+
+	if (s == "obs-studio") {
+		return "PlayTape";
+	}
+	if (s.rfind("obs-studio/", 0) == 0) {
+		return "PlayTape/" + s.substr(11);
+	}
+	if (s.rfind("obs-studio\\", 0) == 0) {
+		return "PlayTape\\" + s.substr(11);
+	}
+	return s;
+}
+
+std::string OBSApp::GetProfilePathSuffix() const
+{
+	std::string sub = redirect_playtape_config("obs-studio/basic/profiles", portable_mode);
+	return "/" + sub + "/";
+}
+
+std::string OBSApp::GetSceneCollectionPathSuffix() const
+{
+	std::string sub = redirect_playtape_config("obs-studio/basic/scenes", portable_mode);
+	return "/" + sub + "/";
+}
 
 static bool MakeUserProfileDirs()
 {
+	const std::string profSub = redirect_playtape_config("obs-studio/basic/profiles", portable_mode);
+	const std::string scenesSub = redirect_playtape_config("obs-studio/basic/scenes", portable_mode);
+	const std::string pluginMgrSub = redirect_playtape_config("obs-studio/plugin_manager", portable_mode);
+
 	const std::filesystem::path userProfilePath =
-		App()->userProfilesLocation / std::filesystem::u8path(OBSProfileSubDirectory);
+		App()->userProfilesLocation / std::filesystem::u8path(profSub);
 	const std::filesystem::path userScenesPath =
-		App()->userScenesLocation / std::filesystem::u8path(OBSScenesSubDirectory);
+		App()->userScenesLocation / std::filesystem::u8path(scenesSub);
 	const std::filesystem::path userPluginManagerPath =
-		App()->userPluginManagerSettingsLocation / std::filesystem::u8path(OBSPluginManagerSubDirectory);
+		App()->userPluginManagerSettingsLocation / std::filesystem::u8path(pluginMgrSub);
 
 	if (!std::filesystem::exists(userProfilePath)) {
 		try {
@@ -641,7 +688,11 @@ bool OBSApp::InitGlobalConfig()
 
 bool OBSApp::InitUserConfig(std::filesystem::path &userConfigLocation, uint32_t lastVersion)
 {
-	const std::string userConfigFile = userConfigLocation.u8string() + "/obs-studio/user.ini";
+	const std::string userRel = redirect_playtape_config("obs-studio/user.ini", portable_mode);
+	const std::string userConfigFile = userConfigLocation.u8string() + "/" + userRel;
+
+	std::error_code dir_ec;
+	std::filesystem::create_directories(std::filesystem::u8path(userConfigFile).parent_path(), dir_ec);
 
 	int errorCode = userConfig.Open(userConfigFile.c_str(), CONFIG_OPEN_ALWAYS);
 
@@ -724,11 +775,10 @@ void OBSApp::MigrateLegacySettings(const uint32_t lastVersion)
 	}
 }
 
-static constexpr string_view OBSGlobalIniPath = "/obs-studio/global.ini";
-static constexpr string_view OBSUserIniPath = "/obs-studio/user.ini";
-
 bool OBSApp::MigrateGlobalSettings()
 {
+	const std::string globRel = "/" + redirect_playtape_config("obs-studio/global.ini", portable_mode);
+	const std::string userRel = "/" + redirect_playtape_config("obs-studio/user.ini", portable_mode);
 	char path[512];
 
 	int len = GetAppConfigPath(path, sizeof(path), nullptr);
@@ -738,14 +788,14 @@ bool OBSApp::MigrateGlobalSettings()
 	}
 
 	std::string legacyConfigFileString;
-	legacyConfigFileString.reserve(strlen(path) + OBSGlobalIniPath.size());
-	legacyConfigFileString.append(path).append(OBSGlobalIniPath);
+	legacyConfigFileString.reserve(strlen(path) + globRel.size());
+	legacyConfigFileString.append(path).append(globRel);
 
 	const std::filesystem::path legacyGlobalConfigFile = std::filesystem::u8path(legacyConfigFileString);
 
 	std::string configFileString;
-	configFileString.reserve(strlen(path) + OBSUserIniPath.size());
-	configFileString.append(path).append(OBSUserIniPath);
+	configFileString.reserve(strlen(path) + userRel.size());
+	configFileString.append(path).append(userRel);
 
 	const std::filesystem::path userConfigFile = std::filesystem::u8path(configFileString);
 
@@ -1006,10 +1056,10 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
 	sleepInhibitor = os_inhibit_sleep_create("OBS Video/audio");
 
 #ifndef __APPLE__
-	setWindowIcon(QIcon::fromTheme("obs", QIcon(":/res/images/obs.png")));
+	setWindowIcon(QIcon(":/res/images/playtape.png"));
 #endif
 
-	setDesktopFileName("com.obsproject.Studio");
+	setDesktopFileName("com.playtape.PlayTape");
 
 	pluginManager_ = std::make_unique<OBS::PluginManager>();
 }
@@ -1036,7 +1086,7 @@ static void move_basic_to_profiles(void)
 	}
 
 	const std::filesystem::path profilesPath =
-		App()->userProfilesLocation / std::filesystem::u8path("obs-studio/basic/profiles");
+		App()->userProfilesLocation / std::filesystem::u8path(redirect_playtape_config("obs-studio/basic/profiles", portable_mode));
 
 	if (std::filesystem::exists(profilesPath)) {
 		return;
@@ -1100,7 +1150,7 @@ static void move_basic_to_scene_collections(void)
 	}
 
 	const std::filesystem::path sceneCollectionPath =
-		App()->userScenesLocation / std::filesystem::u8path("obs-studio/basic/scenes");
+		App()->userScenesLocation / std::filesystem::u8path(redirect_playtape_config("obs-studio/basic/scenes", portable_mode));
 
 	if (std::filesystem::exists(sceneCollectionPath)) {
 		return;
@@ -1150,7 +1200,7 @@ void OBSApp::AppInit()
 	config_set_default_string(userConfig, "Basic", "ProfileDir", Str("Untitled"));
 	config_set_default_string(userConfig, "Basic", "SceneCollection", Str("Untitled"));
 	config_set_default_string(userConfig, "Basic", "SceneCollectionFile", Str("Untitled"));
-	config_set_default_bool(userConfig, "Basic", "ConfigOnNewProfile", true);
+	config_set_default_bool(userConfig, "Basic", "ConfigOnNewProfile", false);
 
 	const std::string_view profileName{config_get_string(userConfig, "Basic", "Profile")};
 
@@ -1767,39 +1817,42 @@ vector<pair<string, string>> GetLocaleNames()
 #define ALLOW_PORTABLE_MODE 0
 #endif
 
+
 int GetAppConfigPath(char *path, size_t size, const char *name)
 {
+	std::string mapped = redirect_playtape_config(name, portable_mode);
 #if ALLOW_PORTABLE_MODE
 	if (portable_mode) {
-		if (name && *name) {
-			return snprintf(path, size, CONFIG_PATH "/%s", name);
+		if (!mapped.empty()) {
+			return snprintf(path, size, CONFIG_PATH "/%s", mapped.c_str());
 		} else {
 			return snprintf(path, size, CONFIG_PATH);
 		}
 	} else {
-		return os_get_config_path(path, size, name);
+		return os_get_config_path(path, size, mapped.c_str());
 	}
 #else
-	return os_get_config_path(path, size, name);
+	return os_get_config_path(path, size, mapped.c_str());
 #endif
 }
 
 char *GetAppConfigPathPtr(const char *name)
 {
+	std::string mapped = redirect_playtape_config(name, portable_mode);
 #if ALLOW_PORTABLE_MODE
 	if (portable_mode) {
 		char path[512];
 
-		if (snprintf(path, sizeof(path), CONFIG_PATH "/%s", name) > 0) {
+		if (snprintf(path, sizeof(path), CONFIG_PATH "/%s", mapped.c_str()) > 0) {
 			return bstrdup(path);
 		} else {
 			return NULL;
 		}
 	} else {
-		return os_get_config_path_ptr(name);
+		return os_get_config_path_ptr(mapped.c_str());
 	}
 #else
-	return os_get_config_path_ptr(name);
+	return os_get_config_path_ptr(mapped.c_str());
 #endif
 }
 

@@ -162,6 +162,9 @@ public:
 	std::filesystem::path userProfilesLocation;
 	std::filesystem::path userPluginManagerSettingsLocation;
 
+	std::string GetProfilePathSuffix() const;
+	std::string GetSceneCollectionPathSuffix() const;
+
 	inline const char *GetLocale() const { return locale.c_str(); }
 
 	OBSTheme *GetTheme() const { return currentTheme; }
@@ -261,6 +264,7 @@ signals:
 
 int GetAppConfigPath(char *path, size_t size, const char *name);
 char *GetAppConfigPathPtr(const char *name);
+std::string redirect_playtape_config(const char *name, bool is_portable);
 
 inline OBSApp *App()
 {

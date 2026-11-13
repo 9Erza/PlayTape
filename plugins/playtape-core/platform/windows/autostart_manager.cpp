@@ -50,8 +50,13 @@ std::wstring AutostartManager::target_executable_path() const
 
 	std::filesystem::path fs_path(path);
 	std::wstring dir = fs_path.parent_path().wstring();
-	std::wstring obs_exe = dir + L"\\obs64.exe";
+	std::wstring playtape_exe = dir + L"\\PlayTape.exe";
 
+	if (std::filesystem::exists(playtape_exe)) {
+		return playtape_exe;
+	}
+
+	std::wstring obs_exe = dir + L"\\obs64.exe";
 	if (std::filesystem::exists(obs_exe)) {
 		return obs_exe;
 	}
@@ -78,7 +83,10 @@ bool AutostartManager::is_dev_build() const
 std::wstring AutostartManager::build_command_line(bool start_minimized) const
 {
 	std::wstring path = target_executable_path();
-	std::wstring cmd = L"\"" + path + L"\" --portable";
+	std::wstring cmd = L"\"" + path + L"\"";
+	if (is_dev_build()) {
+		cmd += L" --portable";
+	}
 	if (start_minimized) {
 		cmd += L" --minimize-to-tray";
 	}

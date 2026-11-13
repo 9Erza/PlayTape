@@ -83,7 +83,7 @@ void TrayManager::teardown()
 
 void TrayManager::create_tray_icon()
 {
-	QIcon icon(":/res/images/obs.png");
+	QIcon icon(":/res/images/playtape.png");
 	if (icon.isNull()) {
 		icon = qApp->windowIcon();
 	}

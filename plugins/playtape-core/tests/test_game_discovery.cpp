@@ -47,6 +47,7 @@ void run_game_discovery_tests()
 		assert(catalog.is_excluded(L"C:\\Windows\\System32\\cmd.exe", "CMD.EXE"));
 		assert(catalog.is_excluded(L"C:\\Program Files\\Google\\Chrome\\chrome.exe", "chrome.exe"));
 		assert(catalog.is_excluded(L"C:\\OBS\\obs64.exe", "obs64.exe"));
+		assert(catalog.is_excluded(L"C:\\PlayTape\\PlayTape.exe", "PlayTape.exe"));
 		assert(catalog.is_excluded(L"C:\\Steam\\steam.exe", "steam.exe"));
 		assert(catalog.is_excluded(L"C:\\Discord\\Discord.exe", "discord.exe"));
 

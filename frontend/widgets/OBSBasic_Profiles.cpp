@@ -152,10 +152,11 @@ const OBSProfile &OBSBasic::CreateProfile(const std::string &profileName)
 		throw std::invalid_argument("Failed to create safe directory for new profile: " + profileName);
 	}
 
+	const std::string profSuffix = App()->GetProfilePathSuffix();
 	std::string profileDirectory;
-	profileDirectory.reserve(App()->userProfilesLocation.u8string().size() + OBSProfilePath.size() +
+	profileDirectory.reserve(App()->userProfilesLocation.u8string().size() + profSuffix.size() +
 				 directoryName.size());
-	profileDirectory.append(App()->userProfilesLocation.u8string()).append(OBSProfilePath).append(directoryName);
+	profileDirectory.append(App()->userProfilesLocation.u8string()).append(profSuffix).append(directoryName);
 
 	if (!GetClosestUnusedFileName(profileDirectory, nullptr)) {
 		throw std::invalid_argument("Failed to get closest directory name for new profile: " + profileName);
@@ -164,7 +165,7 @@ const OBSProfile &OBSBasic::CreateProfile(const std::string &profileName)
 	const std::filesystem::path profileDirectoryPath = std::filesystem::u8path(profileDirectory);
 
 	try {
-		std::filesystem::create_directory(profileDirectoryPath);
+		std::filesystem::create_directories(profileDirectoryPath);
 	} catch (const std::filesystem::filesystem_error error) {
 		throw std::logic_error("Failed to create directory for new profile: " + profileDirectory);
 	}
@@ -339,9 +340,15 @@ void OBSBasic::RefreshProfileCache()
 {
 	std::map<std::string, OBSProfile> foundProfiles{};
 
+	const std::string profSuffix = App()->GetProfilePathSuffix();
 	const std::filesystem::path profilesPath =
-		App()->userProfilesLocation / std::filesystem::u8path(OBSProfilePath.substr(1));
+		App()->userProfilesLocation / std::filesystem::u8path(profSuffix.substr(1));
 	const std::filesystem::path profileSettingsFile = std::filesystem::u8path(OBSProfileSettingsFile);
+
+	if (!std::filesystem::exists(profilesPath)) {
+		std::error_code ec;
+		std::filesystem::create_directories(profilesPath, ec);
+	}
 
 	if (!std::filesystem::exists(profilesPath)) {
 		blog(LOG_WARNING, "Failed to get profiles config path");
@@ -568,17 +575,18 @@ void OBSBasic::on_actionImportProfile_triggered()
 			return;
 		}
 
+		const std::string profSuffix = App()->GetProfilePathSuffix();
 		std::string destinationPathString;
-		destinationPathString.reserve(App()->userProfilesLocation.u8string().size() + OBSProfilePath.size() +
+		destinationPathString.reserve(App()->userProfilesLocation.u8string().size() + profSuffix.size() +
 					      directoryName.size());
 		destinationPathString.append(App()->userProfilesLocation.u8string())
-			.append(OBSProfilePath)
+			.append(profSuffix)
 			.append(directoryName);
 
 		const std::filesystem::path destinationPath = std::filesystem::u8path(destinationPathString);
 
 		try {
-			std::filesystem::create_directory(destinationPath);
+			std::filesystem::create_directories(destinationPath);
 		} catch (const std::filesystem::filesystem_error &error) {
 			blog(LOG_WARNING, "Failed to create profile directory '%s':\n%s", directoryName.c_str(),
 			     error.what());

@@ -170,8 +170,9 @@ void OBSImporter::importCollections()
 {
 	setEnabled(false);
 
+	const std::string sceneSuffix = App()->GetSceneCollectionPathSuffix();
 	const std::filesystem::path sceneCollectionLocation =
-		App()->userScenesLocation / std::filesystem::u8path(OBSSceneCollectionPath);
+		App()->userScenesLocation / std::filesystem::u8path(sceneSuffix.substr(1));
 
 	for (int i = 0; i < optionsModel->rowCount() - 1; i++) {
 		int selected = optionsModel->index(i, ImporterColumn::Selected).data(Qt::CheckStateRole).value<int>();

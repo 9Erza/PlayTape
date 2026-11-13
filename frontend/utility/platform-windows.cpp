@@ -54,7 +54,23 @@ bool GetDataFilePath(const char *data, string &output)
 		return true;
 	}
 
-	return check_path(data, OBS_DATA_PATH "/obs-studio/", output);
+	if (check_path(data, OBS_DATA_PATH "/obs-studio/", output)) {
+		return true;
+	}
+
+	wchar_t exe_path_w[MAX_PATH];
+	if (GetModuleFileNameW(NULL, exe_path_w, MAX_PATH)) {
+		char exe_path_u8[MAX_PATH] = {};
+		os_wcs_to_utf8(exe_path_w, wcslen(exe_path_w), exe_path_u8, MAX_PATH);
+		std::filesystem::path p = std::filesystem::u8path(exe_path_u8).parent_path() / "../../data/obs-studio/";
+		std::string abs_data = (p / std::filesystem::u8path(data)).u8string();
+		if (os_file_exists(abs_data.c_str())) {
+			output = abs_data;
+			return true;
+		}
+	}
+
+	return false;
 }
 
 string GetDefaultVideoSavePath()

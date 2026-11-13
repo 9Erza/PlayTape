@@ -1,0 +1,91 @@
+<#
+.SYNOPSIS
+    Compiles the PlayTape Windows installer executable using Inno Setup 6.
+.PARAMETER Version
+    Product release version string (default: 0.10.0).
+.PARAMETER StagingDir
+    Directory containing staged standalone application files (default: dist\staging).
+.PARAMETER OutDir
+    Output directory for the compiled installer EXE (default: dist).
+#>
+[CmdletBinding()]
+param(
+    [string]$Version = "0.10.0",
+    [string]$StagingDir = "dist\staging",
+    [string]$OutDir = "dist"
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$repoRoot = (Get-Item "$PSScriptRoot\..").FullName
+Set-Location $repoRoot
+
+Write-Host "=== PlayTape Installer Compilation ===" -ForegroundColor Cyan
+Write-Host "Repository: $repoRoot"
+Write-Host "Version: $Version"
+
+# 1. Locate Inno Setup 6 Compiler (ISCC.exe)
+$isccCandidates = @(
+    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+    "C:\Program Files\Inno Setup 6\ISCC.exe",
+    (Get-Command iscc.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue)
+)
+
+$isccPath = $null
+foreach ($cand in $isccCandidates) {
+    if ($cand -and (Test-Path $cand)) {
+        $isccPath = $cand
+        break
+    }
+}
+
+if (-not $isccPath) {
+    Write-Error "Inno Setup 6 compiler (ISCC.exe) was not found. Please install Inno Setup 6."
+    exit 1
+}
+
+Write-Host "Found Inno Setup Compiler: $isccPath" -ForegroundColor Green
+
+# 2. Verify staging directory exists and is populated
+$absStaging = Join-Path $repoRoot $StagingDir
+if (-not (Test-Path "$absStaging\bin\64bit\PlayTape.exe")) {
+    Write-Host "Staging directory not found or incomplete. Generating staging files..." -ForegroundColor Yellow
+    & "$PSScriptRoot\package-portable.ps1" -StageOnly -Version $Version
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Failed to generate staging directory."
+        exit $LASTEXITCODE
+    }
+}
+
+# 3. Compile Inno Setup Script
+$issScript = Join-Path $repoRoot "installer\playtape_setup.iss"
+if (-not (Test-Path $issScript)) {
+    Write-Error "Inno Setup script not found at $issScript"
+    exit 1
+}
+
+Write-Host "Compiling installer using ISCC..." -ForegroundColor Cyan
+& $isccPath "/Q" $issScript
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "ISCC compilation failed with exit code $LASTEXITCODE"
+    exit $LASTEXITCODE
+}
+
+$installerExe = Join-Path $repoRoot "$OutDir\PlayTape-Setup-$Version-win-x64.exe"
+if (-not (Test-Path $installerExe)) {
+    Write-Error "Compiled installer not found at $installerExe"
+    exit 1
+}
+
+$instItem = Get-Item $installerExe
+$instSizeMB = [math]::Round($instItem.Length / 1MB, 2)
+$instVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($installerExe)
+
+Write-Host "Installer compiled successfully:" -ForegroundColor Green
+Write-Host "  File:    $installerExe"
+Write-Host "  Size:    $instSizeMB MB"
+Write-Host "  Product: $($instVersion.ProductName)"
+Write-Host "  Version: $($instVersion.ProductVersion)"
+
+exit 0

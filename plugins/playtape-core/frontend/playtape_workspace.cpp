@@ -24,6 +24,7 @@
 #include "../core/playtape_version.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "../core/clip_index_manager.hpp"
+#include "../core/clip_export_service.hpp"
 #include "../core/notification_manager.hpp"
 #include "../platform/windows/autostart_manager.hpp"
 #include "../platform/windows/single_instance_manager.hpp"
@@ -98,16 +99,7 @@ std::string get_unique_source_name(const std::string &base_name)
 
 QString find_ffmpeg_executable()
 {
-	QString candidate1 = QCoreApplication::applicationDirPath() + "/../../.deps/obs-deps-2026-10-23-x64/bin/ffmpeg.exe";
-	if (QFileInfo::exists(candidate1)) return QFileInfo(candidate1).canonicalFilePath();
-
-	QString candidate2 = QDir::currentPath() + "/.deps/obs-deps-2026-10-23-x64/bin/ffmpeg.exe";
-	if (QFileInfo::exists(candidate2)) return QFileInfo(candidate2).canonicalFilePath();
-
-	QString candidate3 = QStandardPaths::findExecutable("ffmpeg");
-	if (!candidate3.isEmpty()) return candidate3;
-
-	return QString();
+	return core::ClipExportService::find_ffmpeg_executable();
 }
 
 QString get_thumbnail_cache_dir()

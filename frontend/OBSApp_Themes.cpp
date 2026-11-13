@@ -477,7 +477,8 @@ void OBSApp::FindThemes()
 	}
 
 	{
-		const std::string themeDir = App()->userConfigLocation.u8string() + "/obs-studio/themes";
+		const std::string themeDir = App()->userConfigLocation.u8string() + "/" +
+					     redirect_playtape_config("obs-studio/themes", App()->IsPortableMode());
 
 		QDirIterator it(QString::fromStdString(themeDir), filters, QDir::Files);
 

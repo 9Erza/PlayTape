@@ -8,8 +8,10 @@
 !/deps
 !/docs
 !/frontend
+!/installer
 !/libobs*
 !/plugins
+!/scripts
 !/shared
 !/test
 !.cirrus.xml

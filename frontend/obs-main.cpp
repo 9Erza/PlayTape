@@ -942,6 +942,16 @@ int main(int argc, char *argv[])
 #endif
 
 #ifdef _WIN32
+	// Ensure working directory matches executable directory (bin\64bit)
+	wchar_t exePath[MAX_PATH];
+	if (GetModuleFileNameW(NULL, exePath, MAX_PATH)) {
+		wchar_t *lastSlash = wcsrchr(exePath, L'\\');
+		if (lastSlash) {
+			*lastSlash = L'\0';
+			SetCurrentDirectoryW(exePath);
+		}
+	}
+
 	// Abort as early as possible if MSVC runtime is outdated
 	if (vc_runtime_outdated()) {
 		return 1;
