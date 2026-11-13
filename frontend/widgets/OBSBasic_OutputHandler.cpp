@@ -27,6 +27,14 @@ void OBSBasic::ResetOutputs()
 {
 	ProfileScope("OBSBasic::ResetOutputs");
 
+	// PlayTape: Always ensure Replay Buffer is active in configuration
+	if (!config_get_bool(activeConfiguration, "SimpleOutput", "RecRB")) {
+		config_set_bool(activeConfiguration, "SimpleOutput", "RecRB", true);
+	}
+	if (!config_get_bool(activeConfiguration, "AdvOut", "RecRB")) {
+		config_set_bool(activeConfiguration, "AdvOut", "RecRB", true);
+	}
+
 	const char *mode = config_get_string(activeConfiguration, "Output", "Mode");
 	bool advOut = astrcmpi(mode, "Advanced") == 0;
 

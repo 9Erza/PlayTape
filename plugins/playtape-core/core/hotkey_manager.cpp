@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "replay_controller.hpp"
 #include "audio_manager.hpp"
+#include "diagnostics_service.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <obs-interaction.h>
@@ -326,6 +327,11 @@ void HotkeyManager::on_obs_hotkey(void *data, obs_hotkey_id /*id*/, obs_hotkey_t
 
 void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 {
+	std::string op_id = "hk_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::steady_clock::now().time_since_epoch()).count());
+	DiagnosticsService::instance().info("hotkey", "trigger",
+		std::string(hotkey_id_to_action_name(id)) + (pressed ? " PRESSED" : " RELEASED"), op_id);
+
 	switch (id) {
 	case PlayTapeHotkeyId::SaveReplay:
 		if (pressed) {
@@ -426,6 +432,16 @@ obs_key_combination_t HotkeyManager::parse_combo(const std::string &str)
 				} catch (...) {}
 			}
 
+			// Numpad support: NUM0..NUM9, NUMPAD0..NUMPAD9, NUM 0..9, NUMPAD 0..9
+			if (upper.rfind("NUMPAD", 0) == 0 || upper.rfind("NUM", 0) == 0) {
+				std::string sub = (upper.rfind("NUMPAD", 0) == 0) ? upper.substr(6) : upper.substr(3);
+				sub = trim_str(sub);
+				if (sub.length() == 1 && sub[0] >= '0' && sub[0] <= '9') {
+					combo.key = static_cast<obs_key_t>(OBS_KEY_NUM0 + (sub[0] - '0'));
+					continue;
+				}
+			}
+
 			if (upper.length() == 1 && upper[0] >= 'A' && upper[0] <= 'Z') {
 				combo.key = static_cast<obs_key_t>(OBS_KEY_A + (upper[0] - 'A'));
 			} else if (upper.length() == 1 && upper[0] >= '0' && upper[0] <= '9') {
@@ -488,6 +504,9 @@ std::string HotkeyManager::format_combo(obs_key_combination_t combo)
 	} else if (combo.key >= OBS_KEY_0 && combo.key <= OBS_KEY_9) {
 		char c = static_cast<char>('0' + (combo.key - OBS_KEY_0));
 		result += c;
+	} else if (combo.key >= OBS_KEY_NUM0 && combo.key <= OBS_KEY_NUM9) {
+		char c = static_cast<char>('0' + (combo.key - OBS_KEY_NUM0));
+		result += "Num " + std::string(1, c);
 	} else {
 		switch (combo.key) {
 		case OBS_KEY_SPACE: result += "Space"; break;

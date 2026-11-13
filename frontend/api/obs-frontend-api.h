@@ -206,6 +206,7 @@ EXPORT void obs_frontend_defer_save_end(void);
 EXPORT obs_output_t *obs_frontend_get_streaming_output(void);
 EXPORT obs_output_t *obs_frontend_get_recording_output(void);
 EXPORT obs_output_t *obs_frontend_get_replay_buffer_output(void);
+EXPORT bool obs_frontend_ensure_replay_buffer_output(void);
 
 EXPORT config_t *obs_frontend_get_profile_config(void);
 OBS_DEPRECATED EXPORT config_t *obs_frontend_get_global_config(void);

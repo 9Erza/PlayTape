@@ -435,7 +435,6 @@ void ClipLibraryWidget::on_open_folder_clicked()
 
 void ClipLibraryWidget::handle_play_requested(const QString &file_path)
 {
-	QDesktopServices::openUrl(QUrl::fromLocalFile(file_path));
 	emit play_clip_requested(file_path);
 }
 

@@ -7,6 +7,8 @@
 #include <QFileInfo>
 #include <QCursor>
 #include <QAction>
+#include <QDesktopServices>
+#include <QUrl>
 
 namespace playtape::frontend {
 
@@ -382,6 +384,7 @@ void ClipCardWidget::on_more_menu_requested()
 
 	auto *act_rename = menu.addAction("Zmień nazwę wyświetlaną...");
 	auto *act_fav = menu.addAction(m_meta.is_favorite ? "Usuń z ulubionych" : "Oznacz jako ulubione");
+	auto *act_ext_play = menu.addAction("Odtwórz w odtwarzaczu systemowym");
 	auto *act_folder = menu.addAction("Pokaż w folderze");
 	auto *act_copy = menu.addAction("Kopiuj ścieżkę pliku");
 	menu.addSeparator();
@@ -394,6 +397,8 @@ void ClipCardWidget::on_more_menu_requested()
 		emit rename_requested(QString::fromStdString(m_meta.id));
 	} else if (selected == act_fav) {
 		on_favorite_clicked();
+	} else if (selected == act_ext_play) {
+		QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(m_meta.file_path)));
 	} else if (selected == act_folder) {
 		emit show_in_folder_requested(QString::fromStdString(m_meta.file_path));
 	} else if (selected == act_copy) {

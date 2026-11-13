@@ -12,6 +12,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <dxgi.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -307,6 +308,31 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 	out.close();
 	Logger::info("Wrote PlayTape profile: " + ini_path.string());
 	return true;
+}
+
+std::string EncoderManager::get_primary_gpu_name() const
+{
+#ifdef _WIN32
+	IDXGIFactory1 *factory = nullptr;
+	if (SUCCEEDED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), (void **)&factory)) && factory) {
+		IDXGIAdapter1 *adapter = nullptr;
+		for (UINT i = 0; factory->EnumAdapters1(i, &adapter) == S_OK; ++i) {
+			DXGI_ADAPTER_DESC desc;
+			if (SUCCEEDED(adapter->GetDesc(&desc))) {
+				if (!(desc.VendorId == 0x1414 && desc.DeviceId == 0x8c)) {
+					char name[256] = {0};
+					WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, name, sizeof(name) - 1, nullptr, nullptr);
+					adapter->Release();
+					factory->Release();
+					return std::string(name);
+				}
+			}
+			adapter->Release();
+		}
+		factory->Release();
+	}
+#endif
+	return "GPU Hardware";
 }
 
 } // namespace playtape

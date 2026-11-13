@@ -122,17 +122,17 @@ void OBSBasic::SystemTray(bool firstStarted)
 		SystemTrayInit();
 	}
 
-	if (!sysTrayEnabled) {
+	// PlayTape fork: PlayTape TrayManager manages the unified gaming system tray icon.
+	// Keep OBS internal trayIcon hidden to prevent duplicated icons in notification area.
+	if (trayIcon) {
 		trayIcon->hide();
-	} else {
-		trayIcon->show();
-		if (firstStarted && (sysTrayWhenStarted || opt_minimize_tray)) {
-			EnablePreviewDisplay(false);
+	}
+	if (firstStarted && (sysTrayWhenStarted || opt_minimize_tray)) {
+		EnablePreviewDisplay(false);
 #ifdef __APPLE__
-			EnableOSXDockIcon(false);
+		EnableOSXDockIcon(false);
 #endif
-			opt_minimize_tray = false;
-		}
+		opt_minimize_tray = false;
 	}
 
 	if (isVisible()) {

@@ -56,6 +56,7 @@ public:
 	bool is_preview_display_enabled() const;
 
 	void open_clip_editor(const QString &file_path);
+	void open_clip_player(const QString &file_path);
 	ClipEditorWidget *clip_editor() const { return m_clip_editor_widget; }
 	ClipLibraryWidget *clip_library() const { return m_clip_library; }
 
@@ -93,8 +94,11 @@ private slots:
 	void on_nav_classic_clicked();
 
 	void on_save_replay_clicked();
+	void on_toggle_replay_clicked();
 	void on_preview_toggle_clicked();
 	void on_auto_replay_toggle_clicked();
+	void on_settings_category_changed(int index);
+	void on_add_quick_source(const QString &id, const QString &name);
 
 	// Profile Slots
 	void on_profile_combo_changed(int index);
@@ -239,6 +243,7 @@ private:
 	QLabel *m_game_status_pill = nullptr;
 	QLabel *m_capture_status_pill = nullptr;
 	QLabel *m_replay_status_pill = nullptr;
+	QPushButton *m_toggle_replay_btn = nullptr;
 	QPushButton *m_save_replay_btn = nullptr;
 	QPushButton *m_preview_toggle_btn = nullptr;
 	QPushButton *m_auto_replay_toggle_btn = nullptr;
@@ -266,6 +271,7 @@ private:
 	QPushButton *m_game_pin_btn = nullptr;
 	QFrame *m_game_capture_banner = nullptr;
 	QLabel *m_game_capture_banner_text = nullptr;
+	QPushButton *m_game_toggle_replay_btn = nullptr;
 	QPushButton *m_save_clip_card_btn = nullptr;
 	QFrame *m_game_empty_card = nullptr;
 
@@ -304,11 +310,17 @@ private:
 	QFrame *m_studio_sidebar = nullptr;
 	QLabel *m_scene_name_label = nullptr;
 	QListWidget *m_sources_list = nullptr;
+	QFrame *m_sources_empty_card = nullptr;
 	QPushButton *m_source_order_up_btn = nullptr;
 	QPushButton *m_source_order_down_btn = nullptr;
 	QPushButton *m_source_visible_btn = nullptr;
 	QPushButton *m_source_lock_btn = nullptr;
 	QPushButton *m_source_rename_btn = nullptr;
+	QPushButton *m_remove_source_btn = nullptr;
+	QPushButton *m_fit_btn = nullptr;
+	QPushButton *m_center_btn = nullptr;
+	QPushButton *m_stretch_btn = nullptr;
+	QPushButton *m_reset_btn = nullptr;
 	std::vector<obs_sceneitem_t *> m_current_scene_items;
 
 	// Selected source properties card
@@ -321,6 +333,8 @@ private:
 
 	// Settings View
 	QWidget *m_settings_view = nullptr;
+	QListWidget *m_settings_nav_list = nullptr;
+	QStackedWidget *m_settings_stack = nullptr;
 	QSlider *m_duration_slider = nullptr;
 	QSpinBox *m_duration_spin = nullptr;
 	QCheckBox *m_auto_replay_check = nullptr;

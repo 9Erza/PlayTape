@@ -423,6 +423,26 @@ obs_output_t *OBSStudioAPI::obs_frontend_get_replay_buffer_output()
 	return obs_output_get_ref(out);
 }
 
+bool OBSStudioAPI::obs_frontend_ensure_replay_buffer_output()
+{
+	if (!main) {
+		return false;
+	}
+	config_t *cfg = main->Config();
+	if (cfg) {
+		if (!config_get_bool(cfg, "SimpleOutput", "RecRB")) {
+			config_set_bool(cfg, "SimpleOutput", "RecRB", true);
+		}
+		if (!config_get_bool(cfg, "AdvOut", "RecRB")) {
+			config_set_bool(cfg, "AdvOut", "RecRB", true);
+		}
+	}
+	if (!main->outputHandler || !main->outputHandler->replayBuffer) {
+		main->ResetOutputs();
+	}
+	return main->outputHandler && !!main->outputHandler->replayBuffer;
+}
+
 config_t *OBSStudioAPI::obs_frontend_get_profile_config()
 {
 	return main->activeConfiguration;

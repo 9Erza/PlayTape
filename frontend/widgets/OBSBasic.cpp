@@ -638,9 +638,9 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_string(activeConfiguration, "SimpleOutput", "Preset", "veryfast");
 	config_set_default_string(activeConfiguration, "SimpleOutput", "NVENCPreset2", "p5");
 	config_set_default_string(activeConfiguration, "SimpleOutput", "RecQuality", "Stream");
-	config_set_default_bool(activeConfiguration, "SimpleOutput", "RecRB", false);
-	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBTime", 20);
-	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBSize", 512);
+	config_set_default_bool(activeConfiguration, "SimpleOutput", "RecRB", true);
+	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBTime", 60);
+	config_set_default_int(activeConfiguration, "SimpleOutput", "RecRBSize", 1024);
 	config_set_default_string(activeConfiguration, "SimpleOutput", "RecRBPrefix", "Replay");
 	config_set_default_string(activeConfiguration, "SimpleOutput", "StreamAudioEncoder", "aac");
 	config_set_default_string(activeConfiguration, "SimpleOutput", "RecAudioEncoder", "aac");
@@ -681,9 +681,9 @@ bool OBSBasic::InitBasicConfigDefaults()
 	config_set_default_uint(activeConfiguration, "AdvOut", "RecSplitFileTime", 15);
 	config_set_default_uint(activeConfiguration, "AdvOut", "RecSplitFileSize", 2048);
 
-	config_set_default_bool(activeConfiguration, "AdvOut", "RecRB", false);
-	config_set_default_uint(activeConfiguration, "AdvOut", "RecRBTime", 20);
-	config_set_default_int(activeConfiguration, "AdvOut", "RecRBSize", 512);
+	config_set_default_bool(activeConfiguration, "AdvOut", "RecRB", true);
+	config_set_default_uint(activeConfiguration, "AdvOut", "RecRBTime", 60);
+	config_set_default_int(activeConfiguration, "AdvOut", "RecRBSize", 1024);
 
 	config_set_default_uint(activeConfiguration, "Video", "BaseCX", cx);
 	config_set_default_uint(activeConfiguration, "Video", "BaseCY", cy);
@@ -736,9 +736,9 @@ bool OBSBasic::InitBasicConfigDefaults()
 	}
 
 	config_set_default_uint(activeConfiguration, "Video", "FPSType", 0);
-	config_set_default_string(activeConfiguration, "Video", "FPSCommon", "30");
-	config_set_default_uint(activeConfiguration, "Video", "FPSInt", 30);
-	config_set_default_uint(activeConfiguration, "Video", "FPSNum", 30);
+	config_set_default_string(activeConfiguration, "Video", "FPSCommon", "60");
+	config_set_default_uint(activeConfiguration, "Video", "FPSInt", 60);
+	config_set_default_uint(activeConfiguration, "Video", "FPSNum", 60);
 	config_set_default_uint(activeConfiguration, "Video", "FPSDen", 1);
 	config_set_default_string(activeConfiguration, "Video", "ScaleType", "bicubic");
 	config_set_default_string(activeConfiguration, "Video", "ColorFormat", "NV12");
@@ -1162,9 +1162,10 @@ void OBSBasic::OBSInit()
 		config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
 	}
 
-	if (!first_run && !has_last_version && !Active()) {
-		QMetaObject::invokeMethod(this, &OBSBasic::on_autoConfigure_triggered, Qt::QueuedConnection);
-	}
+	// PlayTape: do not trigger streaming auto-configure wizard on first launch (keep available in Classic OBS Tools menu)
+	// if (!first_run && !has_last_version && !Active()) {
+	// 	QMetaObject::invokeMethod(this, &OBSBasic::on_autoConfigure_triggered, Qt::QueuedConnection);
+	// }
 
 #if (defined(_WIN32) || defined(__APPLE__)) && (OBS_RELEASE_CANDIDATE > 0 || OBS_BETA > 0)
 	/* Automatically set branch to "beta" the first time a pre-release build is run. */

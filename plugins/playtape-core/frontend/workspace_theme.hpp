@@ -151,6 +151,12 @@ QPushButton.PlayTapePrimaryBtn:pressed {
     background-color: #00b3a6;
 }
 
+QPushButton.PlayTapePrimaryBtn:disabled {
+    background-color: #1a1e26;
+    border: 1px solid #282f3e;
+    color: #4b5563;
+}
+
 QPushButton.PlayTapeSecondaryBtn {
     background-color: #1e232e;
     border: 1px solid #2c3343;
@@ -158,7 +164,7 @@ QPushButton.PlayTapeSecondaryBtn {
     color: #e2e8f0;
     font-size: 12px;
     font-weight: 600;
-    padding: 7px 14px;
+    padding: 6px 10px;
 }
 
 QPushButton.PlayTapeSecondaryBtn:hover {
@@ -171,6 +177,12 @@ QPushButton.PlayTapeSecondaryBtn:checked {
     background-color: #00d2c4;
     color: #081318;
     border-color: #00d2c4;
+}
+
+QPushButton.PlayTapeSecondaryBtn:disabled {
+    background-color: #161920;
+    border: 1px solid #232834;
+    color: #4b5563;
 }
 
 QPushButton.PlayTapeDangerBtn {
@@ -186,6 +198,12 @@ QPushButton.PlayTapeDangerBtn {
 QPushButton.PlayTapeDangerBtn:hover {
     background-color: #ef4444;
     color: #ffffff;
+}
+
+QPushButton.PlayTapeDangerBtn:disabled {
+    background-color: #161920;
+    border: 1px solid #232834;
+    color: #4b5563;
 }
 
 /* Studio Canvas Container */

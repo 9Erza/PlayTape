@@ -1,0 +1,353 @@
+#include "clip_player_dialog.hpp"
+#include "native_video_player.hpp"
+#include "icon_helper.hpp"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QSlider>
+#include <QFileInfo>
+#include <QDesktopServices>
+#include <QUrl>
+#include <QKeyEvent>
+#include <QCloseEvent>
+
+namespace playtape::frontend {
+
+ClipPlayerDialog::ClipPlayerDialog(const QString &file_path, QWidget *parent)
+	: QDialog(parent)
+	, m_file_path(file_path)
+{
+	setWindowTitle("Odtwarzacz nagrań PlayTape");
+	resize(960, 600);
+	setMinimumSize(640, 420);
+	setStyleSheet(
+		"QDialog {"
+		"  background-color: #0c0e12;"
+		"  color: #f1f5f9;"
+		"}"
+	);
+
+	setup_ui();
+	play_clip(file_path);
+}
+
+ClipPlayerDialog::~ClipPlayerDialog()
+{
+	if (m_player) {
+		m_player->stop();
+		m_player->unload();
+	}
+}
+
+void ClipPlayerDialog::setup_ui()
+{
+	auto *layout = new QVBoxLayout(this);
+	layout->setContentsMargins(16, 12, 16, 16);
+	layout->setSpacing(10);
+
+	// Top Title Bar
+	auto *title_row = new QHBoxLayout();
+	m_title_label = new QLabel(QFileInfo(m_file_path).fileName(), this);
+	m_title_label->setStyleSheet("font-size: 15px; font-weight: 700; color: #ffffff;");
+	title_row->addWidget(m_title_label);
+
+	title_row->addStretch(1);
+
+	m_info_label = new QLabel(this);
+	m_info_label->setStyleSheet("font-size: 11px; color: #00d2c4; font-weight: 600; padding: 2px 8px; background-color: #161920; border-radius: 4px;");
+	title_row->addWidget(m_info_label);
+
+	m_close_btn = new QPushButton("✕", this);
+	m_close_btn->setFixedSize(28, 28);
+	m_close_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #1a1e28;"
+		"  color: #94a3b8;"
+		"  border: 1px solid #282f3e;"
+		"  border-radius: 6px;"
+		"  font-size: 13px;"
+		"  font-weight: 700;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #ef4444;"
+		"  color: #ffffff;"
+		"  border-color: #ef4444;"
+		"}"
+	);
+	connect(m_close_btn, &QPushButton::clicked, this, &QDialog::accept);
+	title_row->addWidget(m_close_btn);
+
+	layout->addLayout(title_row);
+
+	// Video Canvas (NativeVideoPlayer)
+	m_player = new NativeVideoPlayer(this);
+	m_player->setStyleSheet("background-color: #000000; border-radius: 6px;");
+	m_player->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	connect(m_player, &NativeVideoPlayer::position_changed, this, &ClipPlayerDialog::on_position_changed);
+	connect(m_player, &NativeVideoPlayer::duration_changed, this, &ClipPlayerDialog::on_duration_changed);
+	connect(m_player, &NativeVideoPlayer::playback_state_changed, this, &ClipPlayerDialog::on_playback_state_changed);
+	layout->addWidget(m_player, 1);
+
+	// Seek Slider Row
+	m_seek_slider = new QSlider(Qt::Horizontal, this);
+	m_seek_slider->setRange(0, 1000);
+	m_seek_slider->setStyleSheet(
+		"QSlider::groove:horizontal {"
+		"  height: 6px;"
+		"  background: #1e2430;"
+		"  border-radius: 3px;"
+		"}"
+		"QSlider::sub-page:horizontal {"
+		"  background: #00d2c4;"
+		"  border-radius: 3px;"
+		"}"
+		"QSlider::handle:horizontal {"
+		"  width: 14px;"
+		"  height: 14px;"
+		"  margin: -4px 0;"
+		"  background: #ffffff;"
+		"  border-radius: 7px;"
+		"}"
+		"QSlider::handle:horizontal:hover {"
+		"  background: #00f0e0;"
+		"}"
+	);
+	connect(m_seek_slider, &QSlider::sliderMoved, this, &ClipPlayerDialog::on_seek_slider_moved);
+	connect(m_seek_slider, &QSlider::sliderReleased, this, &ClipPlayerDialog::on_seek_slider_released);
+	layout->addWidget(m_seek_slider);
+
+	// Controls Bar
+	auto *controls_row = new QHBoxLayout();
+	controls_row->setSpacing(10);
+
+	m_play_btn = new QPushButton(this);
+	m_play_btn->setIcon(IconHelper::pause_icon(14, QColor("#ffffff")));
+	m_play_btn->setFixedSize(36, 36);
+	m_play_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #00d2c4;"
+		"  border: none;"
+		"  border-radius: 18px;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #00ebd9;"
+		"}"
+	);
+	connect(m_play_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_play_pause_clicked);
+	controls_row->addWidget(m_play_btn);
+
+	m_time_label = new QLabel("00:00 / 00:00", this);
+	m_time_label->setStyleSheet("font-size: 12px; font-weight: 600; color: #cbd5e1; min-width: 90px;");
+	controls_row->addWidget(m_time_label);
+
+	// Volume
+	m_mute_btn = new QPushButton("🔊", this);
+	m_mute_btn->setFixedSize(30, 30);
+	m_mute_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #1a1e28;"
+		"  border: 1px solid #282f3e;"
+		"  border-radius: 6px;"
+		"  font-size: 12px;"
+		"}"
+		"QPushButton:hover { background-color: #242a38; }"
+	);
+	connect(m_mute_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_mute_clicked);
+	controls_row->addWidget(m_mute_btn);
+
+	m_volume_slider = new QSlider(Qt::Horizontal, this);
+	m_volume_slider->setRange(0, 100);
+	m_volume_slider->setValue(80);
+	m_volume_slider->setFixedWidth(90);
+	m_volume_slider->setStyleSheet(
+		"QSlider::groove:horizontal { height: 4px; background: #1e2430; border-radius: 2px; }"
+		"QSlider::sub-page:horizontal { background: #00d2c4; border-radius: 2px; }"
+		"QSlider::handle:horizontal { width: 10px; height: 10px; margin: -3px 0; background: #ffffff; border-radius: 5px; }"
+	);
+	connect(m_volume_slider, &QSlider::valueChanged, this, &ClipPlayerDialog::on_volume_changed);
+	controls_row->addWidget(m_volume_slider);
+
+	controls_row->addStretch(1);
+
+	m_edit_btn = new QPushButton("Edytuj w Clip Editor", this);
+	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#081318")));
+	m_edit_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #00d2c4;"
+		"  color: #081318;"
+		"  font-weight: 700;"
+		"  font-size: 12px;"
+		"  padding: 7px 14px;"
+		"  border-radius: 6px;"
+		"  border: none;"
+		"}"
+		"QPushButton:hover { background-color: #00ebd9; }"
+	);
+	connect(m_edit_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_edit_clicked);
+	controls_row->addWidget(m_edit_btn);
+
+	m_folder_btn = new QPushButton("Pokaż w folderze", this);
+	m_folder_btn->setIcon(IconHelper::folder_icon(13, QColor("#cbd5e1")));
+	m_folder_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #1a1e28;"
+		"  color: #cbd5e1;"
+		"  font-weight: 600;"
+		"  font-size: 12px;"
+		"  padding: 7px 12px;"
+		"  border-radius: 6px;"
+		"  border: 1px solid #282f3e;"
+		"}"
+		"QPushButton:hover { background-color: #242a38; color: #ffffff; }"
+	);
+	connect(m_folder_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_open_folder_clicked);
+	controls_row->addWidget(m_folder_btn);
+
+	layout->addLayout(controls_row);
+}
+
+void ClipPlayerDialog::play_clip(const QString &file_path)
+{
+	m_file_path = file_path;
+	m_title_label->setText(QFileInfo(file_path).fileName());
+
+	if (m_player) {
+		if (m_player->load(file_path)) {
+			QString info = QString("%1×%2 @ %3 FPS • %4")
+				.arg(m_player->video_width())
+				.arg(m_player->video_height())
+				.arg(static_cast<int>(m_player->fps()))
+				.arg(m_player->codec_name().toUpper());
+			m_info_label->setText(info);
+			m_player->play();
+		} else {
+			m_info_label->setText("Błąd odtwarzania wideo");
+		}
+	}
+}
+
+void ClipPlayerDialog::on_play_pause_clicked()
+{
+	if (!m_player) return;
+	if (m_player->is_playing()) {
+		m_player->pause();
+	} else {
+		m_player->play();
+	}
+}
+
+void ClipPlayerDialog::on_seek_slider_moved(int val)
+{
+	m_seeking = true;
+	if (m_duration_ms > 0) {
+		qint64 target_ms = static_cast<qint64>((val / 1000.0) * m_duration_ms);
+		m_current_ms = target_ms;
+		update_time_label();
+	}
+}
+
+void ClipPlayerDialog::on_seek_slider_released()
+{
+	if (m_player && m_duration_ms > 0) {
+		qint64 target_ms = static_cast<qint64>((m_seek_slider->value() / 1000.0) * m_duration_ms);
+		m_player->seek(target_ms);
+	}
+	m_seeking = false;
+}
+
+void ClipPlayerDialog::on_position_changed(qint64 ms)
+{
+	m_current_ms = ms;
+	update_time_label();
+	if (!m_seeking && m_duration_ms > 0) {
+		int val = static_cast<int>((static_cast<double>(ms) / m_duration_ms) * 1000.0);
+		m_seek_slider->setValue(val);
+	}
+}
+
+void ClipPlayerDialog::on_duration_changed(qint64 ms)
+{
+	m_duration_ms = ms;
+	update_time_label();
+}
+
+void ClipPlayerDialog::on_playback_state_changed(bool playing)
+{
+	if (playing) {
+		m_play_btn->setIcon(IconHelper::pause_icon(14, QColor("#081318")));
+	} else {
+		m_play_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+	}
+}
+
+void ClipPlayerDialog::on_volume_changed(int value)
+{
+	if (m_player) {
+		m_player->set_volume(value / 100.0f);
+	}
+}
+
+void ClipPlayerDialog::on_mute_clicked()
+{
+	if (!m_player) return;
+	bool muted = !m_player->is_muted();
+	m_player->set_muted(muted);
+	m_mute_btn->setText(muted ? "🔇" : "🔊");
+}
+
+void ClipPlayerDialog::on_edit_clicked()
+{
+	QString path = m_file_path;
+	accept();
+	emit edit_requested(path);
+}
+
+void ClipPlayerDialog::on_open_folder_clicked()
+{
+	QFileInfo fi(m_file_path);
+	QDesktopServices::openUrl(QUrl::fromLocalFile(fi.absolutePath()));
+}
+
+void ClipPlayerDialog::keyPressEvent(QKeyEvent *event)
+{
+	if (event->key() == Qt::Key_Space) {
+		on_play_pause_clicked();
+		event->accept();
+	} else if (event->key() == Qt::Key_Left) {
+		if (m_player) m_player->seek(std::max<qint64>(0, m_current_ms - 5000));
+		event->accept();
+	} else if (event->key() == Qt::Key_Right) {
+		if (m_player) m_player->seek(std::min<qint64>(m_duration_ms, m_current_ms + 5000));
+		event->accept();
+	} else if (event->key() == Qt::Key_Escape) {
+		accept();
+	} else {
+		QDialog::keyPressEvent(event);
+	}
+}
+
+void ClipPlayerDialog::closeEvent(QCloseEvent *event)
+{
+	if (m_player) {
+		m_player->stop();
+		m_player->unload();
+	}
+	QDialog::closeEvent(event);
+}
+
+QString ClipPlayerDialog::format_time(qint64 ms)
+{
+	int total_s = static_cast<int>(ms / 1000);
+	int mins = total_s / 60;
+	int secs = total_s % 60;
+	return QString("%1:%2").arg(mins, 2, 10, QChar('0')).arg(secs, 2, 10, QChar('0'));
+}
+
+void ClipPlayerDialog::update_time_label()
+{
+	m_time_label->setText(format_time(m_current_ms) + " / " + format_time(m_duration_ms));
+}
+
+} // namespace playtape::frontend

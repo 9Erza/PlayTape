@@ -68,6 +68,7 @@ struct obs_frontend_callbacks {
 	virtual obs_output_t *obs_frontend_get_streaming_output(void) = 0;
 	virtual obs_output_t *obs_frontend_get_recording_output(void) = 0;
 	virtual obs_output_t *obs_frontend_get_replay_buffer_output(void) = 0;
+	virtual bool obs_frontend_ensure_replay_buffer_output(void) = 0;
 
 	virtual config_t *obs_frontend_get_profile_config(void) = 0;
 

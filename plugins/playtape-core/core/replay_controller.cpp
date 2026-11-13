@@ -2,6 +2,7 @@
 #include "logger.hpp"
 #include "config.hpp"
 #include "game_discovery_service.hpp"
+#include "diagnostics_service.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <util/bmem.h>
@@ -152,6 +153,7 @@ void ReplayController::refresh_obs_configuration()
 		return;
 	}
 
+	obs_frontend_ensure_replay_buffer_output();
 	obs_output_t *output = obs_frontend_get_replay_buffer_output();
 	if (output) {
 		diagnostics_.obs_replay_buffer_configured = true;
@@ -203,12 +205,13 @@ bool ReplayController::start_replay(ReplayOwnership initiator)
 		return true;
 	}
 
-	// Verify OBS Replay Buffer is configured
+	// Verify OBS Replay Buffer is configured and ensure output exists
 	if (!test_mode_) {
+		obs_frontend_ensure_replay_buffer_output();
 		obs_output_t *output = obs_frontend_get_replay_buffer_output();
 		if (!output) {
 			diagnostics_.obs_replay_buffer_configured = false;
-			diagnostics_.last_error = "Replay Buffer cannot start: not enabled in OBS Output settings.";
+			diagnostics_.last_error = "Replay Buffer cannot start: output allocation failed in OBS.";
 			set_state(ReplayState::Error);
 			notify_listeners();
 			Logger::error(diagnostics_.last_error);
@@ -216,6 +219,11 @@ bool ReplayController::start_replay(ReplayOwnership initiator)
 		}
 		obs_output_release(output);
 	}
+
+	std::string op_id = "rb_start_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::steady_clock::now().time_since_epoch()).count());
+	core::DiagnosticsService::instance().info("replay", "start_replay",
+		"Initiator=" + std::string(replay_ownership_to_string(initiator)), op_id);
 
 	cancel_scheduled_stop();
 
@@ -303,6 +311,10 @@ bool ReplayController::stop_replay(bool user_forced)
 // Canonical thread-safe, non-crashing save entry point
 bool ReplayController::RequestSaveReplay(const std::string &trigger)
 {
+	std::string op_id = "rb_save_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::steady_clock::now().time_since_epoch()).count());
+	core::DiagnosticsService::instance().info("replay", "request_save_replay", "Trigger=" + trigger, op_id);
+
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
@@ -317,9 +329,10 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 		// 2. State verification: ensure Replay Buffer is running
 		bool is_active = test_mode_ || obs_frontend_replay_buffer_active();
 		if (!is_active && state_ != ReplayState::Buffering && state_ != ReplayState::ExternallyControlled) {
-			diagnostics_.last_error = "Nie można zapisać powtórki: Replay Buffer nie jest aktywny.";
+			diagnostics_.last_error = "Nie można zapisać powtórki: Replay Buffer nie jest aktywny. Uruchom Replay Buffer, aby zapisywać klipy.";
 			save_op_state_ = ReplaySaveOperationState::Failed;
 			Logger::warning(diagnostics_.last_error);
+			core::DiagnosticsService::instance().warning("replay", "save_rejected", diagnostics_.last_error, op_id);
 			notify_listeners();
 			return false;
 		}

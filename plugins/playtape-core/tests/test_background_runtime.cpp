@@ -26,7 +26,7 @@ void run_background_runtime_tests()
 	{
 		std::cout << "  [Test 1] Dynamic Versioning & Build Metadata... " << std::flush;
 		std::string ver = playtape::version();
-		assert(ver == "0.12.0-m4b");
+		assert(ver == "0.12.1-m4c");
 
 		std::string obs_ver = playtape::obs_base_version();
 		assert(obs_ver.find("33.0.1") != std::string::npos);

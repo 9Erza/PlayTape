@@ -57,6 +57,7 @@ public:
 
 	EncoderProfileOptions get_recommended_production_defaults();
 	bool can_safely_change_encoder() const;
+	std::string get_primary_gpu_name() const;
 
 	static bool write_profile_ini(const std::string &profile_dir,
 				      const std::string &profile_name,

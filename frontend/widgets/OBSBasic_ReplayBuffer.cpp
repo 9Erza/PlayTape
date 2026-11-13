@@ -95,7 +95,11 @@ void OBSBasic::StartReplayBuffer()
 
 	SaveProject();
 
-	if (outputHandler->StartReplayBuffer() && os_atomic_load_bool(&recording_paused)) {
+	bool started = outputHandler->StartReplayBuffer();
+	if (!started) {
+		blog(LOG_ERROR, "[PlayTape] outputHandler->StartReplayBuffer() returned false");
+		OnEvent(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+	} else if (os_atomic_load_bool(&recording_paused)) {
 		ShowReplayBufferPauseWarning();
 	}
 }

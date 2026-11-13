@@ -92,6 +92,8 @@ target_sources(
     frontend/clip_timeline_widget.cpp
     frontend/native_video_player.hpp
     frontend/native_video_player.cpp
+    frontend/clip_player_dialog.hpp
+    frontend/clip_player_dialog.cpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
     frontend/clip_card_widget.hpp
@@ -146,7 +148,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.12.0-m4b"
+    PLAYTAPE_VERSION_STRING="0.12.1-m4c"
 )
 
 target_include_directories(
@@ -180,6 +182,7 @@ if(OS_WINDOWS)
       wintrust
       crypt32
       dbghelp
+      dxgi
   )
 endif()
 
@@ -250,7 +253,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.12.0-m4b"
+    PLAYTAPE_VERSION_STRING="0.12.1-m4c"
 )
 
 target_include_directories(

@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M4-B: Smart Clips, Game Events & Automatic Highlights
+; M4-C: Critical Stability, Replay Recovery & Full UX Overhaul
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.12.0"
+#define MyAppVersion "0.12.1"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

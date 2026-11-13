@@ -133,6 +133,7 @@ struct OBSStudioAPI : obs_frontend_callbacks {
 	obs_output_t *obs_frontend_get_recording_output(void) override;
 
 	obs_output_t *obs_frontend_get_replay_buffer_output(void) override;
+	bool obs_frontend_ensure_replay_buffer_output(void) override;
 
 	config_t *obs_frontend_get_profile_config(void) override;
 

@@ -383,6 +383,11 @@ obs_output_t *obs_frontend_get_replay_buffer_output(void)
 	return !!callbacks_valid() ? c->obs_frontend_get_replay_buffer_output() : nullptr;
 }
 
+bool obs_frontend_ensure_replay_buffer_output(void)
+{
+	return !!callbacks_valid() ? c->obs_frontend_ensure_replay_buffer_output() : false;
+}
+
 config_t *obs_frontend_get_profile_config(void)
 {
 	return !!callbacks_valid() ? c->obs_frontend_get_profile_config() : nullptr;

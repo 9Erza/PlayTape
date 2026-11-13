@@ -21,12 +21,12 @@ void run_hotkeys_and_reliability_tests()
 	// Case 1: Versioning and Branding checks
 	{
 		std::string ver = playtape::version();
-		assert(ver == "0.6.0-m3b");
+		assert(ver == "0.12.1-m4c");
 		std::string full_ver = playtape::full_version_string();
-		assert(full_ver.find("PlayTape v0.6.0-m3b") != std::string::npos);
+		assert(full_ver.find("PlayTape v0.12.1-m4c") != std::string::npos);
 		assert(std::string(playtape::commit_hash()).length() > 0);
 		assert(std::string(playtape::build_config()).length() > 0);
-		std::cout << "[PASS] Case 1: PlayTape v0.6.0-m3b versioning & branding verified (" << full_ver << ")" << std::endl;
+		std::cout << "[PASS] Case 1: PlayTape v0.12.1-m4c versioning & branding verified (" << full_ver << ")" << std::endl;
 	}
 
 	// Case 2: HotkeyManager initialization and defaults
@@ -35,12 +35,12 @@ void run_hotkeys_and_reliability_tests()
 	assert(hkm.initialize());
 	{
 		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleReplay) == "Ctrl+Shift+R");
+		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleReplay) == "Ctrl+Shift+S");
 		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::TogglePreview) == "Ctrl+Shift+P");
 		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleMicMute) == "Ctrl+Shift+M");
 		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::PushToTalk) == "");
 		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::PushToMute) == "");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleRecording) == "Ctrl+Shift+F9");
+		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleRecording) == "Ctrl+Shift+R");
 
 		auto all = hkm.get_all_hotkeys();
 		assert(all.size() == static_cast<size_t>(core::PlayTapeHotkeyId::Count));
@@ -80,6 +80,26 @@ void run_hotkeys_and_reliability_tests()
 		assert((combo4.modifiers & INTERACT_SHIFT_KEY) != 0);
 		std::string fmt4 = core::HotkeyManager::format_combo(combo4);
 		assert(fmt4 == "Ctrl+Alt+Shift+F12");
+
+		// Test single digit key "8"
+		auto combo5 = core::HotkeyManager::parse_combo("8");
+		assert(combo5.key == OBS_KEY_8);
+		assert(combo5.modifiers == 0);
+		std::string fmt5 = core::HotkeyManager::format_combo(combo5);
+		assert(fmt5 == "8");
+
+		// Test Alt+0
+		auto combo6 = core::HotkeyManager::parse_combo("Alt+0");
+		assert(combo6.key == OBS_KEY_0);
+		assert((combo6.modifiers & INTERACT_ALT_KEY) != 0);
+		std::string fmt6 = core::HotkeyManager::format_combo(combo6);
+		assert(fmt6 == "Alt+0");
+
+		// Test Numpad "Num 0" / "NUMPAD0"
+		auto combo7 = core::HotkeyManager::parse_combo("NUMPAD0");
+		assert(combo7.key == OBS_KEY_NUM0);
+		std::string fmt7 = core::HotkeyManager::format_combo(combo7);
+		assert(fmt7 == "Num 0");
 
 		std::cout << "[PASS] Case 3: Hotkey string parser and formatter roundtrip" << std::endl;
 	}
