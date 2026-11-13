@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M4-E: Universal Recording Engine, Advanced Encoder Profiles, Audio Boost & Performance Optimization
+; M4-F: Complete Premium UI Redesign / Modern Windows Gaming Experience 2026
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.13.0"
+#define MyAppVersion "0.14.0"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

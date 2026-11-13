@@ -14,11 +14,11 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	setWindowTitle("Szczegóły nieoczekiwanego zamknięcia PlayTape");
 	setFixedSize(540, 420);
 	setStyleSheet(
-		"QDialog { background-color: #0f1115; color: #f1f5f9; font-family: 'Segoe UI', sans-serif; }"
-		"QLabel { color: #cbd5e1; font-size: 12px; }"
-		"QTextEdit { background-color: #161922; border: 1px solid #232838; border-radius: 6px; color: #f87171; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
-		"QPushButton.PlayTapeSecondaryBtn { background-color: #1e293b; color: #f1f5f9; border-radius: 6px; padding: 6px 14px; border: 1px solid #334155; font-size: 12px; }"
-		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #334155; }"
+		"QDialog { background-color: #171C27; color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; border: 1px solid #303B4C; border-radius: 14px; }"
+		"QLabel { color: #B0BACC; font-size: 12px; }"
+		"QTextEdit { background-color: #1D2431; border: 1px solid #2B3545; border-radius: 8px; color: #F16B7A; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
+		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; color: #E2E8F0; border-radius: 8px; padding: 8px 16px; border: 1px solid #2B3545; font-size: 12px; font-weight: 600; }"
+		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #283244; border-color: #3B485E; color: #FFFFFF; }"
 	);
 
 	auto *layout = new QVBoxLayout(this);

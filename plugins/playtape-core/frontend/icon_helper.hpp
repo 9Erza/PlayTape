@@ -10,11 +10,11 @@ namespace playtape::frontend {
 class IconHelper {
 public:
 	// Palette defaults
-	static constexpr const char *COLOR_DEFAULT = "#94a3b8";
-	static constexpr const char *COLOR_ACCENT = "#00d2c4";
+	static constexpr const char *COLOR_DEFAULT = "#b0bacc";
+	static constexpr const char *COLOR_ACCENT = "#8178ff";
 	static constexpr const char *COLOR_ACTIVE = "#ffffff";
-	static constexpr const char *COLOR_MUTED = "#ef4444";
-	static constexpr const char *COLOR_SUCCESS = "#22c55e";
+	static constexpr const char *COLOR_MUTED = "#f16b7a";
+	static constexpr const char *COLOR_SUCCESS = "#38d6a2";
 
 	// Navigation icons
 	static QIcon gamepad_icon(int size = 18, const QColor &color = QColor("#94a3b8"));
@@ -53,6 +53,12 @@ public:
 	static QIcon filters_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon chevron_down_icon(int size = 14, const QColor &color = QColor("#94a3b8"));
 	static QIcon chevron_up_icon(int size = 14, const QColor &color = QColor("#94a3b8"));
+	static QIcon more_vert_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon star_icon(bool filled, int size = 16, const QColor &color = QColor("#facc15"));
+	static QIcon search_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
+	static QIcon check_icon(int size = 16, const QColor &color = QColor("#38d6a2"));
+	static QIcon close_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
+	static QIcon bolt_icon(int size = 16, const QColor &color = QColor("#a855f7"));
 };
 
 } // namespace playtape::frontend

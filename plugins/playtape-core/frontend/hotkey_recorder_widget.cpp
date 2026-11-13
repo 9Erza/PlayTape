@@ -77,10 +77,10 @@ void HotkeyRecorderButton::update_display()
 		setText("● Naciśnij klawisze...");
 		setStyleSheet(
 			"QPushButton {"
-			"  background-color: #1e2433;"
-			"  border: 2px solid #00e5ff;"
-			"  border-radius: 6px;"
-			"  color: #facc15;"
+			"  background-color: #1D2431;"
+			"  border: 2px solid #8178FF;"
+			"  border-radius: 8px;"
+			"  color: #F0BE62;"
 			"  font-weight: 700;"
 			"  font-size: 12px;"
 			"  padding: 4px 12px;"
@@ -90,34 +90,34 @@ void HotkeyRecorderButton::update_display()
 		setText("(Brak skrótu)");
 		setStyleSheet(
 			"QPushButton {"
-			"  background-color: #161920;"
-			"  border: 1px dashed #334155;"
-			"  border-radius: 6px;"
-			"  color: #64748b;"
+			"  background-color: #171C27;"
+			"  border: 1px dashed #303B4C;"
+			"  border-radius: 8px;"
+			"  color: #8390A5;"
 			"  font-size: 12px;"
 			"  padding: 4px 12px;"
 			"}"
 			"QPushButton:hover {"
-			"  background-color: #1c202a;"
-			"  border-color: #475569;"
-			"  color: #94a3b8;"
+			"  background-color: #232B3A;"
+			"  border-color: #3B485E;"
+			"  color: #B0BACC;"
 			"}"
 		);
 	} else {
 		setText(m_combo);
 		setStyleSheet(
 			"QPushButton {"
-			"  background-color: #141720;"
-			"  border: 1px solid #282f3e;"
-			"  border-radius: 6px;"
-			"  color: #00e5ff;"
+			"  background-color: #171C27;"
+			"  border: 1px solid #2B3545;"
+			"  border-radius: 8px;"
+			"  color: #8178FF;"
 			"  font-weight: 700;"
 			"  font-size: 12px;"
 			"  padding: 4px 12px;"
 			"}"
 			"QPushButton:hover {"
-			"  background-color: #1a1e28;"
-			"  border-color: #00e5ff;"
+			"  background-color: #232B3A;"
+			"  border-color: #8178FF;"
 			"}"
 		);
 	}
@@ -273,9 +273,9 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 		"  padding: 4px 10px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #14242c;"
-		"  border-color: #00e5ff;"
-		"  color: #00e5ff;"
+		"  background-color: #1D2431;"
+		"  border-color: #8178FF;"
+		"  color: #8178FF;"
 		"}"
 	);
 	connect(m_reset_btn, &QPushButton::clicked, this, &HotkeyRowWidget::on_reset_default_clicked);

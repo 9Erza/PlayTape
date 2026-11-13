@@ -23,7 +23,7 @@ ClipLibraryWidget::ClipLibraryWidget(QWidget *parent)
 	: QWidget(parent)
 {
 	setObjectName("PlayTapeClipLibrary");
-	setStyleSheet("background-color: #0f1115;");
+	setStyleSheet("background-color: #0D1017;");
 
 	setup_ui();
 
@@ -63,14 +63,14 @@ void ClipLibraryWidget::setup_ui()
 	header_row->setSpacing(10);
 
 	m_title_label = new QLabel("Biblioteka Nagrań i Klipów", this);
-	m_title_label->setStyleSheet("font-size: 18px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;");
+	m_title_label->setStyleSheet("font-size: 18px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.5px;");
 	header_row->addWidget(m_title_label);
 
 	m_count_pill = new QLabel("0 klipów", this);
 	m_count_pill->setStyleSheet(
-		"background-color: #1a1e28;"
-		"color: #00d2c4;"
-		"border: 1px solid #282f3e;"
+		"background-color: rgba(129, 120, 255, 0.15);"
+		"color: #8178FF;"
+		"border: 1px solid #8178FF;"
 		"border-radius: 12px;"
 		"padding: 3px 10px;"
 		"font-size: 11px;"
@@ -80,9 +80,9 @@ void ClipLibraryWidget::setup_ui()
 
 	m_size_pill = new QLabel("0 MB", this);
 	m_size_pill->setStyleSheet(
-		"background-color: #1a1e28;"
-		"color: #94a3b8;"
-		"border: 1px solid #282f3e;"
+		"background-color: #171C27;"
+		"color: #B0BACC;"
+		"border: 1px solid #2B3545;"
 		"border-radius: 12px;"
 		"padding: 3px 10px;"
 		"font-size: 11px;"
@@ -92,13 +92,13 @@ void ClipLibraryWidget::setup_ui()
 	header_row->addStretch(1);
 
 	m_refresh_btn = new QPushButton("Odśwież", this);
-	m_refresh_btn->setIcon(IconHelper::refresh_icon(14, QColor("#cbd5e1")));
+	m_refresh_btn->setIcon(IconHelper::refresh_icon(14, QColor("#B0BACC")));
 	m_refresh_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_refresh_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_refresh_clicked);
 	header_row->addWidget(m_refresh_btn);
 
 	m_open_folder_btn = new QPushButton("Otwórz folder nagrań", this);
-	m_open_folder_btn->setIcon(IconHelper::folder_icon(14, QColor("#cbd5e1")));
+	m_open_folder_btn->setIcon(IconHelper::folder_icon(14, QColor("#B0BACC")));
 	m_open_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_open_folder_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_open_folder_clicked);
 	header_row->addWidget(m_open_folder_btn);
@@ -108,9 +108,9 @@ void ClipLibraryWidget::setup_ui()
 	// Filters & Search Toolbar Card
 	auto *filter_card = new QFrame(this);
 	filter_card->setStyleSheet(
-		"background-color: #141720;"
-		"border: 1px solid #232834;"
-		"border-radius: 8px;"
+		"background-color: #171C27;"
+		"border: 1px solid #2B3545;"
+		"border-radius: 10px;"
 		"padding: 6px 12px;"
 	);
 	auto *filter_layout = new QHBoxLayout(filter_card);
@@ -124,15 +124,15 @@ void ClipLibraryWidget::setup_ui()
 	m_search_input->setMinimumWidth(220);
 	m_search_input->setStyleSheet(
 		"QLineEdit {"
-		"  background-color: #0b0d11;"
-		"  color: #ffffff;"
-		"  border: 1px solid #2a3040;"
+		"  background-color: #1D2431;"
+		"  color: #FFFFFF;"
+		"  border: 1px solid #2B3545;"
 		"  border-radius: 6px;"
 		"  padding: 6px 10px;"
 		"  font-size: 12px;"
 		"}"
 		"QLineEdit:focus {"
-		"  border: 1px solid #00d2c4;"
+		"  border: 1px solid #8178FF;"
 		"}"
 	);
 	connect(m_search_input, &QLineEdit::textChanged, this, &ClipLibraryWidget::on_search_text_changed);
@@ -180,7 +180,8 @@ void ClipLibraryWidget::setup_ui()
 	filter_layout->addWidget(m_sort_combo, 1);
 
 	// Favorites Only Button
-	m_fav_filter_btn = new QPushButton("★ Ulubione", filter_card);
+	m_fav_filter_btn = new QPushButton("Ulubione", filter_card);
+	m_fav_filter_btn->setIcon(IconHelper::star_icon(true, 14, QColor("#FACC15")));
 	m_fav_filter_btn->setCheckable(true);
 	m_fav_filter_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_fav_filter_btn->setStyleSheet(
@@ -190,9 +191,9 @@ void ClipLibraryWidget::setup_ui()
 		"  font-weight: 700;"
 		"}"
 		"QPushButton:checked {"
-		"  background-color: rgba(234, 179, 8, 0.2);"
-		"  border: 1px solid #facc15;"
-		"  color: #facc15;"
+		"  background-color: rgba(250, 204, 21, 0.15);"
+		"  border: 1px solid #FACC15;"
+		"  color: #FACC15;"
 		"}"
 	);
 	connect(m_fav_filter_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_favorites_toggled);
@@ -221,9 +222,9 @@ void ClipLibraryWidget::setup_ui()
 	// Empty State Frame
 	m_empty_state_frame = new QFrame(m_grid_container);
 	m_empty_state_frame->setStyleSheet(
-		"background-color: #141720;"
-		"border: 1px dashed #282f3e;"
-		"border-radius: 10px;"
+		"background-color: #171C27;"
+		"border: 1px dashed #2B3545;"
+		"border-radius: 12px;"
 		"padding: 40px 20px;"
 	);
 	auto *empty_layout = new QVBoxLayout(m_empty_state_frame);
@@ -231,12 +232,12 @@ void ClipLibraryWidget::setup_ui()
 	empty_layout->setAlignment(Qt::AlignCenter);
 
 	m_empty_state_title = new QLabel("Brak zapisanych nagrań w bibliotece", m_empty_state_frame);
-	m_empty_state_title->setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff;");
+	m_empty_state_title->setStyleSheet("font-size: 16px; font-weight: 700; color: #FFFFFF;");
 	m_empty_state_title->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_title);
 
-	m_empty_state_desc = new QLabel("Naciśnij klawisz F10 w grze lub kliknij 'Zapisz powtórkę' w nagłówku,\naby utworzyć klip i zobaczyć go w bibliotece.", m_empty_state_frame);
-	m_empty_state_desc->setStyleSheet("color: #64748b; font-size: 13px; line-height: 1.5;");
+	m_empty_state_desc = new QLabel("Naciśnij Alt+0 w grze lub kliknij 'Zapisz klip' w nagłówku,\naby utworzyć powtórkę i zobaczyć ją w bibliotece.", m_empty_state_frame);
+	m_empty_state_desc->setStyleSheet("color: #8390A5; font-size: 13px; line-height: 1.5;");
 	m_empty_state_desc->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_desc);
 

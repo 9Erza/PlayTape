@@ -7,51 +7,58 @@ namespace playtape::frontend {
 inline QString get_workspace_stylesheet()
 {
 	return QString::fromUtf8(R"QSS(
-/* === PlayTape Premium Gaming Design System (M4-D) === */
+/* =========================================================================
+   PlayTape Premium Gaming Design System 2026 (M4-F)
+   ========================================================================= */
 
+/* Root Workspace Canvas */
 QWidget#PlayTapeWorkspace {
-    background-color: #0b0d13;
-    color: #f8fafc;
-    font-family: "Segoe UI", "Segoe UI Variable Display", system-ui, -apple-system, sans-serif;
+    background-color: #0D1017;
+    color: #F3F5FC;
+    font-family: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
     font-size: 13px;
 }
 
-/* Header Bar */
+/* -------------------------------------------------------------------------
+   Top Header Bar (Streamlined, Low Profile)
+   ------------------------------------------------------------------------- */
 QFrame#PlayTapeHeader {
-    background-color: #11131b;
-    border-bottom: 1px solid #1e2230;
-    min-height: 56px;
-    max-height: 56px;
+    background-color: #131722;
+    border-bottom: 1px solid #232A38;
+    min-height: 50px;
+    max-height: 50px;
     padding: 0 16px;
 }
 
 QLabel#PlayTapeLogo {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
-    letter-spacing: 2px;
-    color: #ffffff;
+    letter-spacing: 1.5px;
+    color: #F3F5FC;
 }
 
 QLabel#PlayTapeLogoAccent {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 900;
-    color: #6366f1;
+    color: #8178FF;
 }
 
-/* Navigation Rail (Left Sidebar) */
+/* -------------------------------------------------------------------------
+   Navigation Rail (Left Sidebar)
+   ------------------------------------------------------------------------- */
 QFrame#PlayTapeNavRail {
-    background-color: #0e1017;
-    border-right: 1px solid #1e2230;
-    min-width: 190px;
-    max-width: 190px;
-    padding: 14px 10px;
+    background-color: #10141D;
+    border-right: 1px solid #232A38;
+    min-width: 210px;
+    max-width: 210px;
+    padding: 16px 10px;
 }
 
 QPushButton.PlayTapeNavBtn {
     background-color: transparent;
     border: none;
     border-radius: 8px;
-    color: #94a3b8;
+    color: #B0BACC;
     font-size: 13px;
     font-weight: 600;
     text-align: left;
@@ -60,337 +67,436 @@ QPushButton.PlayTapeNavBtn {
 }
 
 QPushButton.PlayTapeNavBtn:hover {
-    background-color: #181b26;
-    color: #f8fafc;
+    background-color: #1D2431;
+    color: #F3F5FC;
 }
 
 QPushButton.PlayTapeNavBtn:checked {
-    background-color: #1a1e2e;
-    color: #ffffff;
-    border-left: 3px solid #6366f1;
+    background-color: #1D2431;
+    color: #FFFFFF;
+    border-left: 4px solid #8178FF;
 }
 
 QPushButton.PlayTapeNavBottomBtn {
-    background-color: #141722;
-    border: 1px solid #24293a;
-    border-radius: 6px;
-    color: #94a3b8;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 8px;
+    color: #8390A5;
     font-size: 11px;
     font-weight: 600;
-    padding: 8px 10px;
+    padding: 8px 12px;
 }
 
 QPushButton.PlayTapeNavBottomBtn:hover {
-    background-color: #1e2232;
-    color: #ffffff;
-    border-color: #3b4460;
+    background-color: #232B3A;
+    color: #F3F5FC;
+    border-color: #3B485E;
 }
 
-/* Central View Area */
+/* -------------------------------------------------------------------------
+   Central View Area & Containers
+   ------------------------------------------------------------------------- */
 QStackedWidget#PlayTapeViewStack {
-    background-color: #0b0d13;
+    background-color: #0D1017;
 }
 
 /* Cards & Surfaces */
 QFrame.PlayTapeCard {
-    background-color: #131620;
-    border: 1px solid #202434;
-    border-radius: 10px;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 12px;
     padding: 16px;
 }
 
 QFrame.PlayTapeCard:hover {
-    border-color: #2b3248;
+    border-color: #3B485E;
 }
 
 QFrame.PlayTapeHeroCard {
-    background-color: #161926;
-    border: 1px solid #283046;
-    border-radius: 12px;
-    padding: 20px;
+    background-color: #1A202C;
+    border: 1px solid #303B4C;
+    border-radius: 14px;
+    padding: 24px;
 }
 
-/* Status Pills & Badges */
+/* -------------------------------------------------------------------------
+   Status Pills & Badges
+   ------------------------------------------------------------------------- */
 QLabel.PlayTapePill {
-    background-color: #161a26;
-    border: 1px solid #283046;
-    border-radius: 14px;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 12px;
     padding: 4px 12px;
     font-size: 11px;
     font-weight: 600;
-    color: #cbd5e1;
+    color: #B0BACC;
 }
 
 QLabel.PlayTapePillGreen {
-    background-color: rgba(16, 185, 129, 0.15);
-    border: 1px solid #10b981;
-    color: #34d399;
+    background-color: rgba(56, 214, 162, 0.12);
+    border: 1px solid #38D6A2;
+    color: #38D6A2;
 }
 
 QLabel.PlayTapePillAmber {
-    background-color: rgba(245, 158, 11, 0.15);
-    border: 1px solid #f59e0b;
-    color: #fbbf24;
+    background-color: rgba(240, 190, 98, 0.12);
+    border: 1px solid #F0BE62;
+    color: #F0BE62;
 }
 
 QLabel.PlayTapePillRed {
-    background-color: rgba(239, 68, 68, 0.15);
-    border: 1px solid #ef4444;
-    color: #f87171;
+    background-color: rgba(241, 107, 122, 0.12);
+    border: 1px solid #F16B7A;
+    color: #F16B7A;
 }
 
 QLabel.PlayTapePillIndigo {
-    background-color: rgba(99, 102, 241, 0.15);
-    border: 1px solid #6366f1;
-    color: #a5b4fc;
+    background-color: rgba(129, 120, 255, 0.15);
+    border: 1px solid #8178FF;
+    color: #A5B4FC;
 }
 
-/* Buttons */
-QPushButton.PlayTapePrimaryBtn {
-    background-color: #6366f1;
-    color: #ffffff;
-    border: none;
+/* Hotkey Badge */
+QLabel.PlayTapeHotkeyBadge {
+    background-color: #171C27;
+    border: 1px solid #2B3545;
     border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #8178FF;
+}
+
+/* -------------------------------------------------------------------------
+   Buttons (Primary Iris, Secondary Charcoal, Danger Crimson, Success)
+   ------------------------------------------------------------------------- */
+QPushButton.PlayTapePrimaryBtn {
+    background-color: #8178FF;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
     font-size: 12px;
     font-weight: 700;
-    padding: 7px 16px;
+    padding: 8px 18px;
 }
 
 QPushButton.PlayTapePrimaryBtn:hover {
-    background-color: #4f46e5;
+    background-color: #9690FF;
 }
 
 QPushButton.PlayTapePrimaryBtn:pressed {
-    background-color: #4338ca;
+    background-color: #6860DC;
 }
 
 QPushButton.PlayTapePrimaryBtn:disabled {
-    background-color: #151822;
-    border: 1px solid #202434;
-    color: #475569;
-}
-
-QPushButton.PlayTapeSuccessBtn {
-    background-color: #10b981;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 7px 16px;
-}
-
-QPushButton.PlayTapeSuccessBtn:hover {
-    background-color: #059669;
-}
-
-QPushButton.PlayTapeSuccessBtn:disabled {
-    background-color: #151822;
-    border: 1px solid #202434;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
     color: #475569;
 }
 
 QPushButton.PlayTapeSecondaryBtn {
-    background-color: #1b1e2b;
-    border: 1px solid #293044;
-    border-radius: 6px;
-    color: #e2e8f0;
+    background-color: #1D2431;
+    border: 1px solid #2B3545;
+    border-radius: 8px;
+    color: #E2E8F0;
     font-size: 12px;
     font-weight: 600;
-    padding: 6px 12px;
+    padding: 7px 14px;
 }
 
 QPushButton.PlayTapeSecondaryBtn:hover {
-    background-color: #24293a;
-    border-color: #3b4560;
-    color: #ffffff;
+    background-color: #283244;
+    border-color: #3B485E;
+    color: #FFFFFF;
 }
 
 QPushButton.PlayTapeSecondaryBtn:checked {
-    background-color: #6366f1;
-    color: #ffffff;
-    border-color: #6366f1;
+    background-color: #8178FF;
+    color: #FFFFFF;
+    border-color: #8178FF;
 }
 
 QPushButton.PlayTapeSecondaryBtn:disabled {
-    background-color: #141620;
-    border: 1px solid #202434;
+    background-color: #131722;
+    border: 1px solid #202634;
     color: #475569;
 }
 
 QPushButton.PlayTapeDangerBtn {
-    background-color: rgba(239, 68, 68, 0.15);
-    border: 1px solid #dc2626;
-    border-radius: 6px;
-    color: #fca5a5;
+    background-color: rgba(241, 107, 122, 0.12);
+    border: 1px solid #F16B7A;
+    border-radius: 8px;
+    color: #FCA5A5;
     font-size: 12px;
     font-weight: 600;
-    padding: 6px 12px;
+    padding: 7px 14px;
 }
 
 QPushButton.PlayTapeDangerBtn:hover {
-    background-color: #dc2626;
-    color: #ffffff;
+    background-color: #F16B7A;
+    color: #FFFFFF;
 }
 
 QPushButton.PlayTapeDangerBtn:disabled {
-    background-color: #141620;
-    border: 1px solid #202434;
+    background-color: #131722;
+    border: 1px solid #202634;
     color: #475569;
 }
 
-/* Studio Canvas Container */
-QFrame#StudioCanvasFrame {
-    background-color: #08090d;
-    border: 1px solid #1a1e2b;
+QPushButton.PlayTapeSuccessBtn {
+    background-color: #38D6A2;
+    color: #0D1017;
+    border: none;
     border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 18px;
 }
 
-/* Studio Sidebar */
+QPushButton.PlayTapeSuccessBtn:hover {
+    background-color: #4EEDB7;
+}
+
+QPushButton.PlayTapeSuccessBtn:disabled {
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    color: #475569;
+}
+
+/* -------------------------------------------------------------------------
+   Studio Canvas & Sidebar
+   ------------------------------------------------------------------------- */
+QFrame#StudioCanvasFrame {
+    background-color: #090B10;
+    border: 1px solid #232A38;
+    border-radius: 10px;
+}
+
 QFrame#StudioSidebar {
-    background-color: #11131b;
-    border-left: 1px solid #1e2230;
-    min-width: 330px;
+    background-color: #131722;
+    border-left: 1px solid #232A38;
+    min-width: 340px;
     padding: 12px;
 }
 
-/* Lists and Trees */
+/* -------------------------------------------------------------------------
+   Lists and Trees
+   ------------------------------------------------------------------------- */
 QListWidget.PlayTapeList {
-    background-color: #131620;
-    border: 1px solid #202434;
-    border-radius: 6px;
-    color: #f1f5f9;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 8px;
+    color: #F3F5FC;
     padding: 4px;
 }
 
 QListWidget.PlayTapeList::item {
-    padding: 8px 10px;
+    padding: 8px 12px;
     border-radius: 6px;
     margin: 1px 0;
 }
 
 QListWidget.PlayTapeList::item:hover {
-    background-color: #1c202d;
+    background-color: #232B3A;
 }
 
 QListWidget.PlayTapeList::item:selected {
-    background-color: #24293d;
-    color: #ffffff;
-    border-left: 3px solid #6366f1;
+    background-color: #232B3A;
+    color: #FFFFFF;
+    border-left: 3px solid #8178FF;
 }
 
-/* ScrollBars */
+/* -------------------------------------------------------------------------
+   ScrollBars (Sleek 6px)
+   ------------------------------------------------------------------------- */
 QScrollBar:vertical {
-    background: #0b0d13;
-    width: 8px;
+    background: transparent;
+    width: 6px;
     margin: 0;
 }
 
 QScrollBar::handle:vertical {
-    background: #232736;
+    background: #2B3545;
     min-height: 24px;
-    border-radius: 4px;
+    border-radius: 3px;
 }
 
 QScrollBar::handle:vertical:hover {
-    background: #373e54;
+    background: #3B485E;
 }
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
 }
 
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: none;
+}
+
 QScrollBar:horizontal {
-    background: #0b0d13;
-    height: 8px;
+    background: transparent;
+    height: 6px;
     margin: 0;
 }
 
 QScrollBar::handle:horizontal {
-    background: #232736;
+    background: #2B3545;
     min-width: 24px;
-    border-radius: 4px;
+    border-radius: 3px;
 }
 
 QScrollBar::handle:horizontal:hover {
-    background: #373e54;
+    background: #3B485E;
 }
 
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0px;
 }
 
-/* Form Controls */
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+    background: none;
+}
+
+/* -------------------------------------------------------------------------
+   Form Controls (Inputs, Combos, Sliders, Checkboxes)
+   ------------------------------------------------------------------------- */
 QComboBox {
-    background-color: #141722;
-    border: 1px solid #262c3e;
-    border-radius: 6px;
-    color: #f1f5f9;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 8px;
+    color: #F3F5FC;
     padding: 6px 12px;
-    min-height: 20px;
+    min-height: 22px;
 }
 
 QComboBox:hover {
-    border-color: #3e4764;
+    border-color: #3B485E;
+}
+
+QComboBox:focus {
+    border-color: #8178FF;
 }
 
 QComboBox::drop-down {
     border: none;
-    width: 20px;
+    width: 22px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1D2431;
+    border: 1px solid #303B4C;
+    border-radius: 8px;
+    selection-background-color: #2B3545;
+    selection-color: #FFFFFF;
+    color: #F3F5FC;
+    outline: none;
+    padding: 4px;
 }
 
 QSpinBox, QLineEdit {
-    background-color: #141722;
-    border: 1px solid #262c3e;
-    border-radius: 6px;
-    color: #f1f5f9;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 8px;
+    color: #F3F5FC;
     padding: 6px 10px;
-    min-height: 20px;
+    min-height: 22px;
 }
 
 QSpinBox:focus, QLineEdit:focus {
-    border-color: #6366f1;
+    border-color: #8178FF;
 }
 
 QSlider::groove:horizontal {
-    height: 6px;
-    background: #202434;
-    border-radius: 3px;
+    height: 4px;
+    background: #2B3545;
+    border-radius: 2px;
 }
 
 QSlider::sub-page:horizontal {
-    background: #6366f1;
-    border-radius: 3px;
+    background: #8178FF;
+    border-radius: 2px;
 }
 
 QSlider::handle:horizontal {
-    background: #ffffff;
-    width: 16px;
+    background: #FFFFFF;
+    width: 14px;
     margin-top: -5px;
     margin-bottom: -5px;
-    border-radius: 8px;
+    border-radius: 7px;
 }
 
 QSlider::handle:horizontal:hover {
-    background: #818cf8;
+    background: #9690FF;
 }
 
 QCheckBox {
-    color: #e2e8f0;
+    color: #E2E8F0;
     spacing: 8px;
 }
 
 QCheckBox::indicator {
     width: 18px;
     height: 18px;
-    background-color: #141722;
-    border: 1px solid #262c3e;
-    border-radius: 4px;
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 5px;
+}
+
+QCheckBox::indicator:hover {
+    border-color: #8178FF;
 }
 
 QCheckBox::indicator:checked {
-    background-color: #6366f1;
-    border-color: #6366f1;
+    background-color: #8178FF;
+    border-color: #8178FF;
+}
+
+/* -------------------------------------------------------------------------
+   Popups, Menus & Tooltips
+   ------------------------------------------------------------------------- */
+QToolTip {
+    background-color: #1D2431;
+    color: #F3F5FC;
+    border: 1px solid #303B4C;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+}
+
+QMenu {
+    background-color: #1D2431;
+    border: 1px solid #303B4C;
+    border-radius: 8px;
+    padding: 4px;
+    color: #F3F5FC;
+}
+
+QMenu::item {
+    padding: 7px 18px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+QMenu::item:selected {
+    background-color: #2B3545;
+    color: #FFFFFF;
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: #2B3545;
+    margin: 4px 8px;
+}
+
+/* -------------------------------------------------------------------------
+   Splitter Handles
+   ------------------------------------------------------------------------- */
+QSplitter::handle:horizontal {
+    background-color: #232A38;
+}
+
+QSplitter::handle:horizontal:hover {
+    background-color: #8178FF;
 }
 )QSS");
 }

@@ -18,16 +18,16 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	setWindowTitle("Eksportuj raport diagnostyczny PlayTape");
 	setFixedSize(580, 520);
 	setStyleSheet(
-		"QDialog { background-color: #0f1115; color: #f1f5f9; font-family: 'Segoe UI', sans-serif; }"
-		"QLabel { color: #cbd5e1; font-size: 12px; }"
-		"QTextEdit { background-color: #161922; border: 1px solid #232838; border-radius: 6px; color: #e2e8f0; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
-		"QCheckBox { color: #e2e8f0; font-size: 12px; spacing: 8px; }"
-		"QCheckBox::indicator { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #475569; background-color: #1e293b; }"
-		"QCheckBox::indicator:checked { background-color: #00d2c4; border-color: #00d2c4; }"
-		"QPushButton.PlayTapePrimaryBtn { background-color: #00d2c4; color: #000000; font-weight: 700; border-radius: 6px; padding: 8px 18px; border: none; font-size: 12px; }"
-		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #38bdf8; }"
-		"QPushButton.PlayTapeSecondaryBtn { background-color: #1e293b; color: #f1f5f9; border-radius: 6px; padding: 8px 16px; border: 1px solid #334155; font-size: 12px; }"
-		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #334155; }"
+		"QDialog { background-color: #171C27; color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; border: 1px solid #303B4C; border-radius: 14px; }"
+		"QLabel { color: #B0BACC; font-size: 12px; }"
+		"QTextEdit { background-color: #1D2431; border: 1px solid #2B3545; border-radius: 8px; color: #F3F5FC; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
+		"QCheckBox { color: #E2E8F0; font-size: 12px; spacing: 8px; }"
+		"QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px; border: 1px solid #2B3545; background-color: #171C27; }"
+		"QCheckBox::indicator:checked { background-color: #8178FF; border-color: #8178FF; }"
+		"QPushButton.PlayTapePrimaryBtn { background-color: #8178FF; color: #FFFFFF; font-weight: 700; border-radius: 8px; padding: 8px 18px; border: none; font-size: 12px; }"
+		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #9690FF; }"
+		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; color: #E2E8F0; border-radius: 8px; padding: 8px 16px; border: 1px solid #2B3545; font-size: 12px; font-weight: 600; }"
+		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #283244; border-color: #3B485E; color: #FFFFFF; }"
 	);
 
 	auto *layout = new QVBoxLayout(this);

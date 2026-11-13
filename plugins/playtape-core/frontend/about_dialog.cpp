@@ -11,7 +11,7 @@ AboutDialog::AboutDialog(QWidget *parent)
 	setWindowTitle(tr("O programie PlayTape"));
 	setModal(true);
 	setFixedSize(520, 480);
-	setStyleSheet("background-color: #0c0e12; color: #ffffff;");
+	setStyleSheet("background-color: #0D1017; color: #F3F5FC;");
 	setup_ui();
 }
 
@@ -23,28 +23,28 @@ void AboutDialog::setup_ui()
 
 	// 1. Header / Logo
 	auto *title_label = new QLabel("PLAYTAPE", this);
-	title_label->setStyleSheet("font-family: 'Segoe UI', sans-serif; font-size: 26px; font-weight: 800; color: #6366f1; letter-spacing: 2px;");
+	title_label->setStyleSheet("font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 26px; font-weight: 800; color: #8178FF; letter-spacing: 2px;");
 	layout->addWidget(title_label);
 
 	auto *subtitle_label = new QLabel(tr("Natywny Replay Buffer & Studio Klipów dla Windows 11"), this);
-	subtitle_label->setStyleSheet("color: #94a3b8; font-size: 13px; font-weight: 500;");
+	subtitle_label->setStyleSheet("color: #B0BACC; font-size: 13px; font-weight: 500;");
 	layout->addWidget(subtitle_label);
 
 	auto *sep1 = new QFrame(this);
 	sep1->setFrameShape(QFrame::HLine);
-	sep1->setStyleSheet("color: #232838;");
+	sep1->setStyleSheet("color: #2B3545;");
 	layout->addWidget(sep1);
 
 	// 2. Info Grid / Card
 	auto *card = new QWidget(this);
-	card->setStyleSheet("background-color: #141722; border: 1px solid #232838; border-radius: 8px; padding: 14px;");
+	card->setStyleSheet("background-color: #171C27; border: 1px solid #2B3545; border-radius: 10px; padding: 14px;");
 	auto *card_layout = new QVBoxLayout(card);
 	card_layout->setSpacing(10);
 
 	auto make_row = [this, card_layout](const QString &label, const QString &val, const QString &color = "#ffffff") {
 		auto *row = new QHBoxLayout();
 		auto *lbl = new QLabel(label, this);
-		lbl->setStyleSheet("color: #64748b; font-size: 12px; font-weight: 600; min-width: 140px;");
+		lbl->setStyleSheet("color: #8390A5; font-size: 12px; font-weight: 600; min-width: 140px;");
 		auto *v = new QLabel(val, this);
 		v->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: 500;").arg(color));
 		v->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -53,12 +53,12 @@ void AboutDialog::setup_ui()
 		card_layout->addLayout(row);
 	};
 
-	make_row(tr("Wersja aplikacji:"), QString("v%1").arg(playtape::version()), "#6366f1");
-	make_row(tr("Commit Git:"), QString::fromStdString(std::string(playtape::commit_hash()) + playtape::dirty_suffix()), "#38bdf8");
-	make_row(tr("Konfiguracja builda:"), QString::fromLatin1(playtape::build_config()), "#a78bfa");
-	make_row(tr("Data kompilacji:"), QString::fromLatin1(playtape::build_date()), "#e2e8f0");
-	make_row(tr("Baza silnika:"), QString::fromLatin1(playtape::obs_base_version()), "#e2e8f0");
-	make_row(tr("Licencja:"), QString::fromLatin1(playtape::license_info()), "#10b981");
+	make_row(tr("Wersja aplikacji:"), QString("v%1").arg(playtape::version()), "#8178FF");
+	make_row(tr("Commit Git:"), QString::fromStdString(std::string(playtape::commit_hash()) + playtape::dirty_suffix()), "#38D6A2");
+	make_row(tr("Konfiguracja builda:"), QString::fromLatin1(playtape::build_config()), "#A5B4FC");
+	make_row(tr("Data kompilacji:"), QString::fromLatin1(playtape::build_date()), "#E2E8F0");
+	make_row(tr("Baza silnika:"), QString::fromLatin1(playtape::obs_base_version()), "#E2E8F0");
+	make_row(tr("Licencja:"), QString::fromLatin1(playtape::license_info()), "#38D6A2");
 
 	layout->addWidget(card);
 
@@ -69,7 +69,7 @@ void AboutDialog::setup_ui()
 		this
 	);
 	notes_label->setWordWrap(true);
-	notes_label->setStyleSheet("color: #64748b; font-size: 11px; line-height: 1.4;");
+	notes_label->setStyleSheet("color: #8390A5; font-size: 11px; line-height: 1.4;");
 	layout->addWidget(notes_label);
 
 	layout->addStretch();
@@ -81,16 +81,16 @@ void AboutDialog::setup_ui()
 	close_btn->setCursor(Qt::PointingHandCursor);
 	close_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #6366f1;"
+		"  background-color: #8178FF;"
 		"  color: #ffffff;"
-		"  font-weight: 600;"
-		"  font-size: 13px;"
+		"  font-weight: 700;"
+		"  font-size: 12px;"
 		"  padding: 8px 24px;"
 		"  border: none;"
-		"  border-radius: 6px;"
+		"  border-radius: 8px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #4f46e5;"
+		"  background-color: #9690FF;"
 		"}"
 	);
 	connect(close_btn, &QPushButton::clicked, this, &QDialog::accept);

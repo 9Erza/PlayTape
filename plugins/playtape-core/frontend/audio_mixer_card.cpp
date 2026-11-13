@@ -48,22 +48,22 @@ void AudioMixerCard::setup_ui()
 	setObjectName("PlayTapeAudioMixerCard");
 	setStyleSheet(
 		"#PlayTapeAudioMixerCard {"
-		"  background-color: #13161c;"
-		"  border: 1px solid #232834;"
-		"  border-radius: 8px;"
+		"  background-color: #171C27;"
+		"  border: 1px solid #2B3545;"
+		"  border-radius: 12px;"
 		"}"
-		"QLabel { color: #cbd5e1; font-size: 11px; }"
+		"QLabel { color: #B0BACC; font-size: 11px; }"
 		"QSlider::groove:horizontal {"
 		"  height: 4px;"
-		"  background: #232834;"
+		"  background: #2B3545;"
 		"  border-radius: 2px;"
 		"}"
 		"QSlider::sub-page:horizontal {"
-		"  background: #00d2c4;"
+		"  background: #8178FF;"
 		"  border-radius: 2px;"
 		"}"
 		"QSlider::handle:horizontal {"
-		"  background: #ffffff;"
+		"  background: #FFFFFF;"
 		"  width: 12px;"
 		"  margin-top: -4px;"
 		"  margin-bottom: -4px;"
@@ -291,8 +291,8 @@ void AudioMixerCard::setup_ui()
 	bottom_row->addStretch(1);
 
 	m_advanced_settings_btn = new QPushButton("Ustawienia urządzeń i skrótów...", m_bottom_container);
-	m_advanced_settings_btn->setIcon(IconHelper::settings_icon(12, QColor("#00d2c4")));
-	m_advanced_settings_btn->setStyleSheet("background: transparent; border: none; color: #00d2c4; font-size: 10px; font-weight: 600; text-decoration: underline;");
+	m_advanced_settings_btn->setIcon(IconHelper::settings_icon(12, QColor("#8178FF")));
+	m_advanced_settings_btn->setStyleSheet("background: transparent; border: none; color: #8178FF; font-size: 10px; font-weight: 600; text-decoration: underline;");
 	m_advanced_settings_btn->setCursor(Qt::PointingHandCursor);
 	connect(m_advanced_settings_btn, &QPushButton::clicked, this, &AudioMixerCard::open_audio_settings_requested);
 	bottom_row->addWidget(m_advanced_settings_btn);
@@ -538,7 +538,7 @@ void AudioMixerCard::on_mic_filters_clicked()
 
 	auto *preset_box = new QCheckBox("<b>Preset „Czysty Głos” (Zalecane)</b>", &dlg);
 	preset_box->setChecked(audio.is_voice_preset_enabled());
-	preset_box->setStyleSheet("font-size: 12px; color: #00d2c4;");
+	preset_box->setStyleSheet("font-size: 12px; color: #8178FF;");
 	layout->addWidget(preset_box);
 
 	auto *info = new QLabel("Automatycznie aktywuje filtr redukcji szumów (RNNoise), kompresor głosu oraz limiter przesterowań.", &dlg);

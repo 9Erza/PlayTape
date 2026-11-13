@@ -53,8 +53,8 @@ ClipPlayerDialog::ClipPlayerDialog(const QString &file_path, QWidget *parent)
 	setMinimumSize(640, 420);
 	setStyleSheet(
 		"QDialog {"
-		"  background-color: #0c0e12;"
-		"  color: #f1f5f9;"
+		"  background-color: #0D1017;"
+		"  color: #F3F5FC;"
 		"}"
 	);
 
@@ -85,24 +85,21 @@ void ClipPlayerDialog::setup_ui()
 	title_row->addStretch(1);
 
 	m_info_label = new QLabel(this);
-	m_info_label->setStyleSheet("font-size: 11px; color: #00d2c4; font-weight: 600; padding: 2px 8px; background-color: #161920; border-radius: 4px;");
+	m_info_label->setStyleSheet("font-size: 11px; color: #8178FF; font-weight: 600; padding: 3px 10px; background-color: #171C27; border: 1px solid #2B3545; border-radius: 6px;");
 	title_row->addWidget(m_info_label);
 
-	m_close_btn = new QPushButton("✕", this);
+	m_close_btn = new QPushButton(this);
+	m_close_btn->setIcon(IconHelper::close_icon(14, QColor("#B0BACC")));
 	m_close_btn->setFixedSize(28, 28);
 	m_close_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  color: #94a3b8;"
-		"  border: 1px solid #282f3e;"
+		"  background-color: #171C27;"
+		"  border: 1px solid #2B3545;"
 		"  border-radius: 6px;"
-		"  font-size: 13px;"
-		"  font-weight: 700;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #ef4444;"
-		"  color: #ffffff;"
-		"  border-color: #ef4444;"
+		"  background-color: #F16B7A;"
+		"  border-color: #F16B7A;"
 		"}"
 	);
 	connect(m_close_btn, &QPushButton::clicked, this, &QDialog::accept);
@@ -112,7 +109,7 @@ void ClipPlayerDialog::setup_ui()
 
 	// Video Canvas (NativeVideoPlayer)
 	m_player = new NativeVideoPlayer(this);
-	m_player->setStyleSheet("background-color: #000000; border-radius: 6px;");
+	m_player->setStyleSheet("background-color: #090B10; border: 1px solid #232A38; border-radius: 8px;");
 	m_player->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	connect(m_player, &NativeVideoPlayer::position_changed, this, &ClipPlayerDialog::on_position_changed);
 	connect(m_player, &NativeVideoPlayer::duration_changed, this, &ClipPlayerDialog::on_duration_changed);
@@ -125,22 +122,22 @@ void ClipPlayerDialog::setup_ui()
 	m_seek_slider->setStyleSheet(
 		"QSlider::groove:horizontal {"
 		"  height: 6px;"
-		"  background: #1e2430;"
+		"  background: #1E2430;"
 		"  border-radius: 3px;"
 		"}"
 		"QSlider::sub-page:horizontal {"
-		"  background: #00d2c4;"
+		"  background: #8178FF;"
 		"  border-radius: 3px;"
 		"}"
 		"QSlider::handle:horizontal {"
 		"  width: 14px;"
 		"  height: 14px;"
 		"  margin: -4px 0;"
-		"  background: #ffffff;"
+		"  background: #FFFFFF;"
 		"  border-radius: 7px;"
 		"}"
 		"QSlider::handle:horizontal:hover {"
-		"  background: #00f0e0;"
+		"  background: #9690FF;"
 		"}"
 	);
 	connect(m_seek_slider, &QSlider::sliderMoved, this, &ClipPlayerDialog::on_seek_slider_moved);
@@ -152,36 +149,36 @@ void ClipPlayerDialog::setup_ui()
 	controls_row->setSpacing(10);
 
 	m_play_btn = new QPushButton(this);
-	m_play_btn->setIcon(IconHelper::pause_icon(14, QColor("#ffffff")));
+	m_play_btn->setIcon(IconHelper::pause_icon(14, QColor("#FFFFFF")));
 	m_play_btn->setFixedSize(36, 36);
 	m_play_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #00d2c4;"
+		"  background-color: #8178FF;"
 		"  border: none;"
 		"  border-radius: 18px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #00ebd9;"
+		"  background-color: #9690FF;"
 		"}"
 	);
 	connect(m_play_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_play_pause_clicked);
 	controls_row->addWidget(m_play_btn);
 
 	m_time_label = new QLabel("00:00 / 00:00", this);
-	m_time_label->setStyleSheet("font-size: 12px; font-weight: 600; color: #cbd5e1; min-width: 90px;");
+	m_time_label->setStyleSheet("font-size: 12px; font-weight: 600; color: #B0BACC; min-width: 90px;");
 	controls_row->addWidget(m_time_label);
 
 	// Volume
-	m_mute_btn = new QPushButton("🔊", this);
+	m_mute_btn = new QPushButton(this);
+	m_mute_btn->setIcon(IconHelper::volume_icon(false, 14, QColor("#B0BACC")));
 	m_mute_btn->setFixedSize(30, 30);
 	m_mute_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  border: 1px solid #282f3e;"
+		"  background-color: #171C27;"
+		"  border: 1px solid #2B3545;"
 		"  border-radius: 6px;"
-		"  font-size: 12px;"
 		"}"
-		"QPushButton:hover { background-color: #242a38; }"
+		"QPushButton:hover { background-color: #232B3A; }"
 	);
 	connect(m_mute_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_mute_clicked);
 	controls_row->addWidget(m_mute_btn);
@@ -191,8 +188,8 @@ void ClipPlayerDialog::setup_ui()
 	m_volume_slider->setValue(80);
 	m_volume_slider->setFixedWidth(90);
 	m_volume_slider->setStyleSheet(
-		"QSlider::groove:horizontal { height: 4px; background: #1e2430; border-radius: 2px; }"
-		"QSlider::sub-page:horizontal { background: #00d2c4; border-radius: 2px; }"
+		"QSlider::groove:horizontal { height: 4px; background: #2B3545; border-radius: 2px; }"
+		"QSlider::sub-page:horizontal { background: #8178FF; border-radius: 2px; }"
 		"QSlider::handle:horizontal { width: 10px; height: 10px; margin: -3px 0; background: #ffffff; border-radius: 5px; }"
 	);
 	connect(m_volume_slider, &QSlider::valueChanged, this, &ClipPlayerDialog::on_volume_changed);
@@ -201,35 +198,35 @@ void ClipPlayerDialog::setup_ui()
 	controls_row->addStretch(1);
 
 	m_edit_btn = new QPushButton("Edytuj w Clip Editor", this);
-	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#081318")));
+	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#FFFFFF")));
 	m_edit_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #00d2c4;"
-		"  color: #081318;"
+		"  background-color: #8178FF;"
+		"  color: #FFFFFF;"
 		"  font-weight: 700;"
 		"  font-size: 12px;"
 		"  padding: 7px 14px;"
 		"  border-radius: 6px;"
 		"  border: none;"
 		"}"
-		"QPushButton:hover { background-color: #00ebd9; }"
+		"QPushButton:hover { background-color: #9690FF; }"
 	);
 	connect(m_edit_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_edit_clicked);
 	controls_row->addWidget(m_edit_btn);
 
 	m_folder_btn = new QPushButton("Pokaż w folderze", this);
-	m_folder_btn->setIcon(IconHelper::folder_icon(13, QColor("#cbd5e1")));
+	m_folder_btn->setIcon(IconHelper::folder_icon(13, QColor("#B0BACC")));
 	m_folder_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  color: #cbd5e1;"
+		"  background-color: #171C27;"
+		"  color: #B0BACC;"
 		"  font-weight: 600;"
 		"  font-size: 12px;"
 		"  padding: 7px 12px;"
 		"  border-radius: 6px;"
-		"  border: 1px solid #282f3e;"
+		"  border: 1px solid #2B3545;"
 		"}"
-		"QPushButton:hover { background-color: #242a38; color: #ffffff; }"
+		"QPushButton:hover { background-color: #232B3A; color: #FFFFFF; }"
 	);
 	connect(m_folder_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_open_folder_clicked);
 	controls_row->addWidget(m_folder_btn);
@@ -305,9 +302,9 @@ void ClipPlayerDialog::on_duration_changed(qint64 ms)
 void ClipPlayerDialog::on_playback_state_changed(bool playing)
 {
 	if (playing) {
-		m_play_btn->setIcon(IconHelper::pause_icon(14, QColor("#081318")));
+		m_play_btn->setIcon(IconHelper::pause_icon(14, QColor("#FFFFFF")));
 	} else {
-		m_play_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+		m_play_btn->setIcon(IconHelper::play_icon(14, QColor("#FFFFFF")));
 	}
 }
 
@@ -323,7 +320,7 @@ void ClipPlayerDialog::on_mute_clicked()
 	if (!m_player) return;
 	bool muted = !m_player->is_muted();
 	m_player->set_muted(muted);
-	m_mute_btn->setText(muted ? "🔇" : "🔊");
+	m_mute_btn->setIcon(IconHelper::volume_icon(muted, 14, muted ? QColor("#F16B7A") : QColor("#B0BACC")));
 }
 
 void ClipPlayerDialog::on_edit_clicked()

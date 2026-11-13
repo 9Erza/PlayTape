@@ -275,10 +275,10 @@ void ClipTimelineWidget::paintEvent(QPaintEvent *)
 
 	// 4. Highlight Selection Range [in_x, out_x]
 	QRect sel_rect(in_x, track_top(), std::max(1, out_x - in_x), track_height());
-	p.fillRect(sel_rect, QColor(0, 229, 255, 20));
+	p.fillRect(sel_rect, QColor(129, 120, 255, 35));
 
 	// Selection Top/Bottom glowing bar
-	p.setPen(QPen(QColor("#00e5ff"), 2));
+	p.setPen(QPen(QColor("#8178FF"), 2));
 	p.drawLine(in_x, track_top() + 1, out_x, track_top() + 1);
 	p.drawLine(in_x, track_bottom() - 1, out_x, track_bottom() - 1);
 
@@ -333,7 +333,7 @@ void ClipTimelineWidget::paintEvent(QPaintEvent *)
 	head_path.lineTo(head.left(), head.top() + 7);
 	head_path.closeSubpath();
 
-	p.fillPath(head_path, m_hover_playhead ? QColor("#38bdf8") : QColor("#00e5ff"));
+	p.fillPath(head_path, m_hover_playhead ? QColor("#9690FF") : QColor("#8178FF"));
 	p.setPen(QPen(QColor("#ffffff"), 1));
 	p.drawPath(head_path);
 }

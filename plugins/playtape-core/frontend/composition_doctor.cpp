@@ -298,18 +298,20 @@ void CompositionDoctorDialog::setup_ui()
 	setFixedSize(580, 420);
 	setStyleSheet(
 		"QDialog {"
-		"  background-color: #0f1115;"
-		"  color: #f1f5f9;"
-		"  font-family: 'Segoe UI', sans-serif;"
+		"  background-color: #171C27;"
+		"  color: #F3F5FC;"
+		"  font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif;"
+		"  border: 1px solid #303B4C;"
+		"  border-radius: 14px;"
 		"}"
 	);
 
 	auto *vbox = new QVBoxLayout(this);
-	vbox->setContentsMargins(20, 20, 20, 20);
+	vbox->setContentsMargins(22, 22, 22, 22);
 	vbox->setSpacing(14);
 
 	auto *title = new QLabel("Diagnostyka Kompozycji Scen", this);
-	title->setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff;");
+	title->setStyleSheet("font-size: 16px; font-weight: 700; color: #FFFFFF;");
 	vbox->addWidget(title);
 
 	auto *desc = new QLabel(
@@ -318,20 +320,20 @@ void CompositionDoctorDialog::setup_ui()
 		"Przed usunięciem automatycznie tworzona jest kopia zapasowa (.bak).",
 		this
 	);
-	desc->setStyleSheet("color: #94a3b8; font-size: 12px; line-height: 1.4;");
+	desc->setStyleSheet("color: #8390A5; font-size: 12px; line-height: 1.4;");
 	vbox->addWidget(desc);
 
 	m_status_label = new QLabel(this);
-	m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #38bdf8;");
+	m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #8178FF;");
 	vbox->addWidget(m_status_label);
 
 	m_list_widget = new QListWidget(this);
 	m_list_widget->setStyleSheet(
 		"QListWidget {"
-		"  background-color: #13161c;"
-		"  border: 1px solid #232834;"
-		"  border-radius: 6px;"
-		"  color: #cbd5e1;"
+		"  background-color: #1D2431;"
+		"  border: 1px solid #2B3545;"
+		"  border-radius: 8px;"
+		"  color: #F3F5FC;"
 		"  padding: 6px;"
 		"}"
 	);
@@ -343,15 +345,16 @@ void CompositionDoctorDialog::setup_ui()
 	m_scan_btn = new QPushButton("Ponów skanowanie", this);
 	m_scan_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  border: 1px solid #282f3e;"
-		"  border-radius: 6px;"
-		"  color: #cbd5e1;"
-		"  padding: 6px 14px;"
+		"  background-color: #1D2431;"
+		"  border: 1px solid #2B3545;"
+		"  border-radius: 8px;"
+		"  color: #B0BACC;"
+		"  padding: 8px 16px;"
 		"  font-weight: 600;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #232834;"
+		"  background-color: #232B3A;"
+		"  color: #FFFFFF;"
 		"}"
 	);
 	connect(m_scan_btn, &QPushButton::clicked, this, &CompositionDoctorDialog::on_scan_clicked);
@@ -362,14 +365,16 @@ void CompositionDoctorDialog::setup_ui()
 	auto *close_btn = new QPushButton("Zamknij", this);
 	close_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  border: 1px solid #282f3e;"
-		"  border-radius: 6px;"
-		"  color: #94a3b8;"
-		"  padding: 6px 14px;"
+		"  background-color: #1D2431;"
+		"  border: 1px solid #2B3545;"
+		"  border-radius: 8px;"
+		"  color: #8390A5;"
+		"  padding: 8px 16px;"
+		"  font-weight: 600;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #232834;"
+		"  background-color: #232B3A;"
+		"  color: #FFFFFF;"
 		"}"
 	);
 	connect(close_btn, &QPushButton::clicked, this, &QDialog::accept);
@@ -378,15 +383,15 @@ void CompositionDoctorDialog::setup_ui()
 	m_clean_btn = new QPushButton("Oczyść sceny (z kopią .bak)", this);
 	m_clean_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #00d2c4;"
+		"  background-color: #8178FF;"
 		"  border: none;"
-		"  border-radius: 6px;"
-		"  color: #0f1115;"
+		"  border-radius: 8px;"
+		"  color: #FFFFFF;"
 		"  font-weight: 700;"
-		"  padding: 6px 16px;"
+		"  padding: 8px 18px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #00e5ff;"
+		"  background-color: #9690FF;"
 		"}"
 	);
 	connect(m_clean_btn, &QPushButton::clicked, this, &CompositionDoctorDialog::on_clean_clicked);

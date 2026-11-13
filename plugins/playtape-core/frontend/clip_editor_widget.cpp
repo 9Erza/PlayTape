@@ -101,10 +101,10 @@ void ClipEditorWidget::setup_ui()
 	controls_layout->addWidget(m_seek_back_btn);
 
 	m_play_pause_btn = new QPushButton(controls_card);
-	m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+	m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#FFFFFF")));
 	m_play_pause_btn->setToolTip(tr("Odtwórz / Wstrzymaj (Spacja)"));
 	m_play_pause_btn->setFixedSize(44, 32);
-	m_play_pause_btn->setStyleSheet("background-color: #00e5ff; border: none; border-radius: 6px;");
+	m_play_pause_btn->setStyleSheet("background-color: #8178FF; border: none; border-radius: 6px;");
 	connect(m_play_pause_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_play_pause_clicked);
 	controls_layout->addWidget(m_play_pause_btn);
 
@@ -151,7 +151,7 @@ void ClipEditorWidget::setup_ui()
 	m_volume_slider->setFixedWidth(100);
 	m_volume_slider->setStyleSheet(
 		"QSlider::groove:horizontal { height: 4px; background: #232834; border-radius: 2px; }"
-		"QSlider::sub-page:horizontal { background: #00e5ff; border-radius: 2px; }"
+		"QSlider::sub-page:horizontal { background: #8178FF; border-radius: 2px; }"
 		"QSlider::handle:horizontal { width: 12px; height: 12px; margin: -4px 0; border-radius: 6px; background: #ffffff; }");
 	connect(m_volume_slider, &QSlider::valueChanged, this, &ClipEditorWidget::on_volume_changed);
 	controls_layout->addWidget(m_volume_slider);
@@ -221,13 +221,13 @@ void ClipEditorWidget::setup_ui()
 	export_layout->addWidget(m_audio_track_combo);
 
 	m_export_btn = new QPushButton(tr("Eksportuj klip (Ctrl+E)"), export_card);
-	m_export_btn->setStyleSheet("background-color: #00e5ff; color: #081318; font-weight: 700; font-size: 13px; border: none; border-radius: 6px; padding: 6px 18px;");
+	m_export_btn->setStyleSheet("background-color: #8178FF; color: #FFFFFF; font-weight: 700; font-size: 13px; border: none; border-radius: 6px; padding: 6px 18px;");
 	connect(m_export_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_export_clicked);
 	export_layout->addWidget(m_export_btn);
 
 	// Progress UI (initially hidden)
 	m_export_status_lbl = new QLabel(export_card);
-	m_export_status_lbl->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 12px;");
+	m_export_status_lbl->setStyleSheet("color: #8178FF; font-weight: 600; font-size: 12px;");
 	m_export_status_lbl->setVisible(false);
 	export_layout->addWidget(m_export_status_lbl);
 
@@ -238,7 +238,7 @@ void ClipEditorWidget::setup_ui()
 	m_export_progress->setFixedHeight(16);
 	m_export_progress->setStyleSheet(
 		"QProgressBar { background-color: #1e2430; border: 1px solid #2d3546; border-radius: 4px; text-align: center; font-size: 10px; color: #ffffff; }"
-		"QProgressBar::chunk { background-color: #00e5ff; border-radius: 3px; }");
+		"QProgressBar::chunk { background-color: #8178FF; border-radius: 3px; }");
 	m_export_progress->setVisible(false);
 	export_layout->addWidget(m_export_progress);
 

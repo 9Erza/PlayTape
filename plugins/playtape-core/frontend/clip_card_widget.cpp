@@ -20,13 +20,13 @@ ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *pare
 	setFixedWidth(270);
 	setStyleSheet(
 		"QFrame#PlayTapeClipCard {"
-		"  background-color: #161920;"
-		"  border: 1px solid #232834;"
-		"  border-radius: 10px;"
+		"  background-color: #171C27;"
+		"  border: 1px solid #2B3545;"
+		"  border-radius: 12px;"
 		"}"
 		"QFrame#PlayTapeClipCard:hover {"
-		"  border: 1px solid #00d2c4;"
-		"  background-color: #191c24;"
+		"  border: 1px solid #8178FF;"
+		"  background-color: #1D2431;"
 		"}"
 	);
 
@@ -89,22 +89,19 @@ void ClipCardWidget::setup_ui()
 
 	top_overlay->addStretch(1);
 
-	m_fav_btn = new QPushButton("★", m_thumb_container);
+	m_fav_btn = new QPushButton(m_thumb_container);
+	m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8390A5")));
 	m_fav_btn->setFixedSize(26, 26);
 	m_fav_btn->setCursor(Qt::PointingHandCursor);
 	m_fav_btn->setToolTip("Dodaj do ulubionych");
 	m_fav_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: rgba(15, 17, 21, 0.75);"
-		"  color: #64748b;"
+		"  background-color: rgba(13, 16, 23, 0.75);"
 		"  border: 1px solid rgba(255, 255, 255, 0.1);"
 		"  border-radius: 13px;"
-		"  font-size: 14px;"
-		"  font-weight: 700;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: rgba(15, 17, 21, 0.95);"
-		"  color: #facc15;"
+		"  background-color: rgba(13, 16, 23, 0.95);"
 		"  border: 1px solid #facc15;"
 		"}"
 	);
@@ -151,7 +148,7 @@ void ClipCardWidget::setup_ui()
 	// Game Badge row
 	m_game_badge = new QLabel(this);
 	m_game_badge->setStyleSheet(
-		"color: #00d2c4;"
+		"color: #8178FF;"
 		"font-size: 11px;"
 		"font-weight: 700;"
 		"text-transform: uppercase;"
@@ -164,7 +161,7 @@ void ClipCardWidget::setup_ui()
 	m_title_label->setStyleSheet(
 		"font-size: 13px;"
 		"font-weight: 700;"
-		"color: #ffffff;"
+		"color: #F3F5FC;"
 	);
 	m_title_label->setWordWrap(false);
 	layout->addWidget(m_title_label);
@@ -172,7 +169,7 @@ void ClipCardWidget::setup_ui()
 	// Metadata Row (Date • Size • Audio)
 	m_meta_label = new QLabel(this);
 	m_meta_label->setStyleSheet(
-		"color: #94a3b8;"
+		"color: #8390A5;"
 		"font-size: 11px;"
 	);
 	layout->addWidget(m_meta_label);
@@ -183,60 +180,61 @@ void ClipCardWidget::setup_ui()
 	btn_row->setSpacing(6);
 
 	m_play_btn = new QPushButton("Odtwórz", this);
-	m_play_btn->setIcon(IconHelper::play_icon(11, QColor("#081318")));
+	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#FFFFFF")));
 	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_play_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #00d2c4;"
-		"  color: #081318;"
+		"  background-color: #8178FF;"
+		"  color: #FFFFFF;"
 		"  font-weight: 700;"
 		"  font-size: 11px;"
-		"  padding: 5px 10px;"
-		"  border-radius: 5px;"
+		"  padding: 6px 12px;"
+		"  border-radius: 6px;"
 		"  border: none;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #00f0e0;"
+		"  background-color: #9690FF;"
 		"}"
 	);
 	connect(m_play_btn, &QPushButton::clicked, this, &ClipCardWidget::on_play_clicked);
 	btn_row->addWidget(m_play_btn, 1);
 
 	m_edit_btn = new QPushButton("Edytuj", this);
-	m_edit_btn->setIcon(IconHelper::scissors_icon(11, QColor("#081318")));
+	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#E2E8F0")));
+	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_edit_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #00e5ff;"
-		"  color: #081318;"
-		"  font-weight: 700;"
+		"  background-color: #1D2431;"
+		"  color: #E2E8F0;"
+		"  font-weight: 600;"
 		"  font-size: 11px;"
-		"  padding: 5px 10px;"
-		"  border-radius: 5px;"
-		"  border: none;"
+		"  padding: 6px 10px;"
+		"  border-radius: 6px;"
+		"  border: 1px solid #2B3545;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #33ebff;"
+		"  background-color: #283244;"
+		"  border-color: #3B485E;"
+		"  color: #FFFFFF;"
 		"}"
 	);
 	connect(m_edit_btn, &QPushButton::clicked, this, &ClipCardWidget::on_edit_clicked);
 	btn_row->addWidget(m_edit_btn, 1);
 
-	m_menu_btn = new QPushButton("•••", this);
-	m_menu_btn->setFixedWidth(32);
+	m_menu_btn = new QPushButton(this);
+	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#B0BACC")));
+	m_menu_btn->setFixedWidth(30);
 	m_menu_btn->setToolTip("Więcej opcji...");
 	m_menu_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1e2330;"
-		"  color: #cbd5e1;"
-		"  font-weight: 800;"
-		"  font-size: 11px;"
-		"  padding: 5px 4px;"
-		"  border-radius: 5px;"
-		"  border: 1px solid #2b3244;"
+		"  background-color: #1D2431;"
+		"  border-radius: 6px;"
+		"  border: 1px solid #2B3545;"
+		"  padding: 4px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #2b3244;"
-		"  color: #ffffff;"
+		"  background-color: #283244;"
+		"  border-color: #3B485E;"
 		"}"
 	);
 	connect(m_menu_btn, &QPushButton::clicked, this, &ClipCardWidget::on_more_menu_requested);
@@ -282,31 +280,26 @@ void ClipCardWidget::refresh_display()
 
 	// Favorite button styling
 	if (m_meta.is_favorite) {
+		m_fav_btn->setIcon(IconHelper::star_icon(true, 14, QColor("#FACC15")));
 		m_fav_btn->setStyleSheet(
 			"QPushButton {"
 			"  background-color: rgba(234, 179, 8, 0.25);"
-			"  color: #facc15;"
-			"  border: 1px solid #facc15;"
+			"  border: 1px solid #FACC15;"
 			"  border-radius: 13px;"
-			"  font-size: 14px;"
-			"  font-weight: 700;"
 			"}"
 		);
 		m_fav_btn->setToolTip("Usuń z ulubionych");
 	} else {
+		m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8390A5")));
 		m_fav_btn->setStyleSheet(
 			"QPushButton {"
-			"  background-color: rgba(15, 17, 21, 0.75);"
-			"  color: #64748b;"
+			"  background-color: rgba(13, 16, 23, 0.75);"
 			"  border: 1px solid rgba(255, 255, 255, 0.1);"
 			"  border-radius: 13px;"
-			"  font-size: 14px;"
-			"  font-weight: 700;"
 			"}"
 			"QPushButton:hover {"
-			"  background-color: rgba(15, 17, 21, 0.95);"
-			"  color: #facc15;"
-			"  border: 1px solid #facc15;"
+			"  background-color: rgba(13, 16, 23, 0.95);"
+			"  border: 1px solid #FACC15;"
 			"}"
 		);
 		m_fav_btn->setToolTip("Dodaj do ulubionych");
