@@ -50,6 +50,8 @@ ClipLibraryWidget::~ClipLibraryWidget()
 {
 	core::ClipIndexManager::instance().remove_change_listener(this);
 	core::ClipIndexManager::instance().remove_thumbnail_listener(this);
+	clear_grid_layout(true);
+	m_card_widgets.clear();
 }
 
 void ClipLibraryWidget::setup_ui()
@@ -325,29 +327,51 @@ void ClipLibraryWidget::setup_ui()
 	m_grid_layout = new QGridLayout();
 	m_grid_layout->setContentsMargins(0, 0, 0, 0);
 	m_grid_layout->setSpacing(16);
+	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 	container_layout->addLayout(m_grid_layout);
 
 	// Empty State Frame
 	m_empty_state_frame = new QFrame(m_grid_container);
 	m_empty_state_frame->setStyleSheet(
-		"background-color: #171C27;"
-		"border: 1px dashed #2B3545;"
+		"background-color: #161B26;"
+		"border: 1px dashed #303847;"
 		"border-radius: 12px;"
 		"padding: 40px 20px;"
 	);
 	auto *empty_layout = new QVBoxLayout(m_empty_state_frame);
-	empty_layout->setSpacing(8);
+	empty_layout->setSpacing(10);
 	empty_layout->setAlignment(Qt::AlignCenter);
 
-	m_empty_state_title = new QLabel("Brak zapisanych nagrań w bibliotece", m_empty_state_frame);
+	m_empty_state_title = new QLabel("Nie masz jeszcze nagrań", m_empty_state_frame);
 	m_empty_state_title->setStyleSheet("font-size: 16px; font-weight: 700; color: #FFFFFF;");
 	m_empty_state_title->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_title);
 
-	m_empty_state_desc = new QLabel("Naciśnij Alt+0 w grze lub kliknij 'Zapisz klip' w nagłówku,\naby utworzyć powtórkę i zobaczyć ją w bibliotece.", m_empty_state_frame);
-	m_empty_state_desc->setStyleSheet("color: #8390A5; font-size: 13px; line-height: 1.5;");
+	m_empty_state_desc = new QLabel("Uruchom grę i zapisz pierwszą powtórkę za pomocą przypisanego skrótu (Alt+0)\nlub kliknij 'Zapisz klip' w nagłówku.", m_empty_state_frame);
+	m_empty_state_desc->setStyleSheet("color: #8995A9; font-size: 13px; line-height: 1.5;");
 	m_empty_state_desc->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_desc);
+
+	m_empty_state_reset_btn = new QPushButton("Wyczyść filtry i pokaż wszystkie nagrania", m_empty_state_frame);
+	m_empty_state_reset_btn->setIcon(IconHelper::refresh_icon(14, QColor("#FFFFFF")));
+	m_empty_state_reset_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_empty_state_reset_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #8B7BFF;"
+		"  color: #FFFFFF;"
+		"  font-size: 12px;"
+		"  font-weight: 700;"
+		"  padding: 8px 18px;"
+		"  border-radius: 6px;"
+		"  margin-top: 8px;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #A095FF;"
+		"}"
+	);
+	m_empty_state_reset_btn->setVisible(false);
+	connect(m_empty_state_reset_btn, &QPushButton::clicked, this, &ClipLibraryWidget::reset_filters);
+	empty_layout->addWidget(m_empty_state_reset_btn, 0, Qt::AlignCenter);
 
 	container_layout->addWidget(m_empty_state_frame);
 
@@ -403,6 +427,34 @@ void ClipLibraryWidget::update_game_filter_items()
 	m_game_filter_combo->blockSignals(false);
 }
 
+void ClipLibraryWidget::clear_grid_layout(bool delete_widgets)
+{
+	if (m_grid_layout) {
+		QLayoutItem *item = nullptr;
+		while ((item = m_grid_layout->takeAt(0)) != nullptr) {
+			if (delete_widgets && item->widget()) {
+				QWidget *w = item->widget();
+				w->hide();
+				w->setParent(nullptr);
+				delete w;
+			}
+			delete item;
+		}
+		delete m_grid_layout;
+		m_grid_layout = new QGridLayout();
+		m_grid_layout->setContentsMargins(0, 0, 0, 0);
+		m_grid_layout->setSpacing(16);
+		m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+		auto *container_layout = qobject_cast<QVBoxLayout *>(m_grid_container ? m_grid_container->layout() : nullptr);
+		if (container_layout) {
+			container_layout->insertLayout(0, m_grid_layout);
+		}
+	}
+	if (delete_widgets && m_grid_container) {
+		m_grid_container->setMinimumHeight(0);
+	}
+}
+
 void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 {
 	m_current_filter.search_query = m_search_input->text().trimmed().toStdString();
@@ -428,27 +480,27 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 		m_size_pill->setText(QString("Łącznie: %1 MB").arg(total_mb, 0, 'f', 1));
 	}
 
-	// Clear old cards from layout
-	for (auto *card : m_card_widgets) {
-		m_grid_layout->removeWidget(card);
-		card->deleteLater();
-	}
+	// Clean out existing card widgets completely
+	clear_grid_layout(true);
 	m_card_widgets.clear();
 
 	if (m_matching_clips.empty()) {
 		m_empty_state_frame->setVisible(true);
 		m_load_more_btn->setVisible(false);
-		if (!m_current_filter.search_query.empty() || m_current_filter.favorites_only || m_current_filter.date_filter != core::ClipDateFilter::All) {
-			m_empty_state_title->setText("Brak nagrań spełniających wybrane kryteria");
-			m_empty_state_desc->setText("Zmień zapytanie wyszukiwania, wyłącz filtr ulubionych lub wybierz 'Wszystkie daty'.");
+		if (total_clips == 0) {
+			m_empty_state_title->setText("Nie masz jeszcze nagrań");
+			m_empty_state_desc->setText("Uruchom grę i zapisz pierwszą powtórkę za pomocą przypisanego skrótu (Alt+0)\nlub kliknij 'Zapisz klip' w nagłówku.");
+			if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
 		} else {
-			m_empty_state_title->setText("Brak zapisanych nagrań w bibliotece");
-			m_empty_state_desc->setText("Naciśnij klawisz F10 w grze lub kliknij 'Zapisz powtórkę' w nagłówku,\naby utworzyć klip i zobaczyć go w bibliotece.");
+			m_empty_state_title->setText("Nie znaleziono nagrań");
+			m_empty_state_desc->setText("Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry.");
+			if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(true);
 		}
 		return;
 	}
 
 	m_empty_state_frame->setVisible(false);
+	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
 
 	int limit = std::min(static_cast<int>(m_matching_clips.size()), m_visible_limit);
 	m_load_more_btn->setVisible(m_matching_clips.size() > static_cast<size_t>(limit));
@@ -477,18 +529,58 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 
 void ClipLibraryWidget::relayout_grid()
 {
+	if (!m_grid_layout) return;
+
+	// Remove all layout items first
+	QLayoutItem *item = nullptr;
+	while ((item = m_grid_layout->takeAt(0)) != nullptr) {
+		delete item;
+	}
+
+	if (m_card_widgets.empty()) {
+		if (m_grid_container) {
+			m_grid_container->setMinimumHeight(0);
+		}
+		return;
+	}
+
 	int avail_w = m_scroll_area->viewport()->width();
 	if (avail_w <= 0) avail_w = width();
 
 	int card_w = 270;
+	int card_h = 275;
 	int spacing = 16;
 	int cols = std::max(1, (avail_w - 20) / (card_w + spacing));
+	int rows = (static_cast<int>(m_card_widgets.size()) + cols - 1) / cols;
+
+	// Recreate QGridLayout to completely reset rowCount and row heights
+	delete m_grid_layout;
+	m_grid_layout = new QGridLayout();
+	m_grid_layout->setContentsMargins(0, 0, 0, 0);
+	m_grid_layout->setSpacing(spacing);
+	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+	auto *container_layout = qobject_cast<QVBoxLayout *>(m_grid_container ? m_grid_container->layout() : nullptr);
+	if (container_layout) {
+		container_layout->insertLayout(0, m_grid_layout);
+	}
+
+	for (int r = 0; r < rows; ++r) {
+		m_grid_layout->setRowMinimumHeight(r, card_h);
+	}
+	for (int c = 0; c < cols; ++c) {
+		m_grid_layout->setColumnMinimumWidth(c, card_w);
+	}
 
 	for (size_t i = 0; i < m_card_widgets.size(); ++i) {
 		int row = static_cast<int>(i) / cols;
 		int col = static_cast<int>(i) % cols;
-		m_grid_layout->addWidget(m_card_widgets[i], row, col);
+		m_grid_layout->addWidget(m_card_widgets[i], row, col, Qt::AlignTop | Qt::AlignLeft);
 	}
+
+	int total_h = rows * card_h + std::max(0, rows - 1) * spacing + 60;
+	m_grid_container->setMinimumHeight(total_h);
+	m_grid_container->updateGeometry();
+	m_grid_layout->activate();
 }
 
 void ClipLibraryWidget::resizeEvent(QResizeEvent *event)
@@ -545,15 +637,52 @@ void ClipLibraryWidget::on_open_folder_clicked()
 
 void ClipLibraryWidget::reset_filters()
 {
-	if (m_search_input) m_search_input->clear();
-	if (m_game_filter_combo) m_game_filter_combo->setCurrentIndex(0);
-	if (m_source_filter_combo) m_source_filter_combo->setCurrentIndex(0);
-	if (m_date_filter_combo) m_date_filter_combo->setCurrentIndex(0);
-	if (m_sort_combo) m_sort_combo->setCurrentIndex(0);
-	if (m_fav_filter_btn) m_fav_filter_btn->setChecked(false);
-	if (m_cat_all_btn) m_cat_all_btn->setChecked(true);
-	if (m_cat_smart_btn) m_cat_smart_btn->setChecked(false);
-	if (m_cat_manual_btn) m_cat_manual_btn->setChecked(false);
+	if (m_search_debounce_timer) m_search_debounce_timer->stop();
+	if (m_search_input) {
+		m_search_input->blockSignals(true);
+		m_search_input->clear();
+		m_search_input->blockSignals(false);
+	}
+	if (m_game_filter_combo) {
+		m_game_filter_combo->blockSignals(true);
+		m_game_filter_combo->setCurrentIndex(0);
+		m_game_filter_combo->blockSignals(false);
+	}
+	if (m_source_filter_combo) {
+		m_source_filter_combo->blockSignals(true);
+		m_source_filter_combo->setCurrentIndex(0);
+		m_source_filter_combo->blockSignals(false);
+	}
+	if (m_date_filter_combo) {
+		m_date_filter_combo->blockSignals(true);
+		m_date_filter_combo->setCurrentIndex(0);
+		m_date_filter_combo->blockSignals(false);
+	}
+	if (m_sort_combo) {
+		m_sort_combo->blockSignals(true);
+		m_sort_combo->setCurrentIndex(0);
+		m_sort_combo->blockSignals(false);
+	}
+	if (m_fav_filter_btn) {
+		m_fav_filter_btn->blockSignals(true);
+		m_fav_filter_btn->setChecked(false);
+		m_fav_filter_btn->blockSignals(false);
+	}
+	if (m_cat_all_btn) {
+		m_cat_all_btn->blockSignals(true);
+		m_cat_all_btn->setChecked(true);
+		m_cat_all_btn->blockSignals(false);
+	}
+	if (m_cat_smart_btn) {
+		m_cat_smart_btn->blockSignals(true);
+		m_cat_smart_btn->setChecked(false);
+		m_cat_smart_btn->blockSignals(false);
+	}
+	if (m_cat_manual_btn) {
+		m_cat_manual_btn->blockSignals(true);
+		m_cat_manual_btn->setChecked(false);
+		m_cat_manual_btn->blockSignals(false);
+	}
 	apply_filters_and_rebuild_grid();
 }
 
@@ -650,6 +779,121 @@ void ClipLibraryWidget::select_source_filter_for_demo(int index)
 	if (m_source_filter_combo && index >= 0 && index < m_source_filter_combo->count()) {
 		m_source_filter_combo->setCurrentIndex(index);
 	}
+}
+
+void ClipLibraryWidget::show_empty_library_state_for_demo()
+{
+	clear_grid_layout(true);
+	m_card_widgets.clear();
+	m_matching_clips.clear();
+	m_count_pill->setText("Wyświetlane: 0 z 0");
+	m_size_pill->setText("Łącznie: 0 MB");
+	m_empty_state_frame->setVisible(true);
+	m_empty_state_title->setText("Nie masz jeszcze nagrań");
+	m_empty_state_desc->setText("Uruchom grę i zapisz pierwszą powtórkę za pomocą przypisanego skrótu (Alt+0)\nlub kliknij 'Zapisz klip' w nagłówku.");
+	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
+	if (m_load_more_btn) m_load_more_btn->setVisible(false);
+	if (m_grid_container) m_grid_container->setMinimumHeight(0);
+}
+
+void ClipLibraryWidget::show_search_no_results_state_for_demo(const QString &query)
+{
+	clear_grid_layout(true);
+	m_card_widgets.clear();
+	m_matching_clips.clear();
+	if (m_search_input) {
+		m_search_input->blockSignals(true);
+		m_search_input->setText(query);
+		m_search_input->blockSignals(false);
+	}
+	m_count_pill->setText("Wyświetlane: 0 z 8");
+	m_size_pill->setText("Łącznie: 1.2 GB");
+	m_empty_state_frame->setVisible(true);
+	m_empty_state_title->setText("Nie znaleziono nagrań");
+	m_empty_state_desc->setText("Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry.");
+	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(true);
+	if (m_load_more_btn) m_load_more_btn->setVisible(false);
+	if (m_grid_container) m_grid_container->setMinimumHeight(0);
+}
+
+void ClipLibraryWidget::populate_fixture_clips_for_demo(int count)
+{
+	clear_grid_layout(true);
+	m_card_widgets.clear();
+	m_matching_clips.clear();
+
+	std::vector<std::string> games = {"Counter-Strike 2", "League of Legends", "Cyberpunk 2077", "Valorant", "Apex Legends"};
+	std::vector<std::string> events = {"Ace 5K", "Triple Kill", "Clutch 1v3", "Baron Steal", "Dragon Steal", "Headshot Combo"};
+
+	m_matching_clips.reserve(count);
+	for (int i = 0; i < count; ++i) {
+		core::ClipMetadata m;
+		m.id = "demo_clip_" + std::to_string(i + 1);
+		m.game_name = games[i % games.size()];
+		m.file_name = m.game_name + "_Highlight_" + std::to_string(i + 1) + ".mp4";
+		m.display_title = m.game_name + " — " + events[i % events.size()];
+		m.file_path = "C:\\Users\\erykz\\Videos\\PlayTape\\" + m.file_name;
+		m.duration_seconds = 15.0 + (i % 45);
+		m.file_size_bytes = 1024ULL * 1024ULL * (45 + (i * 12) % 350);
+		m.width = 1920;
+		m.height = 1080;
+		m.fps = 60;
+		m.video_codec = "av1";
+		m.is_favorite = (i % 4 == 0);
+		m.is_smart_clip = (i % 2 == 1);
+		if (m.is_smart_clip) {
+			m.smart_event_type = events[i % events.size()];
+			m.smart_event_description = "Automatycznie wykryte zdarzenie gry";
+		}
+		m_matching_clips.push_back(m);
+	}
+
+	int limit = std::min(count, m_visible_limit);
+	m_count_pill->setText(QString("Wyświetlane: %1 z %2").arg(limit).arg(count));
+	m_size_pill->setText(QString("Łącznie: %1 GB").arg(count * 0.12, 0, 'f', 1));
+
+	m_empty_state_frame->setVisible(false);
+	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
+	if (m_load_more_btn) m_load_more_btn->setVisible(count > limit);
+
+	for (int i = 0; i < limit; ++i) {
+		const auto &meta = m_matching_clips[i];
+		auto *card = new ClipCardWidget(meta, m_grid_container);
+		m_card_widgets.push_back(card);
+	}
+
+	relayout_grid();
+}
+
+bool ClipLibraryWidget::verify_grid_geometries(QString *error_out) const
+{
+	if (m_card_widgets.empty()) return true;
+
+	for (size_t i = 0; i < m_card_widgets.size(); ++i) {
+		const auto *card_a = m_card_widgets[i];
+		QRect ra = card_a->geometry();
+		if (ra.width() != 270 || ra.height() != 275) {
+			if (error_out) {
+				*error_out = QString("Card %1 has invalid size %2x%3 (expected 270x275)")
+					.arg(i).arg(ra.width()).arg(ra.height());
+			}
+			return false;
+		}
+
+		for (size_t j = i + 1; j < m_card_widgets.size(); ++j) {
+			const auto *card_b = m_card_widgets[j];
+			QRect rb = card_b->geometry();
+			if (ra.intersects(rb)) {
+				if (error_out) {
+					*error_out = QString("Overlapping cards detected: Card %1 (%2,%3 %4x%5) intersects Card %6 (%7,%8 %9x%10)")
+						.arg(i).arg(ra.x()).arg(ra.y()).arg(ra.width()).arg(ra.height())
+						.arg(j).arg(rb.x()).arg(rb.y()).arg(rb.width()).arg(rb.height());
+				}
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 } // namespace playtape::frontend

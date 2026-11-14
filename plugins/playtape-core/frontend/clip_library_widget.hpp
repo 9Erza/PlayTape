@@ -32,6 +32,10 @@ public:
 	void select_game_filter_for_demo(int index);
 	void select_source_filter_for_demo(int index);
 	void reset_filters();
+	void show_empty_library_state_for_demo();
+	void show_search_no_results_state_for_demo(const QString &query = "__no_clips_found_demo_query__");
+	void populate_fixture_clips_for_demo(int count);
+	bool verify_grid_geometries(QString *error_out = nullptr) const;
 
 signals:
 	void play_clip_requested(const QString &file_path);
@@ -64,6 +68,7 @@ private:
 	void update_game_filter_items();
 	void apply_filters_and_rebuild_grid();
 	void relayout_grid();
+	void clear_grid_layout(bool delete_widgets);
 
 	// Controls
 	QLabel *m_title_label = nullptr;
@@ -91,6 +96,7 @@ private:
 	QFrame *m_empty_state_frame = nullptr;
 	QLabel *m_empty_state_title = nullptr;
 	QLabel *m_empty_state_desc = nullptr;
+	QPushButton *m_empty_state_reset_btn = nullptr;
 
 	// Pagination
 	QPushButton *m_load_more_btn = nullptr;

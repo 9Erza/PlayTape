@@ -21,6 +21,9 @@ public:
 	void update_metadata(const core::ClipMetadata &metadata);
 	void update_thumbnail(const QString &thumb_path);
 
+	QSize sizeHint() const override { return QSize(270, 275); }
+	QSize minimumSizeHint() const override { return QSize(270, 275); }
+
 signals:
 	void play_requested(const QString &file_path);
 	void edit_requested(const QString &file_path);

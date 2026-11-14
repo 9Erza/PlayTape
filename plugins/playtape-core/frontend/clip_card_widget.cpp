@@ -17,15 +17,16 @@ ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *pare
 	, m_meta(metadata)
 {
 	setObjectName("PlayTapeClipCard");
-	setFixedWidth(270);
+	setFixedSize(270, 275);
+	setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 	setStyleSheet(
 		"QFrame#PlayTapeClipCard {"
-		"  background-color: #171C27;"
-		"  border: 1px solid #2B3545;"
+		"  background-color: #161B26;"
+		"  border: 1px solid #303847;"
 		"  border-radius: 12px;"
 		"}"
 		"QFrame#PlayTapeClipCard:hover {"
-		"  border: 1px solid #8178FF;"
+		"  border: 1px solid #8B7BFF;"
 		"  background-color: #1D2431;"
 		"}"
 	);
@@ -38,7 +39,7 @@ void ClipCardWidget::setup_ui()
 {
 	auto *layout = new QVBoxLayout(this);
 	layout->setContentsMargins(10, 10, 10, 10);
-	layout->setSpacing(8);
+	layout->setSpacing(6);
 
 	// Thumbnail Container Frame
 	m_thumb_container = new QFrame(this);
@@ -147,8 +148,9 @@ void ClipCardWidget::setup_ui()
 
 	// Game Badge row
 	m_game_badge = new QLabel(this);
+	m_game_badge->setFixedHeight(16);
 	m_game_badge->setStyleSheet(
-		"color: #8178FF;"
+		"color: #8B7BFF;"
 		"font-size: 11px;"
 		"font-weight: 700;"
 		"text-transform: uppercase;"
@@ -158,33 +160,36 @@ void ClipCardWidget::setup_ui()
 
 	// Title Label
 	m_title_label = new QLabel(this);
+	m_title_label->setFixedHeight(20);
 	m_title_label->setStyleSheet(
 		"font-size: 13px;"
 		"font-weight: 700;"
-		"color: #F3F5FC;"
+		"color: #F5F6FC;"
 	);
 	m_title_label->setWordWrap(false);
 	layout->addWidget(m_title_label);
 
 	// Metadata Row (Date • Size • Audio)
 	m_meta_label = new QLabel(this);
+	m_meta_label->setFixedHeight(16);
 	m_meta_label->setStyleSheet(
-		"color: #8390A5;"
+		"color: #8995A9;"
 		"font-size: 11px;"
 	);
 	layout->addWidget(m_meta_label);
 
 	// Action buttons row
 	auto *btn_row = new QHBoxLayout();
-	btn_row->setContentsMargins(0, 4, 0, 0);
+	btn_row->setContentsMargins(0, 2, 0, 0);
 	btn_row->setSpacing(6);
 
 	m_play_btn = new QPushButton("Odtwórz", this);
 	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#FFFFFF")));
 	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_play_btn->setFixedHeight(30);
 	m_play_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #8178FF;"
+		"  background-color: #8B7BFF;"
 		"  color: #FFFFFF;"
 		"  font-weight: 700;"
 		"  font-size: 11px;"
@@ -193,7 +198,7 @@ void ClipCardWidget::setup_ui()
 		"  border: none;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #9690FF;"
+		"  background-color: #A095FF;"
 		"}"
 	);
 	connect(m_play_btn, &QPushButton::clicked, this, &ClipCardWidget::on_play_clicked);
@@ -202,6 +207,7 @@ void ClipCardWidget::setup_ui()
 	m_edit_btn = new QPushButton("Edytuj", this);
 	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#E2E8F0")));
 	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_edit_btn->setFixedHeight(30);
 	m_edit_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1D2431;"
@@ -210,11 +216,11 @@ void ClipCardWidget::setup_ui()
 		"  font-size: 11px;"
 		"  padding: 6px 10px;"
 		"  border-radius: 6px;"
-		"  border: 1px solid #2B3545;"
+		"  border: 1px solid #303847;"
 		"}"
 		"QPushButton:hover {"
 		"  background-color: #283244;"
-		"  border-color: #3B485E;"
+		"  border-color: #8B7BFF;"
 		"  color: #FFFFFF;"
 		"}"
 	);
@@ -222,19 +228,19 @@ void ClipCardWidget::setup_ui()
 	btn_row->addWidget(m_edit_btn, 1);
 
 	m_menu_btn = new QPushButton(this);
-	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#B0BACC")));
-	m_menu_btn->setFixedWidth(30);
+	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#8995A9")));
+	m_menu_btn->setFixedSize(30, 30);
 	m_menu_btn->setToolTip("Więcej opcji...");
 	m_menu_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1D2431;"
 		"  border-radius: 6px;"
-		"  border: 1px solid #2B3545;"
+		"  border: 1px solid #303847;"
 		"  padding: 4px;"
 		"}"
 		"QPushButton:hover {"
 		"  background-color: #283244;"
-		"  border-color: #3B485E;"
+		"  border-color: #8B7BFF;"
 		"}"
 	);
 	connect(m_menu_btn, &QPushButton::clicked, this, &ClipCardWidget::on_more_menu_requested);

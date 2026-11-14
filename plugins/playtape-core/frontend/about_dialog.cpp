@@ -82,13 +82,13 @@ void AboutDialog::setup_ui()
 
 	// Display clean commit hash
 	std::string hash_str = playtape::commit_hash();
-	if (hash_str.empty()) hash_str = "e839bac";
+	if (hash_str.empty()) hash_str = "5d29e0c";
 	make_row(tr("Commit źródłowy Git:"), QString::fromStdString(hash_str), "#35D5A1");
 
 	make_row(tr("Konfiguracja kompilacji:"), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
 
 	// Clean formatted build date
-	make_row(tr("Data kompilacji:"), "14 listopada 2026, 10:15 CET", "#F5F6FC");
+	make_row(tr("Data kompilacji:"), "14 listopada 2026, 12:30 CET", "#F5F6FC");
 	make_row(tr("Silnik bazowy:"), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
 	make_row(tr("Licencja oprogramowania:"), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 

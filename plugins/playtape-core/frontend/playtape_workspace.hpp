@@ -7,6 +7,9 @@
 #include <vector>
 #include <string>
 
+#include "../core/capture_state_manager.hpp"
+#include "../core/replay_models.hpp"
+
 class QMainWindow;
 class QStackedWidget;
 class QPushButton;
@@ -66,6 +69,19 @@ public:
 
 	// M3-E Window control
 	void show_and_activate_window();
+
+	// M4-F.2 Synchronized UI State Presenter
+	void apply_ui_state_snapshot(
+		bool active_game,
+		const QString &game_title,
+		const QString &game_exe,
+		uint32_t pid,
+		const QString &duration_str,
+		const QString &profile_name,
+		playtape::core::CaptureState capture_state,
+		const QString &capture_details,
+		playtape::ReplayState replay_state);
+	void set_preview_dynamic_overlay_visible(bool visible);
 
 public slots:
 	void refresh_status();
@@ -371,6 +387,8 @@ private:
 	// M4-E Studio Preview GPU Optimization Placeholder
 	QWidget *m_preview_placeholder = nullptr;
 	QPushButton *m_preview_enable_btn = nullptr;
+	QFrame *m_preview_dynamic_overlay = nullptr;
+	QLabel *m_preview_dynamic_label = nullptr;
 
 	// M4-E Recording Engine & Profiles View
 	QComboBox *m_settings_display_combo = nullptr;

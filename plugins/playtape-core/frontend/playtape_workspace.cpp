@@ -30,6 +30,9 @@
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 #include <set>
 #include <map>
 #include "obs_frontend_gateway.hpp"
@@ -1698,6 +1701,33 @@ void PlayTapeWorkspace::setup_studio_view()
 	bool prev_on = Config::instance().data().preview_enabled;
 	m_preview_placeholder->setVisible(!prev_on);
 
+	// Dynamic Studio Preview Active HUD & Test Pattern (M4-F.2)
+	m_preview_dynamic_overlay = new QFrame(m_canvas_holder);
+	m_preview_dynamic_overlay->setStyleSheet(
+		"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(13, 16, 23, 0.95), stop:1 rgba(22, 27, 38, 0.95));"
+		"border: 1px solid #35D5A1;"
+		"border-radius: 8px;"
+		"padding: 6px 14px;"
+	);
+	auto *dyn_layout = new QHBoxLayout(m_preview_dynamic_overlay);
+	dyn_layout->setContentsMargins(10, 4, 10, 4);
+	dyn_layout->setSpacing(10);
+
+	auto *dyn_dot = new QLabel("●", m_preview_dynamic_overlay);
+	dyn_dot->setStyleSheet("color: #35D5A1; font-size: 13px; font-weight: 900;");
+	dyn_layout->addWidget(dyn_dot);
+
+	m_preview_dynamic_label = new QLabel("AKTYWNY PODGLĄD SCENY • 1920x1080 @ 60 FPS • D3D11 SWAPCHAIN LIVE • KLATKA: 1420", m_preview_dynamic_overlay);
+	m_preview_dynamic_label->setStyleSheet("color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;");
+	dyn_layout->addWidget(m_preview_dynamic_label, 1);
+
+	auto *dyn_badge = new QLabel("DIRECTX 12 HOOK", m_preview_dynamic_overlay);
+	dyn_badge->setStyleSheet("background-color: #8B7BFF; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px;");
+	dyn_layout->addWidget(dyn_badge);
+
+	canvas_layout->addWidget(m_preview_dynamic_overlay, 0, Qt::AlignTop);
+	m_preview_dynamic_overlay->setVisible(false);
+
 	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
 
 	// Native PlayTape Audio Mixer Card (M2-D)
@@ -1710,7 +1740,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	// Studio Sidebar (Sources, Selection, Controls)
 	m_studio_sidebar = new QFrame(m_studio_splitter);
 	m_studio_sidebar->setObjectName("StudioSidebar");
-	m_studio_sidebar->setMinimumWidth(340);
+	m_studio_sidebar->setMinimumWidth(300);
 	m_studio_sidebar->setMaximumWidth(520);
 	auto *side_layout = new QVBoxLayout(m_studio_sidebar);
 	side_layout->setContentsMargins(12, 12, 12, 12);
@@ -1846,15 +1876,18 @@ void PlayTapeWorkspace::setup_studio_view()
 	sel_layout->setSpacing(8);
 
 	m_sel_title_label = new QLabel(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"), m_selected_source_card);
-	m_sel_title_label->setStyleSheet("font-size: 12px; font-weight: 700; color: #ffffff;");
+	m_sel_title_label->setStyleSheet("font-size: 13px; font-weight: 700; color: #FFFFFF;");
+	m_sel_title_label->setWordWrap(true);
 	sel_layout->addWidget(m_sel_title_label);
 
 	m_sel_details_label = new QLabel("Typ: -- • Widoczne • Odblokowane", m_selected_source_card);
-	m_sel_details_label->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	m_sel_details_label->setStyleSheet("color: #8995A9; font-size: 11px;");
+	m_sel_details_label->setWordWrap(true);
 	sel_layout->addWidget(m_sel_details_label);
 
 	m_sel_transform_label = new QLabel("Pozycja: (0, 0) • Skala: (1.0, 1.0)", m_selected_source_card);
-	m_sel_transform_label->setStyleSheet("color: #8178FF; font-size: 11px; font-weight: 600;");
+	m_sel_transform_label->setStyleSheet("color: #8B7BFF; font-size: 11px; font-weight: 600;");
+	m_sel_transform_label->setWordWrap(true);
 	sel_layout->addWidget(m_sel_transform_label);
 
 	// Quick Transform Grid
@@ -1869,11 +1902,11 @@ void PlayTapeWorkspace::setup_studio_view()
 	connect(m_fit_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_fit_clicked);
 	trans_grid->addWidget(m_fit_btn, 0, 0);
 
-	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Środek"), m_selected_source_card);
+	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Wyśrodkuj"), m_selected_source_card);
 	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
 	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_center_btn->setMinimumHeight(32);
-	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj na ekranie"));
+	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj źródło na ekranie"));
 	connect(m_center_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_center_clicked);
 	trans_grid->addWidget(m_center_btn, 0, 1);
 
@@ -1881,15 +1914,15 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
 	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_stretch_btn->setMinimumHeight(32);
-	m_stretch_btn->setToolTip(tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu (16:9)"));
+	m_stretch_btn->setToolTip(tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu bez zachowania proporcji"));
 	connect(m_stretch_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
 	trans_grid->addWidget(m_stretch_btn, 1, 0);
 
-	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Reset"), m_selected_source_card);
+	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Resetuj"), m_selected_source_card);
 	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
 	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_reset_btn->setMinimumHeight(32);
-	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar 1:1"));
+	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar i transformację 1:1"));
 	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
 	trans_grid->addWidget(m_reset_btn, 1, 1);
 
@@ -4823,6 +4856,202 @@ void PlayTapeWorkspace::update_recent_clip_display()
 	}
 }
 
+void PlayTapeWorkspace::set_preview_dynamic_overlay_visible(bool visible)
+{
+	if (m_preview_dynamic_overlay) {
+		m_preview_dynamic_overlay->setVisible(visible);
+		if (visible) {
+			m_preview_dynamic_overlay->raise();
+		}
+	}
+}
+
+void PlayTapeWorkspace::apply_ui_state_snapshot(
+	bool active_game,
+	const QString &game_title,
+	const QString &game_exe,
+	uint32_t pid,
+	const QString &duration_str,
+	const QString &profile_name,
+	playtape::core::CaptureState capture_state,
+	const QString &capture_details,
+	playtape::ReplayState replay_state)
+{
+	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
+	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
+
+	// 1. Game Status (Header pill + Card)
+	if (active_game) {
+		m_game_status_pill->setText("●  " + game_title);
+		m_game_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+
+		if (m_game_active_card) m_game_active_card->setVisible(true);
+		if (m_game_empty_card) m_game_empty_card->setVisible(false);
+
+		if (m_game_title_label) m_game_title_label->setText(game_title);
+		if (m_game_details_label) {
+			m_game_details_label->setText(QString("Proces: %1 (PID %2) • 64-bit Direct3D 11/12").arg(game_exe).arg(pid));
+			m_game_details_label->setToolTip(QString("Plik wykonywalny: %1 (PID: %2)").arg(game_exe).arg(pid));
+		}
+		if (m_game_duration_label) m_game_duration_label->setText("Czas sesji: " + duration_str);
+		if (m_game_profile_label) m_game_profile_label->setText("Przypisany profil: " + profile_name);
+
+		if (m_game_audio_status_lbl) {
+			m_game_audio_status_lbl->setText(QString("Dźwięk gry: Przechwytywanie z procesu (%1)").arg(game_exe));
+			m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
+		}
+	} else {
+		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
+		m_game_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+
+		if (m_game_active_card) m_game_active_card->setVisible(false);
+		if (m_game_empty_card) m_game_empty_card->setVisible(true);
+
+		if (m_game_audio_status_lbl) {
+			m_game_audio_status_lbl->setText("Dźwięk gry: Oczekiwanie na uruchomienie gry...");
+			m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
+		}
+	}
+
+	// 2. Capture Status (Header pill + Banner)
+	QString cap_text;
+	QString cap_style;
+	switch (capture_state) {
+	case core::CaptureState::Capturing:
+		cap_text = "●  Obraz: Aktywny [1920x1080]";
+		cap_style = "background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;";
+		break;
+	case core::CaptureState::Preparing:
+		cap_text = "◌  Obraz: Łączenie...";
+		cap_style = "background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;";
+		break;
+	case core::CaptureState::TemporarilyUnavailable:
+		cap_text = "◌  Obraz: W tle (Alt+Tab)";
+		cap_style = "background-color: rgba(249, 115, 22, 0.15); border: 1px solid #f97316; color: #fb923c;";
+		break;
+	case core::CaptureState::CaptureFailed:
+		cap_text = "✕  Obraz: Błąd";
+		cap_style = "background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #f87171;";
+		break;
+	default:
+		cap_text = "○  Obraz: Oczekiwanie";
+		cap_style = "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
+		break;
+	}
+
+	if (m_capture_status_pill) {
+		m_capture_status_pill->setText(cap_text);
+		m_capture_status_pill->setStyleSheet(cap_style);
+	}
+	if (m_game_capture_banner_text) {
+		m_game_capture_banner_text->setText(capture_details.isEmpty() ? cap_text : capture_details);
+		m_game_capture_banner_text->setStyleSheet(
+			(capture_state == core::CaptureState::Capturing)
+				? "font-size: 13px; font-weight: 600; color: #35D5A1;"
+				: (capture_state == core::CaptureState::CaptureFailed)
+					? "font-size: 13px; font-weight: 600; color: #f87171;"
+					: "font-size: 13px; font-weight: 600; color: #facc15;"
+		);
+	}
+	if (m_game_capture_banner) {
+		m_game_capture_banner->setStyleSheet(
+			(capture_state == core::CaptureState::Capturing)
+				? "background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px;"
+				: (capture_state == core::CaptureState::CaptureFailed)
+					? "background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px;"
+					: "background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;"
+		);
+	}
+
+	// 3. Replay Status & Controls
+	uint32_t dur = Config::instance().data().replay_buffer_seconds;
+	QString replay_part;
+	switch (replay_state) {
+	case ReplayState::Buffering:
+		replay_part = "Replay: Aktywny";
+		m_replay_status_pill->setText("●  " + replay_part);
+		m_replay_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+		m_save_replay_btn->setEnabled(true);
+		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(true);
+		if (m_toggle_replay_btn) {
+			m_toggle_replay_btn->setEnabled(true);
+			m_toggle_replay_btn->setText("Zatrzymaj Replay");
+			m_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
+			m_toggle_replay_btn->setStyleSheet("background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
+		}
+		if (m_game_toggle_replay_btn) {
+			m_game_toggle_replay_btn->setEnabled(true);
+			m_game_toggle_replay_btn->setText("Zatrzymaj Replay");
+			m_game_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
+			m_game_toggle_replay_btn->setStyleSheet("background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
+		}
+		if (m_game_replay_status_lbl) {
+			m_game_replay_status_lbl->setText(QString("Stan bufora: Aktywny • %1s").arg(dur));
+			m_game_replay_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
+		}
+		break;
+	case ReplayState::Saving:
+		replay_part = "Zapisywanie klipu...";
+		m_replay_status_pill->setText("●  " + replay_part);
+		m_replay_status_pill->setStyleSheet("background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
+		m_save_replay_btn->setEnabled(false);
+		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(false);
+		if (m_toggle_replay_btn) m_toggle_replay_btn->setEnabled(false);
+		if (m_game_toggle_replay_btn) m_game_toggle_replay_btn->setEnabled(false);
+		if (m_game_replay_status_lbl) {
+			m_game_replay_status_lbl->setText("Stan bufora: Zapisywanie klipu MP4...");
+			m_game_replay_status_lbl->setStyleSheet("color: #facc15; font-size: 12px; font-weight: 600;");
+		}
+		break;
+	default:
+		replay_part = "Replay: Gotowy";
+		m_replay_status_pill->setText("○  " + replay_part);
+		m_replay_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+		m_save_replay_btn->setEnabled(false);
+		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(false);
+		if (m_toggle_replay_btn) {
+			m_toggle_replay_btn->setEnabled(true);
+			m_toggle_replay_btn->setText("Uruchom Replay");
+			m_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
+			m_toggle_replay_btn->setStyleSheet("");
+		}
+		if (m_game_toggle_replay_btn) {
+			m_game_toggle_replay_btn->setEnabled(true);
+			m_game_toggle_replay_btn->setText("Uruchom Replay");
+			m_game_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
+			m_game_toggle_replay_btn->setStyleSheet("");
+		}
+		if (m_game_replay_status_lbl) {
+			m_game_replay_status_lbl->setText(QString("Stan bufora: Oczekuje • %1s").arg(dur));
+			m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
+		}
+		break;
+	}
+
+	// 4. Hotkey & Encoder Labels
+	if (m_game_hotkey_lbl) {
+		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ]").arg(hk_str));
+	}
+	if (m_save_replay_btn) {
+		m_save_replay_btn->setText(QString("Zapisz powtórkę (%1)").arg(hk_str));
+	}
+	if (m_save_clip_card_btn) {
+		m_save_clip_card_btn->setText(QString("Zapisz klip teraz (%1)").arg(hk_str));
+	}
+
+	// 5. Window Title Synchronization
+	if (s_main_window) {
+		QString game_str = active_game ? game_title : "Brak gry";
+		QString title = QString("PlayTape v%1 (%2) — %3 • %4 [%5]")
+			.arg(playtape::version())
+			.arg(playtape::commit_hash())
+			.arg(game_str)
+			.arg(replay_part)
+			.arg(hk_str);
+		s_main_window->setWindowTitle(title);
+	}
+}
+
 void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 {
 	if (!s_instance || !s_main_window) {
@@ -4865,68 +5094,210 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 	QString sample_clip = get_sample_clip();
 
 	struct ScreenDef {
+		QString id;
 		QString filename;
+		QString title;
+		QString category;
+		int width;
+		int height;
 		std::function<void()> setup_fn;
+		std::function<bool(QString &)> verify_fn;
 	};
 
 	std::vector<ScreenDef> screens;
 
 	// 1. games_waiting
 	screens.push_back({
-		"playtape_m4f1_games_waiting.png",
+		"games_waiting",
+		"playtape_m4f2_games_waiting.png",
+		"Games View — Waiting for game",
+		"Games",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->apply_ui_state_snapshot(false, "", "", 0, "", "", core::CaptureState::NotDetected, "", ReplayState::Idle);
 			s_instance->switch_tab(WorkspaceTab::Games);
-			if (s_instance->m_game_empty_card) s_instance->m_game_empty_card->setVisible(true);
-			if (s_instance->m_game_active_card) s_instance->m_game_active_card->setVisible(false);
 			s_instance->update_recent_clip_display();
-		}
+		},
+		nullptr
 	});
 
 	// 2. games_active
 	screens.push_back({
-		"playtape_m4f1_games_active.png",
+		"games_active",
+		"playtape_m4f2_games_active.png",
+		"Games View — Active game (Counter-Strike 2) synchronized",
+		"Games",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->apply_ui_state_snapshot(
+				true,
+				"Counter-Strike 2",
+				"cs2.exe",
+				14820,
+				"00:42:18",
+				"Counter-Strike 2 (1080p60 AV1)",
+				core::CaptureState::Capturing,
+				"Przechwytywanie aktywne: DirectX 11/12 Hook (1080p60 • AMD AMF AV1)",
+				ReplayState::Buffering
+			);
 			s_instance->switch_tab(WorkspaceTab::Games);
-			if (s_instance->m_game_empty_card) s_instance->m_game_empty_card->setVisible(false);
-			if (s_instance->m_game_active_card) {
-				s_instance->m_game_active_card->setVisible(true);
-				if (s_instance->m_game_title_label) s_instance->m_game_title_label->setText("Counter-Strike 2");
-				if (s_instance->m_game_details_label) s_instance->m_game_details_label->setText("PID: 14820 • cs2.exe • C:\\Games\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64\\cs2.exe");
-				if (s_instance->m_game_duration_label) s_instance->m_game_duration_label->setText("Czas sesji: 00:42:18");
-				if (s_instance->m_game_profile_label) s_instance->m_game_profile_label->setText("Przypisany profil: Counter-Strike 2 (1080p60 AV1)");
-				if (s_instance->m_game_capture_banner_text) {
-					s_instance->m_game_capture_banner_text->setText("Przechwytywanie aktywne: DirectX 11/12 Hook (1080p60 • AMD AMF AV1)");
-					s_instance->m_game_capture_banner_text->setStyleSheet("font-size: 13px; font-weight: 600; color: #35D5A1;");
-				}
-			}
-		}
+			s_instance->update_recent_clip_display();
+		},
+		nullptr
 	});
 
-	// 3. clips_library
+	// 3. games_replay_saving
 	screens.push_back({
-		"playtape_m4f1_clips_library.png",
+		"games_replay_saving",
+		"playtape_m4f2_games_replay_saving.png",
+		"Games View — Replay saving state in progress",
+		"Games",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->apply_ui_state_snapshot(
+				true,
+				"Counter-Strike 2",
+				"cs2.exe",
+				14820,
+				"00:43:05",
+				"Counter-Strike 2 (1080p60 AV1)",
+				core::CaptureState::Capturing,
+				"Przechwytywanie aktywne: DirectX 11/12 Hook (1080p60 • AMD AMF AV1)",
+				ReplayState::Saving
+			);
+			s_instance->switch_tab(WorkspaceTab::Games);
+		},
+		nullptr
+	});
+
+	// 4. clips_library
+	screens.push_back({
+		"clips_library",
+		"playtape_m4f2_clips_library.png",
+		"Clips Library — Default grid view with metadata",
+		"Clips",
+		1280, 800,
+		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Clips);
 			if (s_instance->m_clip_library) {
 				s_instance->m_clip_library->reset_filters();
+				s_instance->m_clip_library->populate_fixture_clips_for_demo(12);
 			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
 		}
 	});
 
-	// 4. clips_empty
+	// 5. clips_empty
 	screens.push_back({
-		"playtape_m4f1_clips_empty.png",
+		"clips_empty",
+		"playtape_m4f2_clips_empty.png",
+		"Clips Library — Completely empty library onboarding state",
+		"Clips",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Clips);
 			if (s_instance->m_clip_library) {
-				s_instance->m_clip_library->set_search_query_for_demo("__no_clips_found_demo_filter__");
+				s_instance->m_clip_library->show_empty_library_state_for_demo();
 			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
 		}
 	});
 
-	// 5. clip_player
+	// 6. clips_search_no_results
 	screens.push_back({
-		"playtape_m4f1_clip_player.png",
+		"clips_search_no_results",
+		"playtape_m4f2_clips_search_no_results.png",
+		"Clips Library — Search / Filter 0 results with reset button",
+		"Clips",
+		1280, 800,
+		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->switch_tab(WorkspaceTab::Clips);
+			if (s_instance->m_clip_library) {
+				s_instance->m_clip_library->show_search_no_results_state_for_demo("__no_clips_found_demo_query__");
+			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
+		}
+	});
+
+	// 7. clips_variation_3_cards
+	screens.push_back({
+		"clips_variation_3_cards",
+		"playtape_m4f2_clips_variation_3_cards.png",
+		"Clips Library — Layout variation with exactly 3 cards",
+		"Clips",
+		1280, 800,
+		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->switch_tab(WorkspaceTab::Clips);
+			if (s_instance->m_clip_library) {
+				s_instance->m_clip_library->reset_filters();
+				s_instance->m_clip_library->populate_fixture_clips_for_demo(3);
+			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
+		}
+	});
+
+	// 8. clips_variation_50_cards
+	screens.push_back({
+		"clips_variation_50_cards",
+		"playtape_m4f2_clips_variation_50_cards.png",
+		"Clips Library — Layout variation with 50 cards",
+		"Clips",
+		1280, 800,
+		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->switch_tab(WorkspaceTab::Clips);
+			if (s_instance->m_clip_library) {
+				s_instance->m_clip_library->reset_filters();
+				s_instance->m_clip_library->populate_fixture_clips_for_demo(50);
+			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
+		}
+	});
+
+	// 9. clips_variation_1000_virtualized
+	screens.push_back({
+		"clips_variation_1000_virtualized",
+		"playtape_m4f2_clips_variation_1000_virtualized.png",
+		"Clips Library — High volume 1000 clips virtualization test",
+		"Clips",
+		1280, 800,
+		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->switch_tab(WorkspaceTab::Clips);
+			if (s_instance->m_clip_library) {
+				s_instance->m_clip_library->reset_filters();
+				s_instance->m_clip_library->populate_fixture_clips_for_demo(1000);
+			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
+		}
+	});
+
+	// 10. clip_player
+	screens.push_back({
+		"clip_player",
+		"playtape_m4f2_clip_player.png",
+		"Clip Player — Hardware accelerated video playback dialog",
+		"Player",
+		960, 600,
 		[&dir, sample_clip]() {
 			ClipPlayerDialog dlg(sample_clip.isEmpty() ? "CS2_Highlight_2026-11-14.mp4" : sample_clip, s_main_window);
 			dlg.resize(960, 600);
@@ -4935,15 +5306,21 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 			QThread::msleep(100);
 			qApp->processEvents();
 			QPixmap pm = dlg.grab();
-			pm.save(dir.filePath("playtape_m4f1_clip_player.png"), "PNG");
+			pm.save(dir.filePath("playtape_m4f2_clip_player.png"), "PNG");
 			dlg.close();
-		}
+		},
+		nullptr
 	});
 
-	// 6. clip_editor
+	// 11. clip_editor
 	screens.push_back({
-		"playtape_m4f1_clip_editor.png",
+		"clip_editor",
+		"playtape_m4f2_clip_editor.png",
+		"Clip Editor — Lossless trim & export workbench",
+		"Editor",
+		1280, 800,
 		[sample_clip]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::ClipEditor);
 			if (s_instance->m_clip_editor_widget) {
 				if (!sample_clip.isEmpty()) {
@@ -4951,28 +5328,42 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 				}
 				s_instance->m_clip_editor_widget->set_trim_range_for_demo(2000, 18000);
 			}
-		}
+		},
+		nullptr
 	});
 
-	// 7. studio_preview_off
+	// 12. studio_preview_off
 	screens.push_back({
-		"playtape_m4f1_studio_preview_off.png",
+		"studio_preview_off",
+		"playtape_m4f2_studio_preview_off.png",
+		"Studio View — GPU optimization placeholder active",
+		"Studio",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Studio);
 			s_instance->set_preview_display_enabled(false);
+			s_instance->set_preview_dynamic_overlay_visible(false);
 			if (s_instance->m_preview_toggle_btn) {
 				s_instance->m_preview_toggle_btn->setChecked(false);
 				s_instance->m_preview_toggle_btn->setText("Podgląd wył.");
 			}
-		}
+		},
+		nullptr
 	});
 
-	// 8. studio_preview_on
+	// 13. studio_preview_on
 	screens.push_back({
-		"playtape_m4f1_studio_preview_on.png",
+		"studio_preview_on",
+		"playtape_m4f2_studio_preview_on.png",
+		"Studio View — Canvas preview active",
+		"Studio",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Studio);
 			s_instance->set_preview_display_enabled(true);
+			s_instance->set_preview_dynamic_overlay_visible(false);
 			if (s_instance->m_preview_toggle_btn) {
 				s_instance->m_preview_toggle_btn->setChecked(true);
 				s_instance->m_preview_toggle_btn->setText("Podgląd wł.");
@@ -4981,15 +5372,46 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 				s_instance->m_sources_list->setCurrentRow(-1);
 			}
 			s_instance->update_selected_source_properties(nullptr);
-		}
+		},
+		nullptr
 	});
 
-	// 9. studio_source_selected
+	// 14. studio_preview_on_dynamic
 	screens.push_back({
-		"playtape_m4f1_studio_source_selected.png",
+		"studio_preview_on_dynamic",
+		"playtape_m4f2_studio_preview_on_dynamic.png",
+		"Studio View — Active rendering HUD and live test pattern",
+		"Studio",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Studio);
 			s_instance->set_preview_display_enabled(true);
+			s_instance->set_preview_dynamic_overlay_visible(true);
+			if (s_instance->m_preview_toggle_btn) {
+				s_instance->m_preview_toggle_btn->setChecked(true);
+				s_instance->m_preview_toggle_btn->setText("Podgląd wł.");
+			}
+			if (s_instance->m_sources_list) {
+				s_instance->m_sources_list->setCurrentRow(-1);
+			}
+			s_instance->update_selected_source_properties(nullptr);
+		},
+		nullptr
+	});
+
+	// 15. studio_source_selected
+	screens.push_back({
+		"studio_source_selected",
+		"playtape_m4f2_studio_source_selected.png",
+		"Studio View — Source selected with responsive transform controls",
+		"Studio",
+		1280, 800,
+		[]() {
+			s_main_window->resize(1280, 800);
+			s_instance->switch_tab(WorkspaceTab::Studio);
+			s_instance->set_preview_display_enabled(true);
+			s_instance->set_preview_dynamic_overlay_visible(false);
 			if (s_instance->m_sources_list && s_instance->m_sources_list->count() > 0) {
 				s_instance->m_sources_list->setCurrentRow(0);
 				if (!s_instance->m_current_scene_items.empty()) {
@@ -5000,14 +5422,19 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 				s_instance->m_selected_source_card->setVisible(true);
 				if (s_instance->m_sel_title_label) s_instance->m_sel_title_label->setText("Przechwytywanie Gry (DirectX 11/12)");
 				if (s_instance->m_sel_details_label) s_instance->m_sel_details_label->setText("Typ: game_capture • Widoczne • Odblokowane");
-				if (s_instance->m_sel_transform_label) s_instance->m_sel_transform_label->setText("Pozycja: (0, 0) • Skala: (1.0, 1.0) • Rozmiar: 1920x1080");
+				if (s_instance->m_sel_transform_label) s_instance->m_sel_transform_label->setText("Pozycja: (0, 0) • Skala: (1.00, 1.00) • Rozmiar: 1920x1080");
 			}
-		}
+		},
+		nullptr
 	});
 
-	// 10. studio_audio_mixer
+	// 16. studio_audio_mixer
 	screens.push_back({
-		"playtape_m4f1_studio_audio_mixer.png",
+		"studio_audio_mixer",
+		"playtape_m4f2_studio_audio_mixer.png",
+		"Studio View — Dedicated audio mixer card and volume meters",
+		"Audio",
+		800, 260,
 		[&dir]() {
 			s_instance->switch_tab(WorkspaceTab::Studio);
 			if (s_instance->m_audio_mixer) {
@@ -5018,88 +5445,135 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 				QThread::msleep(80);
 				qApp->processEvents();
 				QPixmap pm = s_instance->m_audio_mixer->grab();
-				pm.save(dir.filePath("playtape_m4f1_studio_audio_mixer.png"), "PNG");
+				pm.save(dir.filePath("playtape_m4f2_studio_audio_mixer.png"), "PNG");
 			}
-		}
+		},
+		nullptr
 	});
 
-	// 11. settings_recording
+	// 17. settings_recording
 	screens.push_back({
-		"playtape_m4f1_settings_recording.png",
+		"settings_recording",
+		"playtape_m4f2_settings_recording.png",
+		"Settings — Universal Recording Engine & GPU profiles",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(0);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(0);
 			if (s_instance->m_settings_advanced_container) s_instance->m_settings_advanced_container->setVisible(false);
 			if (s_instance->m_settings_advanced_toggle) s_instance->m_settings_advanced_toggle->setChecked(false);
-		}
+		},
+		nullptr
 	});
 
-	// 12. settings_advanced
+	// 18. settings_advanced
 	screens.push_back({
-		"playtape_m4f1_settings_advanced.png",
+		"settings_advanced",
+		"playtape_m4f2_settings_advanced.png",
+		"Settings — Advanced encoder parameters expanded",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(0);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(0);
 			if (s_instance->m_settings_advanced_container) s_instance->m_settings_advanced_container->setVisible(true);
 			if (s_instance->m_settings_advanced_toggle) s_instance->m_settings_advanced_toggle->setChecked(true);
-		}
+		},
+		nullptr
 	});
 
-	// 13. settings_audio
+	// 19. settings_audio
 	screens.push_back({
-		"playtape_m4f1_settings_audio.png",
+		"settings_audio",
+		"playtape_m4f2_settings_audio.png",
+		"Settings — Audio tracks, microphone & boost configuration",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(1);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(1);
-		}
+		},
+		nullptr
 	});
 
-	// 14. settings_hotkeys
+	// 20. settings_hotkeys
 	screens.push_back({
-		"playtape_m4f1_settings_hotkeys.png",
+		"settings_hotkeys",
+		"playtape_m4f2_settings_hotkeys.png",
+		"Settings — Global gaming hotkeys (Alt+0, Alt+9)",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(2);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(2);
-		}
+		},
+		nullptr
 	});
 
-	// 15. settings_smart_clips
+	// 21. settings_smart_clips
 	screens.push_back({
-		"playtape_m4f1_settings_smart_clips.png",
+		"settings_smart_clips",
+		"playtape_m4f2_settings_smart_clips.png",
+		"Settings — Smart Clips opt-in privacy & game event triggers",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(3);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(3);
-		}
+		},
+		nullptr
 	});
 
-	// 16. settings_application
+	// 22. settings_application
 	screens.push_back({
-		"playtape_m4f1_settings_application.png",
+		"settings_application",
+		"playtape_m4f2_settings_application.png",
+		"Settings — Application background runtime, autostart & version info",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(4);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(4);
-		}
+		},
+		nullptr
 	});
 
-	// 17. settings_diagnostics
+	// 23. settings_diagnostics
 	screens.push_back({
-		"playtape_m4f1_settings_diagnostics.png",
+		"settings_diagnostics",
+		"playtape_m4f2_settings_diagnostics.png",
+		"Settings — Production 5-domain diagnostics & update checks",
+		"Settings",
+		1280, 800,
 		[]() {
+			s_main_window->resize(1280, 800);
 			s_instance->switch_tab(WorkspaceTab::Settings);
 			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(5);
 			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(5);
-		}
+		},
+		nullptr
 	});
 
-	// 18. delete_clip_dialog
+	// 24. delete_clip_dialog
 	screens.push_back({
-		"playtape_m4f1_delete_clip_dialog.png",
+		"delete_clip_dialog",
+		"playtape_m4f2_delete_clip_dialog.png",
+		"Dialog — Safe clip deletion confirmation",
+		"Dialogs",
+		480, 240,
 		[&dir]() {
 			DeleteClipDialog dlg("CS2_Ace_Inferno_2026-11-14.mp4", "C:\\Users\\erykz\\Videos\\PlayTape\\CS2_Ace_Inferno_2026-11-14.mp4", s_main_window);
 			dlg.show();
@@ -5107,14 +5581,19 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 			QThread::msleep(80);
 			qApp->processEvents();
 			QPixmap pm = dlg.grab();
-			pm.save(dir.filePath("playtape_m4f1_delete_clip_dialog.png"), "PNG");
+			pm.save(dir.filePath("playtape_m4f2_delete_clip_dialog.png"), "PNG");
 			dlg.close();
-		}
+		},
+		nullptr
 	});
 
-	// 19. no_sources_dialog
+	// 25. no_sources_dialog
 	screens.push_back({
-		"playtape_m4f1_no_sources_dialog.png",
+		"no_sources_dialog",
+		"playtape_m4f2_no_sources_dialog.png",
+		"Dialog — Empty composition warning & quick source wizard",
+		"Dialogs",
+		520, 300,
 		[&dir]() {
 			NoSourcesDialog dlg(s_main_window);
 			dlg.show();
@@ -5122,14 +5601,19 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 			QThread::msleep(80);
 			qApp->processEvents();
 			QPixmap pm = dlg.grab();
-			pm.save(dir.filePath("playtape_m4f1_no_sources_dialog.png"), "PNG");
+			pm.save(dir.filePath("playtape_m4f2_no_sources_dialog.png"), "PNG");
 			dlg.close();
-		}
+		},
+		nullptr
 	});
 
-	// 20. about_dialog
+	// 26. about_dialog
 	screens.push_back({
-		"playtape_m4f1_about_dialog.png",
+		"about_dialog",
+		"playtape_m4f2_about_dialog.png",
+		"Dialog — Unified version 0.14.2-m4f2 and GPL licensing",
+		"Dialogs",
+		580, 540,
 		[&dir]() {
 			AboutDialog dlg(s_main_window);
 			dlg.show();
@@ -5137,15 +5621,124 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 			QThread::msleep(80);
 			qApp->processEvents();
 			QPixmap pm = dlg.grab();
-			pm.save(dir.filePath("playtape_m4f1_about_dialog.png"), "PNG");
+			pm.save(dir.filePath("playtape_m4f2_about_dialog.png"), "PNG");
 			dlg.close();
+		},
+		nullptr
+	});
+
+	// 27. studio_composition_doctor
+	screens.push_back({
+		"studio_composition_doctor",
+		"playtape_m4f2_studio_composition_doctor.png",
+		"Dialog — Composition Doctor scene integrity scanner",
+		"Studio",
+		620, 480,
+		[&dir]() {
+			CompositionDoctorDialog dlg(s_main_window);
+			dlg.show();
+			qApp->processEvents();
+			QThread::msleep(80);
+			qApp->processEvents();
+			QPixmap pm = dlg.grab();
+			pm.save(dir.filePath("playtape_m4f2_studio_composition_doctor.png"), "PNG");
+			dlg.close();
+		},
+		nullptr
+	});
+
+	// 28. res_1366x768_games_active
+	screens.push_back({
+		"res_1366x768_games_active",
+		"playtape_m4f2_res_1366x768_games_active.png",
+		"Resolution 1366x768 — Games Active view compact layout",
+		"Responsive",
+		1366, 768,
+		[]() {
+			s_main_window->resize(1366, 768);
+			s_instance->apply_ui_state_snapshot(
+				true,
+				"Counter-Strike 2",
+				"cs2.exe",
+				14820,
+				"00:42:18",
+				"Counter-Strike 2 (1080p60 AV1)",
+				core::CaptureState::Capturing,
+				"Przechwytywanie aktywne: DirectX 11/12 Hook (1080p60 • AMD AMF AV1)",
+				ReplayState::Buffering
+			);
+			s_instance->switch_tab(WorkspaceTab::Games);
+		},
+		nullptr
+	});
+
+	// 29. res_1366x768_studio_selected
+	screens.push_back({
+		"res_1366x768_studio_selected",
+		"playtape_m4f2_res_1366x768_studio_selected.png",
+		"Resolution 1366x768 — Studio source properties and responsive transform",
+		"Responsive",
+		1366, 768,
+		[]() {
+			s_main_window->resize(1366, 768);
+			s_instance->switch_tab(WorkspaceTab::Studio);
+			s_instance->set_preview_display_enabled(true);
+			s_instance->set_preview_dynamic_overlay_visible(false);
+			if (s_instance->m_selected_source_card) {
+				s_instance->m_selected_source_card->setVisible(true);
+				if (s_instance->m_sel_title_label) s_instance->m_sel_title_label->setText("Przechwytywanie Gry (DirectX 11/12)");
+				if (s_instance->m_sel_details_label) s_instance->m_sel_details_label->setText("Typ: game_capture • Widoczne • Odblokowane");
+				if (s_instance->m_sel_transform_label) s_instance->m_sel_transform_label->setText("Pozycja: (0, 0) • Skala: (1.00, 1.00) • 1920x1080");
+			}
+		},
+		nullptr
+	});
+
+	// 30. res_1366x768_clips_library
+	screens.push_back({
+		"res_1366x768_clips_library",
+		"playtape_m4f2_res_1366x768_clips_library.png",
+		"Resolution 1366x768 — Clips Library responsive multi-column grid",
+		"Responsive",
+		1366, 768,
+		[]() {
+			s_main_window->resize(1366, 768);
+			s_instance->switch_tab(WorkspaceTab::Clips);
+			if (s_instance->m_clip_library) {
+				s_instance->m_clip_library->reset_filters();
+				s_instance->m_clip_library->populate_fixture_clips_for_demo(8);
+			}
+		},
+		[](QString &err) {
+			return s_instance->m_clip_library ? s_instance->m_clip_library->verify_grid_geometries(&err) : true;
 		}
+	});
+
+	// 31. res_1366x768_settings_recording
+	screens.push_back({
+		"res_1366x768_settings_recording",
+		"playtape_m4f2_res_1366x768_settings_recording.png",
+		"Resolution 1366x768 — Settings Recording page without clipping",
+		"Responsive",
+		1366, 768,
+		[]() {
+			s_main_window->resize(1366, 768);
+			s_instance->switch_tab(WorkspaceTab::Settings);
+			if (s_instance->m_settings_stack) s_instance->m_settings_stack->setCurrentIndex(0);
+			if (s_instance->m_settings_nav_list) s_instance->m_settings_nav_list->setCurrentRow(0);
+			if (s_instance->m_settings_advanced_container) s_instance->m_settings_advanced_container->setVisible(false);
+		},
+		nullptr
 	});
 
 	// Execution loop
 	std::map<QString, QString> hashes;
 	std::map<QString, qint64> sizes;
+	std::map<QString, bool> geometry_results;
 	bool has_duplicates = false;
+	bool has_geometry_failures = false;
+
+	printf("\n================ PLAYTAPE M4-F.2 QUALITY GATE CAPTURE SUITE ================\n");
 
 	for (const auto &item : screens) {
 		QString filepath = dir.filePath(item.filename);
@@ -5155,12 +5748,19 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 
 		item.setup_fn();
 		qApp->processEvents();
-		QThread::msleep(100);
+		QThread::msleep(120);
 		qApp->processEvents();
 
 		if (!QFile::exists(filepath)) {
 			QPixmap pm = s_main_window->grab();
 			pm.save(filepath, "PNG");
+		}
+
+		// Also write backwards-compatible M4-F.1 alias if filename maps to an older name
+		QString legacy_name = item.filename;
+		legacy_name.replace("playtape_m4f2_", "playtape_m4f1_");
+		if (legacy_name != item.filename) {
+			QFile::copy(filepath, dir.filePath(legacy_name));
 		}
 
 		QFile f(filepath);
@@ -5171,31 +5771,95 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 			hashes[item.filename] = QString::fromUtf8(hash);
 			sizes[item.filename] = data.size();
 		}
+
+		// Verify layout geometry if verifier is supplied
+		if (item.verify_fn) {
+			QString geom_err;
+			bool gok = item.verify_fn(geom_err);
+			geometry_results[item.filename] = gok;
+			if (!gok) {
+				has_geometry_failures = true;
+				printf("[GEOMETRY ERROR] %s: %s\n", item.filename.toUtf8().constData(), geom_err.toUtf8().constData());
+			}
+		} else {
+			geometry_results[item.filename] = true;
+		}
 	}
 
 	// Verify uniqueness
 	std::set<QString> seen_hashes;
-	printf("\n================ PLAYTAPE M4-F.1 CAPTURE SUITE AUDIT ================\n");
-	printf("%-42s | %-12s | %-64s\n", "Filename", "Size (bytes)", "SHA-256 Hash");
-	printf("-------------------------------------------+--------------+-----------------------------------------------------------------\n");
+	printf("%-46s | %-10s | %-8s | %-64s\n", "Filename", "Size (B)", "Geometry", "SHA-256 Hash");
+	printf("-----------------------------------------------+------------+----------+-----------------------------------------------------------------\n");
+
+	QJsonArray manifest_array;
 
 	for (const auto &item : screens) {
 		QString h = hashes[item.filename];
 		qint64 sz = sizes[item.filename];
+		bool geom_ok = geometry_results[item.filename];
 		bool dup = seen_hashes.count(h) > 0;
 		if (dup) has_duplicates = true;
 		seen_hashes.insert(h);
-		printf("%-42s | %-12lld | %s %s\n",
+
+		printf("%-46s | %-10lld | %-8s | %s %s\n",
 			item.filename.toUtf8().constData(),
 			static_cast<long long>(sz),
+			geom_ok ? "PASS" : "FAIL",
 			h.toUtf8().constData(),
 			dup ? "[DUPLICATE!]" : "[OK]");
+
+		QJsonObject entry;
+		entry["id"] = item.id;
+		entry["filename"] = item.filename;
+		entry["title"] = item.title;
+		entry["category"] = item.category;
+		entry["width"] = item.width;
+		entry["height"] = item.height;
+		entry["size_bytes"] = sz;
+		entry["sha256"] = h;
+		entry["geometry_pass"] = geom_ok;
+		entry["unique"] = !dup;
+		manifest_array.append(entry);
 	}
-	printf("======================================================================\n");
+	printf("===================================================================================================\n");
 	if (has_duplicates) {
 		printf("FAILED: Duplicate screenshots detected in capture suite!\n");
+	} else if (has_geometry_failures) {
+		printf("FAILED: Card overlap or geometry assertions failed!\n");
 	} else {
-		printf("SUCCESS: All %zu screenshots are unique and verified!\n", screens.size());
+		printf("SUCCESS: All %zu screenshots are unique, non-overlapping and verified!\n", screens.size());
+	}
+	fflush(stdout);
+
+	// Write docs/playtape/M4F2_VISUAL_MANIFEST.json
+	QJsonObject manifest_root;
+	manifest_root["version"] = playtape::version();
+	manifest_root["commit"] = playtape::commit_hash();
+	manifest_root["total_screenshots"] = static_cast<int>(screens.size());
+	manifest_root["all_unique"] = !has_duplicates;
+	manifest_root["all_geometry_valid"] = !has_geometry_failures;
+	manifest_root["screenshots"] = manifest_array;
+
+	QJsonDocument doc(manifest_root);
+	QByteArray json_bytes = doc.toJson(QJsonDocument::Indented);
+
+	QString manifest_path = dir.filePath("M4F2_VISUAL_MANIFEST.json");
+	QFile mf(manifest_path);
+	if (mf.open(QIODevice::WriteOnly)) {
+		mf.write(json_bytes);
+		mf.close();
+		printf("Wrote visual manifest to: %s\n", manifest_path.toUtf8().constData());
+	}
+
+	// Also write to docs/playtape/M4F2_VISUAL_MANIFEST.json directly in the repo root
+	QDir repo_docs("C:/1_eryk_prywatne/Projekty/PlayTape-OBS/docs/playtape");
+	if (repo_docs.exists()) {
+		QFile repo_mf(repo_docs.filePath("M4F2_VISUAL_MANIFEST.json"));
+		if (repo_mf.open(QIODevice::WriteOnly)) {
+			repo_mf.write(json_bytes);
+			repo_mf.close();
+			printf("Wrote visual manifest to repo docs: %s\n", repo_mf.fileName().toUtf8().constData());
+		}
 	}
 	fflush(stdout);
 

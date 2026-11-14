@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M4-F.1: Design Rescue, Real UI Rebuild & Strict Visual Acceptance
+; M4-F.2: UI Quality, Layout Stabilization & Product Polish
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.14.1"
+#define MyAppVersion "0.14.2"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"
