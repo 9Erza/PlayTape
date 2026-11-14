@@ -59,6 +59,7 @@
 #include <QMainWindow>
 #include <QDockWidget>
 #include <QMenuBar>
+#include <QStatusBar>
 #include <QMenu>
 #include <QAction>
 #include <QVBoxLayout>
@@ -86,6 +87,9 @@
 #include <QUrl>
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QScreen>
+#include <QWindow>
+#include <QMouseEvent>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QProcess>
@@ -95,6 +99,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
+#include <shobjidl.h>
 #endif
 
 namespace playtape::frontend {
@@ -477,6 +482,13 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	const auto args = QCoreApplication::arguments();
 	bool force_classic = args.contains("--classic-ui") || args.contains("--obs-ui");
 
+#ifdef _WIN32
+	SetCurrentProcessExplicitAppUserModelID(L"PlayTape.Studio.Desktop.2026");
+#endif
+
+	mainWindow->setWindowIcon(QIcon(":/res/images/playtape.png"));
+	qApp->setWindowIcon(QIcon(":/res/images/playtape.png"));
+
 	if (!force_classic && !Config::instance().data().classic_ui) {
 		set_playtape_mode(true);
 	} else {
@@ -485,6 +497,31 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 			s_view_menu_action->setChecked(false);
 		}
 	}
+
+	if (s_instance) {
+		s_instance->validate_window_geometry();
+	}
+
+	// Multi-Monitor dynamic hot-plug handling
+	QObject::connect(qGuiApp, &QGuiApplication::screenAdded, mainWindow, [](QScreen *) {
+		Logger::info("Multi-monitor: screen added. Refreshing display list.");
+		if (s_instance) {
+			QMetaObject::invokeMethod(s_instance, "refresh_display_settings", Qt::QueuedConnection);
+		}
+	});
+	QObject::connect(qGuiApp, &QGuiApplication::screenRemoved, mainWindow, [](QScreen *) {
+		Logger::info("Multi-monitor: screen removed. Refreshing display list and verifying bounds.");
+		if (s_instance) {
+			QMetaObject::invokeMethod(s_instance, "refresh_display_settings", Qt::QueuedConnection);
+			s_instance->validate_window_geometry();
+		}
+	});
+	QObject::connect(qGuiApp, &QGuiApplication::primaryScreenChanged, mainWindow, [](QScreen *) {
+		Logger::info("Multi-monitor: primary screen changed.");
+		if (s_instance) {
+			QMetaObject::invokeMethod(s_instance, "refresh_display_settings", Qt::QueuedConnection);
+		}
+	});
 
 	// M3-E: Initialize Windows Single Instance Manager (bypassed in --capture-suite)
 	bool allow_multi = args.contains("--multi") || args.contains("--capture-suite");
@@ -766,9 +803,12 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 			s_context_container->setVisible(false);
 		}
 
-		// Hide classic OBS menu bar in PlayTape Gaming mode
+		// Hide classic OBS menu bar and status bar in PlayTape Gaming mode
 		if (s_main_window && s_main_window->menuBar()) {
 			s_main_window->menuBar()->setVisible(false);
+		}
+		if (s_main_window && s_main_window->statusBar()) {
+			s_main_window->statusBar()->setVisible(false);
 		}
 
 		// Move canvasEditor into PlayTapeWorkspace studio canvas frame
@@ -835,9 +875,12 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 			}
 		}
 
-		// Restore classic OBS menu bar
+		// Restore classic OBS menu bar and status bar
 		if (s_main_window && s_main_window->menuBar()) {
 			s_main_window->menuBar()->setVisible(true);
+		}
+		if (s_main_window && s_main_window->statusBar()) {
+			s_main_window->statusBar()->setVisible(true);
 		}
 
 		if (s_view_menu_action) {
@@ -1016,10 +1059,10 @@ void PlayTapeWorkspace::setup_header()
 	layout->addWidget(m_replay_status_pill);
 
 	// Hotkey Badge
-	auto *hotkey_badge = new QLabel("[ Alt+0 ]", m_header_frame);
-	hotkey_badge->setProperty("class", "PlayTapeHotkeyBadge");
-	hotkey_badge->setToolTip("Globalny skrót klawiszowy zapisu powtórki");
-	layout->addWidget(hotkey_badge);
+	m_header_hotkey_badge = new QLabel("[ Alt+0 ]", m_header_frame);
+	m_header_hotkey_badge->setProperty("class", "PlayTapeHotkeyBadge");
+	m_header_hotkey_badge->setToolTip("Globalny skrót klawiszowy zapisu powtórki");
+	layout->addWidget(m_header_hotkey_badge);
 
 	layout->addStretch(1);
 
@@ -1097,6 +1140,8 @@ void PlayTapeWorkspace::setup_header()
 	m_toggle_replay_btn = new QPushButton(m_header_frame);
 	m_toggle_replay_btn->setVisible(false);
 	connect(m_toggle_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
+
+	m_header_frame->installEventFilter(this);
 }
 
 void PlayTapeWorkspace::setup_nav_rail()
@@ -1326,13 +1371,13 @@ void PlayTapeWorkspace::setup_games_view()
 	empty_title->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(empty_title);
 
-	auto *empty_subtitle = new QLabel(tr_text("PlayTape.EmptyState.Subtitle",
+	m_game_empty_subtitle = new QLabel(tr_text("PlayTape.EmptyState.Subtitle",
 		"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
-		"W dowolnym momencie naciśnij Alt+0, aby zapisać klip z ostatnich 60 sekund."), m_game_empty_card);
-	empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 600px; line-height: 1.4;");
-	empty_subtitle->setWordWrap(true);
-	empty_subtitle->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(empty_subtitle);
+		"W dowolnym momencie naciśnij skrót klawiszowy, aby zapisać powtórkę z bufora."), m_game_empty_card);
+	m_game_empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 600px; line-height: 1.4;");
+	m_game_empty_subtitle->setWordWrap(true);
+	m_game_empty_subtitle->setAlignment(Qt::AlignCenter);
+	empty_layout->addWidget(m_game_empty_subtitle);
 
 	auto *empty_btn_row = new QHBoxLayout();
 	empty_btn_row->setAlignment(Qt::AlignCenter);
@@ -1624,9 +1669,9 @@ void PlayTapeWorkspace::setup_games_view()
 		return card;
 	};
 
-	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "⚡", "Błyskawiczny Zapis", "Naciśnij Alt+0 podczas gry, aby natychmiast zapisać klip z ostatnich 60 sekund rozgrywki."), 1);
-	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "🚀", "Akceleracja Sprzętowa", "Enkoder AMD AMF AV1 przetwarza obraz bezpośrednio na karcie graficznej bez utraty FPS."), 1);
-	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "🔒", "Ochrona Prywatności", "Mikrofon jest domyślnie wyciszony i zapisywany na niezależnej ścieżce audio do edycji."), 1);
+	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "⚡", "Zapis Powtórki", "Naciśnij skrót klawiszowy podczas gry, aby natychmiast zapisać bufor powtórki do pliku MP4."), 1);
+	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "🚀", "Akceleracja Sprzętowa", "Sprzętowe kodowanie wideo minimalizuje obciążenie procesora podczas intensywnej rozgrywki."), 1);
+	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "🔒", "Prywatność i Audio", "Domyślnie nagrywany jest dźwięk gry. Wyciszenie mikrofonu i wielościeżkowe audio można skonfigurować w Ustawieniach."), 1);
 
 	layout->addWidget(m_recent_shelf_row);
 
@@ -1662,7 +1707,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_studio_top_bar = new QFrame(m_studio_view);
 	m_studio_top_bar->setProperty("class", "PlayTapeCard");
 	m_studio_top_bar->setStyleSheet("padding: 8px 14px; background-color: #13161c; border: 1px solid #232834; border-radius: 8px;");
-	m_studio_top_bar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	m_studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 	auto *top_bar_layout = new QHBoxLayout(m_studio_top_bar);
 	top_bar_layout->setContentsMargins(0, 0, 0, 0);
 	top_bar_layout->setSpacing(8);
@@ -1797,6 +1842,19 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_test_pattern_canvas = new StudioTestPatternCanvas(m_canvas_holder);
 	m_test_pattern_canvas->setVisible(false);
 	canvas_layout->addWidget(m_test_pattern_canvas, 1);
+
+	// Studio Canvas Status Hint (explains black canvas when waiting for game)
+	m_studio_canvas_hint = new QLabel(
+		"Podgląd kompozycji OBS Studio\n(Obraz gry pojawi się automatycznie po wykryciu okna gry lub uruchomieniu przechwytywania)",
+		m_canvas_holder
+	);
+	m_studio_canvas_hint->setAlignment(Qt::AlignCenter);
+	m_studio_canvas_hint->setStyleSheet(
+		"color: #64748b; font-size: 13px; font-weight: 600; line-height: 1.5; "
+		"background-color: rgba(13, 16, 23, 0.85); border: 1px dashed #2d3748; "
+		"border-radius: 8px; padding: 18px 24px; margin: 24px;"
+	);
+	canvas_layout->addWidget(m_studio_canvas_hint, 0, Qt::AlignCenter);
 
 	// Dynamic Studio Preview Active HUD & Test Pattern (M4-F.2)
 	m_preview_dynamic_overlay = new QFrame(m_canvas_holder);
@@ -2106,6 +2164,7 @@ void PlayTapeWorkspace::setup_settings_view()
 	auto make_scroll_page = [this](const QString &hdr_text, const std::vector<QWidget *> &cards) -> QScrollArea * {
 		auto *scroll = new QScrollArea(m_settings_stack);
 		scroll->setWidgetResizable(true);
+		scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 		scroll->setFrameShape(QFrame::NoFrame);
 		scroll->setStyleSheet("background: transparent;");
 
@@ -2724,6 +2783,7 @@ void PlayTapeWorkspace::setup_settings_view()
 	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Settings.ApplyUpdate", "Aktualizuj teraz"), diag_card);
 	m_apply_update_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_apply_update_btn->setEnabled(false);
+	m_apply_update_btn->setVisible(false);
 	m_apply_update_btn->setStyleSheet("background-color: #22c55e; border-color: #16a34a;");
 	connect(m_apply_update_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_apply_update_clicked);
 	upd_row->addWidget(m_apply_update_btn);
@@ -2731,8 +2791,9 @@ void PlayTapeWorkspace::setup_settings_view()
 	diag_layout->addLayout(upd_row);
 
 	// Update status label
-	m_update_status_lbl = new QLabel(QString("Aktualna wersja: PlayTape %1 (%2%3) • System aktualny").arg(playtape::version(), playtape::commit_hash(), playtape::dirty_suffix()), diag_card);
+	m_update_status_lbl = new QLabel(QString("Aktualna wersja: PlayTape %1 (%2) • Aplikacja jest aktualna").arg(playtape::version(), playtape::commit_hash()), diag_card);
 	m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
+	m_update_status_lbl->setWordWrap(true);
 	diag_layout->addWidget(m_update_status_lbl);
 
 	// Separator
@@ -2750,22 +2811,27 @@ void PlayTapeWorkspace::setup_settings_view()
 	domains_grid->setSpacing(8);
 
 	m_diag_game_lbl = new QLabel("Proces gry: Czeka na uruchomienie gry", diag_card);
+	m_diag_game_lbl->setWordWrap(true);
 	m_diag_game_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
 	domains_grid->addWidget(m_diag_game_lbl, 0, 0);
 
 	m_diag_source_lbl = new QLabel("Źródło wideo: OBS Game Capture gotowe", diag_card);
+	m_diag_source_lbl->setWordWrap(true);
 	m_diag_source_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
 	domains_grid->addWidget(m_diag_source_lbl, 0, 1);
 
 	m_diag_comp_lbl = new QLabel("Kompozycja: 1920x1080 @ 60 FPS (Scena poprawna)", diag_card);
+	m_diag_comp_lbl->setWordWrap(true);
 	m_diag_comp_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
 	domains_grid->addWidget(m_diag_comp_lbl, 1, 0);
 
 	m_diag_replay_lbl = new QLabel("Replay Buffer: Gotowy (60s bufor)", diag_card);
+	m_diag_replay_lbl->setWordWrap(true);
 	m_diag_replay_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
 	domains_grid->addWidget(m_diag_replay_lbl, 1, 1);
 
 	m_diag_disk_lbl = new QLabel("Zapis i dysk: Dostępne miejsce > 2 GB", diag_card);
+	m_diag_disk_lbl->setWordWrap(true);
 	m_diag_disk_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
 	domains_grid->addWidget(m_diag_disk_lbl, 2, 0, 1, 2);
 
@@ -3105,6 +3171,56 @@ void PlayTapeWorkspace::update_game_status_ui()
 		}
 	}
 
+	uint32_t dur = Config::instance().data().replay_buffer_seconds;
+	if (m_game_replay_status_lbl) {
+		m_game_replay_status_lbl->setText(QString("● Bufor RAM: Aktywny • %1 sekund w pamięci").arg(dur));
+	}
+
+	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
+	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
+
+	if (m_game_hotkey_lbl) {
+		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ] (Ostatnie %2s)").arg(hk_str).arg(dur));
+	}
+
+	if (m_game_empty_subtitle) {
+		m_game_empty_subtitle->setText(QString(
+			"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
+			"W dowolnym momencie naciśnij %1, aby zapisać klip z ostatnich %2 sekund.")
+			.arg(hk_str)
+			.arg(dur));
+	}
+
+	auto best_enc = EncoderManager::instance().best_recommended_encoder();
+	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
+	uint32_t out_w = 1920;
+	uint32_t out_h = 1080;
+	uint32_t out_fps = 60;
+	config_t *pcfg = obs_frontend_get_profile_config();
+	if (pcfg) {
+		uint32_t cw = static_cast<uint32_t>(config_get_uint(pcfg, "Video", "OutputCX"));
+		uint32_t ch = static_cast<uint32_t>(config_get_uint(pcfg, "Video", "OutputCY"));
+		uint32_t cf = static_cast<uint32_t>(config_get_uint(pcfg, "Video", "FPSCommon"));
+		if (cw > 0) out_w = cw;
+		if (ch > 0) out_h = ch;
+		if (cf > 0) out_fps = cf;
+	} else if (m_settings_res_combo) {
+		QPoint pt = m_settings_res_combo->currentData().toPoint();
+		if (pt.x() > 0 && pt.y() > 0) {
+			out_w = static_cast<uint32_t>(pt.x());
+			out_h = static_cast<uint32_t>(pt.y());
+		}
+		if (m_settings_fps_combo && m_settings_fps_combo->currentData().toUInt() > 0) {
+			out_fps = m_settings_fps_combo->currentData().toUInt();
+		}
+	}
+
+	if (m_game_encoder_lbl) {
+		m_game_encoder_lbl->setText(QString("Enkoder wideo: %1 • %2x%3 @ %4 FPS")
+			.arg(QString::fromStdString(enc_name))
+			.arg(out_w).arg(out_h).arg(out_fps));
+	}
+
 	update_window_title();
 }
 
@@ -3168,6 +3284,9 @@ void PlayTapeWorkspace::update_capture_status_ui()
 	}
 
 	// Synchronize combos with active profile
+	if (m_studio_canvas_hint) {
+		m_studio_canvas_hint->setVisible(cap_status.state != core::CaptureState::Capturing);
+	}
 	auto active_p = ServiceManager::instance().profile_manager().active_profile();
 	if (m_game_method_combo) {
 		m_game_method_combo->blockSignals(true);
@@ -4835,6 +4954,7 @@ void PlayTapeWorkspace::update_hotkey_labels()
 {
 	std::string save_combo = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
 	QString key_text = QString::fromStdString(save_combo);
+	uint32_t dur = Config::instance().data().replay_buffer_seconds;
 
 	if (m_save_replay_btn) {
 		if (!key_text.isEmpty()) {
@@ -4853,41 +4973,26 @@ void PlayTapeWorkspace::update_hotkey_labels()
 	}
 
 	if (m_game_hotkey_lbl) {
-		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ]").arg(key_text.isEmpty() ? "Brak" : key_text));
+		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ] (Ostatnie %2s)").arg(key_text.isEmpty() ? "Brak" : key_text).arg(dur));
+	}
+
+	if (m_header_hotkey_badge) {
+		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(key_text.isEmpty() ? "Brak" : key_text));
+	}
+
+	if (m_game_empty_subtitle) {
+		m_game_empty_subtitle->setText(QString(
+			"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
+			"W dowolnym momencie naciśnij %1, aby zapisać klip z ostatnich %2 sekund.")
+			.arg(key_text.isEmpty() ? "skrót klawiszowy" : key_text)
+			.arg(dur));
 	}
 }
 
 void PlayTapeWorkspace::update_window_title()
 {
 	if (!s_main_window) return;
-
-	auto &discovery = ServiceManager::instance().discovery_service();
-	const auto session = discovery.current_session();
-	auto &replay = ServiceManager::instance().replay_controller();
-	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-
-	QString game_part = "Brak gry";
-	if (session.has_active_game()) {
-		game_part = QString::fromStdString(session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
-	}
-
-	QString replay_part = "Replay: Gotowy";
-	if (replay.state() == ReplayState::Buffering) {
-		replay_part = "Replay: Aktywny";
-	} else if (replay.state() == ReplayState::Saving) {
-		replay_part = "Replay: Zapisywanie...";
-	}
-
-	QString hk_part = hk.empty() ? "" : QString(" [%1]").arg(QString::fromStdString(hk));
-
-	QString title = QString("PlayTape v%1 (%2) — %3 • %4%5")
-		.arg(playtape::version())
-		.arg(playtape::commit_hash())
-		.arg(game_part)
-		.arg(replay_part)
-		.arg(hk_part);
-
-	s_main_window->setWindowTitle(title);
+	s_main_window->setWindowTitle("PlayTape");
 }
 
 void PlayTapeWorkspace::update_recent_clip_display()
@@ -5191,7 +5296,10 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 
 	// 4. Hotkey & Encoder Labels
 	if (m_game_hotkey_lbl) {
-		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ]").arg(hk_str));
+		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ] (Ostatnie %2s)").arg(hk_str).arg(dur));
+	}
+	if (m_header_hotkey_badge) {
+		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(hk_str));
 	}
 	if (m_save_replay_btn) {
 		m_save_replay_btn->setText(QString("Zapisz powtórkę (%1)").arg(hk_str));
@@ -5202,14 +5310,7 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 
 	// 5. Window Title Synchronization
 	if (s_main_window) {
-		QString game_str = active_game ? game_title : "Brak gry";
-		QString title = QString("PlayTape v%1 (%2) — %3 • %4 [%5]")
-			.arg(playtape::version())
-			.arg(playtape::commit_hash())
-			.arg(game_str)
-			.arg(replay_part)
-			.arg(hk_str);
-		s_main_window->setWindowTitle(title);
+		s_main_window->setWindowTitle("PlayTape");
 	}
 }
 
@@ -5456,16 +5557,25 @@ void PlayTapeWorkspace::on_check_updates_clicked()
 			.arg(QString::fromStdString(manifest.version),
 			     QString::number(manifest.portable_package.size_bytes / (1024 * 1024)),
 			     QString::fromStdString(manifest.changelog_pl)));
-		if (m_apply_update_btn) m_apply_update_btn->setEnabled(true);
+		if (m_apply_update_btn) {
+			m_apply_update_btn->setVisible(true);
+			m_apply_update_btn->setEnabled(true);
+		}
 	} else if (status == core::UpdateCheckStatus::UpToDate) {
 		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
 		m_update_status_lbl->setText(QString("PlayTape %1 jest aktualny. Brak nowszych wersji w wybranym kanale (%2).")
 			.arg(playtape::version(), m_update_channel_combo ? m_update_channel_combo->currentText() : "Stable"));
-		if (m_apply_update_btn) m_apply_update_btn->setEnabled(false);
+		if (m_apply_update_btn) {
+			m_apply_update_btn->setVisible(false);
+			m_apply_update_btn->setEnabled(false);
+		}
 	} else {
 		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #cbd5e1; font-size: 11px;");
 		m_update_status_lbl->setText(QString::fromStdString(status_msg.empty() ? "System jest aktualny (PlayTape " + std::string(playtape::version()) + ")" : status_msg));
-		if (m_apply_update_btn) m_apply_update_btn->setEnabled(false);
+		if (m_apply_update_btn) {
+			m_apply_update_btn->setVisible(false);
+			m_apply_update_btn->setEnabled(false);
+		}
 	}
 }
 
@@ -5665,8 +5775,27 @@ void PlayTapeWorkspace::on_install_cs2_gsi_clicked()
 
 void PlayTapeWorkspace::update_smart_clips_ui()
 {
+	bool master_enabled = Config::instance().data().smart_clips_enabled;
+	if (m_smart_master_check && m_smart_master_check->isChecked() != master_enabled) {
+		m_smart_master_check->blockSignals(true);
+		m_smart_master_check->setChecked(master_enabled);
+		m_smart_master_check->blockSignals(false);
+	}
+
+	if (m_smart_cs2_check) m_smart_cs2_check->setEnabled(master_enabled);
+	if (m_smart_lol_check) m_smart_lol_check->setEnabled(master_enabled);
+	if (m_smart_pre_slider) m_smart_pre_slider->setEnabled(master_enabled);
+	if (m_smart_pre_spin) m_smart_pre_spin->setEnabled(master_enabled);
+	if (m_smart_post_slider) m_smart_post_slider->setEnabled(master_enabled);
+	if (m_smart_post_spin) m_smart_post_spin->setEnabled(master_enabled);
+	if (m_smart_cooldown_slider) m_smart_cooldown_slider->setEnabled(master_enabled);
+	if (m_smart_cooldown_spin) m_smart_cooldown_spin->setEnabled(master_enabled);
+	if (m_smart_max_session_spin) m_smart_max_session_spin->setEnabled(master_enabled);
+	if (m_smart_notifications_check) m_smart_notifications_check->setEnabled(master_enabled);
+	if (m_smart_cs2_install_btn) m_smart_cs2_install_btn->setEnabled(master_enabled);
+
 	auto &mgr = ServiceManager::instance().smart_clip_manager();
-	std::string status = mgr.combined_telemetry_status();
+	std::string status = master_enabled ? mgr.combined_telemetry_status() : "Wyłączone (Smart Clips są nieaktywne)";
 	QString status_qstr = QString::fromStdString(status);
 
 	if (m_smart_status_lbl) {
@@ -5674,8 +5803,81 @@ void PlayTapeWorkspace::update_smart_clips_ui()
 	}
 
 	if (m_game_smart_status_lbl) {
-		m_game_smart_status_lbl->setText(QString("⚡ %1").arg(status_qstr));
+		m_game_smart_status_lbl->setText(master_enabled ? QString("⚡ %1").arg(status_qstr) : "⚡ Smart Clips: Wyłączone");
 	}
+}
+
+bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
+{
+	if (watched == m_header_frame) {
+		if (event->type() == QEvent::MouseButtonPress) {
+			auto *me = static_cast<QMouseEvent *>(event);
+			if (me->button() == Qt::LeftButton) {
+				QWidget *child = m_header_frame->childAt(me->pos());
+				if (!child || qobject_cast<QLabel *>(child) || child == m_header_frame) {
+					if (s_main_window && s_main_window->windowHandle()) {
+						s_main_window->windowHandle()->startSystemMove();
+						return true;
+					}
+				}
+			}
+		} else if (event->type() == QEvent::MouseButtonDblClick) {
+			auto *me = static_cast<QMouseEvent *>(event);
+			if (me->button() == Qt::LeftButton) {
+				QWidget *child = m_header_frame->childAt(me->pos());
+				if (!child || qobject_cast<QLabel *>(child) || child == m_header_frame) {
+					if (s_main_window) {
+						if (s_main_window->isMaximized()) {
+							s_main_window->showNormal();
+						} else {
+							s_main_window->showMaximized();
+						}
+						return true;
+					}
+				}
+			}
+		}
+	}
+	return QWidget::eventFilter(watched, event);
+}
+
+void PlayTapeWorkspace::validate_window_geometry()
+{
+	if (!s_main_window) return;
+	QRect geom = s_main_window->geometry();
+	bool visible_on_any_screen = false;
+	const auto screens = QGuiApplication::screens();
+	for (auto *screen : screens) {
+		if (screen && screen->availableGeometry().intersects(geom)) {
+			visible_on_any_screen = true;
+			break;
+		}
+	}
+	if (!visible_on_any_screen && !screens.empty()) {
+		QScreen *primary = QGuiApplication::primaryScreen();
+		if (!primary) primary = screens.front();
+		QRect avail = primary->availableGeometry();
+		int w = std::min(1280, avail.width() - 40);
+		int h = std::min(720, avail.height() - 40);
+		int x = avail.x() + (avail.width() - w) / 2;
+		int y = avail.y() + (avail.height() - h) / 2;
+		s_main_window->setGeometry(x, y, w, h);
+		Logger::info("PlayTape window off-screen; repositioned to primary monitor center.");
+	}
+}
+
+void PlayTapeWorkspace::refresh_display_settings()
+{
+	if (m_settings_display_combo) {
+		m_settings_display_combo->blockSignals(true);
+		m_settings_display_combo->clear();
+		auto displays = core::RecordingProfileService::detect_displays();
+		for (size_t i = 0; i < displays.size(); ++i) {
+			m_settings_display_combo->addItem(QString::fromStdString(displays[i].name), static_cast<int>(i));
+		}
+		m_settings_display_combo->blockSignals(false);
+	}
+	update_recording_summary_ui();
 }
 
 } // namespace playtape::frontend

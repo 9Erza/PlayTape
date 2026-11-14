@@ -9,12 +9,12 @@ inline const char *version()
 #ifdef PLAYTAPE_VERSION_STRING
 	return PLAYTAPE_VERSION_STRING;
 #else
-	return "0.16.0-m5b";
+	return "0.17.0-m5c";
 #endif
 }
 
 #ifndef PLAYTAPE_GIT_COMMIT
-#define PLAYTAPE_GIT_COMMIT "5fc4c3503"
+#define PLAYTAPE_GIT_COMMIT "dcf84fba7"
 #endif
 
 #ifndef PLAYTAPE_GIT_DIRTY_STR

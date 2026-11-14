@@ -237,6 +237,9 @@ private:
 	void update_window_title();
 	void update_hotkey_labels();
 	void update_hotkey_descriptions(uint32_t duration_sec);
+	void refresh_display_settings();
+	void validate_window_geometry();
+	bool eventFilter(QObject *watched, QEvent *event) override;
 	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
 	int count_video_sources();
@@ -278,6 +281,7 @@ private:
 	QLabel *m_game_status_pill = nullptr;
 	QLabel *m_capture_status_pill = nullptr;
 	QLabel *m_replay_status_pill = nullptr;
+	QLabel *m_header_hotkey_badge = nullptr;
 	QPushButton *m_toggle_replay_btn = nullptr;
 	QPushButton *m_save_replay_btn = nullptr;
 	QPushButton *m_preview_toggle_btn = nullptr;
@@ -309,6 +313,7 @@ private:
 	QPushButton *m_game_toggle_replay_btn = nullptr;
 	QPushButton *m_save_clip_card_btn = nullptr;
 	QFrame *m_game_empty_card = nullptr;
+	QLabel *m_game_empty_subtitle = nullptr;
 
 	// Enhanced Games View Dashboard & Recent Clip
 	QLabel *m_game_replay_status_lbl = nullptr;
@@ -351,6 +356,7 @@ private:
 
 	QSplitter *m_studio_splitter = nullptr;
 	QFrame *m_canvas_holder = nullptr;
+	QLabel *m_studio_canvas_hint = nullptr;
 	QFrame *m_studio_sidebar = nullptr;
 	QLabel *m_scene_name_label = nullptr;
 	QListWidget *m_sources_list = nullptr;

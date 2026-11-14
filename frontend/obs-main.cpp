@@ -44,6 +44,7 @@
 #include <sstream>
 #ifdef _WIN32
 #include <shellapi.h>
+#include <shobjidl.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
@@ -942,6 +943,8 @@ int main(int argc, char *argv[])
 #endif
 
 #ifdef _WIN32
+	SetCurrentProcessExplicitAppUserModelID(L"PlayTape.Studio.Desktop.2026");
+
 	// Ensure working directory matches executable directory (bin\64bit)
 	wchar_t exePath[MAX_PATH];
 	if (GetModuleFileNameW(NULL, exePath, MAX_PATH)) {

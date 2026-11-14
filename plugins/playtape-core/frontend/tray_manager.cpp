@@ -7,6 +7,7 @@
 #include "../core/service_manager.hpp"
 #include "../core/game_discovery_service.hpp"
 #include "../core/clip_index_manager.hpp"
+#include "../core/hotkey_manager.hpp"
 #include <QApplication>
 #include <QDesktopServices>
 #include <QUrl>
@@ -215,6 +216,12 @@ void TrayManager::update_menu_state()
 
 	if (m_action_save_replay) {
 		m_action_save_replay->setEnabled(is_buffering);
+		std::string hk = playtape::core::HotkeyManager::instance().get_hotkey_combo(playtape::core::PlayTapeHotkeyId::SaveReplay);
+		if (!hk.empty()) {
+			m_action_save_replay->setText(tr("Zapisz powtórkę (%1)").arg(QString::fromStdString(hk)));
+		} else {
+			m_action_save_replay->setText(tr("Zapisz powtórkę"));
+		}
 	}
 
 	if (m_action_toggle_replay) {
@@ -280,14 +287,12 @@ void TrayManager::restore_from_tray()
 		return;
 	}
 
-	m_main_window->show();
-	m_main_window->setWindowState((m_main_window->windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
-	m_main_window->raise();
+	m_main_window->showNormal();
 	m_main_window->activateWindow();
+	m_main_window->raise();
 
 	HWND hwnd = reinterpret_cast<HWND>(m_main_window->winId());
 	if (hwnd) {
-		ShowWindow(hwnd, SW_SHOW);
 		ShowWindow(hwnd, SW_RESTORE);
 		SetForegroundWindow(hwnd);
 	}
@@ -314,13 +319,26 @@ void TrayManager::request_exit()
 
 bool TrayManager::eventFilter(QObject *watched, QEvent *event)
 {
-	if (watched == m_main_window && event->type() == QEvent::Close) {
-		// If user clicked 'X' and minimize to tray is enabled, hide to tray instead of quitting
-		if (Config::instance().data().minimize_to_tray_on_close && !m_is_quitting) {
-			auto *closeEvent = static_cast<QCloseEvent *>(event);
-			closeEvent->ignore();
-			hide_to_tray();
-			return true; // handled!
+	if (watched == m_main_window) {
+		if (event->type() == QEvent::WindowStateChange) {
+			if (m_main_window->isMinimized()) {
+				// Titlebar minimize button clicked: hide window completely so it disappears from taskbar
+				if (Config::instance().data().minimize_to_tray_on_close && !m_is_quitting) {
+					QTimer::singleShot(0, this, [this]() {
+						if (m_main_window && m_main_window->isMinimized()) {
+							hide_to_tray();
+						}
+					});
+				}
+			}
+		} else if (event->type() == QEvent::Close) {
+			// If user clicked 'X' and minimize to tray is enabled, hide to tray instead of quitting
+			if (Config::instance().data().minimize_to_tray_on_close && !m_is_quitting) {
+				auto *closeEvent = static_cast<QCloseEvent *>(event);
+				closeEvent->ignore();
+				hide_to_tray();
+				return true; // handled!
+			}
 		}
 	}
 	return QObject::eventFilter(watched, event);

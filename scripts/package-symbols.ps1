@@ -12,7 +12,7 @@
 param(
     [string]$BuildDir = "build_x64",
     [string]$OutDir = "dist",
-    [string]$Version = "0.12.0"
+    [string]$Version = "0.17.0"
 )
 
 Set-StrictMode -Version Latest

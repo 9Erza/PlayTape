@@ -84,11 +84,13 @@ inline EncoderPreset encoder_preset_from_string(const std::string &str)
 
 struct DisplayInfo {
 	int id = 0;
+	std::string device_id; // Persistent OS device name e.g. \\.\DISPLAY1
 	std::string name;
 	uint32_t width = 1920;
 	uint32_t height = 1080;
 	uint32_t refresh_rate = 60;
 	bool is_primary = false;
+	double dpi_scale = 1.0;
 };
 
 struct RecordingSettings {

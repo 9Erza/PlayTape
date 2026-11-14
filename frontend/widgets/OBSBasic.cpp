@@ -2004,6 +2004,11 @@ void OBSBasic::UpdateEditMenu()
 
 void OBSBasic::UpdateTitleBar()
 {
+	if (!config_get_bool(App()->GetUserConfig(), "PlayTape", "ClassicUI")) {
+		setWindowTitle("PlayTape");
+		return;
+	}
+
 	stringstream name;
 
 	const char *profile = config_get_string(App()->GetUserConfig(), "Basic", "Profile");

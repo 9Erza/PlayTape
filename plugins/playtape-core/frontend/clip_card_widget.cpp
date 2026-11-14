@@ -4,6 +4,8 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPixmap>
+#include <QPainter>
+#include <QLinearGradient>
 #include <QFileInfo>
 #include <QCursor>
 #include <QAction>
@@ -320,7 +322,29 @@ void ClipCardWidget::refresh_display()
 		}
 	}
 
-	m_thumb_label->setPixmap(IconHelper::film_icon(32, QColor("#334155")).pixmap(32, 32));
+	// Polished thumbnail fallback placeholder
+	QSize sz = m_thumb_label->size();
+	if (sz.width() <= 0 || sz.height() <= 0) sz = QSize(248, 138);
+	QPixmap placeholder(sz);
+	placeholder.fill(Qt::transparent);
+	{
+		QPainter p(&placeholder);
+		p.setRenderHint(QPainter::Antialiasing);
+		QLinearGradient grad(0, 0, placeholder.width(), placeholder.height());
+		grad.setColorAt(0, QColor("#121620"));
+		grad.setColorAt(1, QColor("#1a202c"));
+		p.setBrush(grad);
+		p.setPen(QPen(QColor("#242b38"), 1));
+		p.drawRoundedRect(placeholder.rect().adjusted(1, 1, -1, -1), 6, 6);
+
+		QPixmap icon_pm = IconHelper::film_icon(36, QColor("#475569")).pixmap(36, 36);
+		p.drawPixmap((placeholder.width() - 36) / 2, (placeholder.height() - 36) / 2 - 10, icon_pm);
+
+		p.setPen(QColor("#64748b"));
+		p.setFont(QFont("Segoe UI Variable Text", 9, QFont::DemiBold));
+		p.drawText(QRect(0, placeholder.height() / 2 + 14, placeholder.width(), 20), Qt::AlignCenter, "Klip wideo");
+	}
+	m_thumb_label->setPixmap(placeholder);
 }
 
 void ClipCardWidget::update_metadata(const core::ClipMetadata &metadata)

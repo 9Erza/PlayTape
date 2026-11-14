@@ -261,9 +261,27 @@ std::vector<DisplayInfo> RecordingProfileService::detect_displays()
 
 			char name[128] = {0};
 			WideCharToMultiByte(CP_UTF8, 0, mi.szDevice, -1, name, sizeof(name) - 1, nullptr, nullptr);
-			di.name = std::string("Ekran ") + std::to_string(di.id + 1) + (di.is_primary ? " (Główny)" : "") +
-			          " [" + std::to_string(di.width) + "x" + std::to_string(di.height) + " @" +
-			          std::to_string(di.refresh_rate) + "Hz]";
+			di.device_id = name;
+
+			// Retrieve monitor DPI scaling
+			di.dpi_scale = 1.0;
+			HMODULE shcore = LoadLibraryW(L"shcore.dll");
+			if (shcore) {
+				typedef HRESULT(WINAPI *GetDpiForMonitorFn)(HMONITOR, int, UINT *, UINT *);
+				auto fn = reinterpret_cast<GetDpiForMonitorFn>(GetProcAddress(shcore, "GetDpiForMonitor"));
+				if (fn) {
+					UINT dpiX = 96, dpiY = 96;
+					if (SUCCEEDED(fn(hMon, 0, &dpiX, &dpiY)) && dpiX > 0) {
+						di.dpi_scale = static_cast<double>(dpiX) / 96.0;
+					}
+				}
+				FreeLibrary(shcore);
+			}
+
+			di.name = std::string("Monitor ") + std::to_string(di.id + 1) + " — " +
+			          std::to_string(di.width) + "x" + std::to_string(di.height) + " · " +
+			          std::to_string(di.refresh_rate) + " Hz · " +
+			          (di.is_primary ? "Główny" : "Dodatkowy");
 
 			c->list->push_back(di);
 		}
@@ -276,8 +294,13 @@ std::vector<DisplayInfo> RecordingProfileService::detect_displays()
 	if (displays.empty()) {
 		DisplayInfo fallback;
 		fallback.id = 0;
-		fallback.name = "Ekran 1 (Główny) [1920x1080 @60Hz]";
+		fallback.device_id = "\\\\.\\DISPLAY1";
+		fallback.name = "Monitor 1 — 1920x1080 · 60 Hz · Główny";
 		fallback.width = 1920;
+		fallback.height = 1080;
+		fallback.refresh_rate = 60;
+		fallback.is_primary = true;
+		fallback.dpi_scale = 1.0;
 		fallback.height = 1080;
 		fallback.refresh_rate = 60;
 		fallback.is_primary = true;

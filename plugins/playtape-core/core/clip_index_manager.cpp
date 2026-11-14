@@ -409,6 +409,16 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 			}
 			meta.is_missing = false;
 
+			// Game categorization
+			QString fn = fi.fileName();
+			if (fn.contains("CS2", Qt::CaseInsensitive) || fn.contains("csgo", Qt::CaseInsensitive) || fn.contains("Counter-Strike", Qt::CaseInsensitive)) {
+				meta.game_name = "Counter-Strike 2";
+				meta.game_id = "cs2";
+			} else if (meta.game_name.empty()) {
+				meta.game_name = "Inne nagrania";
+				meta.game_id = "other";
+			}
+
 			// Request thumbnail
 			std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(abs_path.data(), static_cast<int>(abs_path.size())), QCryptographicHash::Md5).toHex().toStdString();
 			std::string thumb_candidate = (std::filesystem::path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();

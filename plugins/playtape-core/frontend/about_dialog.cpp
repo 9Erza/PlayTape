@@ -88,7 +88,7 @@ void AboutDialog::setup_ui()
 	make_row(tr("Konfiguracja kompilacji:"), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
 
 	// Clean formatted build date
-	make_row(tr("Data kompilacji:"), "14 listopada 2026, 14:45 CET", "#F5F6FC");
+	make_row(tr("Data kompilacji:"), QString::fromUtf8(playtape::build_date()), "#F5F6FC");
 	make_row(tr("Silnik bazowy:"), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
 	make_row(tr("Licencja oprogramowania:"), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 
