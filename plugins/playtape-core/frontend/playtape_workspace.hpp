@@ -295,11 +295,20 @@ private:
 	QLabel *m_game_audio_status_lbl = nullptr;
 	QLabel *m_game_mic_status_lbl = nullptr;
 	QFrame *m_recent_clip_card = nullptr;
+	QFrame *m_recent_clip_thumb_box = nullptr;
+	QLabel *m_recent_clip_thumb = nullptr;
+	QLabel *m_recent_clip_duration_badge = nullptr;
+	QLabel *m_recent_clip_quality_badge = nullptr;
+	QLabel *m_recent_clip_game_badge = nullptr;
+	QFrame *m_recent_empty_box = nullptr;
+	QFrame *m_recent_shelf_row = nullptr;
 	QLabel *m_recent_clip_title = nullptr;
 	QLabel *m_recent_clip_meta = nullptr;
 	QPushButton *m_recent_clip_edit_btn = nullptr;
 	QPushButton *m_recent_clip_play_btn = nullptr;
 	QPushButton *m_recent_clip_folder_btn = nullptr;
+	void update_recent_clip_display();
+	static void run_capture_suite(const QString &output_dir);
 
 	// Clips View (M3-C)
 	QWidget *m_clips_view = nullptr;

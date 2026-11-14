@@ -12,15 +12,15 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 {
 	setWindowTitle(tr("Brak źródeł wideo — PlayTape"));
 	setModal(true);
-	setFixedWidth(460);
+	setFixedWidth(480);
 
 	setStyleSheet(
-		"QDialog { background-color: #171C27; color: #F3F5FC; border: 1px solid #303B4C; border-radius: 14px; }"
-		"QLabel { color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }"
-		"QPushButton.PlayTapePrimaryBtn { background-color: #8178FF; color: #FFFFFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 8px 18px; }"
-		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #9690FF; }"
-		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; border: 1px solid #2B3545; border-radius: 8px; color: #E2E8F0; font-size: 12px; font-weight: 600; padding: 8px 14px; }"
-		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #283244; border-color: #3B485E; color: #FFFFFF; }"
+		"QDialog { background-color: #161B26; color: #F5F6FC; border: 1px solid #303847; border-radius: 14px; }"
+		"QLabel { color: #F5F6FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }"
+		"QPushButton.PlayTapePrimaryBtn { background-color: #8B7BFF; color: #FFFFFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 9px 18px; }"
+		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #A095FF; }"
+		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; border: 1px solid #303847; border-radius: 8px; color: #F5F6FC; font-size: 12px; font-weight: 600; padding: 8px 14px; }"
+		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #252D3C; border-color: #8B7BFF; color: #FFFFFF; }"
 	);
 
 	auto *main_layout = new QVBoxLayout(this);
@@ -32,7 +32,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	header_row->setSpacing(12);
 
 	auto *icon_lbl = new QLabel(this);
-	icon_lbl->setPixmap(IconHelper::film_icon(32, QColor("#8178FF")).pixmap(32, 32));
+	icon_lbl->setPixmap(IconHelper::film_icon(32, QColor("#8B7BFF")).pixmap(32, 32));
 	header_row->addWidget(icon_lbl);
 
 	auto *title_vbox = new QVBoxLayout();

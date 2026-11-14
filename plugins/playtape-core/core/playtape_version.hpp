@@ -9,7 +9,7 @@ inline const char *version()
 #ifdef PLAYTAPE_VERSION_STRING
 	return PLAYTAPE_VERSION_STRING;
 #else
-	return "0.14.0-m4f";
+	return "0.14.1-m4f1";
 #endif
 }
 

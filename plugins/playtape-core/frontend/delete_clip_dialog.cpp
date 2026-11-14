@@ -19,19 +19,19 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 {
 	setWindowTitle("Przenieś nagranie do Kosza");
 	setModal(true);
-	setFixedWidth(460);
+	setFixedWidth(480);
 	setStyleSheet(
 		"QDialog {"
-		"  background-color: #171C27;"
-		"  color: #F3F5FC;"
-		"  border: 1px solid #303B4C;"
+		"  background-color: #161B26;"
+		"  color: #F5F6FC;"
+		"  border: 1px solid #303847;"
 		"  border-radius: 14px;"
 		"}"
-		"QLabel { color: #B0BACC; font-size: 12px; }"
+		"QLabel { color: #B9C2D1; font-size: 12px; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }"
 	);
 
 	auto *layout = new QVBoxLayout(this);
-	layout->setContentsMargins(22, 22, 22, 20);
+	layout->setContentsMargins(24, 24, 24, 22);
 	layout->setSpacing(16);
 
 	// Header with red warning trash icon
@@ -39,14 +39,14 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	header_row->setSpacing(12);
 
 	auto *icon_frame = new QFrame(this);
-	icon_frame->setFixedSize(40, 40);
-	icon_frame->setStyleSheet("background-color: rgba(241, 107, 122, 0.15); border: 1px solid #F16B7A; border-radius: 20px;");
+	icon_frame->setFixedSize(42, 42);
+	icon_frame->setStyleSheet("background-color: rgba(240, 108, 125, 0.15); border: 1px solid #F06C7D; border-radius: 21px;");
 	auto *icon_layout = new QVBoxLayout(icon_frame);
 	icon_layout->setContentsMargins(0, 0, 0, 0);
 	icon_layout->setAlignment(Qt::AlignCenter);
 
 	auto *icon_lbl = new QLabel(icon_frame);
-	icon_lbl->setPixmap(IconHelper::trash_icon(20, QColor("#F16B7A")).pixmap(20, 20));
+	icon_lbl->setPixmap(IconHelper::trash_icon(20, QColor("#F06C7D")).pixmap(20, 20));
 	icon_layout->addWidget(icon_lbl);
 	header_row->addWidget(icon_frame);
 
@@ -54,11 +54,11 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	title_box->setSpacing(2);
 
 	auto *title_lbl = new QLabel("Przenieść to nagranie do Kosza?", this);
-	title_lbl->setStyleSheet("font-size: 15px; font-weight: 700; color: #FFFFFF;");
+	title_lbl->setStyleSheet("font-size: 16px; font-weight: 800; color: #F5F6FC;");
 	title_box->addWidget(title_lbl);
 
 	auto *sub_lbl = new QLabel("Plik zostanie bezpiecznie przeniesiony do systemowego Kosza Windows.", this);
-	sub_lbl->setStyleSheet("font-size: 11px; color: #8390A5;");
+	sub_lbl->setStyleSheet("font-size: 11px; color: #8995A9;");
 	sub_lbl->setWordWrap(true);
 	title_box->addWidget(sub_lbl);
 
@@ -71,9 +71,9 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	details_card->setStyleSheet(
 		"QFrame {"
 		"  background-color: #1D2431;"
-		"  border: 1px solid #2B3545;"
-		"  border-radius: 8px;"
-		"  padding: 10px;"
+		"  border: 1px solid #303847;"
+		"  border-radius: 10px;"
+		"  padding: 12px;"
 		"}"
 	);
 	auto *det_layout = new QVBoxLayout(details_card);
@@ -81,11 +81,11 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	det_layout->setSpacing(6);
 
 	auto *clip_name_lbl = new QLabel(QString("<b>Klip:</b> %1").arg(clip_title), details_card);
-	clip_name_lbl->setStyleSheet("color: #F3F5FC; font-size: 12px;");
+	clip_name_lbl->setStyleSheet("color: #F5F6FC; font-size: 12px;");
 	clip_name_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_name_lbl);
 
-	auto *clip_path_lbl = new QLabel(QString("<b>Ścieżka:</b> <span style='color: #8390A5;'>%1</span>").arg(file_path), details_card);
+	auto *clip_path_lbl = new QLabel(QString("<b>Ścieżka:</b> <span style='color: #8995A9;'>%1</span>").arg(file_path), details_card);
 	clip_path_lbl->setStyleSheet("font-size: 11px;");
 	clip_path_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_path_lbl);
@@ -98,37 +98,37 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	btn_row->addStretch(1);
 
 	auto *cancel_btn = new QPushButton("Anuluj", this);
-	cancel_btn->setFixedHeight(34);
+	cancel_btn->setFixedHeight(36);
 	cancel_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1D2431;"
-		"  color: #B0BACC;"
-		"  border: 1px solid #2B3545;"
-		"  border-radius: 6px;"
+		"  color: #F5F6FC;"
+		"  border: 1px solid #303847;"
+		"  border-radius: 8px;"
 		"  font-weight: 600;"
 		"  font-size: 12px;"
-		"  padding: 0 16px;"
+		"  padding: 0 18px;"
 		"}"
-		"QPushButton:hover { background-color: #232B3A; color: #FFFFFF; border-color: #3B485E; }"
+		"QPushButton:hover { background-color: #252D3C; border-color: #8B7BFF; }"
 	);
 	connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
 	btn_row->addWidget(cancel_btn);
 
 	auto *delete_btn = new QPushButton("Przenieś do Kosza", this);
-	delete_btn->setFixedHeight(34);
+	delete_btn->setFixedHeight(36);
 	delete_btn->setIcon(IconHelper::trash_icon(14, QColor("#FFFFFF")));
 	delete_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #F16B7A;"
+		"  background-color: #F06C7D;"
 		"  color: #FFFFFF;"
 		"  border: none;"
-		"  border-radius: 6px;"
+		"  border-radius: 8px;"
 		"  font-weight: 700;"
 		"  font-size: 12px;"
-		"  padding: 0 16px;"
+		"  padding: 0 20px;"
 		"}"
-		"QPushButton:hover { background-color: #ef4444; }"
-		"QPushButton:pressed { background-color: #991b1b; }"
+		"QPushButton:hover { background-color: #FF7F8E; }"
+		"QPushButton:pressed { background-color: #D45465; }"
 	);
 	connect(delete_btn, &QPushButton::clicked, this, &QDialog::accept);
 	btn_row->addWidget(delete_btn);

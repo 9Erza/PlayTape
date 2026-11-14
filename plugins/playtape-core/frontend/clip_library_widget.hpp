@@ -31,6 +31,7 @@ public:
 	void toggle_favorites_for_demo(bool checked);
 	void select_game_filter_for_demo(int index);
 	void select_source_filter_for_demo(int index);
+	void reset_filters();
 
 signals:
 	void play_clip_requested(const QString &file_path);
@@ -72,11 +73,16 @@ private:
 	QPushButton *m_open_folder_btn = nullptr;
 
 	QLineEdit *m_search_input = nullptr;
+	QPushButton *m_cat_all_btn = nullptr;
+	QPushButton *m_fav_filter_btn = nullptr;
+	QPushButton *m_cat_smart_btn = nullptr;
+	QPushButton *m_cat_manual_btn = nullptr;
+
 	QComboBox *m_game_filter_combo = nullptr;
 	QComboBox *m_source_filter_combo = nullptr;
 	QComboBox *m_date_filter_combo = nullptr;
 	QComboBox *m_sort_combo = nullptr;
-	QPushButton *m_fav_filter_btn = nullptr;
+	QPushButton *m_reset_filters_btn = nullptr;
 
 	// Grid & Scroll
 	QScrollArea *m_scroll_area = nullptr;

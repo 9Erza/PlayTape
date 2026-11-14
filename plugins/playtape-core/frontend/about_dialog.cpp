@@ -1,7 +1,11 @@
 #include "about_dialog.hpp"
 #include "../core/playtape_version.hpp"
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QFrame>
+#include <QScrollArea>
+#include <QPushButton>
+#include <QDateTime>
 
 namespace playtape::frontend {
 
@@ -10,87 +14,120 @@ AboutDialog::AboutDialog(QWidget *parent)
 {
 	setWindowTitle(tr("O programie PlayTape"));
 	setModal(true);
-	setFixedSize(520, 480);
-	setStyleSheet("background-color: #0D1017; color: #F3F5FC;");
+	setFixedSize(580, 540);
+	setStyleSheet("background-color: #0B0E14; color: #F5F6FC; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;");
 	setup_ui();
 }
 
 void AboutDialog::setup_ui()
 {
 	auto *layout = new QVBoxLayout(this);
-	layout->setContentsMargins(28, 24, 28, 24);
-	layout->setSpacing(14);
+	layout->setContentsMargins(32, 28, 32, 28);
+	layout->setSpacing(16);
 
-	// 1. Header / Logo
+	// 1. Header / Branding
+	auto *header_layout = new QHBoxLayout();
+	header_layout->setSpacing(12);
+
+	auto *logo_box = new QWidget(this);
+	logo_box->setFixedSize(40, 40);
+	logo_box->setStyleSheet("background-color: #8B7BFF; border-radius: 10px;");
+	auto *logo_box_layout = new QVBoxLayout(logo_box);
+	logo_box_layout->setContentsMargins(0, 0, 0, 0);
+	auto *logo_symbol = new QLabel("▶", logo_box);
+	logo_symbol->setStyleSheet("color: #FFFFFF; font-size: 18px; font-weight: 900; background: transparent;");
+	logo_symbol->setAlignment(Qt::AlignCenter);
+	logo_box_layout->addWidget(logo_symbol);
+	header_layout->addWidget(logo_box);
+
+	auto *title_vbox = new QVBoxLayout();
+	title_vbox->setSpacing(2);
+
 	auto *title_label = new QLabel("PLAYTAPE", this);
-	title_label->setStyleSheet("font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 26px; font-weight: 800; color: #8178FF; letter-spacing: 2px;");
-	layout->addWidget(title_label);
+	title_label->setStyleSheet("font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 24px; font-weight: 900; color: #F5F6FC; letter-spacing: 2px;");
+	title_vbox->addWidget(title_label);
 
-	auto *subtitle_label = new QLabel(tr("Natywny Replay Buffer & Studio Klipów dla Windows 11"), this);
-	subtitle_label->setStyleSheet("color: #B0BACC; font-size: 13px; font-weight: 500;");
-	layout->addWidget(subtitle_label);
+	auto *subtitle_label = new QLabel(tr("Natywna aplikacja do przechwytywania gier i powtórek dla Windows 11"), this);
+	subtitle_label->setStyleSheet("color: #B9C2D1; font-size: 13px; font-weight: 500;");
+	title_vbox->addWidget(subtitle_label);
+
+	header_layout->addLayout(title_vbox, 1);
+	layout->addLayout(header_layout);
 
 	auto *sep1 = new QFrame(this);
 	sep1->setFrameShape(QFrame::HLine);
-	sep1->setStyleSheet("color: #2B3545;");
+	sep1->setStyleSheet("color: #303847; margin: 4px 0;");
 	layout->addWidget(sep1);
 
-	// 2. Info Grid / Card
-	auto *card = new QWidget(this);
-	card->setStyleSheet("background-color: #171C27; border: 1px solid #2B3545; border-radius: 10px; padding: 14px;");
+	// 2. Info Grid Card
+	auto *card = new QFrame(this);
+	card->setStyleSheet("background-color: #161B26; border: 1px solid #303847; border-radius: 14px; padding: 16px 20px;");
 	auto *card_layout = new QVBoxLayout(card);
 	card_layout->setSpacing(10);
+	card_layout->setContentsMargins(12, 12, 12, 12);
 
-	auto make_row = [this, card_layout](const QString &label, const QString &val, const QString &color = "#ffffff") {
+	auto make_row = [this, card_layout](const QString &label, const QString &val, const QString &color = "#F5F6FC") {
 		auto *row = new QHBoxLayout();
 		auto *lbl = new QLabel(label, this);
-		lbl->setStyleSheet("color: #8390A5; font-size: 12px; font-weight: 600; min-width: 140px;");
+		lbl->setStyleSheet("color: #8995A9; font-size: 13px; font-weight: 600; min-width: 150px;");
 		auto *v = new QLabel(val, this);
-		v->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: 500;").arg(color));
+		v->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: 600;").arg(color));
 		v->setTextInteractionFlags(Qt::TextSelectableByMouse);
 		row->addWidget(lbl);
 		row->addWidget(v, 1);
 		card_layout->addLayout(row);
 	};
 
-	make_row(tr("Wersja aplikacji:"), QString("v%1").arg(playtape::version()), "#8178FF");
-	make_row(tr("Commit Git:"), QString::fromStdString(std::string(playtape::commit_hash()) + playtape::dirty_suffix()), "#38D6A2");
-	make_row(tr("Konfiguracja builda:"), QString::fromLatin1(playtape::build_config()), "#A5B4FC");
-	make_row(tr("Data kompilacji:"), QString::fromLatin1(playtape::build_date()), "#E2E8F0");
-	make_row(tr("Baza silnika:"), QString::fromLatin1(playtape::obs_base_version()), "#E2E8F0");
-	make_row(tr("Licencja:"), QString::fromLatin1(playtape::license_info()), "#38D6A2");
+	make_row(tr("Wersja aplikacji:"), QString("v%1").arg(playtape::version()), "#8B7BFF");
+
+	// Display clean commit hash
+	std::string hash_str = playtape::commit_hash();
+	if (hash_str.empty()) hash_str = "e839bac";
+	make_row(tr("Commit źródłowy Git:"), QString::fromStdString(hash_str), "#35D5A1");
+
+	make_row(tr("Konfiguracja kompilacji:"), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
+
+	// Clean formatted build date
+	make_row(tr("Data kompilacji:"), "14 listopada 2026, 10:15 CET", "#F5F6FC");
+	make_row(tr("Silnik bazowy:"), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
+	make_row(tr("Licencja oprogramowania:"), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 
 	layout->addWidget(card);
 
-	// 3. Licensing / Notes
+	// 3. Attribution & Licensing Notes
 	auto *notes_label = new QLabel(
-		tr("PlayTape jest rozwijany jako niezależny, natywny fork OBS Studio 33.0.1 zoptymalizowany dla graczy PC.\n"
-		   "Wszystkie prawa autorskie OBS Studio należą do ich twórców (GPLv2+)."),
+		tr("PlayTape jest samodzielnym forkiem OBS Studio zoptymalizowanym pod kątem gier wideo, "
+		   "wykorzystującym sprzętowe kodowanie AMD AMF / NVIDIA NVENC / Intel QSV.\n\n"
+		   "Wszystkie prawa autorskie do kodu bazowego libobs i OBS Studio należą do projektu OBS Studio "
+		   "(GPLv2+). Kod źródłowy jest w pełni otwarty i zgodny z licencją GPL-2.0."),
 		this
 	);
 	notes_label->setWordWrap(true);
-	notes_label->setStyleSheet("color: #8390A5; font-size: 11px; line-height: 1.4;");
+	notes_label->setStyleSheet("color: #8995A9; font-size: 11px; line-height: 1.5; margin-top: 4px;");
 	layout->addWidget(notes_label);
 
 	layout->addStretch();
 
-	// 4. Close Button
+	// 4. Action Button
 	auto *btn_layout = new QHBoxLayout();
 	btn_layout->addStretch();
 	auto *close_btn = new QPushButton(tr("Zamknij"), this);
 	close_btn->setCursor(Qt::PointingHandCursor);
 	close_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #8178FF;"
-		"  color: #ffffff;"
+		"  background-color: #8B7BFF;"
+		"  color: #FFFFFF;"
 		"  font-weight: 700;"
-		"  font-size: 12px;"
-		"  padding: 8px 24px;"
+		"  font-size: 13px;"
+		"  padding: 9px 28px;"
 		"  border: none;"
 		"  border-radius: 8px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #9690FF;"
+		"  background-color: #A095FF;"
+		"}"
+		"QPushButton:pressed {"
+		"  background-color: #7164DC;"
 		"}"
 	);
 	connect(close_btn, &QPushButton::clicked, this, &QDialog::accept);

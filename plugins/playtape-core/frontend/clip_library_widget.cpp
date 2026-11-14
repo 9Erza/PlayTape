@@ -105,54 +105,156 @@ void ClipLibraryWidget::setup_ui()
 
 	main_layout->addLayout(header_row);
 
-	// Filters & Search Toolbar Card
+	// Filters & Search Toolbar Card (Two Logical Rows)
 	auto *filter_card = new QFrame(this);
 	filter_card->setStyleSheet(
-		"background-color: #171C27;"
-		"border: 1px solid #2B3545;"
-		"border-radius: 10px;"
-		"padding: 6px 12px;"
+		"background-color: #161B26;"
+		"border: 1px solid #303847;"
+		"border-radius: 12px;"
+		"padding: 10px 14px;"
 	);
-	auto *filter_layout = new QHBoxLayout(filter_card);
-	filter_layout->setContentsMargins(6, 6, 6, 6);
+	auto *filter_layout = new QVBoxLayout(filter_card);
+	filter_layout->setContentsMargins(4, 4, 4, 4);
 	filter_layout->setSpacing(10);
 
-	// Search Input
+	// Row 1: Search Input + Category Pills
+	auto *row1 = new QHBoxLayout();
+	row1->setSpacing(10);
+
 	m_search_input = new QLineEdit(filter_card);
-	m_search_input->setPlaceholderText("Szukaj nagrań (nazwa, gra)...");
+	m_search_input->setPlaceholderText("Szukaj nagrań (nazwa pliku, gra)...");
 	m_search_input->setClearButtonEnabled(true);
-	m_search_input->setMinimumWidth(220);
+	m_search_input->setMinimumWidth(280);
 	m_search_input->setStyleSheet(
 		"QLineEdit {"
 		"  background-color: #1D2431;"
-		"  color: #FFFFFF;"
-		"  border: 1px solid #2B3545;"
-		"  border-radius: 6px;"
-		"  padding: 6px 10px;"
+		"  color: #F5F6FC;"
+		"  border: 1px solid #303847;"
+		"  border-radius: 8px;"
+		"  padding: 7px 12px;"
 		"  font-size: 12px;"
 		"}"
 		"QLineEdit:focus {"
-		"  border: 1px solid #8178FF;"
+		"  border: 1px solid #8B7BFF;"
 		"}"
 	);
 	connect(m_search_input, &QLineEdit::textChanged, this, &ClipLibraryWidget::on_search_text_changed);
-	filter_layout->addWidget(m_search_input, 2);
+	row1->addWidget(m_search_input, 1);
+
+	// Category Pills Styling
+	const QString pill_style =
+		"QPushButton {"
+		"  background-color: #1D2431;"
+		"  border: 1px solid #303847;"
+		"  border-radius: 8px;"
+		"  color: #B9C2D1;"
+		"  padding: 6px 14px;"
+		"  font-size: 12px;"
+		"  font-weight: 600;"
+		"}"
+		"QPushButton:hover {"
+		"  background-color: #252D3C;"
+		"  color: #F5F6FC;"
+		"}"
+		"QPushButton:checked {"
+		"  background-color: rgba(139, 123, 255, 0.18);"
+		"  border: 1px solid #8B7BFF;"
+		"  color: #8B7BFF;"
+		"  font-weight: 700;"
+		"}";
+
+	m_cat_all_btn = new QPushButton("Wszystkie", filter_card);
+	m_cat_all_btn->setCheckable(true);
+	m_cat_all_btn->setChecked(true);
+	m_cat_all_btn->setStyleSheet(pill_style);
+	row1->addWidget(m_cat_all_btn);
+
+	m_fav_filter_btn = new QPushButton("★ Ulubione", filter_card);
+	m_fav_filter_btn->setCheckable(true);
+	m_fav_filter_btn->setStyleSheet(
+		"QPushButton {"
+		"  background-color: #1D2431;"
+		"  border: 1px solid #303847;"
+		"  border-radius: 8px;"
+		"  color: #B9C2D1;"
+		"  padding: 6px 14px;"
+		"  font-size: 12px;"
+		"  font-weight: 600;"
+		"}"
+		"QPushButton:hover { background-color: #252D3C; color: #F5F6FC; }"
+		"QPushButton:checked {"
+		"  background-color: rgba(240, 184, 97, 0.18);"
+		"  border: 1px solid #F0B861;"
+		"  color: #F0B861;"
+		"  font-weight: 700;"
+		"}"
+	);
+	connect(m_fav_filter_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_favorites_toggled);
+	row1->addWidget(m_fav_filter_btn);
+
+	m_cat_smart_btn = new QPushButton("⚡ Smart Clips", filter_card);
+	m_cat_smart_btn->setCheckable(true);
+	m_cat_smart_btn->setStyleSheet(pill_style);
+	row1->addWidget(m_cat_smart_btn);
+
+	m_cat_manual_btn = new QPushButton("Ręczne powtórki", filter_card);
+	m_cat_manual_btn->setCheckable(true);
+	m_cat_manual_btn->setStyleSheet(pill_style);
+	row1->addWidget(m_cat_manual_btn);
+
+	// Connect pill exclusivity and source combo
+	auto update_source_pills = [this](int source_mode) {
+		m_cat_all_btn->blockSignals(true);
+		m_cat_smart_btn->blockSignals(true);
+		m_cat_manual_btn->blockSignals(true);
+		m_cat_all_btn->setChecked(source_mode == static_cast<int>(core::ClipSourceFilter::All));
+		m_cat_smart_btn->setChecked(source_mode == static_cast<int>(core::ClipSourceFilter::SmartOnly));
+		m_cat_manual_btn->setChecked(source_mode == static_cast<int>(core::ClipSourceFilter::ManualOnly));
+		m_cat_all_btn->blockSignals(false);
+		m_cat_smart_btn->blockSignals(false);
+		m_cat_manual_btn->blockSignals(false);
+		if (m_source_filter_combo && m_source_filter_combo->currentIndex() != source_mode) {
+			m_source_filter_combo->setCurrentIndex(source_mode);
+		}
+	};
+
+	connect(m_cat_all_btn, &QPushButton::clicked, [this, update_source_pills]() {
+		update_source_pills(static_cast<int>(core::ClipSourceFilter::All));
+		on_source_filter_changed(static_cast<int>(core::ClipSourceFilter::All));
+	});
+	connect(m_cat_smart_btn, &QPushButton::clicked, [this, update_source_pills]() {
+		update_source_pills(static_cast<int>(core::ClipSourceFilter::SmartOnly));
+		on_source_filter_changed(static_cast<int>(core::ClipSourceFilter::SmartOnly));
+	});
+	connect(m_cat_manual_btn, &QPushButton::clicked, [this, update_source_pills]() {
+		update_source_pills(static_cast<int>(core::ClipSourceFilter::ManualOnly));
+		on_source_filter_changed(static_cast<int>(core::ClipSourceFilter::ManualOnly));
+	});
+
+	filter_layout->addLayout(row1);
+
+	// Row 2: Secondary Filters (Game, Date, Sort) + Reset
+	auto *row2 = new QHBoxLayout();
+	row2->setSpacing(10);
+
+	auto *filter_lbl = new QLabel("Filtry:", filter_card);
+	filter_lbl->setStyleSheet("color: #8995A9; font-size: 11px; font-weight: 600;");
+	row2->addWidget(filter_lbl);
 
 	// Game Filter Combo
 	m_game_filter_combo = new QComboBox(filter_card);
 	m_game_filter_combo->addItem("Wszystkie gry", "all");
 	m_game_filter_combo->setMinimumWidth(150);
 	connect(m_game_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_game_filter_changed);
-	filter_layout->addWidget(m_game_filter_combo, 1);
+	row2->addWidget(m_game_filter_combo);
 
-	// Source Filter Combo (M4-B)
+	// Hidden source combo for internal state sync
 	m_source_filter_combo = new QComboBox(filter_card);
 	m_source_filter_combo->addItem("Wszystkie źródła", static_cast<int>(core::ClipSourceFilter::All));
-	m_source_filter_combo->addItem("⚡ Tylko Smart Clips", static_cast<int>(core::ClipSourceFilter::SmartOnly));
-	m_source_filter_combo->addItem("Ręczne powtórki", static_cast<int>(core::ClipSourceFilter::ManualOnly));
-	m_source_filter_combo->setMinimumWidth(150);
+	m_source_filter_combo->addItem("⚡ Smart Clips", static_cast<int>(core::ClipSourceFilter::SmartOnly));
+	m_source_filter_combo->addItem("Ręczne", static_cast<int>(core::ClipSourceFilter::ManualOnly));
+	m_source_filter_combo->setVisible(false);
 	connect(m_source_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_source_filter_changed);
-	filter_layout->addWidget(m_source_filter_combo, 1);
 
 	// Date Filter Combo
 	m_date_filter_combo = new QComboBox(filter_card);
@@ -163,41 +265,47 @@ void ClipLibraryWidget::setup_ui()
 	m_date_filter_combo->addItem("Ostatnie 30 dni", static_cast<int>(core::ClipDateFilter::Last30Days));
 	m_date_filter_combo->setMinimumWidth(130);
 	connect(m_date_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_date_filter_changed);
-	filter_layout->addWidget(m_date_filter_combo, 1);
+	row2->addWidget(m_date_filter_combo);
 
 	// Sort Combo
 	m_sort_combo = new QComboBox(filter_card);
-	m_sort_combo->addItem("Najnowsze", static_cast<int>(core::ClipSortMode::NewestFirst));
-	m_sort_combo->addItem("Najstarsze", static_cast<int>(core::ClipSortMode::OldestFirst));
+	m_sort_combo->addItem("Najnowsze pierwsze", static_cast<int>(core::ClipSortMode::NewestFirst));
+	m_sort_combo->addItem("Najstarsze pierwsze", static_cast<int>(core::ClipSortMode::OldestFirst));
 	m_sort_combo->addItem("Najdłuższe", static_cast<int>(core::ClipSortMode::DurationDesc));
 	m_sort_combo->addItem("Najkrótsze", static_cast<int>(core::ClipSortMode::DurationAsc));
 	m_sort_combo->addItem("Największe", static_cast<int>(core::ClipSortMode::SizeDesc));
 	m_sort_combo->addItem("Najmniejsze", static_cast<int>(core::ClipSortMode::SizeAsc));
 	m_sort_combo->addItem("Nazwa A-Z", static_cast<int>(core::ClipSortMode::NameAsc));
 	m_sort_combo->addItem("Nazwa Z-A", static_cast<int>(core::ClipSortMode::NameDesc));
-	m_sort_combo->setMinimumWidth(130);
+	m_sort_combo->setMinimumWidth(140);
 	connect(m_sort_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_sort_mode_changed);
-	filter_layout->addWidget(m_sort_combo, 1);
+	row2->addWidget(m_sort_combo);
 
-	// Favorites Only Button
-	m_fav_filter_btn = new QPushButton("Ulubione", filter_card);
-	m_fav_filter_btn->setIcon(IconHelper::star_icon(true, 14, QColor("#FACC15")));
-	m_fav_filter_btn->setCheckable(true);
-	m_fav_filter_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_fav_filter_btn->setStyleSheet(
+	row2->addStretch(1);
+
+	// Reset Filters Button
+	m_reset_filters_btn = new QPushButton("Wyczyść filtry", filter_card);
+	m_reset_filters_btn->setIcon(IconHelper::refresh_icon(12, QColor("#8995A9")));
+	m_reset_filters_btn->setStyleSheet(
 		"QPushButton {"
-		"  padding: 6px 12px;"
-		"  font-size: 12px;"
-		"  font-weight: 700;"
+		"  background: transparent;"
+		"  border: 1px solid #303847;"
+		"  border-radius: 6px;"
+		"  color: #8995A9;"
+		"  font-size: 11px;"
+		"  font-weight: 600;"
+		"  padding: 5px 12px;"
 		"}"
-		"QPushButton:checked {"
-		"  background-color: rgba(250, 204, 21, 0.15);"
-		"  border: 1px solid #FACC15;"
-		"  color: #FACC15;"
+		"QPushButton:hover {"
+		"  background-color: #1D2431;"
+		"  color: #F5F6FC;"
+		"  border-color: #8B7BFF;"
 		"}"
 	);
-	connect(m_fav_filter_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_favorites_toggled);
-	filter_layout->addWidget(m_fav_filter_btn);
+	connect(m_reset_filters_btn, &QPushButton::clicked, this, &ClipLibraryWidget::reset_filters);
+	row2->addWidget(m_reset_filters_btn);
+
+	filter_layout->addLayout(row2);
 
 	main_layout->addWidget(filter_card);
 
@@ -433,6 +541,20 @@ void ClipLibraryWidget::on_open_folder_clicked()
 		QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromUtf8(rec_path_c)));
 		bfree(rec_path_c);
 	}
+}
+
+void ClipLibraryWidget::reset_filters()
+{
+	if (m_search_input) m_search_input->clear();
+	if (m_game_filter_combo) m_game_filter_combo->setCurrentIndex(0);
+	if (m_source_filter_combo) m_source_filter_combo->setCurrentIndex(0);
+	if (m_date_filter_combo) m_date_filter_combo->setCurrentIndex(0);
+	if (m_sort_combo) m_sort_combo->setCurrentIndex(0);
+	if (m_fav_filter_btn) m_fav_filter_btn->setChecked(false);
+	if (m_cat_all_btn) m_cat_all_btn->setChecked(true);
+	if (m_cat_smart_btn) m_cat_smart_btn->setChecked(false);
+	if (m_cat_manual_btn) m_cat_manual_btn->setChecked(false);
+	apply_filters_and_rebuild_grid();
 }
 
 void ClipLibraryWidget::handle_play_requested(const QString &file_path)

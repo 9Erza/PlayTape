@@ -10,18 +10,20 @@ namespace playtape::frontend {
 class IconHelper {
 public:
 	// Palette defaults
-	static constexpr const char *COLOR_DEFAULT = "#b0bacc";
-	static constexpr const char *COLOR_ACCENT = "#8178ff";
+	static constexpr const char *COLOR_DEFAULT = "#b9c2d1";
+	static constexpr const char *COLOR_ACCENT = "#8b7bff";
 	static constexpr const char *COLOR_ACTIVE = "#ffffff";
-	static constexpr const char *COLOR_MUTED = "#f16b7a";
-	static constexpr const char *COLOR_SUCCESS = "#38d6a2";
+	static constexpr const char *COLOR_MUTED = "#8995a9";
+	static constexpr const char *COLOR_SUCCESS = "#35d5a1";
+	static constexpr const char *COLOR_WARNING = "#f0b861";
+	static constexpr const char *COLOR_DANGER = "#f06c7d";
 
 	// Navigation icons
-	static QIcon gamepad_icon(int size = 18, const QColor &color = QColor("#94a3b8"));
-	static QIcon film_icon(int size = 18, const QColor &color = QColor("#94a3b8"));
-	static QIcon studio_icon(int size = 18, const QColor &color = QColor("#94a3b8"));
-	static QIcon settings_icon(int size = 18, const QColor &color = QColor("#94a3b8"));
-	static QIcon back_icon(int size = 18, const QColor &color = QColor("#94a3b8"));
+	static QIcon gamepad_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon film_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon studio_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon settings_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon back_icon(int size = 18, const QColor &color = QColor("#8995a9"));
 
 	// Layer & Tool icons
 	static QIcon eye_icon(bool visible, int size = 16, const QColor &color = QColor("#cbd5e1"));
