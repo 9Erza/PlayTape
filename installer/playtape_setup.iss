@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M4-F.2: UI Quality, Layout Stabilization & Product Polish
+; M4-F.3: Final Visual Acceptance, Runtime Verification & Premium Polish
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.14.2"
+#define MyAppVersion "0.14.3"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

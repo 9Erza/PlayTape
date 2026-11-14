@@ -118,6 +118,8 @@ target_sources(
     frontend/crash_details_dialog.cpp
     frontend/no_sources_dialog.hpp
     frontend/no_sources_dialog.cpp
+    frontend/studio_test_pattern_canvas.hpp
+    frontend/capture_suite_m4f3.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
@@ -154,7 +156,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.14.2-m4f2"
+    PLAYTAPE_VERSION_STRING="0.14.3-m4f3"
 )
 
 target_include_directories(
@@ -261,7 +263,7 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.14.2-m4f2"
+    PLAYTAPE_VERSION_STRING="0.14.3-m4f3"
 )
 
 target_include_directories(

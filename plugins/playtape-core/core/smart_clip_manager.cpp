@@ -87,32 +87,34 @@ void SmartClipManager::refresh_configuration()
 {
 	const auto &cfg = Config::instance().data();
 
-	std::lock_guard<std::mutex> lock(mutex_);
-	if (!initialized_) return;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if (!initialized_) return;
 
-	if (cs2_provider_) {
-		cs2_provider_->set_port(cfg.cs2_gsi_port > 0 ? cfg.cs2_gsi_port : 31337);
-		cs2_provider_->set_auth_token(cfg.cs2_gsi_auth_token);
+		if (cs2_provider_) {
+			cs2_provider_->set_port(cfg.cs2_gsi_port > 0 ? cfg.cs2_gsi_port : 31337);
+			cs2_provider_->set_auth_token(cfg.cs2_gsi_auth_token);
 
-		if (cfg.smart_clips_enabled && cfg.smart_cs2_enabled && !test_mode_) {
-			if (!cs2_provider_->is_running()) {
-				cs2_provider_->start();
-			}
-		} else {
-			if (cs2_provider_->is_running()) {
-				cs2_provider_->stop();
+			if (cfg.smart_clips_enabled && cfg.smart_cs2_enabled && !test_mode_) {
+				if (!cs2_provider_->is_running()) {
+					cs2_provider_->start();
+				}
+			} else {
+				if (cs2_provider_->is_running()) {
+					cs2_provider_->stop();
+				}
 			}
 		}
-	}
 
-	if (lol_provider_) {
-		if (cfg.smart_clips_enabled && cfg.smart_lol_enabled && !test_mode_) {
-			if (!lol_provider_->is_running()) {
-				lol_provider_->start();
-			}
-		} else {
-			if (lol_provider_->is_running()) {
-				lol_provider_->stop();
+		if (lol_provider_) {
+			if (cfg.smart_clips_enabled && cfg.smart_lol_enabled && !test_mode_) {
+				if (!lol_provider_->is_running()) {
+					lol_provider_->start();
+				}
+			} else {
+				if (lol_provider_->is_running()) {
+					lol_provider_->stop();
+				}
 			}
 		}
 	}

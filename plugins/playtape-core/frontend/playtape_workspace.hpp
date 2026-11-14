@@ -9,6 +9,7 @@
 
 #include "../core/capture_state_manager.hpp"
 #include "../core/replay_models.hpp"
+#include "studio_test_pattern_canvas.hpp"
 
 class QMainWindow;
 class QStackedWidget;
@@ -63,7 +64,12 @@ public:
 	ClipEditorWidget *clip_editor() const { return m_clip_editor_widget; }
 	ClipLibraryWidget *clip_library() const { return m_clip_library; }
 
+	QSize minimumSizeHint() const override { return QSize(960, 540); }
+	QSize sizeHint() const override { return QSize(1280, 800); }
+
 	QWidget *studio_canvas_container() const { return m_canvas_holder; }
+	StudioTestPatternCanvas *test_pattern_canvas() const { return m_test_pattern_canvas; }
+	void set_dynamic_test_pattern_enabled(bool enabled);
 	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
 	QListWidget *sources_list() const { return m_sources_list; }
 
@@ -464,9 +470,11 @@ private:
 
 	// Studio Audio Mixer Card (M2-D)
 	AudioMixerCard *m_audio_mixer = nullptr;
+	StudioTestPatternCanvas *m_test_pattern_canvas = nullptr;
 
-	// Periodic timer
+	// Periodic timer & Fixture state
 	QTimer *m_refresh_timer = nullptr;
+	bool m_is_fixture_mode = false;
 
 	// Signal connection tracking
 	obs_source_t *m_connected_scene_source = nullptr;

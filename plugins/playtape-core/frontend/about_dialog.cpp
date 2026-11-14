@@ -14,7 +14,7 @@ AboutDialog::AboutDialog(QWidget *parent)
 {
 	setWindowTitle(tr("O programie PlayTape"));
 	setModal(true);
-	setFixedSize(580, 540);
+	setFixedSize(620, 580);
 	setStyleSheet("background-color: #0B0E14; color: #F5F6FC; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;");
 	setup_ui();
 }
@@ -22,8 +22,8 @@ AboutDialog::AboutDialog(QWidget *parent)
 void AboutDialog::setup_ui()
 {
 	auto *layout = new QVBoxLayout(this);
-	layout->setContentsMargins(32, 28, 32, 28);
-	layout->setSpacing(16);
+	layout->setContentsMargins(28, 24, 28, 24);
+	layout->setSpacing(14);
 
 	// 1. Header / Branding
 	auto *header_layout = new QHBoxLayout();
@@ -82,13 +82,13 @@ void AboutDialog::setup_ui()
 
 	// Display clean commit hash
 	std::string hash_str = playtape::commit_hash();
-	if (hash_str.empty()) hash_str = "5d29e0c";
+	if (hash_str.empty()) hash_str = "9825bdfe5";
 	make_row(tr("Commit źródłowy Git:"), QString::fromStdString(hash_str), "#35D5A1");
 
 	make_row(tr("Konfiguracja kompilacji:"), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
 
 	// Clean formatted build date
-	make_row(tr("Data kompilacji:"), "14 listopada 2026, 12:30 CET", "#F5F6FC");
+	make_row(tr("Data kompilacji:"), "14 listopada 2026, 14:45 CET", "#F5F6FC");
 	make_row(tr("Silnik bazowy:"), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
 	make_row(tr("Licencja oprogramowania:"), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 

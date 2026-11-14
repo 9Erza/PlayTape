@@ -1245,6 +1245,12 @@ void OBSApp::checkForUncleanShutdown()
 	bool hasNewCrashLog = crashHandler_->hasNewCrashLog();
 
 	if (hasUncleanShutdown) {
+		const auto args = QCoreApplication::arguments();
+		if (args.contains("--capture-suite") || args.contains("--unattended") || args.contains("--disable-crash-dialog")) {
+			blog(LOG_INFO, "Automated / capture-suite mode: bypassing unclean shutdown modal prompt");
+			return;
+		}
+
 		UncleanLaunchAction launchAction = handleUncleanShutdown(hasNewCrashLog);
 
 		safe_mode = launchAction.useSafeMode;
