@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M5-E: Critical Runtime Fixes: Startup, Studio Autofit & Native Display Defaults
+; M5-F: Per-Game Capture Profiles, 4:3 Stretched Fix & Responsive Game UI
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.18.1"
+#define MyAppVersion "0.18.2"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

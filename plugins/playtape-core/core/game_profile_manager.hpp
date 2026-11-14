@@ -48,6 +48,7 @@ public:
 	// Capture Method & Aspect Ratio updates
 	bool update_capture_method(const std::string &profile_id, CaptureMethod method);
 	bool update_aspect_ratio_mode(const std::string &profile_id, AspectRatioMode mode);
+	bool update_crop_settings(const std::string &profile_id, int left, int top, int right, int bottom);
 
 	void add_profile_listener(void *subscriber, ProfileChangeCallback cb);
 	void remove_profile_listener(void *subscriber);

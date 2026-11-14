@@ -106,6 +106,8 @@ void CaptureStateManager::set_preferred_method(CaptureMethod method)
 		status_.method = method;
 		status_.retry_count = 0;
 		current_profile_.capture_method = method;
+		current_profile_.active_capture_method = method;
+		current_profile_.manual_override = true;
 	}
 
 	if (!current_profile_.profile_id.empty()) {
@@ -134,6 +136,7 @@ void CaptureStateManager::set_aspect_ratio_mode(AspectRatioMode mode)
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		status_.aspect_mode = mode;
 		current_profile_.aspect_ratio_mode = mode;
+		current_profile_.manual_override = true;
 	}
 
 	if (!current_profile_.profile_id.empty()) {
@@ -406,6 +409,11 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 		return;
 	}
 
+	if (mode == AspectRatioMode::Manual) {
+		// User has manual control over transform, do not overwrite
+		return;
+	}
+
 	float canvas_w = 1920.0f;
 	float canvas_h = 1080.0f;
 
@@ -422,6 +430,25 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 
 	vec2 pos = {0.0f, 0.0f};
 	vec2 scale = {1.0f, 1.0f};
+
+	// Apply crop if configured
+	if (current_profile_.crop_left > 0 || current_profile_.crop_top > 0 ||
+	    current_profile_.crop_right > 0 || current_profile_.crop_bottom > 0) {
+		struct obs_sceneitem_crop crop = {
+			current_profile_.crop_left,
+			current_profile_.crop_top,
+			current_profile_.crop_right,
+			current_profile_.crop_bottom
+		};
+		obs_sceneitem_set_crop(item, &crop);
+		float eff_w = static_cast<float>(src_w) - static_cast<float>(crop.left + crop.right);
+		float eff_h = static_cast<float>(src_h) - static_cast<float>(crop.top + crop.bottom);
+		if (eff_w > 0.0f) src_w = static_cast<uint32_t>(eff_w);
+		if (eff_h > 0.0f) src_h = static_cast<uint32_t>(eff_h);
+	} else {
+		struct obs_sceneitem_crop crop = {0, 0, 0, 0};
+		obs_sceneitem_set_crop(item, &crop);
+	}
 
 	switch (mode) {
 	case AspectRatioMode::Fit: {
@@ -447,18 +474,21 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 		break;
 	}
 	case AspectRatioMode::Stretch: {
-		// Stretch to canvas dimensions (e.g. 1280x960 4:3 stretched to 1920x1080)
+		// Stretch to full canvas dimensions (independent X/Y, perfect for 4:3 stretched)
 		scale.x = canvas_w / static_cast<float>(src_w);
 		scale.y = canvas_h / static_cast<float>(src_h);
 		pos.x = 0.0f;
 		pos.y = 0.0f;
 		break;
 	}
+	case AspectRatioMode::Manual:
+		return;
 	}
 
 	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
 	obs_sceneitem_set_pos(item, &pos);
 	obs_sceneitem_set_scale(item, &scale);
+	obs_frontend_save();
 }
 
 void CaptureStateManager::tick()
@@ -517,13 +547,16 @@ void CaptureStateManager::tick()
 
 							// P0-2 B: Dynamic Game Source Auto-Fit to OBS Canvas
 							// Automatically calculate scale and center position when game dimensions change or on first hook
-							if (last_scaled_w_ != w || last_scaled_h_ != h || !last_was_hooked_) {
-								apply_aspect_ratio_transform(capture_item, status_.aspect_mode, w, h);
-								last_scaled_w_ = w;
-								last_scaled_h_ = h;
-								last_was_hooked_ = true;
-								Logger::info("CaptureStateManager: Auto-fitted game source (" +
-								             std::to_string(w) + "x" + std::to_string(h) + ") to canvas");
+							if (status_.aspect_mode != AspectRatioMode::Manual && current_profile_.auto_fit_mode) {
+								if (last_scaled_w_ != w || last_scaled_h_ != h || !last_was_hooked_) {
+									apply_aspect_ratio_transform(capture_item, status_.aspect_mode, w, h);
+									last_scaled_w_ = w;
+									last_scaled_h_ = h;
+									last_was_hooked_ = true;
+									Logger::info("CaptureStateManager: Auto-fitted game source (" +
+									             std::to_string(w) + "x" + std::to_string(h) + ") with mode: " +
+									             aspect_ratio_mode_to_string(status_.aspect_mode));
+								}
 							}
 
 							std::string method_str = (status_.method == CaptureMethod::WindowCapture) ? "WGC" : "Hook";
@@ -538,13 +571,25 @@ void CaptureStateManager::tick()
 							last_scaled_w_ = 0;
 							last_scaled_h_ = 0;
 
+							// Intelligent Fallback (M5-F)
+							// If 10 consecutive ticks fail to hook in GameCapture (and user hasn't forced manual override)
+							// and replay buffer is not actively buffering, gracefully fall back to WindowCapture
+							if (status_.method == CaptureMethod::GameCapture &&
+							    !current_profile_.manual_override &&
+							    status_.retry_count > 10 &&
+							    !obs_frontend_replay_buffer_active()) {
+								Logger::info("CaptureStateManager: Game Capture timed out after 10 retries. Auto-switching to Window Capture fallback.");
+								set_preferred_method(CaptureMethod::WindowCapture);
+								return;
+							}
+
 							if (status_.retry_count <= 6) { // ~3 seconds grace
 								should_notify = update_state_internal(CaptureState::Preparing, "Nawiązywanie połączenia z grą...", notify_status);
 							} else {
 								std::string msg;
 								if (status_.method == CaptureMethod::GameCapture &&
 								    (current_identity_.exe_name == "cs2.exe" || current_identity_.extra_id == "730")) {
-									msg = "Counter-Strike 2 blokuje Game Capture w trybie zaufanym (VAC). Przełącz na Window Capture (WGC).";
+									msg = "Counter-Strike 2: jeśli Game Capture nie przesyła klatek (tryb zaufany VAC), przełącz na Window Capture (WGC).";
 								} else if (status_.method == CaptureMethod::GameCapture) {
 									msg = "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.";
 								} else {

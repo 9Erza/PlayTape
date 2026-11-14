@@ -153,7 +153,18 @@ bool GameProfileManager::initialize()
 				p.scene_name = obs_data_get_string(item, "scene_name");
 				p.replay_seconds = static_cast<uint32_t>(obs_data_get_int(item, "replay_seconds"));
 				p.capture_method = capture_method_from_string(obs_data_get_string(item, "capture_method"));
+				if (obs_data_has_user_value(item, "active_capture_method")) {
+					p.active_capture_method = capture_method_from_string(obs_data_get_string(item, "active_capture_method"));
+				} else {
+					p.active_capture_method = p.capture_method;
+				}
 				p.aspect_ratio_mode = aspect_ratio_mode_from_string(obs_data_get_string(item, "aspect_ratio_mode"));
+				p.crop_left = static_cast<int>(obs_data_get_int(item, "crop_left"));
+				p.crop_top = static_cast<int>(obs_data_get_int(item, "crop_top"));
+				p.crop_right = static_cast<int>(obs_data_get_int(item, "crop_right"));
+				p.crop_bottom = static_cast<int>(obs_data_get_int(item, "crop_bottom"));
+				p.auto_fit_mode = obs_data_has_user_value(item, "auto_fit_mode") ? obs_data_get_bool(item, "auto_fit_mode") : true;
+				p.manual_override = obs_data_get_bool(item, "manual_override");
 				p.is_pinned = obs_data_get_bool(item, "is_pinned");
 				p.notes = obs_data_get_string(item, "notes");
 
@@ -174,9 +185,7 @@ bool GameProfileManager::initialize()
 
 				// Backward compatibility / Migration rules
 				if (p.profile_id == "exe:cs2.exe" || (p.exe_name == "cs2.exe" && p.profile_id.rfind("steam:", 0) != 0)) {
-					// Migrate CS2 to steam:730 with WindowCapture (WGC)
 					p.profile_id = "steam:730";
-					p.capture_method = CaptureMethod::WindowCapture;
 					needs_migration_save = true;
 				}
 
@@ -259,7 +268,14 @@ bool GameProfileManager::save() const
 		obs_data_set_string(item, "scene_name", p.scene_name.c_str());
 		obs_data_set_int(item, "replay_seconds", p.replay_seconds);
 		obs_data_set_string(item, "capture_method", capture_method_to_string(p.capture_method));
+		obs_data_set_string(item, "active_capture_method", capture_method_to_string(p.active_capture_method));
 		obs_data_set_string(item, "aspect_ratio_mode", aspect_ratio_mode_to_string(p.aspect_ratio_mode));
+		obs_data_set_int(item, "crop_left", p.crop_left);
+		obs_data_set_int(item, "crop_top", p.crop_top);
+		obs_data_set_int(item, "crop_right", p.crop_right);
+		obs_data_set_int(item, "crop_bottom", p.crop_bottom);
+		obs_data_set_bool(item, "auto_fit_mode", p.auto_fit_mode);
+		obs_data_set_bool(item, "manual_override", p.manual_override);
 		obs_data_set_bool(item, "is_pinned", p.is_pinned);
 		obs_data_set_string(item, "notes", p.notes.c_str());
 
@@ -384,7 +400,7 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 			}
 		}
 
-		// Unambiguous relocation: exactly 1 existing profile with this exe name
+		// Unambiguous relocation or existing profile with this exe name
 		if (matching_profile_ids.size() == 1) {
 			auto &existing = profiles_[matching_profile_ids[0]];
 			bool old_dir_gone = false;
@@ -416,8 +432,8 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 					}
 				}
 				save();
-				return existing;
 			}
+			return existing;
 		}
 		// If multiple different games have the same exe_name (e.g. game.exe), DO NOT merge!
 	}
@@ -461,14 +477,36 @@ GameProfile GameProfileManager::get_or_create_profile_for_game(const GameIdentit
 	p.scene_name = "PlayTape - " + p.game_name;
 	p.replay_seconds = 60;
 
-	// Counter-Strike 2 default to WindowCapture (WGC) for trusted mode anticheat compatibility
-	if (to_lower_string(p.exe_name) == "cs2.exe" || identity.extra_id == "730") {
-		p.capture_method = CaptureMethod::WindowCapture;
-	} else {
+	// Per-game defaults (M5-F)
+	std::string lower_exe = to_lower_string(p.exe_name);
+	if (lower_exe == "cs2.exe" || identity.extra_id == "730") {
+		// Counter-Strike 2 default: Game Capture with 4:3 stretched
 		p.capture_method = CaptureMethod::GameCapture;
+		p.active_capture_method = CaptureMethod::GameCapture;
+		p.aspect_ratio_mode = AspectRatioMode::Stretch;
+	} else if (lower_exe == "leagueclientux.exe") {
+		// League of Legends Client/Launcher: Window Capture (WGC) with Fit
+		p.capture_method = CaptureMethod::WindowCapture;
+		p.active_capture_method = CaptureMethod::WindowCapture;
+		p.aspect_ratio_mode = AspectRatioMode::Fit;
+	} else if (lower_exe == "league of legends.exe") {
+		// League of Legends In-Game Match: Game Capture with Fit
+		p.capture_method = CaptureMethod::GameCapture;
+		p.active_capture_method = CaptureMethod::GameCapture;
+		p.aspect_ratio_mode = AspectRatioMode::Fit;
+	} else {
+		// Other games default to Game Capture with Fit
+		p.capture_method = CaptureMethod::GameCapture;
+		p.active_capture_method = CaptureMethod::GameCapture;
+		p.aspect_ratio_mode = AspectRatioMode::Fit;
 	}
 
-	p.aspect_ratio_mode = AspectRatioMode::Fit;
+	p.crop_left = 0;
+	p.crop_top = 0;
+	p.crop_right = 0;
+	p.crop_bottom = 0;
+	p.auto_fit_mode = true;
+	p.manual_override = false;
 	p.is_pinned = false;
 	p.created_at = current_epoch_seconds();
 	p.updated_at = p.created_at;
@@ -477,7 +515,8 @@ GameProfile GameProfileManager::get_or_create_profile_for_game(const GameIdentit
 	save();
 
 	Logger::info("GameProfileManager: Created new profile '" + p.profile_id +
-	             "' for '" + p.game_name + "' (Capture: " + capture_method_to_string(p.capture_method) + ")");
+	             "' for '" + p.game_name + "' (Capture: " + capture_method_to_string(p.capture_method) +
+	             ", Aspect: " + aspect_ratio_mode_to_string(p.aspect_ratio_mode) + ")");
 	return p;
 }
 
@@ -605,6 +644,8 @@ bool GameProfileManager::update_capture_method(const std::string &profile_id, Ca
 			return false;
 		}
 		it->second.capture_method = method;
+		it->second.active_capture_method = method;
+		it->second.manual_override = true;
 		it->second.updated_at = current_epoch_seconds();
 		to_notify = it->second;
 		save();
@@ -624,11 +665,37 @@ bool GameProfileManager::update_aspect_ratio_mode(const std::string &profile_id,
 			return false;
 		}
 		it->second.aspect_ratio_mode = mode;
+		it->second.manual_override = true;
 		it->second.updated_at = current_epoch_seconds();
 		to_notify = it->second;
 		save();
 	}
 	Logger::info("GameProfileManager: Profile '" + profile_id + "' aspect ratio mode updated to: " + aspect_ratio_mode_to_string(mode));
+	notify_listeners(to_notify);
+	return true;
+}
+
+bool GameProfileManager::update_crop_settings(const std::string &profile_id, int left, int top, int right, int bottom)
+{
+	GameProfile to_notify;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = profiles_.find(profile_id);
+		if (it == profiles_.end()) {
+			return false;
+		}
+		it->second.crop_left = left;
+		it->second.crop_top = top;
+		it->second.crop_right = right;
+		it->second.crop_bottom = bottom;
+		it->second.manual_override = true;
+		it->second.updated_at = current_epoch_seconds();
+		to_notify = it->second;
+		save();
+	}
+	Logger::info("GameProfileManager: Profile '" + profile_id + "' crop settings updated to: [" +
+	             std::to_string(left) + ", " + std::to_string(top) + ", " +
+	             std::to_string(right) + ", " + std::to_string(bottom) + "]");
 	notify_listeners(to_notify);
 	return true;
 }

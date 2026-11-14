@@ -1234,6 +1234,7 @@ void PlayTapeWorkspace::setup_games_view()
 
 	auto *scroll = new QScrollArea(m_games_view);
 	scroll->setWidgetResizable(true);
+	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	scroll->setFrameShape(QFrame::NoFrame);
 	scroll->setStyleSheet("background: transparent; border: none;");
 
@@ -1245,6 +1246,7 @@ void PlayTapeWorkspace::setup_games_view()
 	// Active Game Card (Hidden when no game)
 	m_game_active_card = new QFrame(content);
 	m_game_active_card->setProperty("class", "PlayTapeCard");
+	m_game_active_card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 	auto *active_layout = new QVBoxLayout(m_game_active_card);
 	active_layout->setSpacing(12);
 
@@ -1254,21 +1256,25 @@ void PlayTapeWorkspace::setup_games_view()
 
 	m_game_title_label = new QLabel("Game Title", m_game_active_card);
 	m_game_title_label->setStyleSheet("font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;");
+	m_game_title_label->setWordWrap(true);
 	active_layout->addWidget(m_game_title_label);
 
 	m_game_details_label = new QLabel("PID: 1234 • steam_app • C:\\Games\\...", m_game_active_card);
 	m_game_details_label->setStyleSheet("color: #94a3b8; font-size: 13px;");
+	m_game_details_label->setWordWrap(true);
 	active_layout->addWidget(m_game_details_label);
 
 	auto *meta_row = new QHBoxLayout();
 	m_game_duration_label = new QLabel("Czas sesji: 00:00:00", m_game_active_card);
 	m_game_duration_label->setStyleSheet("color: #38D6A2; font-size: 13px; font-weight: 600;");
+	m_game_duration_label->setWordWrap(true);
 	meta_row->addWidget(m_game_duration_label);
 
 	meta_row->addSpacing(24);
 
 	m_game_profile_label = new QLabel("Przypisany profil: --", m_game_active_card);
 	m_game_profile_label->setStyleSheet("color: #8178FF; font-size: 13px; font-weight: 600;");
+	m_game_profile_label->setWordWrap(true);
 	meta_row->addWidget(m_game_profile_label);
 	meta_row->addStretch(1);
 	active_layout->addLayout(meta_row);
@@ -1280,6 +1286,7 @@ void PlayTapeWorkspace::setup_games_view()
 	banner_layout->setContentsMargins(12, 8, 12, 8);
 	m_game_capture_banner_text = new QLabel(tr_text("PlayTape.CaptureState.Preparing", "Nawiązywanie połączenia z grą..."), m_game_capture_banner);
 	m_game_capture_banner_text->setStyleSheet("font-size: 13px; font-weight: 600; color: #facc15;");
+	m_game_capture_banner_text->setWordWrap(true);
 	banner_layout->addWidget(m_game_capture_banner_text);
 	banner_layout->addStretch(1);
 	active_layout->addWidget(m_game_capture_banner);
@@ -1293,35 +1300,40 @@ void PlayTapeWorkspace::setup_games_view()
 	controls_row->addWidget(method_label);
 
 	m_game_method_combo = new QComboBox(m_game_active_card);
+	m_game_method_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+	m_game_method_combo->setMinimumContentsLength(8);
 	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.GameCapture", "Game Capture (Hook)"));
 	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.WindowCapture", "Window Capture (WGC / Antycheat)"));
 	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.DisplayCapture", "Display Capture (Ekran)"));
 	connect(m_game_method_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_game_method_changed);
-	controls_row->addWidget(m_game_method_combo);
+	controls_row->addWidget(m_game_method_combo, 1);
 
-	controls_row->addSpacing(12);
+	controls_row->addSpacing(8);
 
 	auto *aspect_label = new QLabel(tr_text("PlayTape.GameCard.AspectRatio", "Proporcje:"), m_game_active_card);
 	aspect_label->setStyleSheet("color: #cbd5e1; font-size: 12px; font-weight: 600;");
 	controls_row->addWidget(aspect_label);
 
 	m_game_aspect_combo = new QComboBox(m_game_active_card);
+	m_game_aspect_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+	m_game_aspect_combo->setMinimumContentsLength(8);
 	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Fit", "Dopasuj proporcje (Paski)"));
 	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Fill", "Wypełnij (Kadrowanie)"));
 	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Stretch", "Rozciągnij (Stretched 4:3)"));
+	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Manual", "Ręczny (Custom / Studio)"));
 	connect(m_game_aspect_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_game_aspect_changed);
-	controls_row->addWidget(m_game_aspect_combo);
+	controls_row->addWidget(m_game_aspect_combo, 1);
 
-	controls_row->addSpacing(12);
+	controls_row->addSpacing(8);
 
 	m_game_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "Przypnij profil"), m_game_active_card);
 	m_game_pin_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#cbd5e1")));
 	m_game_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_game_pin_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	m_game_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
 	connect(m_game_pin_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_game_pin_clicked);
 	controls_row->addWidget(m_game_pin_btn);
 
-	controls_row->addStretch(1);
 	active_layout->addLayout(controls_row);
 
 	auto *btn_row = new QHBoxLayout();
@@ -1416,6 +1428,8 @@ void PlayTapeWorkspace::setup_games_view()
 	// Column 1: Hardware & Recording Status Card
 	auto *dash_replay_card = new QFrame(content);
 	dash_replay_card->setProperty("class", "PlayTapeCard");
+	dash_replay_card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	dash_replay_card->setMinimumWidth(0);
 	auto *dash_replay_layout = new QVBoxLayout(dash_replay_card);
 	dash_replay_layout->setContentsMargins(18, 16, 18, 16);
 	dash_replay_layout->setSpacing(12);
@@ -1444,6 +1458,7 @@ void PlayTapeWorkspace::setup_games_view()
 
 	m_game_replay_status_lbl = new QLabel("● Bufor RAM: Aktywny • 60 sekund w pamięci", hw_box);
 	m_game_replay_status_lbl->setStyleSheet("color: #35D5A1; font-size: 12px; font-weight: 700;");
+	m_game_replay_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_replay_status_lbl);
 
 	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
@@ -1453,18 +1468,22 @@ void PlayTapeWorkspace::setup_games_view()
 	m_game_encoder_lbl = new QLabel(QString("Enkoder wideo: %1 • 1080p60")
 		.arg(QString::fromStdString(enc_name)), hw_box);
 	m_game_encoder_lbl->setStyleSheet("color: #B9C2D1; font-size: 12px;");
+	m_game_encoder_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_encoder_lbl);
 
 	m_game_audio_status_lbl = new QLabel("Dźwięk: Gra (WASAPI) • Mikrofon: Wyciszony (Prywatność)", hw_box);
 	m_game_audio_status_lbl->setStyleSheet("color: #8995A9; font-size: 11px;");
+	m_game_audio_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_audio_status_lbl);
 
 	m_game_hotkey_lbl = new QLabel("Skrót zapisu:  [ Alt + 0 ] (Ostatnie 60s)", hw_box);
 	m_game_hotkey_lbl->setStyleSheet("color: #8B7BFF; font-weight: 700; font-size: 12px;");
+	m_game_hotkey_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_hotkey_lbl);
 
 	m_game_smart_status_lbl = new QLabel("⚡ Smart Clips: Wyłączone (Opt-in)", hw_box);
 	m_game_smart_status_lbl->setStyleSheet("color: #8995A9; font-size: 11px; font-weight: 600;");
+	m_game_smart_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_smart_status_lbl);
 
 	dash_replay_layout->addWidget(hw_box);
@@ -1492,6 +1511,8 @@ void PlayTapeWorkspace::setup_games_view()
 	// Column 2: Recent Saved Clip Quick Access Card with real 16:9 Thumbnail
 	m_recent_clip_card = new QFrame(content);
 	m_recent_clip_card->setProperty("class", "PlayTapeCard");
+	m_recent_clip_card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	m_recent_clip_card->setMinimumWidth(0);
 	auto *recent_layout = new QVBoxLayout(m_recent_clip_card);
 	recent_layout->setContentsMargins(18, 16, 18, 16);
 	recent_layout->setSpacing(10);
@@ -1570,10 +1591,12 @@ void PlayTapeWorkspace::setup_games_view()
 	// Title & Meta
 	m_recent_clip_title = new QLabel("Brak zapisanych powtórek", m_recent_clip_card);
 	m_recent_clip_title->setStyleSheet("color: #F5F6FC; font-size: 13px; font-weight: 700;");
+	m_recent_clip_title->setWordWrap(true);
 	recent_layout->addWidget(m_recent_clip_title);
 
 	m_recent_clip_meta = new QLabel("Naciśnij Alt+0 w grze, aby utworzyć klip.", m_recent_clip_card);
 	m_recent_clip_meta->setStyleSheet("color: #8995A9; font-size: 11px;");
+	m_recent_clip_meta->setWordWrap(true);
 	recent_layout->addWidget(m_recent_clip_meta);
 
 	// Action buttons row
@@ -2014,11 +2037,6 @@ void PlayTapeWorkspace::setup_studio_view()
 	auto *src_mgmt_row = new QHBoxLayout();
 	src_mgmt_row->setSpacing(8);
 
-	m_source_rename_btn = new QPushButton(tr_text("PlayTape.Studio.Rename", "Zmień nazwę"), m_studio_sidebar);
-	m_source_rename_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_source_rename_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_rename_clicked);
-	src_mgmt_row->addWidget(m_source_rename_btn, 1);
-
 	m_source_rename_btn = new QPushButton(tr_text("PlayTape.Studio.RenameSource", "Zmień nazwę"), m_studio_sidebar);
 	m_source_rename_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_source_rename_btn->setToolTip(tr_text("PlayTape.Studio.RenameTooltip", "Zmień nazwę zaznaczonego źródła"));
@@ -2120,6 +2138,12 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_studio_splitter->setStretchFactor(0, 3);
 	m_studio_splitter->setStretchFactor(1, 1);
 	m_studio_splitter->setSizes({800, 380});
+
+	connect(m_studio_splitter, &QSplitter::splitterMoved, this, [this](int, int) {
+		if (s_main_window && Config::instance().data().preview_enabled) {
+			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
+		}
+	});
 
 	layout->addWidget(m_studio_splitter, 1);
 }
@@ -4471,6 +4495,21 @@ void PlayTapeWorkspace::on_transform_fit_clicked()
 			obs_sceneitem_set_pos(item, &pos);
 			obs_frontend_save();
 			update_selected_source_properties(item);
+
+			// Synchronize with CaptureStateManager and GameProfile
+			ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Fit);
+			auto &pm = ServiceManager::instance().profile_manager();
+			auto prof = pm.active_profile();
+			prof.aspect_ratio_mode = core::AspectRatioMode::Fit;
+			prof.manual_override = true;
+			pm.save_or_update_profile(prof);
+
+			if (m_game_aspect_combo) {
+				m_game_aspect_combo->blockSignals(true);
+				m_game_aspect_combo->setCurrentIndex(0); // Fit
+				m_game_aspect_combo->blockSignals(false);
+			}
+
 			Logger::info(QString("PlayTapeWorkspace: FitToScreen successfully applied: scale=(%1, %2), pos=(%3, %4) on canvas %5x%6")
 			             .arg(s).arg(s).arg(pos.x).arg(pos.y).arg(ovi.base_width).arg(ovi.base_height).toStdString());
 		}
@@ -4497,6 +4536,21 @@ void PlayTapeWorkspace::on_transform_center_clicked()
 		obs_sceneitem_set_pos(item, &pos);
 		obs_frontend_save();
 		update_selected_source_properties(item);
+
+		// Synchronize Manual aspect ratio mode so tick() does not reposition it
+		ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Manual);
+		auto &pm = ServiceManager::instance().profile_manager();
+		auto prof = pm.active_profile();
+		prof.aspect_ratio_mode = core::AspectRatioMode::Manual;
+		prof.manual_override = true;
+		pm.save_or_update_profile(prof);
+
+		if (m_game_aspect_combo) {
+			m_game_aspect_combo->blockSignals(true);
+			m_game_aspect_combo->setCurrentIndex(3); // Manual
+			m_game_aspect_combo->blockSignals(false);
+		}
+
 		Logger::info(QString("PlayTapeWorkspace: CenterToScreen successfully applied: pos=(%1, %2)").arg(pos.x).arg(pos.y).toStdString());
 	}
 }
@@ -4523,6 +4577,21 @@ void PlayTapeWorkspace::on_transform_stretch_clicked()
 			obs_sceneitem_set_pos(item, &pos);
 			obs_frontend_save();
 			update_selected_source_properties(item);
+
+			// Synchronize with CaptureStateManager and GameProfile
+			ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Stretch);
+			auto &pm = ServiceManager::instance().profile_manager();
+			auto prof = pm.active_profile();
+			prof.aspect_ratio_mode = core::AspectRatioMode::Stretch;
+			prof.manual_override = true;
+			pm.save_or_update_profile(prof);
+
+			if (m_game_aspect_combo) {
+				m_game_aspect_combo->blockSignals(true);
+				m_game_aspect_combo->setCurrentIndex(2); // Stretch
+				m_game_aspect_combo->blockSignals(false);
+			}
+
 			Logger::info(QString("PlayTapeWorkspace: StretchToScreen successfully applied: scale=(%1, %2), pos=(0, 0)")
 			             .arg(scale.x).arg(scale.y).toStdString());
 		}
@@ -4544,6 +4613,21 @@ void PlayTapeWorkspace::on_transform_reset_clicked()
 	obs_sceneitem_set_pos(item, &pos);
 	obs_frontend_save();
 	update_selected_source_properties(item);
+
+	// In ResetTransform, switch to Manual so automated ticks do not overwrite
+	ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Manual);
+	auto &pm = ServiceManager::instance().profile_manager();
+	auto prof = pm.active_profile();
+	prof.aspect_ratio_mode = core::AspectRatioMode::Manual;
+	prof.manual_override = true;
+	pm.save_or_update_profile(prof);
+
+	if (m_game_aspect_combo) {
+		m_game_aspect_combo->blockSignals(true);
+		m_game_aspect_combo->setCurrentIndex(3); // Manual
+		m_game_aspect_combo->blockSignals(false);
+	}
+
 	Logger::info("PlayTapeWorkspace: ResetTransform successfully applied: scale=(1, 1), pos=(0, 0)");
 }
 

@@ -102,9 +102,64 @@ void run_game_profile_tests()
 	assert(!mgr2.find_profile("exe:cyberpunk2077.exe").has_value());
 	std::cout << "[PASS] Safe profile deletion and default protection" << std::endl;
 
+	// Test 8: M5-F Per-Game Defaults (CS2 Stretched, LoL Client Window, LoL Game Hook)
+	GameIdentity cs2_ident;
+	cs2_ident.game_name = "Counter-Strike 2";
+	cs2_ident.exe_name = "cs2.exe";
+	cs2_ident.source = GameSource::Steam;
+	cs2_ident.extra_id = "730";
+	GameProfile cs2_p = mgr2.get_or_create_profile_for_game(cs2_ident);
+	assert(cs2_p.capture_method == CaptureMethod::GameCapture);
+	assert(cs2_p.aspect_ratio_mode == AspectRatioMode::Stretch);
+
+	GameIdentity lol_client_ident;
+	lol_client_ident.game_name = "League of Legends Client";
+	lol_client_ident.exe_name = "leagueclientux.exe";
+	lol_client_ident.source = GameSource::KnownList;
+	GameProfile lol_client_p = mgr2.get_or_create_profile_for_game(lol_client_ident);
+	assert(lol_client_p.capture_method == CaptureMethod::WindowCapture);
+	assert(lol_client_p.aspect_ratio_mode == AspectRatioMode::Fit);
+
+	GameIdentity lol_game_ident;
+	lol_game_ident.game_name = "League of Legends";
+	lol_game_ident.exe_name = "league of legends.exe";
+	lol_game_ident.source = GameSource::KnownList;
+	GameProfile lol_game_p = mgr2.get_or_create_profile_for_game(lol_game_ident);
+	assert(lol_game_p.capture_method == CaptureMethod::GameCapture);
+	assert(lol_game_p.aspect_ratio_mode == AspectRatioMode::Fit);
+	std::cout << "[PASS] M5-F Per-Game Defaults (CS2 Stretch, LoL Client Window, LoL Game Hook)" << std::endl;
+
+	// Test 9: M5-F Crop Settings & Manual Override Persistence
+	mgr2.update_crop_settings(cs2_p.profile_id, 10, 20, 30, 40);
+	mgr2.update_aspect_ratio_mode(cs2_p.profile_id, AspectRatioMode::Manual);
+	auto updated_cs2 = mgr2.find_profile(cs2_p.profile_id);
+	assert(updated_cs2.has_value());
+	assert(updated_cs2->crop_left == 10);
+	assert(updated_cs2->crop_top == 20);
+	assert(updated_cs2->crop_right == 30);
+	assert(updated_cs2->crop_bottom == 40);
+	assert(updated_cs2->aspect_ratio_mode == AspectRatioMode::Manual);
+	assert(updated_cs2->manual_override == true);
+
+	// Teardown and reload to test disk persistence
 	mgr2.teardown();
+
+	auto &mgr3 = GameProfileManager::instance();
+	mgr3.set_custom_profiles_path(test_path);
+	mgr3.initialize();
+	auto reloaded_crop = mgr3.find_profile(cs2_p.profile_id);
+	assert(reloaded_crop.has_value());
+	assert(reloaded_crop->crop_left == 10);
+	assert(reloaded_crop->crop_top == 20);
+	assert(reloaded_crop->crop_right == 30);
+	assert(reloaded_crop->crop_bottom == 40);
+	assert(reloaded_crop->aspect_ratio_mode == AspectRatioMode::Manual);
+	assert(reloaded_crop->manual_override == true);
+	std::cout << "[PASS] M5-F Crop and Manual Override Disk Persistence" << std::endl;
+
+	mgr3.teardown();
 	if (std::filesystem::exists(test_path)) {
 		std::filesystem::remove(test_path);
 	}
-	std::cout << "All M2-B Game Profile Manager tests PASSED!" << std::endl;
+	std::cout << "All M2-B / M5-F Game Profile Manager tests PASSED!" << std::endl;
 }

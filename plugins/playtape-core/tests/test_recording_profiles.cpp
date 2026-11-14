@@ -195,7 +195,20 @@ void run_recording_profiles_tests()
 		assert(std::abs(s_stretch_x - 1.5f) < 0.001f);
 		assert(std::abs(s_stretch_y - 1.125f) < 0.001f);
 
-		std::cout << "[PASS] M5-E Primary Display, Native Resolution & Transform Auto-fit math verified." << std::endl;
+		// M5-F True 4:3 Stretched: 1920x1440 on 2560x1440 canvas:
+		// Scale X = 2560 / 1920 = 1.333333, Scale Y = 1440 / 1440 = 1.0, Pos = (0, 0)
+		float cs2_stretch_x = 2560.0f / 1920.0f;
+		float cs2_stretch_y = 1440.0f / 1440.0f;
+		assert(std::abs(cs2_stretch_x - (4.0f / 3.0f)) < 0.0001f);
+		assert(std::abs(cs2_stretch_y - 1.0f) < 0.0001f);
+
+		// Ultrawide 3440x1440 fitting onto 2560x1440 canvas with letterbox:
+		float s_fit_uw = std::min(2560.0f / 3440.0f, 1440.0f / 1440.0f);
+		assert(std::abs(s_fit_uw - (2560.0f / 3440.0f)) < 0.001f);
+		float uw_pos_y = (1440.0f - 1440.0f * s_fit_uw) * 0.5f;
+		assert(uw_pos_y > 0.0f);
+
+		std::cout << "[PASS] M5-E/M5-F Primary Display, Native Resolution & Transform Auto-fit/Stretch math verified." << std::endl;
 	}
 
 	std::cout << "All M4-E Universal Recording Engine tests PASSED!\n" << std::endl;

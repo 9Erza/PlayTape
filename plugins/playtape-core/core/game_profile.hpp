@@ -53,7 +53,8 @@ inline const char *capture_method_to_locale_key(CaptureMethod method)
 enum class AspectRatioMode {
 	Fit = 0,     // Preserve aspect ratio with letterbox/pillarbox
 	Fill = 1,    // Uniform scale to fill 16:9 canvas (crop)
-	Stretch = 2  // Stretch to canvas (e.g. 1280x960 4:3 stretched to 1920x1080 16:9)
+	Stretch = 2, // Stretch to canvas (independent X/Y, e.g. 1920x1440/1280x960 4:3 stretched to 16:9)
+	Manual = 3   // Manual transform set by user (never automatically overridden)
 };
 
 inline const char *aspect_ratio_mode_to_string(AspectRatioMode mode)
@@ -65,6 +66,8 @@ inline const char *aspect_ratio_mode_to_string(AspectRatioMode mode)
 		return "fill";
 	case AspectRatioMode::Stretch:
 		return "stretch";
+	case AspectRatioMode::Manual:
+		return "manual";
 	default:
 		return "fit";
 	}
@@ -78,6 +81,9 @@ inline AspectRatioMode aspect_ratio_mode_from_string(const std::string &str)
 	if (str == "stretch") {
 		return AspectRatioMode::Stretch;
 	}
+	if (str == "manual") {
+		return AspectRatioMode::Manual;
+	}
 	return AspectRatioMode::Fit;
 }
 
@@ -90,6 +96,8 @@ inline const char *aspect_ratio_mode_to_locale_key(AspectRatioMode mode)
 		return "PlayTape.AspectRatio.Fill";
 	case AspectRatioMode::Stretch:
 		return "PlayTape.AspectRatio.Stretch";
+	case AspectRatioMode::Manual:
+		return "PlayTape.AspectRatio.Manual";
 	default:
 		return "PlayTape.AspectRatio.Fit";
 	}
@@ -103,7 +111,14 @@ struct GameProfile {
 	std::string scene_name;       // Assigned OBS scene name: "PlayTape - Counter-Strike 2"
 	uint32_t replay_seconds = 60; // 0 = inherit global config
 	CaptureMethod capture_method = CaptureMethod::GameCapture;
+	CaptureMethod active_capture_method = CaptureMethod::GameCapture;
 	AspectRatioMode aspect_ratio_mode = AspectRatioMode::Fit;
+	int crop_left = 0;
+	int crop_top = 0;
+	int crop_right = 0;
+	int crop_bottom = 0;
+	bool auto_fit_mode = true;    // Auto-fit on frame dimension arrival
+	bool manual_override = false; // True if user explicitly selected capture method or aspect ratio
 	bool is_pinned = false;       // If pinned, automation will not auto-switch away from this profile
 	std::string notes;
 

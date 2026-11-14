@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.18.1",
+    [string]$Version = "0.18.2",
     [string]$StagingDir = "dist\staging",
     [string]$OutDir = "dist"
 )
