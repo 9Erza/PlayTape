@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M5-A: Real Product Completion & Premium Desktop Experience
+; M5-B: Real-World Stability, Gaming Performance & Production Optimization
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.15.0"
+#define MyAppVersion "0.16.0"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

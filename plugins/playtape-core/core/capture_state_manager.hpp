@@ -139,7 +139,7 @@ private:
 	std::atomic<bool> initialized_{false};
 	bool test_mode_ = false;
 
-	mutable std::mutex mutex_;
+	mutable std::recursive_mutex mutex_;
 	CaptureStatus status_;
 	GameIdentity current_identity_;
 	GameProfile current_profile_;

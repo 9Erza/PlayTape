@@ -421,6 +421,12 @@ bool ReplayController::is_auto_replay_enabled() const
 ReplayState ReplayController::state() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	if (!test_mode_ && obs_initialized()) {
+		if (!obs_frontend_replay_buffer_active() &&
+		    (state_ == ReplayState::Buffering || state_ == ReplayState::ExternallyControlled)) {
+			return is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled;
+		}
+	}
 	return state_;
 }
 

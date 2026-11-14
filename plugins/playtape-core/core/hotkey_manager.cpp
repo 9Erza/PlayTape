@@ -259,25 +259,33 @@ bool HotkeyManager::check_conflict(PlayTapeHotkeyId id, const std::string &combo
 
 bool HotkeyManager::set_hotkey_combo(PlayTapeHotkeyId id, const std::string &combo_str)
 {
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	std::string norm = normalize_combo_string(combo_str);
+	bool found = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-	PlayTapeHotkeyId conflict_id;
-	if (!norm.empty() && check_conflict(id, norm, conflict_id)) {
-		Logger::warning("Hotkey conflict: [" + norm + "] already assigned to another action.");
-		return false;
+		PlayTapeHotkeyId conflict_id;
+		if (!norm.empty() && check_conflict(id, norm, conflict_id)) {
+			Logger::warning("Hotkey conflict: [" + norm + "] already assigned to another action.");
+			return false;
+		}
+
+		for (auto &def : definitions_) {
+			if (def.id == id) {
+				def.current_combo = norm;
+				Config::instance().data().hotkeys[def.action_name] = norm;
+				Config::instance().save();
+
+				apply_binding(def);
+				found = true;
+				break;
+			}
+		}
 	}
 
-	for (auto &def : definitions_) {
-		if (def.id == id) {
-			def.current_combo = norm;
-			Config::instance().data().hotkeys[def.action_name] = norm;
-			Config::instance().save();
-
-			apply_binding(def);
-			notify_listeners(id, norm);
-			return true;
-		}
+	if (found) {
+		notify_listeners(id, norm);
+		return true;
 	}
 	return false;
 }
@@ -289,13 +297,17 @@ bool HotkeyManager::clear_hotkey(PlayTapeHotkeyId id)
 
 bool HotkeyManager::reset_to_default(PlayTapeHotkeyId id)
 {
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	for (const auto &def : definitions_) {
-		if (def.id == id) {
-			return set_hotkey_combo(id, def.default_combo);
+	std::string default_combo;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		for (const auto &def : definitions_) {
+			if (def.id == id) {
+				default_combo = def.default_combo;
+				break;
+			}
 		}
 	}
-	return false;
+	return set_hotkey_combo(id, default_combo);
 }
 
 void HotkeyManager::add_listener(void *subscriber, HotkeyChangeListener listener)
@@ -312,7 +324,12 @@ void HotkeyManager::remove_listener(void *subscriber)
 
 void HotkeyManager::notify_listeners(PlayTapeHotkeyId id, const std::string &combo)
 {
-	for (const auto &[key, cb] : listeners_) {
+	std::unordered_map<void *, HotkeyChangeListener> callbacks_copy;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		callbacks_copy = listeners_;
+	}
+	for (const auto &[key, cb] : callbacks_copy) {
 		if (cb) {
 			cb(id, combo);
 		}

@@ -48,7 +48,7 @@ CaptureStateManager &CaptureStateManager::instance()
 
 bool CaptureStateManager::initialize()
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	if (initialized_) {
 		return true;
 	}
@@ -67,38 +67,42 @@ bool CaptureStateManager::initialize()
 
 void CaptureStateManager::shutdown()
 {
-	std::lock_guard<std::mutex> lock(mutex_);
-	if (!initialized_) {
-		return;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		if (!initialized_) {
+			return;
+		}
+		initialized_ = false;
 	}
-
-	initialized_ = false;
-	listeners_.clear();
+	{
+		std::lock_guard<std::mutex> lk(listeners_mutex_);
+		listeners_.clear();
+	}
 	Logger::info("CaptureStateManager shut down.");
 }
 
 CaptureStatus CaptureStateManager::status() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return status_;
 }
 
 CaptureState CaptureStateManager::state() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return status_.state;
 }
 
 CaptureMethod CaptureStateManager::active_method() const
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return status_.method;
 }
 
 void CaptureStateManager::set_preferred_method(CaptureMethod method)
 {
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		status_.method = method;
 		status_.retry_count = 0;
 		current_profile_.capture_method = method;
@@ -127,7 +131,7 @@ void CaptureStateManager::set_preferred_method(CaptureMethod method)
 void CaptureStateManager::set_aspect_ratio_mode(AspectRatioMode mode)
 {
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		status_.aspect_mode = mode;
 		current_profile_.aspect_ratio_mode = mode;
 	}
@@ -173,7 +177,7 @@ void CaptureStateManager::set_aspect_ratio_mode(AspectRatioMode mode)
 
 void CaptureStateManager::handle_profile_changed(const GameProfile &profile)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	current_profile_ = profile;
 	status_.method = profile.capture_method;
 	status_.aspect_mode = profile.aspect_ratio_mode;
@@ -183,14 +187,14 @@ void CaptureStateManager::handle_profile_changed(const GameProfile &profile)
 void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &session)
 {
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		current_session_state_ = session.state;
 	}
 
 	switch (session.state) {
 	case GameSessionState::GameRunningForeground: {
 		{
-			std::lock_guard<std::mutex> lock(mutex_);
+			std::lock_guard<std::recursive_mutex> lock(mutex_);
 			current_identity_ = session.identity;
 		}
 
@@ -223,7 +227,7 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 		}
 
 		{
-			std::lock_guard<std::mutex> lock(mutex_);
+			std::lock_guard<std::recursive_mutex> lock(mutex_);
 			current_profile_ = profile;
 			status_.method = profile.capture_method;
 			status_.aspect_mode = profile.aspect_ratio_mode;
@@ -249,14 +253,14 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 	}
 
 	case GameSessionState::GameRunningBackground: {
-		std::lock_guard<std::mutex> lock(mutex_);
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		set_state_locked(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)");
 		break;
 	}
 
 	case GameSessionState::GameExited:
 	case GameSessionState::NotRunning: {
-		std::lock_guard<std::mutex> lock(mutex_);
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		status_.width = 0;
 		status_.height = 0;
 		status_.is_hooked = false;
@@ -434,7 +438,7 @@ void CaptureStateManager::tick()
 		return;
 	}
 
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 
 	if (current_session_state_ == GameSessionState::NotRunning ||
 	    current_session_state_ == GameSessionState::GameExited) {
@@ -527,7 +531,7 @@ void CaptureStateManager::tick()
 
 void CaptureStateManager::inject_state(CaptureState state, uint32_t width, uint32_t height, const std::string &diag)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	status_.width = width;
 	status_.height = height;
 	status_.is_hooked = (width > 0 && height > 0);

@@ -372,6 +372,14 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 		QMetaObject::invokeMethod(this, "update_recent_clip_display", Qt::QueuedConnection);
 	});
 
+	// Listen to ReplayController state changes for immediate reactive UI feedback
+	ServiceManager::instance().replay_controller().add_state_listener(this, [this](ReplayState, ReplayOwnership, const ReplayDiagnostics &) {
+		QMetaObject::invokeMethod(this, [this]() {
+			update_replay_status_ui();
+			update_game_status_ui();
+		}, Qt::QueuedConnection);
+	});
+
 	update_hotkey_labels();
 	update_window_title();
 
@@ -381,6 +389,7 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 
 PlayTapeWorkspace::~PlayTapeWorkspace()
 {
+	ServiceManager::instance().replay_controller().remove_state_listener(this);
 	core::ClipIndexManager::instance().remove_change_listener(this);
 	core::ClipIndexManager::instance().remove_thumbnail_listener(this);
 	ServiceManager::instance().smart_clip_manager().remove_status_listener(this);
@@ -3194,6 +3203,11 @@ void PlayTapeWorkspace::update_replay_status_ui()
 {
 	auto &replay = ServiceManager::instance().replay_controller();
 	ReplayState state = replay.state();
+	if (!m_is_fixture_mode && !replay.is_test_mode() && !obs_frontend_replay_buffer_active()) {
+		if (state == ReplayState::Buffering || state == ReplayState::ExternallyControlled) {
+			state = replay.is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled;
+		}
+	}
 	uint32_t dur = Config::instance().data().replay_buffer_seconds;
 
 	switch (state) {
@@ -5242,7 +5256,11 @@ void PlayTapeWorkspace::on_notification_close_clicked()
 void PlayTapeWorkspace::handle_replay_saved_feedback()
 {
 	auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
-	if (!clip.path.empty()) {
+	if (clip.path.empty() || !QFileInfo::exists(QString::fromStdString(clip.path))) {
+		Logger::warning("PlayTapeWorkspace: handle_replay_saved_feedback received, but clip file does not exist on disk yet: " + clip.path);
+		return;
+	}
+	{
 		auto session = ServiceManager::instance().discovery_service().current_session();
 		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
 		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
