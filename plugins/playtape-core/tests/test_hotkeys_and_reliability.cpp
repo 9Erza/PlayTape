@@ -21,7 +21,7 @@ void run_hotkeys_and_reliability_tests()
 	// Case 1: Versioning and Branding checks
 	{
 		std::string ver = playtape::version();
-		assert(ver == "0.17.0-m5c" || ver.rfind("0.1", 0) == 0);
+		assert(ver == "0.18.0-m5d" || ver == "0.17.0-m5c" || ver.rfind("0.1", 0) == 0);
 		std::string full_ver = playtape::full_version_string();
 		assert(full_ver.find("PlayTape") != std::string::npos);
 		assert(std::string(playtape::commit_hash()).length() > 0);

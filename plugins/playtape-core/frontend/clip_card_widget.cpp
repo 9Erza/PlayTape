@@ -314,13 +314,19 @@ void ClipCardWidget::refresh_display()
 	}
 
 	// Thumbnail
-	if (!m_meta.thumbnail_path.empty() && QFileInfo::exists(QString::fromStdString(m_meta.thumbnail_path))) {
-		QPixmap pm(QString::fromStdString(m_meta.thumbnail_path));
+	QString current_thumb = QString::fromStdString(m_meta.thumbnail_path);
+	if (!current_thumb.isEmpty() && QFileInfo::exists(current_thumb)) {
+		if (m_loaded_thumbnail_path == current_thumb && !m_thumb_label->pixmap().isNull()) {
+			return; // Thumbnail already loaded and active
+		}
+		QPixmap pm(current_thumb);
 		if (!pm.isNull()) {
 			m_thumb_label->setPixmap(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			m_loaded_thumbnail_path = current_thumb;
 			return;
 		}
 	}
+	m_loaded_thumbnail_path.clear();
 
 	// Polished thumbnail fallback placeholder
 	QSize sz = m_thumb_label->size();
@@ -360,6 +366,7 @@ void ClipCardWidget::update_thumbnail(const QString &thumb_path)
 		QPixmap pm(thumb_path);
 		if (!pm.isNull()) {
 			m_thumb_label->setPixmap(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			m_loaded_thumbnail_path = thumb_path;
 		}
 	}
 }

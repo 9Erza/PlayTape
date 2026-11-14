@@ -158,6 +158,13 @@ void ClipTimelineWidget::load_filmstrip(const QString &clip_path, qint64 duratio
 			}
 		});
 
+	connect(m_thumbnail_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+		if (m_thumbnail_proc) {
+			m_thumbnail_proc->deleteLater();
+			m_thumbnail_proc = nullptr;
+		}
+	});
+
 	// Fast ffmpeg command to extract frames:
 	double total_sec = duration_ms / 1000.0;
 	if (total_sec < 1.0) total_sec = 1.0;

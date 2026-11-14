@@ -44,6 +44,7 @@ private:
 	void refresh_display();
 
 	core::ClipMetadata m_meta;
+	QString m_loaded_thumbnail_path;
 
 	QFrame *m_thumb_container = nullptr;
 	QLabel *m_thumb_label = nullptr;

@@ -226,6 +226,8 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			}
 		}
 
+		CaptureStatus notify_status;
+		bool should_notify = false;
 		{
 			std::lock_guard<std::recursive_mutex> lock(mutex_);
 			current_profile_ = profile;
@@ -233,7 +235,10 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			status_.aspect_mode = profile.aspect_ratio_mode;
 			status_.scene_name = profile.scene_name;
 			status_.retry_count = 0;
-			set_state_locked(CaptureState::Preparing, "Nawiązywanie połączenia z grą...");
+			should_notify = update_state_internal(CaptureState::Preparing, "Nawiązywanie połączenia z grą...", notify_status);
+		}
+		if (should_notify) {
+			notify_listeners(notify_status);
 		}
 
 		// Ensure native capture source in scene
@@ -253,19 +258,33 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 	}
 
 	case GameSessionState::GameRunningBackground: {
-		std::lock_guard<std::recursive_mutex> lock(mutex_);
-		set_state_locked(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)");
+		CaptureStatus notify_status;
+		bool should_notify = false;
+		{
+			std::lock_guard<std::recursive_mutex> lock(mutex_);
+			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)", notify_status);
+		}
+		if (should_notify) {
+			notify_listeners(notify_status);
+		}
 		break;
 	}
 
 	case GameSessionState::GameExited:
 	case GameSessionState::NotRunning: {
-		std::lock_guard<std::recursive_mutex> lock(mutex_);
-		status_.width = 0;
-		status_.height = 0;
-		status_.is_hooked = false;
-		status_.retry_count = 0;
-		set_state_locked(CaptureState::Stopped, "Gra została zamknięta");
+		CaptureStatus notify_status;
+		bool should_notify = false;
+		{
+			std::lock_guard<std::recursive_mutex> lock(mutex_);
+			status_.width = 0;
+			status_.height = 0;
+			status_.is_hooked = false;
+			status_.retry_count = 0;
+			should_notify = update_state_internal(CaptureState::Stopped, "Gra została zamknięta", notify_status);
+		}
+		if (should_notify) {
+			notify_listeners(notify_status);
+		}
 		break;
 	}
 	}
@@ -438,107 +457,107 @@ void CaptureStateManager::tick()
 		return;
 	}
 
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	CaptureStatus notify_status;
+	bool should_notify = false;
 
-	if (current_session_state_ == GameSessionState::NotRunning ||
-	    current_session_state_ == GameSessionState::GameExited) {
-		set_state_locked(CaptureState::NotDetected, "Oczekiwanie na uruchomienie gry");
-		return;
-	}
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-	if (current_session_state_ == GameSessionState::GameRunningBackground) {
-		set_state_locked(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)");
-		return;
-	}
+		if (current_session_state_ == GameSessionState::NotRunning ||
+		    current_session_state_ == GameSessionState::GameExited) {
+			should_notify = update_state_internal(CaptureState::NotDetected, "Oczekiwanie na uruchomienie gry", notify_status);
+		} else if (current_session_state_ == GameSessionState::GameRunningBackground) {
+			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)", notify_status);
+		} else if (obs_initialized()) {
+			obs_source_t *scene_source = obs_frontend_get_current_scene();
+			if (scene_source) {
+				obs_scene_t *scene = obs_scene_from_source(scene_source);
+				if (scene) {
+					obs_sceneitem_t *capture_item = nullptr;
+					obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
+						obs_source_t *s = obs_sceneitem_get_source(i);
+						if (s) {
+							const char *id = obs_source_get_id(s);
+							if (id && (strcmp(id, "game_capture") == 0 ||
+							           strcmp(id, "window_capture") == 0 ||
+							           strcmp(id, "monitor_capture") == 0)) {
+								*reinterpret_cast<obs_sceneitem_t **>(param) = i;
+								return false;
+							}
+						}
+						return true;
+					}, &capture_item);
 
-	if (!obs_initialized()) {
-		return;
-	}
+					if (!capture_item) {
+						should_notify = update_state_internal(CaptureState::Preparing, "Przygotowywanie źródła przechwytywania...", notify_status);
+					} else {
+						obs_source_t *src = obs_sceneitem_get_source(capture_item);
+						uint32_t w = obs_source_get_width(src);
+						uint32_t h = obs_source_get_height(src);
 
-	// Inspect capture source in active scene
-	obs_source_t *scene_source = obs_frontend_get_current_scene();
-	if (!scene_source) {
-		return;
-	}
+						if (w > 0 && h > 0) {
+							// Active frames acquired
+							status_.width = w;
+							status_.height = h;
+							status_.retry_count = 0;
+							status_.is_hooked = true;
+							status_.has_active_frames = true;
+							status_.last_frame_ts = static_cast<uint64_t>(current_epoch_seconds());
+							status_.source_name = obs_source_get_name(src);
 
-	obs_scene_t *scene = obs_scene_from_source(scene_source);
-	if (!scene) {
-		obs_source_release(scene_source);
-		return;
-	}
+							std::string method_str = (status_.method == CaptureMethod::WindowCapture) ? "WGC" : "Hook";
+							should_notify = update_state_internal(CaptureState::Capturing,
+							                 "Przechwytywanie aktywne: " + std::to_string(w) + "x" + std::to_string(h) + " (" + method_str + ")", notify_status);
+						} else {
+							// No frames yet
+							status_.retry_count++;
+							status_.has_active_frames = false;
+							status_.is_hooked = false;
 
-	obs_sceneitem_t *capture_item = nullptr;
-	obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
-		obs_source_t *s = obs_sceneitem_get_source(i);
-		if (s) {
-			const char *id = obs_source_get_id(s);
-			if (id && (strcmp(id, "game_capture") == 0 ||
-			           strcmp(id, "window_capture") == 0 ||
-			           strcmp(id, "monitor_capture") == 0)) {
-				*reinterpret_cast<obs_sceneitem_t **>(param) = i;
-				return false;
+							if (status_.retry_count <= 6) { // ~3 seconds grace
+								should_notify = update_state_internal(CaptureState::Preparing, "Nawiązywanie połączenia z grą...", notify_status);
+							} else {
+								std::string msg;
+								if (status_.method == CaptureMethod::GameCapture &&
+								    (current_identity_.exe_name == "cs2.exe" || current_identity_.extra_id == "730")) {
+									msg = "Counter-Strike 2 blokuje Game Capture w trybie zaufanym (VAC). Przełącz na Window Capture (WGC).";
+								} else if (status_.method == CaptureMethod::GameCapture) {
+									msg = "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.";
+								} else {
+									msg = "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.";
+								}
+								should_notify = update_state_internal(CaptureState::CaptureFailed, msg, notify_status);
+							}
+						}
+					}
+				}
+				obs_source_release(scene_source);
 			}
 		}
-		return true;
-	}, &capture_item);
-
-	if (!capture_item) {
-		obs_source_release(scene_source);
-		set_state_locked(CaptureState::Preparing, "Przygotowywanie źródła przechwytywania...");
-		return;
 	}
 
-	obs_source_t *src = obs_sceneitem_get_source(capture_item);
-	uint32_t w = obs_source_get_width(src);
-	uint32_t h = obs_source_get_height(src);
-	obs_source_release(scene_source);
-
-	if (w > 0 && h > 0) {
-		// Active frames acquired
-		status_.width = w;
-		status_.height = h;
-		status_.retry_count = 0;
-		status_.is_hooked = true;
-		status_.has_active_frames = true;
-		status_.last_frame_ts = static_cast<uint64_t>(current_epoch_seconds());
-		status_.source_name = obs_source_get_name(src);
-
-		std::string method_str = (status_.method == CaptureMethod::WindowCapture) ? "WGC" : "Hook";
-		set_state_locked(CaptureState::Capturing,
-		                 "Przechwytywanie aktywne: " + std::to_string(w) + "x" + std::to_string(h) + " (" + method_str + ")");
-	} else {
-		// No frames yet
-		status_.retry_count++;
-		status_.has_active_frames = false;
-		status_.is_hooked = false;
-
-		if (status_.retry_count <= 6) { // ~3 seconds grace
-			set_state_locked(CaptureState::Preparing, "Nawiązywanie połączenia z grą...");
-		} else {
-			std::string msg;
-			if (status_.method == CaptureMethod::GameCapture &&
-			    (current_identity_.exe_name == "cs2.exe" || current_identity_.extra_id == "730")) {
-				msg = "Counter-Strike 2 blokuje Game Capture w trybie zaufanym (VAC). Przełącz na Window Capture (WGC).";
-			} else if (status_.method == CaptureMethod::GameCapture) {
-				msg = "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.";
-			} else {
-				msg = "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.";
-			}
-			set_state_locked(CaptureState::CaptureFailed, msg);
-		}
+	if (should_notify) {
+		notify_listeners(notify_status);
 	}
 }
 
 void CaptureStateManager::inject_state(CaptureState state, uint32_t width, uint32_t height, const std::string &diag)
 {
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	status_.width = width;
-	status_.height = height;
-	status_.is_hooked = (width > 0 && height > 0);
-	set_state_locked(state, diag);
+	CaptureStatus notify_status;
+	bool should_notify = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		status_.width = width;
+		status_.height = height;
+		status_.is_hooked = (width > 0 && height > 0);
+		should_notify = update_state_internal(state, diag, notify_status);
+	}
+	if (should_notify) {
+		notify_listeners(notify_status);
+	}
 }
 
-void CaptureStateManager::set_state_locked(CaptureState state, const std::string &diag)
+bool CaptureStateManager::update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status)
 {
 	if (status_.state != state || (!diag.empty() && status_.diagnostic_message != diag)) {
 		status_.state = state;
@@ -546,8 +565,10 @@ void CaptureStateManager::set_state_locked(CaptureState state, const std::string
 			status_.diagnostic_message = diag;
 		}
 		status_.last_status_change_epoch = current_epoch_seconds();
-		notify_listeners_locked();
+		out_status = status_;
+		return true;
 	}
+	return false;
 }
 
 void CaptureStateManager::add_status_listener(void *subscriber, CaptureStateCallback cb)
@@ -562,17 +583,22 @@ void CaptureStateManager::remove_status_listener(void *subscriber)
 	listeners_.erase(subscriber);
 }
 
-void CaptureStateManager::notify_listeners_locked()
+void CaptureStateManager::notify_listeners(const CaptureStatus &status)
 {
 	std::unordered_map<void *, CaptureStateCallback> cbs;
 	{
 		std::lock_guard<std::mutex> lock(listeners_mutex_);
 		cbs = listeners_;
 	}
-	CaptureStatus copy = status_;
 	for (const auto &[key, cb] : cbs) {
 		if (cb) {
-			cb(copy);
+			try {
+				cb(status);
+			} catch (const std::exception &e) {
+				Logger::error(std::string("Exception in CaptureStateManager listener: ") + e.what());
+			} catch (...) {
+				Logger::error("Unknown exception in CaptureStateManager listener.");
+			}
 		}
 	}
 }

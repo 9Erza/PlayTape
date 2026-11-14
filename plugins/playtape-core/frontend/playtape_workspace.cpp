@@ -3016,7 +3016,10 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
 
 	if (tab != WorkspaceTab::Studio) {
-		// Suspend preview rendering when not on Studio tab to save GPU cycles
+		// Suspend preview rendering and audio peak meters when not on Studio tab to save CPU and GPU cycles
+		if (m_audio_mixer) {
+			m_audio_mixer->set_meter_updates_enabled(false);
+		}
 		if (s_main_window) {
 			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
 		}
@@ -3024,7 +3027,10 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 			s_canvas_editor->setVisible(false);
 		}
 	} else {
-		// In Studio: respect preview_enabled setting
+		// In Studio: resume audio peak meters and respect preview_enabled setting
+		if (m_audio_mixer) {
+			m_audio_mixer->set_meter_updates_enabled(true);
+		}
 		bool prev_enabled = Config::instance().data().preview_enabled;
 		if (s_main_window) {
 			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
@@ -5845,15 +5851,19 @@ void PlayTapeWorkspace::validate_window_geometry()
 {
 	if (!s_main_window) return;
 	QRect geom = s_main_window->geometry();
-	bool visible_on_any_screen = false;
+	QRect title_bar_rect(geom.x(), geom.y(), geom.width(), std::min(48, geom.height()));
+	bool header_visible_on_any_screen = false;
 	const auto screens = QGuiApplication::screens();
 	for (auto *screen : screens) {
-		if (screen && screen->availableGeometry().intersects(geom)) {
-			visible_on_any_screen = true;
-			break;
+		if (screen) {
+			QRect inter = screen->availableGeometry().intersected(title_bar_rect);
+			if (inter.width() >= 100 && inter.height() >= 30) {
+				header_visible_on_any_screen = true;
+				break;
+			}
 		}
 	}
-	if (!visible_on_any_screen && !screens.empty()) {
+	if (!header_visible_on_any_screen && !screens.empty()) {
 		QScreen *primary = QGuiApplication::primaryScreen();
 		if (!primary) primary = screens.front();
 		QRect avail = primary->availableGeometry();
@@ -5862,7 +5872,7 @@ void PlayTapeWorkspace::validate_window_geometry()
 		int x = avail.x() + (avail.width() - w) / 2;
 		int y = avail.y() + (avail.height() - h) / 2;
 		s_main_window->setGeometry(x, y, w, h);
-		Logger::info("PlayTape window off-screen; repositioned to primary monitor center.");
+		Logger::info("PlayTape window off-screen or un-grabbable header; repositioned to primary monitor center.");
 	}
 }
 

@@ -576,6 +576,10 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 			notify_thumbnail_ready(clip_id, it->second.thumbnail_path);
 			return;
 		}
+
+		if (pending_thumbnails_.find(clip_id) != pending_thumbnails_.end()) {
+			return; // Thumbnail extraction already in flight
+		}
 	}
 
 	if (test_mode_ || file_path.empty()) return;
@@ -595,9 +599,22 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 	QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
 	if (ffmpeg_bin.isEmpty()) return;
 
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		pending_thumbnails_.insert(clip_id);
+	}
+
 	auto *proc = new QProcess();
+	auto cleanup = [this, proc, clip_id]() {
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			pending_thumbnails_.erase(clip_id);
+		}
+		proc->deleteLater();
+	};
+
 	QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-		[this, proc, clip_id, thumb_path](int exit_code) {
+		[this, cleanup, clip_id, thumb_path](int exit_code) {
 			if (exit_code == 0 && QFile::exists(QString::fromStdString(thumb_path))) {
 				{
 					std::lock_guard<std::mutex> lock(mutex_);
@@ -608,8 +625,12 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 				}
 				notify_thumbnail_ready(clip_id, thumb_path);
 			}
-			proc->deleteLater();
+			cleanup();
 		});
+
+	QObject::connect(proc, &QProcess::errorOccurred, [cleanup](QProcess::ProcessError) {
+		cleanup();
+	});
 
 	QStringList args;
 	args << "-y" << "-ss" << "00:00:01" << "-i" << QString::fromStdString(file_path)
@@ -710,7 +731,8 @@ bool ClipIndexManager::move_to_recycle_bin(const std::string &file_path)
 	}
 
 #if defined(_WIN32)
-	std::wstring wpath = qpath.toStdWString();
+	QString native_path = QDir::toNativeSeparators(qpath);
+	std::wstring wpath = native_path.toStdWString();
 	wpath.push_back(L'\0'); // Double null-terminated string required for SHFILEOPSTRUCTW
 
 	SHFILEOPSTRUCTW op = {0};

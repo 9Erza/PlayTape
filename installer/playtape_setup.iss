@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M5-C: Native Windows Identity, Multi-Monitor Support & Complete UX Repair
+; M5-D: Deep Code Audit & Production Hardening
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.17.0"
+#define MyAppVersion "0.18.0"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include <mutex>
 #include <optional>
 #include <functional>
@@ -133,6 +134,7 @@ private:
 	mutable std::mutex mutex_;
 	std::unordered_map<std::string, ClipMetadata> clips_by_id_;
 	std::unordered_map<std::string, std::string> id_by_path_;
+	std::unordered_set<std::string> pending_thumbnails_;
 
 	std::mutex listeners_mutex_;
 	std::unordered_map<void *, ClipIndexChangeListener> change_listeners_;

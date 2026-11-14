@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "game_discovery_service.hpp"
 #include "diagnostics_service.hpp"
+#include "recording_diagnostics.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <util/bmem.h>
@@ -204,47 +205,56 @@ CaptureSourceStatus ReplayController::check_current_scene_capture_source()
 
 bool ReplayController::start_replay(ReplayOwnership initiator)
 {
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	bool should_start_obs = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-	if (state_ == ReplayState::Buffering || state_ == ReplayState::Starting || state_ == ReplayState::ExternallyControlled) {
-		Logger::debug("Start replay ignored: buffer is already active or starting.");
-		return true;
-	}
-
-	// Verify OBS Replay Buffer is configured and ensure output exists
-	if (!test_mode_) {
-		obs_frontend_ensure_replay_buffer_output();
-		obs_output_t *output = obs_frontend_get_replay_buffer_output();
-		if (!output) {
-			diagnostics_.obs_replay_buffer_configured = false;
-			diagnostics_.last_error = "Replay Buffer cannot start: output allocation failed in OBS.";
-			set_state(ReplayState::Error);
-			notify_listeners();
-			Logger::error(diagnostics_.last_error);
-			return false;
+		if (state_ == ReplayState::Buffering || state_ == ReplayState::Starting || state_ == ReplayState::ExternallyControlled) {
+			Logger::debug("Start replay ignored: buffer is already active or starting.");
+			return true;
 		}
-		obs_output_release(output);
+
+		// Verify OBS Replay Buffer is configured and ensure output exists
+		if (!test_mode_) {
+			obs_frontend_ensure_replay_buffer_output();
+			obs_output_t *output = obs_frontend_get_replay_buffer_output();
+			if (!output) {
+				diagnostics_.obs_replay_buffer_configured = false;
+				diagnostics_.last_error = "Replay Buffer cannot start: output allocation failed in OBS.";
+				set_state(ReplayState::Error);
+				Logger::error(diagnostics_.last_error);
+				should_start_obs = false;
+				goto output_fail;
+			}
+			obs_output_release(output);
+		}
+
+		std::string op_id = "rb_start_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now().time_since_epoch()).count());
+		core::DiagnosticsService::instance().info("replay", "start_replay",
+			"Initiator=" + std::string(replay_ownership_to_string(initiator)), op_id);
+
+		cancel_scheduled_stop();
+
+		if (initiator == ReplayOwnership::PlayTapeAuto) {
+			pending_playtape_start_.store(true);
+			pending_playtape_manual_start_.store(false);
+		} else {
+			pending_playtape_start_.store(true);
+			pending_playtape_manual_start_.store(true);
+			user_interrupted_session_ = false; // Manual start clears manual override
+		}
+
+		set_state(ReplayState::Starting);
+		diagnostics_.clear_errors();
+		should_start_obs = true;
 	}
 
-	std::string op_id = "rb_start_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
-		std::chrono::steady_clock::now().time_since_epoch()).count());
-	core::DiagnosticsService::instance().info("replay", "start_replay",
-		"Initiator=" + std::string(replay_ownership_to_string(initiator)), op_id);
-
-	cancel_scheduled_stop();
-
-	if (initiator == ReplayOwnership::PlayTapeAuto) {
-		pending_playtape_start_.store(true);
-		pending_playtape_manual_start_.store(false);
-	} else {
-		pending_playtape_start_.store(true);
-		pending_playtape_manual_start_.store(true);
-		user_interrupted_session_ = false; // Manual start clears manual override
-	}
-
-	set_state(ReplayState::Starting);
-	diagnostics_.clear_errors();
 	notify_listeners();
+
+	if (!should_start_obs) {
+		return false;
+	}
 
 	Logger::info("Invoking obs_frontend_replay_buffer_start() [Initiator: " +
 	             std::string(replay_ownership_to_string(initiator)) + "]...");
@@ -253,46 +263,61 @@ bool ReplayController::start_replay(ReplayOwnership initiator)
 			obs_frontend_replay_buffer_start();
 		} catch (const std::exception &e) {
 			Logger::error(std::string("Exception in obs_frontend_replay_buffer_start: ") + e.what());
-			set_state(ReplayState::Error);
+			{
+				std::lock_guard<std::recursive_mutex> lock(mutex_);
+				set_state(ReplayState::Error);
+			}
 			notify_listeners();
 			return false;
 		} catch (...) {
 			Logger::error("Unknown native exception in obs_frontend_replay_buffer_start.");
-			set_state(ReplayState::Error);
+			{
+				std::lock_guard<std::recursive_mutex> lock(mutex_);
+				set_state(ReplayState::Error);
+			}
 			notify_listeners();
 			return false;
 		}
 	}
 	return true;
+
+output_fail:
+	notify_listeners();
+	return false;
 }
 
 bool ReplayController::stop_replay(bool user_forced)
 {
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	bool should_stop = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
-	if (state_ == ReplayState::Saving) {
-		Logger::info("Save is in progress. Queueing deferred stop command until save completes.");
-		deferred_stop_queued_ = true;
-		deferred_stop_user_forced_ = user_forced;
-		return true;
+		if (state_ == ReplayState::Saving) {
+			Logger::info("Save is in progress. Queueing deferred stop command until save completes.");
+			deferred_stop_queued_ = true;
+			deferred_stop_user_forced_ = user_forced;
+			return true;
+		}
+
+		if (state_ == ReplayState::Idle || state_ == ReplayState::Disabled || state_ == ReplayState::Stopping) {
+			return true;
+		}
+
+		// Critical Ownership check
+		if (ownership_ == ReplayOwnership::ExternalOrUser && !user_forced) {
+			Logger::info("Preserving active Replay Buffer: buffer was started externally outside PlayTape.");
+			return false;
+		}
+
+		if (user_forced) {
+			user_interrupted_session_ = true;
+			Logger::info("User manually requested Replay Buffer stop. Manual override active for current game session.");
+		}
+
+		set_state(ReplayState::Stopping);
+		should_stop = true;
 	}
 
-	if (state_ == ReplayState::Idle || state_ == ReplayState::Disabled || state_ == ReplayState::Stopping) {
-		return true;
-	}
-
-	// Critical Ownership check
-	if (ownership_ == ReplayOwnership::ExternalOrUser && !user_forced) {
-		Logger::info("Preserving active Replay Buffer: buffer was started externally outside PlayTape.");
-		return false;
-	}
-
-	if (user_forced) {
-		user_interrupted_session_ = true;
-		Logger::info("User manually requested Replay Buffer stop. Manual override active for current game session.");
-	}
-
-	set_state(ReplayState::Stopping);
 	notify_listeners();
 
 	Logger::info("Invoking obs_frontend_replay_buffer_stop()...");
@@ -301,12 +326,18 @@ bool ReplayController::stop_replay(bool user_forced)
 			obs_frontend_replay_buffer_stop();
 		} catch (const std::exception &e) {
 			Logger::error(std::string("Exception in obs_frontend_replay_buffer_stop: ") + e.what());
-			set_state(ReplayState::Error);
+			{
+				std::lock_guard<std::recursive_mutex> lock(mutex_);
+				set_state(ReplayState::Error);
+			}
 			notify_listeners();
 			return false;
 		} catch (...) {
 			Logger::error("Unknown native exception in obs_frontend_replay_buffer_stop.");
-			set_state(ReplayState::Error);
+			{
+				std::lock_guard<std::recursive_mutex> lock(mutex_);
+				set_state(ReplayState::Error);
+			}
 			notify_listeners();
 			return false;
 		}
@@ -339,44 +370,66 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 			save_op_state_ = ReplaySaveOperationState::Failed;
 			Logger::warning(diagnostics_.last_error);
 			core::DiagnosticsService::instance().warning("replay", "save_rejected", diagnostics_.last_error, op_id);
-			notify_listeners();
-			return false;
+			goto save_fail;
 		}
 
-		// 3. Update operation state to SaveRequested / Saving
+		// 3. Disk space check: ensure disk has enough free space to avoid full-disk write corruption
+		{
+			std::string rec_path = Config::instance().data().recordings_path;
+			if (rec_path.empty()) rec_path = ".";
+			double free_gb = core::RecordingDiagnosticsService::get_free_disk_space_gb(rec_path);
+			if (free_gb > 0.0 && free_gb < 0.25) { // < 250 MB
+				diagnostics_.last_error = "Zbyt mało miejsca na dysku (< 250 MB). Zwolnij miejsce, aby zapisać powtórkę.";
+				save_op_state_ = ReplaySaveOperationState::Failed;
+				Logger::error(diagnostics_.last_error);
+				core::DiagnosticsService::instance().warning("replay", "save_rejected_low_disk", diagnostics_.last_error, op_id);
+				goto save_fail;
+			}
+		}
+
+		// 4. Update operation state to SaveRequested / Saving
 		save_requested_.store(true);
 		save_op_state_ = ReplaySaveOperationState::SaveRequested;
 		set_state(ReplayState::Saving);
-		notify_listeners();
 
 		Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
 	} // mutex_ is safely released before calling external OBS frontend API
 
-	// 4. Safely invoke OBS native replay buffer save outside critical section
+	notify_listeners();
+
+	// 5. Safely invoke OBS native replay buffer save outside critical section
 	if (!test_mode_) {
 		try {
 			obs_frontend_replay_buffer_save();
 		} catch (const std::exception &e) {
 			Logger::error(std::string("Exception in obs_frontend_replay_buffer_save: ") + e.what());
-			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			save_requested_.store(false);
-			save_op_state_ = ReplaySaveOperationState::Failed;
-			diagnostics_.last_error = e.what();
-			set_state(ReplayState::Error);
+			{
+				std::lock_guard<std::recursive_mutex> lock(mutex_);
+				save_requested_.store(false);
+				save_op_state_ = ReplaySaveOperationState::Failed;
+				diagnostics_.last_error = e.what();
+				set_state(ReplayState::Error);
+			}
 			notify_listeners();
 			return false;
 		} catch (...) {
 			Logger::error("Unknown native exception in obs_frontend_replay_buffer_save.");
-			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			save_requested_.store(false);
-			save_op_state_ = ReplaySaveOperationState::Failed;
-			diagnostics_.last_error = "Nieznany błąd podczas wywołania zapisu powtórki.";
-			set_state(ReplayState::Error);
+			{
+				std::lock_guard<std::recursive_mutex> lock(mutex_);
+				save_requested_.store(false);
+				save_op_state_ = ReplaySaveOperationState::Failed;
+				diagnostics_.last_error = "Nieznany błąd podczas wywołania zapisu powtórki.";
+				set_state(ReplayState::Error);
+			}
 			notify_listeners();
 			return false;
 		}
 	}
 	return true;
+
+save_fail:
+	notify_listeners();
+	return false;
 }
 
 void ReplayController::toggle_auto_replay()
@@ -468,15 +521,21 @@ void ReplayController::remove_state_listener(void *subscriber)
 
 void ReplayController::notify_listeners()
 {
+	ReplayState current;
+	ReplayOwnership owner;
+	ReplayDiagnostics diag;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		current = state_;
+		owner = ownership_;
+		diag = diagnostics_;
+	}
+
 	std::unordered_map<void *, ReplayStateCallback> callbacks;
 	{
 		std::lock_guard<std::recursive_mutex> lock(listeners_mutex_);
 		callbacks = listeners_;
 	}
-
-	ReplayState current = state_;
-	ReplayOwnership owner = ownership_;
-	ReplayDiagnostics diag = diagnostics_;
 
 	for (const auto &[key, cb] : callbacks) {
 		if (cb) {
@@ -498,156 +557,173 @@ void ReplayController::set_state(ReplayState new_state)
 
 void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 {
-	std::unique_lock<std::recursive_mutex> lock(mutex_);
+	bool notify = false;
+	bool perform_stop = false;
+	bool perform_stop_forced = false;
+	bool check_game_session = false;
 
-	switch (event) {
-	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTING:
-		if (state_ != ReplayState::Starting) {
-			set_state(ReplayState::Starting);
-			notify_listeners();
-		}
-		break;
+	{
+		std::unique_lock<std::recursive_mutex> lock(mutex_);
 
-	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED:
-		if (pending_playtape_start_.load()) {
-			ownership_ = pending_playtape_manual_start_.load()
-				? ReplayOwnership::PlayTapeManual
-				: ReplayOwnership::PlayTapeAuto;
-			pending_playtape_start_.store(false);
-			pending_playtape_manual_start_.store(false);
-		} else {
-			ownership_ = ReplayOwnership::ExternalOrUser;
-		}
-
-		set_state(ownership_ == ReplayOwnership::ExternalOrUser
-			? ReplayState::ExternallyControlled
-			: ReplayState::Buffering);
-
-		diagnostics_.clear_errors();
-		Logger::info("OBS event: REPLAY_BUFFER_STARTED. Ownership: " +
-		             std::string(replay_ownership_to_string(ownership_)));
-		notify_listeners();
-		break;
-
-	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING:
-		save_requested_.store(true);
-		save_op_state_ = ReplaySaveOperationState::Saving;
-		set_state(ReplayState::Saving);
-		notify_listeners();
-		break;
-
-	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED: {
-		save_requested_.store(false);
-		save_op_state_ = ReplaySaveOperationState::Saved;
-
-		if (!test_mode_) {
-			char *last_path = obs_frontend_get_last_replay();
-			if (last_path && *last_path) {
-				last_saved_clip_.path = last_path;
-				bfree(last_path);
-
-				try {
-					if (fs::exists(last_saved_clip_.path)) {
-						last_saved_clip_.file_size_bytes = fs::file_size(last_saved_clip_.path);
-						last_saved_clip_.exists = true;
-					}
-				} catch (...) {
-					last_saved_clip_.exists = false;
-				}
-
-				// Format current time
-				auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-				char time_buf[64];
-				struct tm timeinfo;
-#if defined(_WIN32)
-				localtime_s(&timeinfo, &now);
-#else
-				localtime_r(&now, &timeinfo);
-#endif
-				strftime(time_buf, sizeof(time_buf), "%Y-%m-%d %H:%M:%S", &timeinfo);
-				last_saved_clip_.timestamp_str = time_buf;
-
-				Logger::info("OBS event: REPLAY_BUFFER_SAVED -> " + last_saved_clip_.path +
-				             " (" + std::to_string(last_saved_clip_.file_size_bytes) + " bytes)");
+		switch (event) {
+		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTING:
+			if (state_ != ReplayState::Starting) {
+				set_state(ReplayState::Starting);
+				notify = true;
 			}
-		}
+			break;
 
-		if (deferred_stop_queued_) {
-			deferred_stop_queued_ = false;
-			bool forced = deferred_stop_user_forced_;
-			Logger::info("Processing deferred stop command after save completed.");
-			lock.unlock();
-			stop_replay(forced);
-			lock.lock();
-		} else {
+		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED:
+			if (pending_playtape_start_.load()) {
+				ownership_ = pending_playtape_manual_start_.load()
+					? ReplayOwnership::PlayTapeManual
+					: ReplayOwnership::PlayTapeAuto;
+				pending_playtape_start_.store(false);
+				pending_playtape_manual_start_.store(false);
+			} else {
+				ownership_ = ReplayOwnership::ExternalOrUser;
+			}
+
 			set_state(ownership_ == ReplayOwnership::ExternalOrUser
 				? ReplayState::ExternallyControlled
 				: ReplayState::Buffering);
+
+			diagnostics_.clear_errors();
+			Logger::info("OBS event: REPLAY_BUFFER_STARTED. Ownership: " +
+			             std::string(replay_ownership_to_string(ownership_)));
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING:
+			save_requested_.store(true);
+			save_op_state_ = ReplaySaveOperationState::Saving;
+			set_state(ReplayState::Saving);
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED: {
+			save_requested_.store(false);
+			save_op_state_ = ReplaySaveOperationState::Saved;
+
+			if (!test_mode_) {
+				char *last_path = obs_frontend_get_last_replay();
+				if (last_path && *last_path) {
+					last_saved_clip_.path = last_path;
+					bfree(last_path);
+
+					try {
+						if (fs::exists(last_saved_clip_.path)) {
+							last_saved_clip_.file_size_bytes = fs::file_size(last_saved_clip_.path);
+							last_saved_clip_.exists = true;
+						}
+					} catch (...) {
+						last_saved_clip_.exists = false;
+					}
+
+					// Format current time
+					auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+					char time_buf[64];
+					struct tm timeinfo;
+#if defined(_WIN32)
+					localtime_s(&timeinfo, &now);
+#else
+					localtime_r(&now, &timeinfo);
+#endif
+					strftime(time_buf, sizeof(time_buf), "%Y-%m-%d %H:%M:%S", &timeinfo);
+					last_saved_clip_.timestamp_str = time_buf;
+
+					Logger::info("OBS event: REPLAY_BUFFER_SAVED -> " + last_saved_clip_.path +
+					             " (" + std::to_string(last_saved_clip_.file_size_bytes) + " bytes)");
+				}
+			}
+
+			if (deferred_stop_queued_) {
+				deferred_stop_queued_ = false;
+				perform_stop_forced = deferred_stop_user_forced_;
+				perform_stop = true;
+				Logger::info("Processing deferred stop command after save completed.");
+			} else {
+				set_state(ownership_ == ReplayOwnership::ExternalOrUser
+					? ReplayState::ExternallyControlled
+					: ReplayState::Buffering);
+			}
+			notify = true;
+			break;
 		}
-		notify_listeners();
-		break;
+
+		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPING:
+			set_state(ReplayState::Stopping);
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED:
+			ownership_ = ReplayOwnership::None;
+			pending_playtape_start_.store(false);
+			pending_playtape_manual_start_.store(false);
+			deferred_stop_queued_ = false;
+			save_requested_.store(false);
+			save_op_state_ = ReplaySaveOperationState::Idle;
+
+			set_state(is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled);
+			Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
+			if (deferred_buffer_length_ > 0) {
+				Logger::info("Applying deferred Replay Buffer duration: " + std::to_string(deferred_buffer_length_) + "s.");
+				deferred_buffer_length_ = 0;
+			}
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_FINISHED_LOADING:
+			lock.unlock();
+			refresh_obs_configuration();
+			lock.lock();
+			if (!test_mode_ && obs_frontend_replay_buffer_active()) {
+				ownership_ = ReplayOwnership::ExternalOrUser;
+				set_state(ReplayState::ExternallyControlled);
+			} else if (is_auto_replay_enabled()) {
+				check_game_session = true;
+			}
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_PROFILE_CHANGED:
+			lock.unlock();
+			refresh_obs_configuration();
+			lock.lock();
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
+			lock.unlock();
+			check_current_scene_capture_source();
+			lock.lock();
+			notify = true;
+			break;
+
+		case OBS_FRONTEND_EVENT_EXIT:
+			cancel_scheduled_stop();
+			ownership_ = ReplayOwnership::None;
+			set_state(ReplayState::Disabled);
+			break;
+
+		default:
+			break;
+		}
 	}
 
-	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPING:
-		set_state(ReplayState::Stopping);
-		notify_listeners();
-		break;
+	if (perform_stop) {
+		stop_replay(perform_stop_forced);
+	}
 
-	case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED:
-		ownership_ = ReplayOwnership::None;
-		pending_playtape_start_.store(false);
-		pending_playtape_manual_start_.store(false);
-		deferred_stop_queued_ = false;
-		save_requested_.store(false);
-		save_op_state_ = ReplaySaveOperationState::Idle;
-
-		set_state(is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled);
-		Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
-		if (deferred_buffer_length_ > 0) {
-			Logger::info("Applying deferred Replay Buffer duration: " + std::to_string(deferred_buffer_length_) + "s.");
-			deferred_buffer_length_ = 0;
+	if (check_game_session) {
+		const auto sess = GameDiscoveryService::instance().current_session();
+		if (sess.has_active_game() && sess.state == GameSessionState::GameRunningForeground) {
+			handle_game_session_changed(sess);
 		}
+	}
+
+	if (notify) {
 		notify_listeners();
-		break;
-
-	case OBS_FRONTEND_EVENT_FINISHED_LOADING:
-		lock.unlock();
-		refresh_obs_configuration();
-		lock.lock();
-		if (!test_mode_ && obs_frontend_replay_buffer_active()) {
-			ownership_ = ReplayOwnership::ExternalOrUser;
-			set_state(ReplayState::ExternallyControlled);
-		} else if (is_auto_replay_enabled()) {
-			const auto sess = GameDiscoveryService::instance().current_session();
-			if (sess.has_active_game() && sess.state == GameSessionState::GameRunningForeground) {
-				handle_game_session_changed(sess);
-			}
-		}
-		notify_listeners();
-		break;
-
-	case OBS_FRONTEND_EVENT_PROFILE_CHANGED:
-		lock.unlock();
-		refresh_obs_configuration();
-		lock.lock();
-		notify_listeners();
-		break;
-
-	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
-		lock.unlock();
-		check_current_scene_capture_source();
-		lock.lock();
-		notify_listeners();
-		break;
-
-	case OBS_FRONTEND_EVENT_EXIT:
-		cancel_scheduled_stop();
-		ownership_ = ReplayOwnership::None;
-		set_state(ReplayState::Disabled);
-		break;
-
-	default:
-		break;
 	}
 }
 

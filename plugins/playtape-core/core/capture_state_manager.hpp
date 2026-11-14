@@ -133,8 +133,8 @@ private:
 	CaptureStateManager(const CaptureStateManager &) = delete;
 	CaptureStateManager &operator=(const CaptureStateManager &) = delete;
 
-	void set_state_locked(CaptureState state, const std::string &diag = "");
-	void notify_listeners_locked();
+	bool update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status);
+	void notify_listeners(const CaptureStatus &status);
 
 	std::atomic<bool> initialized_{false};
 	bool test_mode_ = false;
