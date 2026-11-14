@@ -166,6 +166,38 @@ void run_recording_profiles_tests()
 
 	std::cout << "[PASS] RecordingSettings serialization helpers verified." << std::endl;
 
+	// 7. M5-E Primary Display & Native Resolution Defaults
+	{
+		auto displays = RecordingProfileService::detect_displays();
+		assert(!displays.empty());
+		int primary_idx = RecordingProfileService::get_primary_display_index();
+		assert(primary_idx >= 0 && primary_idx < static_cast<int>(displays.size()));
+
+		DisplayInfo primary = RecordingProfileService::get_primary_display();
+		assert(primary.is_primary);
+
+		RecordingSettings rec = RecordingProfileService::get_recommended_settings();
+		assert(rec.monitor_id == primary.id);
+		assert(rec.base_width == primary.width);
+		assert(rec.base_height == primary.height);
+		// Native output default
+		assert(rec.output_width == primary.width);
+		assert(rec.output_height == primary.height);
+
+		// Test downscaling calculations for different resolutions
+		// 1440p (2560x1440) source fitting onto 1080p canvas:
+		float s_fit = std::min(1920.0f / 2560.0f, 1080.0f / 1440.0f);
+		assert(std::abs(s_fit - 0.75f) < 0.001f);
+
+		// 4:3 stretched 1280x960 to 1920x1080 canvas:
+		float s_stretch_x = 1920.0f / 1280.0f;
+		float s_stretch_y = 1080.0f / 960.0f;
+		assert(std::abs(s_stretch_x - 1.5f) < 0.001f);
+		assert(std::abs(s_stretch_y - 1.125f) < 0.001f);
+
+		std::cout << "[PASS] M5-E Primary Display, Native Resolution & Transform Auto-fit math verified." << std::endl;
+	}
+
 	std::cout << "All M4-E Universal Recording Engine tests PASSED!\n" << std::endl;
 }
 

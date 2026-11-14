@@ -1003,6 +1003,7 @@ void PlayTapeWorkspace::setup_ui()
 	setup_clips_view();
 	setup_studio_view();
 	setup_settings_view();
+	refresh_display_settings();
 
 	m_clip_editor_widget = new ClipEditorWidget(this);
 	connect(m_clip_editor_widget, &ClipEditorWidget::back_to_library_requested, [this]() {
@@ -1717,11 +1718,12 @@ void PlayTapeWorkspace::setup_studio_view()
 	top_bar_layout->addWidget(profile_lbl);
 
 	m_profile_combo = new QComboBox(m_studio_top_bar);
-	m_profile_combo->setMinimumWidth(130);
+	m_profile_combo->setMinimumWidth(180);
 	connect(m_profile_combo, &QComboBox::currentIndexChanged, this, &PlayTapeWorkspace::on_profile_combo_changed);
 	top_bar_layout->addWidget(m_profile_combo);
 
 	m_scene_name_label = new QLabel("Scena: --", m_studio_top_bar);
+	m_scene_name_label->setMinimumWidth(110);
 	m_scene_name_label->setProperty("class", "PlayTapePill");
 	top_bar_layout->addWidget(m_scene_name_label);
 
@@ -1896,7 +1898,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	// Studio Sidebar (Sources, Selection, Controls)
 	m_studio_sidebar = new QFrame(m_studio_splitter);
 	m_studio_sidebar->setObjectName("StudioSidebar");
-	m_studio_sidebar->setMinimumWidth(260);
+	m_studio_sidebar->setMinimumWidth(285);
 	m_studio_sidebar->setMaximumWidth(520);
 	auto *side_layout = new QVBoxLayout(m_studio_sidebar);
 	side_layout->setContentsMargins(12, 12, 12, 12);
@@ -2017,8 +2019,15 @@ void PlayTapeWorkspace::setup_studio_view()
 	connect(m_source_rename_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_rename_clicked);
 	src_mgmt_row->addWidget(m_source_rename_btn, 1);
 
-	m_remove_source_btn = new QPushButton(tr_text("PlayTape.Studio.RemoveSource", "Usuń źródło"), m_studio_sidebar);
+	m_source_rename_btn = new QPushButton(tr_text("PlayTape.Studio.RenameSource", "Zmień nazwę"), m_studio_sidebar);
+	m_source_rename_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_source_rename_btn->setToolTip(tr_text("PlayTape.Studio.RenameTooltip", "Zmień nazwę zaznaczonego źródła"));
+	connect(m_source_rename_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_rename_clicked);
+	src_mgmt_row->addWidget(m_source_rename_btn, 1);
+
+	m_remove_source_btn = new QPushButton(tr_text("PlayTape.Studio.RemoveSource", "Usuń"), m_studio_sidebar);
 	m_remove_source_btn->setProperty("class", "PlayTapeDangerBtn");
+	m_remove_source_btn->setToolTip(tr_text("PlayTape.Studio.RemoveTooltip", "Usuń zaznaczone źródło z kompozycji"));
 	connect(m_remove_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_remove_clicked);
 	src_mgmt_row->addWidget(m_remove_source_btn, 1);
 
@@ -2054,6 +2063,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
 	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_fit_btn->setMinimumHeight(32);
+	m_fit_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_fit_btn->setToolTip(tr_text("PlayTape.Studio.FitTooltip", "Dopasuj do ekranu z zachowaniem proporcji"));
 	connect(m_fit_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_fit_clicked);
 	trans_grid->addWidget(m_fit_btn, 0, 0);
@@ -2062,6 +2072,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
 	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_center_btn->setMinimumHeight(32);
+	m_center_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj źródło na ekranie"));
 	connect(m_center_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_center_clicked);
 	trans_grid->addWidget(m_center_btn, 0, 1);
@@ -2070,6 +2081,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
 	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_stretch_btn->setMinimumHeight(32);
+	m_stretch_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_stretch_btn->setToolTip(tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu bez zachowania proporcji"));
 	connect(m_stretch_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
 	trans_grid->addWidget(m_stretch_btn, 1, 0);
@@ -2078,6 +2090,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
 	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_reset_btn->setMinimumHeight(32);
+	m_reset_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar i transformację 1:1"));
 	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
 	trans_grid->addWidget(m_reset_btn, 1, 1);
@@ -2228,10 +2241,6 @@ void PlayTapeWorkspace::setup_settings_view()
 	param_grid->addWidget(disp_lbl, 0, 0);
 
 	m_settings_display_combo = new QComboBox(recording_card);
-	auto displays = core::RecordingProfileService::detect_displays();
-	for (const auto &d : displays) {
-		m_settings_display_combo->addItem(QString::fromStdString(d.name), d.id);
-	}
 	connect(m_settings_display_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_display_changed);
 	param_grid->addWidget(m_settings_display_combo, 0, 1);
 
@@ -2275,7 +2284,7 @@ void PlayTapeWorkspace::setup_settings_view()
 	param_grid->addWidget(rc_lbl, 4, 0);
 
 	m_settings_rc_combo = new QComboBox(recording_card);
-	m_settings_rc_combo->addItem("Stała jakość (CQP 22, zalecana — brak strat detali)", "cqp");
+	m_settings_rc_combo->addItem("Stała jakość (CQP 22, zalecana — wysoka jakość wizualna)", "cqp");
 	m_settings_rc_combo->addItem("Stały bitrate (CBR — zoptymalizowany pod rozdzielczość)", "cbr");
 	connect(m_settings_rc_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_rc_changed);
 	param_grid->addWidget(m_settings_rc_combo, 4, 1);
@@ -3034,6 +3043,9 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 		bool prev_enabled = Config::instance().data().preview_enabled;
 		if (s_main_window) {
 			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
+			if (prev_enabled) {
+				QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
+			}
 		}
 		if (s_canvas_editor) {
 			s_canvas_editor->setVisible(prev_enabled);
@@ -3075,6 +3087,9 @@ void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 	bool in_studio = (m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
 	if (s_main_window) {
 		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, enable && in_studio));
+		if (enable && in_studio) {
+			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
+		}
 	}
 	if (s_canvas_editor) {
 		s_canvas_editor->setVisible(enable && in_studio);
@@ -3178,15 +3193,27 @@ void PlayTapeWorkspace::update_game_status_ui()
 	}
 
 	uint32_t dur = Config::instance().data().replay_buffer_seconds;
+	bool is_buffering = (ServiceManager::instance().replay_controller().state() == ReplayState::Buffering) ||
+	                    obs_frontend_replay_buffer_active();
 	if (m_game_replay_status_lbl) {
-		m_game_replay_status_lbl->setText(QString("● Bufor RAM: Aktywny • %1 sekund w pamięci").arg(dur));
+		if (is_buffering) {
+			m_game_replay_status_lbl->setText(QString("● Bufor RAM: Aktywny • %1 sekund w pamięci").arg(dur));
+			m_game_replay_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
+		} else {
+			m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F10");
+			m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
+		}
 	}
 
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
 	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
 
 	if (m_game_hotkey_lbl) {
-		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ] (Ostatnie %2s)").arg(hk_str).arg(dur));
+		if (is_buffering) {
+			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Zapisze bufor %2s)").arg(hk_str).arg(dur));
+		} else {
+			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Bufor zatrzymany — uruchom F10)").arg(hk_str));
+		}
 	}
 
 	if (m_game_empty_subtitle) {
@@ -3222,9 +3249,18 @@ void PlayTapeWorkspace::update_game_status_ui()
 	}
 
 	if (m_game_encoder_lbl) {
-		m_game_encoder_lbl->setText(QString("Enkoder wideo: %1 • %2x%3 @ %4 FPS")
+		auto &cap = ServiceManager::instance().capture_manager();
+		auto cap_status = cap.status();
+		QString scale_info = "";
+		if (cap_status.width > 0 && cap_status.height > 0 &&
+		    (cap_status.width != out_w || cap_status.height != out_h)) {
+			float scale_factor = static_cast<float>(out_w) / static_cast<float>(cap_status.width);
+			scale_info = QString(" (Skalowanie ze źródła %1x%2: %3x)")
+				.arg(cap_status.width).arg(cap_status.height).arg(QString::number(scale_factor, 'f', 2));
+		}
+		m_game_encoder_lbl->setText(QString("Enkoder wideo: %1 • %2x%3 @ %4 FPS%5")
 			.arg(QString::fromStdString(enc_name))
-			.arg(out_w).arg(out_h).arg(out_fps));
+			.arg(out_w).arg(out_h).arg(out_fps).arg(scale_info));
 	}
 
 	update_window_title();
@@ -3289,9 +3325,23 @@ void PlayTapeWorkspace::update_capture_status_ui()
 		}
 	}
 
-	// Synchronize combos with active profile
+	// P1: Hide canvas waiting hint if frames are actively acquired or visible sources exist
 	if (m_studio_canvas_hint) {
-		m_studio_canvas_hint->setVisible(cap_status.state != core::CaptureState::Capturing);
+		bool has_active_video = (cap_status.state == core::CaptureState::Capturing) ||
+		                        (cap_status.has_active_frames) ||
+		                        (cap_status.is_hooked && cap_status.width > 0 && cap_status.height > 0);
+		if (!has_active_video && !m_current_scene_items.empty()) {
+			for (auto *item : m_current_scene_items) {
+				if (item && obs_sceneitem_visible(item)) {
+					obs_source_t *src = obs_sceneitem_get_source(item);
+					if (src && obs_source_get_width(src) > 0 && obs_source_get_height(src) > 0) {
+						has_active_video = true;
+						break;
+					}
+				}
+			}
+		}
+		m_studio_canvas_hint->setVisible(!has_active_video);
 	}
 	auto active_p = ServiceManager::instance().profile_manager().active_profile();
 	if (m_game_method_combo) {
@@ -4367,118 +4417,134 @@ void PlayTapeWorkspace::on_source_filters_clicked()
 	}
 }
 
+obs_sceneitem_t *PlayTapeWorkspace::get_active_or_selected_scene_item() const
+{
+	int row = m_sources_list ? m_sources_list->currentRow() : -1;
+	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
+		return m_current_scene_items[row];
+	}
+	obs_source_t *scene_source = obs_frontend_get_current_scene();
+	if (!scene_source) return nullptr;
+	obs_scene_t *scene = obs_scene_from_source(scene_source);
+	obs_source_release(scene_source);
+	if (!scene) return nullptr;
+
+	obs_sceneitem_t *target = nullptr;
+	obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *item, void *param) {
+		auto **out = static_cast<obs_sceneitem_t **>(param);
+		if (obs_sceneitem_selected(item)) {
+			*out = item;
+			return false;
+		}
+		return true;
+	}, &target);
+
+	if (!target && !m_current_scene_items.empty()) {
+		target = m_current_scene_items[0];
+	}
+	return target;
+}
+
 // Transforms
 void PlayTapeWorkspace::on_transform_fit_clicked()
 {
-	if (s_main_window) {
-		auto *action = s_main_window->findChild<QAction *>("actionFitToScreen");
-		if (action) {
-			action->trigger();
-			obs_frontend_save();
-			return;
-		}
+	obs_sceneitem_t *item = get_active_or_selected_scene_item();
+	if (!item) {
+		Logger::warning("PlayTapeWorkspace: FitToScreen called with no active scene item.");
+		return;
 	}
 
-	int row = m_sources_list->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		obs_video_info ovi;
-		if (item && obs_get_video_info(&ovi)) {
-			obs_source_t *src = obs_sceneitem_get_source(item);
-			float sw = static_cast<float>(obs_source_get_width(src));
-			float sh = static_cast<float>(obs_source_get_height(src));
-			if (sw > 0.0f && sh > 0.0f) {
-				float sx = static_cast<float>(ovi.base_width) / sw;
-				float sy = static_cast<float>(ovi.base_height) / sh;
-				float s = (sx < sy) ? sx : sy;
-				struct vec2 scale = {s, s};
-				struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw * s) * 0.5f,
-				                   (static_cast<float>(ovi.base_height) - sh * s) * 0.5f};
-				obs_sceneitem_set_scale(item, &scale);
-				obs_sceneitem_set_pos(item, &pos);
-				obs_frontend_save();
-				update_selected_source_properties(item);
-			}
+	obs_video_info ovi;
+	if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
+		obs_source_t *src = obs_sceneitem_get_source(item);
+		float sw = static_cast<float>(obs_source_get_width(src));
+		float sh = static_cast<float>(obs_source_get_height(src));
+		if (sw > 0.0f && sh > 0.0f) {
+			float sx = static_cast<float>(ovi.base_width) / sw;
+			float sy = static_cast<float>(ovi.base_height) / sh;
+			float s = (sx < sy) ? sx : sy;
+			struct vec2 scale = {s, s};
+			struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw * s) * 0.5f,
+			                   (static_cast<float>(ovi.base_height) - sh * s) * 0.5f};
+			obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
+			obs_sceneitem_set_scale(item, &scale);
+			obs_sceneitem_set_pos(item, &pos);
+			obs_frontend_save();
+			update_selected_source_properties(item);
+			Logger::info(QString("PlayTapeWorkspace: FitToScreen successfully applied: scale=(%1, %2), pos=(%3, %4) on canvas %5x%6")
+			             .arg(s).arg(s).arg(pos.x).arg(pos.y).arg(ovi.base_width).arg(ovi.base_height).toStdString());
 		}
 	}
 }
 
 void PlayTapeWorkspace::on_transform_center_clicked()
 {
-	if (s_main_window) {
-		auto *action = s_main_window->findChild<QAction *>("actionCenterToScreen");
-		if (action) {
-			action->trigger();
-			obs_frontend_save();
-			return;
-		}
+	obs_sceneitem_t *item = get_active_or_selected_scene_item();
+	if (!item) {
+		Logger::warning("PlayTapeWorkspace: CenterToScreen called with no active scene item.");
+		return;
 	}
 
-	int row = m_sources_list->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		obs_video_info ovi;
-		if (item && obs_get_video_info(&ovi)) {
-			obs_source_t *src = obs_sceneitem_get_source(item);
-			struct vec2 scale;
-			obs_sceneitem_get_scale(item, &scale);
-			float sw = static_cast<float>(obs_source_get_width(src)) * scale.x;
-			float sh = static_cast<float>(obs_source_get_height(src)) * scale.y;
-			struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw) * 0.5f,
-			                   (static_cast<float>(ovi.base_height) - sh) * 0.5f};
-			obs_sceneitem_set_pos(item, &pos);
-			obs_frontend_save();
-			update_selected_source_properties(item);
-		}
+	obs_video_info ovi;
+	if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
+		obs_source_t *src = obs_sceneitem_get_source(item);
+		struct vec2 scale;
+		obs_sceneitem_get_scale(item, &scale);
+		float sw = static_cast<float>(obs_source_get_width(src)) * scale.x;
+		float sh = static_cast<float>(obs_source_get_height(src)) * scale.y;
+		struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw) * 0.5f,
+		                   (static_cast<float>(ovi.base_height) - sh) * 0.5f};
+		obs_sceneitem_set_pos(item, &pos);
+		obs_frontend_save();
+		update_selected_source_properties(item);
+		Logger::info(QString("PlayTapeWorkspace: CenterToScreen successfully applied: pos=(%1, %2)").arg(pos.x).arg(pos.y).toStdString());
 	}
 }
 
 void PlayTapeWorkspace::on_transform_stretch_clicked()
 {
-	if (s_main_window) {
-		auto *action = s_main_window->findChild<QAction *>("actionStretchToScreen");
-		if (action) {
-			action->trigger();
-			obs_frontend_save();
-			return;
-		}
+	obs_sceneitem_t *item = get_active_or_selected_scene_item();
+	if (!item) {
+		Logger::warning("PlayTapeWorkspace: StretchToScreen called with no active scene item.");
+		return;
 	}
 
-	int row = m_sources_list->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		obs_video_info ovi;
-		if (item && obs_get_video_info(&ovi)) {
-			obs_source_t *src = obs_sceneitem_get_source(item);
-			float sw = static_cast<float>(obs_source_get_width(src));
-			float sh = static_cast<float>(obs_source_get_height(src));
-			if (sw > 0.0f && sh > 0.0f) {
-				struct vec2 scale = {static_cast<float>(ovi.base_width) / sw,
-				                     static_cast<float>(ovi.base_height) / sh};
-				struct vec2 pos = {0.0f, 0.0f};
-				obs_sceneitem_set_scale(item, &scale);
-				obs_sceneitem_set_pos(item, &pos);
-				obs_frontend_save();
-				update_selected_source_properties(item);
-			}
+	obs_video_info ovi;
+	if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
+		obs_source_t *src = obs_sceneitem_get_source(item);
+		float sw = static_cast<float>(obs_source_get_width(src));
+		float sh = static_cast<float>(obs_source_get_height(src));
+		if (sw > 0.0f && sh > 0.0f) {
+			struct vec2 scale = {static_cast<float>(ovi.base_width) / sw,
+			                     static_cast<float>(ovi.base_height) / sh};
+			struct vec2 pos = {0.0f, 0.0f};
+			obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
+			obs_sceneitem_set_scale(item, &scale);
+			obs_sceneitem_set_pos(item, &pos);
+			obs_frontend_save();
+			update_selected_source_properties(item);
+			Logger::info(QString("PlayTapeWorkspace: StretchToScreen successfully applied: scale=(%1, %2), pos=(0, 0)")
+			             .arg(scale.x).arg(scale.y).toStdString());
 		}
 	}
 }
 
 void PlayTapeWorkspace::on_transform_reset_clicked()
 {
-	int row = m_sources_list->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		if (item) {
-			struct vec2 scale = {1.0f, 1.0f};
-			struct vec2 pos = {0.0f, 0.0f};
-			obs_sceneitem_set_scale(item, &scale);
-			obs_sceneitem_set_pos(item, &pos);
-			obs_frontend_save();
-			update_selected_source_properties(item);
-		}
+	obs_sceneitem_t *item = get_active_or_selected_scene_item();
+	if (!item) {
+		Logger::warning("PlayTapeWorkspace: ResetTransform called with no active scene item.");
+		return;
 	}
+
+	struct vec2 scale = {1.0f, 1.0f};
+	struct vec2 pos = {0.0f, 0.0f};
+	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
+	obs_sceneitem_set_scale(item, &scale);
+	obs_sceneitem_set_pos(item, &pos);
+	obs_frontend_save();
+	update_selected_source_properties(item);
+	Logger::info("PlayTapeWorkspace: ResetTransform successfully applied: scale=(1, 1), pos=(0, 0)");
 }
 
 // Clips Slots
@@ -4497,22 +4563,35 @@ void PlayTapeWorkspace::on_clips_refresh_clicked()
 }
 
 // M4-E Recording Engine & Profiles Slots
-void PlayTapeWorkspace::on_settings_display_changed(int index)
+void PlayTapeWorkspace::on_settings_display_changed(int combo_index)
 {
-	if (m_updating_recording_ui || index < 0) return;
+	if (m_updating_recording_ui || combo_index < 0) return;
 	auto displays = core::RecordingProfileService::detect_displays();
-	if (index >= static_cast<int>(displays.size())) return;
+	if (displays.empty()) return;
 
-	const auto &disp = displays[index];
+	int chosen_data = m_settings_display_combo ? m_settings_display_combo->itemData(combo_index).toInt() : -1;
+	core::DisplayInfo disp;
+	if (chosen_data < 0 || chosen_data >= static_cast<int>(displays.size())) {
+		disp = core::RecordingProfileService::get_primary_display();
+	} else {
+		disp = displays[chosen_data];
+	}
+
 	if (m_settings_res_combo) {
 		m_settings_res_combo->blockSignals(true);
+
+		QPoint prev_res = m_settings_res_combo->currentData().toPoint();
+		bool had_prev_res = (prev_res.x() > 0 && prev_res.y() > 0);
+
 		m_settings_res_combo->clear();
 
 		auto standard_res = core::RecordingProfileService::get_standard_resolutions(disp.width, disp.height);
-		for (const auto &res : standard_res) {
+		int match_index = -1;
+		for (size_t i = 0; i < standard_res.size(); ++i) {
+			const auto &res = standard_res[i];
 			QString label = QString("%1 × %2").arg(res.first).arg(res.second);
 			if (res.first == disp.width && res.second == disp.height) {
-				label += " (Natywna)";
+				label += " (Natywna — zalecana)";
 			} else if (res.second == 1080) {
 				label += " (1080p Full HD)";
 			} else if (res.second == 720) {
@@ -4523,14 +4602,26 @@ void PlayTapeWorkspace::on_settings_display_changed(int index)
 				label += " (4K UHD)";
 			}
 			m_settings_res_combo->addItem(label, QPoint(res.first, res.second));
+
+			if (had_prev_res && res.first == static_cast<uint32_t>(prev_res.x()) && res.second == static_cast<uint32_t>(prev_res.y())) {
+				match_index = static_cast<int>(i);
+			}
 		}
-		m_settings_res_combo->setCurrentIndex(0);
+
+		// P0-5: In AUTO mode (index 0 / Natywna), use native resolution (e.g. 2560x1440 on 1440p).
+		// In MANUAL mode, preserve user's explicitly selected resolution if present.
+		if (match_index >= 0 && had_prev_res && (prev_res.x() != static_cast<int>(disp.width) || prev_res.y() != static_cast<int>(disp.height))) {
+			m_settings_res_combo->setCurrentIndex(match_index);
+		} else {
+			m_settings_res_combo->setCurrentIndex(0); // Native default
+		}
 		m_settings_res_combo->blockSignals(false);
 	}
 
+	QPoint active_res = m_settings_res_combo ? m_settings_res_combo->currentData().toPoint() : QPoint(disp.width, disp.height);
 	if (m_adv_width_spin && m_adv_height_spin) {
-		m_adv_width_spin->setValue(disp.width);
-		m_adv_height_spin->setValue(disp.height);
+		m_adv_width_spin->setValue(active_res.x() > 0 ? active_res.x() : disp.width);
+		m_adv_height_spin->setValue(active_res.y() > 0 ? active_res.y() : disp.height);
 	}
 
 	update_recording_summary_ui();
@@ -4649,8 +4740,8 @@ void PlayTapeWorkspace::on_recording_reset_clicked()
 	m_updating_recording_ui = true;
 	auto defaults = core::RecordingProfileService::get_recommended_settings();
 
-	if (m_settings_display_combo) m_settings_display_combo->setCurrentIndex(defaults.monitor_id);
-	on_settings_display_changed(defaults.monitor_id);
+	if (m_settings_display_combo) m_settings_display_combo->setCurrentIndex(0); // "Automatycznie — monitor główny (zalecane)"
+	on_settings_display_changed(0);
 
 	if (m_settings_fps_combo) m_settings_fps_combo->setCurrentIndex(0); // 60 FPS
 	if (m_settings_codec_combo) m_settings_codec_combo->setCurrentIndex(0); // AV1
@@ -4686,11 +4777,16 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 {
 	core::RecordingSettings s;
 	auto displays = core::RecordingProfileService::detect_displays();
-	int disp_idx = m_settings_display_combo ? m_settings_display_combo->currentIndex() : 0;
-	if (disp_idx < 0 || disp_idx >= static_cast<int>(displays.size())) disp_idx = 0;
-	const auto &disp = displays[disp_idx];
+	int chosen_data = m_settings_display_combo ? m_settings_display_combo->currentData().toInt() : -1;
+	core::DisplayInfo disp;
+	if (chosen_data < 0 || chosen_data >= static_cast<int>(displays.size())) {
+		disp = core::RecordingProfileService::get_primary_display();
+		s.monitor_id = disp.id;
+	} else {
+		disp = displays[chosen_data];
+		s.monitor_id = disp.id;
+	}
 
-	s.monitor_id = disp.id;
 	s.base_width = disp.width;
 	s.base_height = disp.height;
 
@@ -4703,9 +4799,9 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 		s.preset = m_adv_preset_combo ? core::encoder_preset_from_string(m_adv_preset_combo->currentData().toString().toStdString()) : core::EncoderPreset::Quality;
 		s.advanced_mode_enabled = true;
 	} else {
-		QPoint pt = m_settings_res_combo ? m_settings_res_combo->currentData().toPoint() : QPoint(1920, 1080);
-		s.output_width = (pt.x() > 0) ? pt.x() : 1920;
-		s.output_height = (pt.y() > 0) ? pt.y() : 1080;
+		QPoint pt = m_settings_res_combo ? m_settings_res_combo->currentData().toPoint() : QPoint(disp.width, disp.height);
+		s.output_width = (pt.x() > 0) ? pt.x() : disp.width;
+		s.output_height = (pt.y() > 0) ? pt.y() : disp.height;
 		s.fps = m_settings_fps_combo ? m_settings_fps_combo->currentData().toUInt() : 60;
 		s.quality_cqp = 22;
 		s.keyframe_interval_sec = 2;
@@ -5294,7 +5390,7 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 			m_game_toggle_replay_btn->setStyleSheet("");
 		}
 		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText(QString("Stan bufora: Oczekuje • %1s").arg(dur));
+			m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F10");
 			m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
 		}
 		break;
@@ -5302,7 +5398,13 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 
 	// 4. Hotkey & Encoder Labels
 	if (m_game_hotkey_lbl) {
-		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ] (Ostatnie %2s)").arg(hk_str).arg(dur));
+		if (replay_state == ReplayState::Buffering) {
+			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Zapisze bufor %2s)").arg(hk_str).arg(dur));
+		} else if (replay_state == ReplayState::Saving) {
+			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Zapisywanie klipu...)").arg(hk_str));
+		} else {
+			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Bufor zatrzymany — uruchom F10)").arg(hk_str));
+		}
 	}
 	if (m_header_hotkey_badge) {
 		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(hk_str));
@@ -5437,6 +5539,9 @@ void PlayTapeWorkspace::on_window_restored_from_tray()
 		bool prev_enabled = Config::instance().data().preview_enabled;
 		if (s_main_window) {
 			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
+			if (prev_enabled) {
+				QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
+			}
 		}
 	}
 	if (m_audio_mixer) {
@@ -5847,6 +5952,16 @@ bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
 	return QWidget::eventFilter(watched, event);
 }
 
+void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
+{
+	QWidget::resizeEvent(event);
+	if (s_main_window && m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
+		if (Config::instance().data().preview_enabled) {
+			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
+		}
+	}
+}
+
 void PlayTapeWorkspace::validate_window_geometry()
 {
 	if (!s_main_window) return;
@@ -5880,14 +5995,24 @@ void PlayTapeWorkspace::refresh_display_settings()
 {
 	if (m_settings_display_combo) {
 		m_settings_display_combo->blockSignals(true);
+		int prev_data = m_settings_display_combo->currentData().toInt();
+
 		m_settings_display_combo->clear();
+		m_settings_display_combo->addItem("Automatycznie — monitor główny (zalecane)", -1);
+
 		auto displays = core::RecordingProfileService::detect_displays();
+		int select_index = 0; // Default to "Automatycznie — monitor główny"
 		for (size_t i = 0; i < displays.size(); ++i) {
 			m_settings_display_combo->addItem(QString::fromStdString(displays[i].name), static_cast<int>(i));
+			if (prev_data >= 0 && prev_data == static_cast<int>(i)) {
+				select_index = static_cast<int>(i + 1);
+			}
 		}
+
+		m_settings_display_combo->setCurrentIndex(select_index);
 		m_settings_display_combo->blockSignals(false);
 	}
-	update_recording_summary_ui();
+	on_settings_display_changed(m_settings_display_combo ? m_settings_display_combo->currentIndex() : 0);
 }
 
 } // namespace playtape::frontend

@@ -1,8 +1,8 @@
 IDI_ICON1 ICON DISCARDABLE "cmake/windows/playtape.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,18,0,0
-PRODUCTVERSION 0,18,0,0
+FILEVERSION 0,18,1,0
+PRODUCTVERSION 0,18,1,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -10,11 +10,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "PlayTape Authors"
       VALUE "FileDescription", "PlayTape - Game Clip & Replay Studio"
-      VALUE "FileVersion", "0.18.0.0"
+      VALUE "FileVersion", "0.18.1.0"
       VALUE "InternalName", "PlayTape"
       VALUE "OriginalFilename", "PlayTape.exe"
       VALUE "ProductName", "PlayTape"
-      VALUE "ProductVersion", "0.18.0-m5d"
+      VALUE "ProductVersion", "0.18.1-m5e"
       VALUE "Comments", "Natively built on OBS Studio 33.0.1 (GPLv2+)"
       VALUE "LegalCopyright", "Copyright (c) 2026 PlayTape Authors; base OBS Studio (c) 2012-2026 OBS Project"
     END

@@ -1066,6 +1066,9 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
 
 OBSApp::~OBSApp()
 {
+	if (crashHandler_) {
+		crashHandler_->applicationShutdownHandler();
+	}
 	if (libobs_initialized) {
 		applicationShutdown();
 	}
@@ -1244,19 +1247,29 @@ void OBSApp::checkForUncleanShutdown()
 	bool hasUncleanShutdown = crashHandler_->hasUncleanShutdown();
 	bool hasNewCrashLog = crashHandler_->hasNewCrashLog();
 
+	const auto args = QCoreApplication::arguments();
+	if (args.contains("--safe-mode")) {
+		safe_mode = true;
+		blog(LOG_INFO, "[Safe Mode] Safe mode enabled via explicit command line argument");
+		return;
+	}
+
 	if (hasUncleanShutdown) {
-		const auto args = QCoreApplication::arguments();
-		if (args.contains("--capture-suite") || args.contains("--unattended") || args.contains("--disable-crash-dialog")) {
-			blog(LOG_INFO, "Automated / capture-suite mode: bypassing unclean shutdown modal prompt");
-			return;
-		}
+		// In PlayTape, never block normal startup with a modal Safe Mode prompt.
+		// Always launch normally into the modern gaming interface.
+		// Minidumps, crash logs, and diagnostic files are strictly preserved.
+		safe_mode = false;
+		blog(LOG_WARNING,
+		     "[PlayTape] Unclean shutdown or crash detected from previous session. "
+		     "Preserving diagnostic logs/minidumps and launching PlayTape directly in normal gaming mode without modal prompt.");
 
-		UncleanLaunchAction launchAction = handleUncleanShutdown(hasNewCrashLog);
-
-		safe_mode = launchAction.useSafeMode;
-
-		if (launchAction.sendCrashReport) {
-			crashHandler_->uploadLastCrashLog();
+		// Allow manual troubleshooting / test prompting only when explicitly requested
+		if (args.contains("--prompt-safe-mode")) {
+			UncleanLaunchAction launchAction = handleUncleanShutdown(hasNewCrashLog);
+			safe_mode = launchAction.useSafeMode;
+			if (launchAction.sendCrashReport) {
+				crashHandler_->uploadLastCrashLog();
+			}
 		}
 	}
 }

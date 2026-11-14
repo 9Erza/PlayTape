@@ -1,8 +1,8 @@
 ; PlayTape Inno Setup Script
-; M5-D: Deep Code Audit & Production Hardening
+; M5-E: Critical Runtime Fixes: Startup, Studio Autofit & Native Display Defaults
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.18.0"
+#define MyAppVersion "0.18.1"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://github.com/playtape-project"
 #define MyAppExeName "PlayTape.exe"

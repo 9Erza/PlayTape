@@ -310,34 +310,49 @@ std::vector<DisplayInfo> RecordingProfileService::detect_displays()
 	return displays;
 }
 
+int RecordingProfileService::get_primary_display_index()
+{
+	auto displays = detect_displays();
+	for (size_t i = 0; i < displays.size(); ++i) {
+		if (displays[i].is_primary) {
+			return static_cast<int>(i);
+		}
+	}
+	return 0;
+}
+
+DisplayInfo RecordingProfileService::get_primary_display()
+{
+	auto displays = detect_displays();
+	for (const auto &d : displays) {
+		if (d.is_primary) {
+			return d;
+		}
+	}
+	if (!displays.empty()) {
+		return displays.front();
+	}
+	DisplayInfo fallback;
+	fallback.width = 1920;
+	fallback.height = 1080;
+	fallback.is_primary = true;
+	fallback.name = "Monitor 1 (Domyślny)";
+	return fallback;
+}
+
 RecordingSettings RecordingProfileService::get_recommended_settings()
 {
 	RecordingSettings s;
-	auto displays = detect_displays();
-	DisplayInfo primary = displays.front();
-	for (const auto &d : displays) {
-		if (d.is_primary) {
-			primary = d;
-			break;
-		}
-	}
+	DisplayInfo primary = get_primary_display();
 
 	s.monitor_id = primary.id;
 	s.base_width = primary.width;
 	s.base_height = primary.height;
 
-	// For standard 16:9 screens >= 1080p, default output is 1080p (or native if 1080p)
-	if (primary.height >= 1080 && !is_ultrawide(primary.width, primary.height)) {
-		s.output_width = 1920;
-		s.output_height = 1080;
-	} else if (is_ultrawide(primary.width, primary.height) && primary.height >= 1080) {
-		auto down = downscale_preserving_aspect(primary.width, primary.height, 1080);
-		s.output_width = down.first;
-		s.output_height = down.second;
-	} else {
-		s.output_width = primary.width;
-		s.output_height = primary.height;
-	}
+	// P0-5: Native display resolution as default (AUTO / NATIVE MODE)
+	// Output resolution matches native resolution of selected screen (e.g. 2560x1440 for 1440p, 1920x1080 for 1080p)
+	s.output_width = primary.width;
+	s.output_height = primary.height;
 
 	s.fps = 60;
 	s.codec = VideoCodec::AV1;

@@ -147,6 +147,10 @@ private:
 
 	mutable std::mutex listeners_mutex_;
 	std::unordered_map<void *, CaptureStateCallback> listeners_;
+
+	uint32_t last_scaled_w_ = 0;
+	uint32_t last_scaled_h_ = 0;
+	bool last_was_hooked_ = false;
 };
 
 } // namespace playtape::core

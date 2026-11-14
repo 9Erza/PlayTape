@@ -280,6 +280,9 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			status_.height = 0;
 			status_.is_hooked = false;
 			status_.retry_count = 0;
+			last_was_hooked_ = false;
+			last_scaled_w_ = 0;
+			last_scaled_h_ = 0;
 			should_notify = update_state_internal(CaptureState::Stopped, "Gra została zamknięta", notify_status);
 		}
 		if (should_notify) {
@@ -380,7 +383,13 @@ bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
 	if (new_item) {
 		// Move capture item to bottom layer of scene
 		obs_sceneitem_set_order(new_item, OBS_ORDER_MOVE_BOTTOM);
-		apply_aspect_ratio_transform(new_item, profile.aspect_ratio_mode, 1920, 1080);
+		obs_video_info ovi;
+		uint32_t init_w = 1920, init_h = 1080;
+		if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
+			init_w = ovi.base_width;
+			init_h = ovi.base_height;
+		}
+		apply_aspect_ratio_transform(new_item, profile.aspect_ratio_mode, init_w, init_h);
 	}
 
 	obs_source_release(new_source);
@@ -447,6 +456,7 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 	}
 	}
 
+	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
 	obs_sceneitem_set_pos(item, &pos);
 	obs_sceneitem_set_scale(item, &scale);
 }
@@ -505,6 +515,17 @@ void CaptureStateManager::tick()
 							status_.last_frame_ts = static_cast<uint64_t>(current_epoch_seconds());
 							status_.source_name = obs_source_get_name(src);
 
+							// P0-2 B: Dynamic Game Source Auto-Fit to OBS Canvas
+							// Automatically calculate scale and center position when game dimensions change or on first hook
+							if (last_scaled_w_ != w || last_scaled_h_ != h || !last_was_hooked_) {
+								apply_aspect_ratio_transform(capture_item, status_.aspect_mode, w, h);
+								last_scaled_w_ = w;
+								last_scaled_h_ = h;
+								last_was_hooked_ = true;
+								Logger::info("CaptureStateManager: Auto-fitted game source (" +
+								             std::to_string(w) + "x" + std::to_string(h) + ") to canvas");
+							}
+
 							std::string method_str = (status_.method == CaptureMethod::WindowCapture) ? "WGC" : "Hook";
 							should_notify = update_state_internal(CaptureState::Capturing,
 							                 "Przechwytywanie aktywne: " + std::to_string(w) + "x" + std::to_string(h) + " (" + method_str + ")", notify_status);
@@ -513,6 +534,9 @@ void CaptureStateManager::tick()
 							status_.retry_count++;
 							status_.has_active_frames = false;
 							status_.is_hooked = false;
+							last_was_hooked_ = false;
+							last_scaled_w_ = 0;
+							last_scaled_h_ = 0;
 
 							if (status_.retry_count <= 6) { // ~3 seconds grace
 								should_notify = update_state_internal(CaptureState::Preparing, "Nawiązywanie połączenia z grą...", notify_status);

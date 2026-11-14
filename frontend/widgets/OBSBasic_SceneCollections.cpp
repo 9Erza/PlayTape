@@ -1436,11 +1436,11 @@ retryScene:
 	float scrollOffX = (float)obs_data_get_double(data, "scaling_off_x");
 	float scrollOffY = (float)obs_data_get_double(data, "scaling_off_y");
 
-	if (fixedScaling) {
-		ui->preview->SetScalingLevel(scalingLevel);
-		ui->preview->SetScrollingOffset(scrollOffX, scrollOffY);
-	}
-	ui->preview->SetFixedScaling(fixedScaling);
+	// PlayTape Studio Auto-Fit: Default Studio mode is always Window Auto-Fit (fixedScaling = false)
+	// Do not retain an obsolete static percentage (e.g. 32%) as the active mode.
+	fixedScaling = false;
+	ui->preview->ResetScrollingOffset();
+	ui->preview->SetFixedScaling(false);
 
 	emit ui->preview->DisplayResized();
 

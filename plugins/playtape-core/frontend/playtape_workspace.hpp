@@ -240,8 +240,10 @@ private:
 	void refresh_display_settings();
 	void validate_window_geometry();
 	bool eventFilter(QObject *watched, QEvent *event) override;
+	void resizeEvent(QResizeEvent *event) override;
 	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
+	obs_sceneitem_t *get_active_or_selected_scene_item() const;
 	int count_video_sources();
 
 	void connect_scene_signals(obs_source_t *scene_source);

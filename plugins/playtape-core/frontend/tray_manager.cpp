@@ -309,12 +309,16 @@ void TrayManager::request_exit()
 	if (m_main_window) {
 		Logger::info("TrayManager: Clean application shutdown requested from tray.");
 		m_main_window->close();
+		// Watchdog fallback only: if closeEvent hangs for > 8 seconds, force quit
+		QTimer::singleShot(8000, []() {
+			if (qApp) {
+				Logger::warning("TrayManager: Window close timed out after 8s, initiating fallback quit.");
+				qApp->quit();
+			}
+		});
+	} else if (qApp) {
+		qApp->quit();
 	}
-	QTimer::singleShot(150, []() {
-		if (qApp) {
-			qApp->quit();
-		}
-	});
 }
 
 bool TrayManager::eventFilter(QObject *watched, QEvent *event)

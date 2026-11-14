@@ -126,6 +126,8 @@ public:
 	static std::pair<uint32_t, uint32_t> downscale_preserving_aspect(uint32_t base_w, uint32_t base_h, uint32_t target_h);
 	static std::vector<std::pair<uint32_t, uint32_t>> get_standard_resolutions(uint32_t base_width, uint32_t base_height);
 	static std::vector<DisplayInfo> detect_displays();
+	static int get_primary_display_index();
+	static DisplayInfo get_primary_display();
 	static bool is_ultrawide(uint32_t width, uint32_t height);
 	static RecordingSettings get_recommended_settings();
 	static bool apply_settings_to_obs(const RecordingSettings &settings);
