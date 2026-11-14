@@ -36,8 +36,6 @@ protected:
 				setValue(val);
 				emit sliderMoved(val);
 				emit sliderReleased();
-				event->accept();
-				return;
 			}
 		}
 		QSlider::mousePressEvent(event);

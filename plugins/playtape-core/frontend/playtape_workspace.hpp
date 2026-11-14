@@ -393,6 +393,7 @@ private:
 	// M4-E Studio Preview GPU Optimization Placeholder
 	QWidget *m_preview_placeholder = nullptr;
 	QPushButton *m_preview_enable_btn = nullptr;
+	QPushButton *m_studio_preview_toggle_btn = nullptr;
 	QFrame *m_preview_dynamic_overlay = nullptr;
 	QLabel *m_preview_dynamic_label = nullptr;
 
