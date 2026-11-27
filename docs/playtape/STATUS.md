@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · UX-01 · PR #12 · dźwięki potwierdzenia zapisu i błędu: `Config` ma
+  `sound_on_save` / `sound_on_error` / `sound_volume`; `NotificationManager` odtwarza
+  `data/sounds/{saved,error}.wav` przez `QSoundEffect` (ścieżka z `obs_module_file`, tryb testowy
+  bez audio). Ustawienia → Aplikacja: dwa przełączniki, suwak głośności i „Testuj dźwięk”;
+  klucze EN/PL. Pliki WAV generuje `scripts/generate-sounds.py` · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: dźwięk w grze
+  pełnoekranowej **NOT TESTED**
+
 - 2026-11-27 · SC-04 · PR #11 · provider LoL nie startuje już z samym włączonym Smart Clips:
   `SmartClipManager` śledzi `lol_session_active_` (sesja `League of Legends.exe`), startuje
   polling tylko podczas meczu i zatrzymuje po `GameExited`/przełączeniu na inną grę; klient LoL

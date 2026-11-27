@@ -143,3 +143,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## SC-04 — polling LoL tylko w meczu (dopisane przez agenta)
 - [ ] Smart Clips włączone, sam klient LoL (bez meczu) → brak zapytań do `127.0.0.1:2999` (Procmon / log).
 - [ ] Wejście w mecz LoL → polling startuje, zdarzenia (Baron/Dragon/Ace) pojawiają się w diagnostyce; wyjście z meczu → polling się zatrzymuje.
+
+## UX-01 — dźwięk zapisu / błędu (dopisane przez agenta)
+- [ ] Ustawienia → Aplikacja: „Testuj dźwięk” odtwarza krótki dźwięk; suwak głośności zmienia poziom.
+- [ ] W grze pełnoekranowej: zapis klipu → słyszalny dźwięk; wyłączenie przełącznika → cisza.
+- [ ] Błąd zapisu (np. brak miejsca) → dźwięk błędu; wyłączenie przełącznika błędu → cisza.

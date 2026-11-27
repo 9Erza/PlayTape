@@ -2,7 +2,11 @@
 #include "logger.hpp"
 #include "config.hpp"
 #include <obs-module.h>
+#include <util/bmem.h>
+#include <QSoundEffect>
+#include <QUrl>
 #include <windows.h>
+#include <algorithm>
 #include <filesystem>
 
 namespace playtape::core {
@@ -31,8 +35,69 @@ void NotificationManager::set_tray_icon(QSystemTrayIcon *trayIcon)
 	}
 }
 
+void NotificationManager::ensure_sounds()
+{
+	auto load = [](QSoundEffect *effect, const char *file) {
+		if (!effect || !effect->source().isEmpty()) {
+			return;
+		}
+		char *path = obs_module_file(file);
+		if (path) {
+			effect->setSource(QUrl::fromLocalFile(QString::fromUtf8(path)));
+			bfree(path);
+		}
+	};
+
+	if (!m_saved_sound) {
+		m_saved_sound = new QSoundEffect(this);
+	}
+	if (!m_error_sound) {
+		m_error_sound = new QSoundEffect(this);
+	}
+	load(m_saved_sound, "sounds/saved.wav");
+	load(m_error_sound, "sounds/error.wav");
+}
+
+void NotificationManager::play_saved_sound(bool force)
+{
+	if (m_test_mode) {
+		return;
+	}
+	const auto &cfg = Config::instance().data();
+	if (!force && !cfg.sound_on_save) {
+		return;
+	}
+
+	ensure_sounds();
+	if (!m_saved_sound || m_saved_sound->source().isEmpty()) {
+		return;
+	}
+	m_saved_sound->setVolume(std::clamp(cfg.sound_volume, 0, 100) / 100.0);
+	m_saved_sound->play();
+}
+
+void NotificationManager::play_error_sound(bool force)
+{
+	if (m_test_mode) {
+		return;
+	}
+	const auto &cfg = Config::instance().data();
+	if (!force && !cfg.sound_on_error) {
+		return;
+	}
+
+	ensure_sounds();
+	if (!m_error_sound || m_error_sound->source().isEmpty()) {
+		return;
+	}
+	m_error_sound->setVolume(std::clamp(cfg.sound_volume, 0, 100) / 100.0);
+	m_error_sound->play();
+}
+
 void NotificationManager::notify_replay_saved(const std::string &game_title, int duration_sec, const std::string &file_path)
 {
+	play_saved_sound();
+
 	auto &cfg = Config::instance().data();
 	if (!cfg.notifications_enabled || !cfg.notify_on_replay_saved) {
 		return;
@@ -60,6 +125,8 @@ void NotificationManager::notify_replay_saved(const std::string &game_title, int
 
 void NotificationManager::notify_smart_clip_saved(const std::string &description, const std::string &file_path)
 {
+	play_saved_sound();
+
 	auto &cfg = Config::instance().data();
 	if (!cfg.notifications_enabled || !cfg.smart_clip_notifications) {
 		return;
@@ -80,6 +147,8 @@ void NotificationManager::notify_smart_clip_saved(const std::string &description
 
 void NotificationManager::notify_replay_error(const std::string &error_msg)
 {
+	play_error_sound();
+
 	auto &cfg = Config::instance().data();
 	if (!cfg.notifications_enabled || !cfg.notify_on_errors) {
 		return;

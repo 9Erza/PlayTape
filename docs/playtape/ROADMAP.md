@@ -85,7 +85,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| ⬜ | UX-01 | Dźwięk potwierdzenia zapisu / błędu | P1 | S | R-02 |
+| 🧪 | UX-01 | Dźwięk potwierdzenia zapisu / błędu (PR #12; zbudowane, testy PASS; czeka na test w grze) | P1 | S | R-02 |
 | ⬜ ❓ | E-01 | Domyślny kodek zgodny z odtwarzaczami | P1 | S | DEC-1 |
 | ⬜ ❓ | UX-02 | Kreator pierwszego uruchomienia | P1 | M | DEC-1, DEC-2, R-01, R-05 |
 | ⬜ | D-01a | Wykrywanie nieznanych gier (pełny ekran) + „To gra / Nigdy” w UI | P1 | M | R-04 |

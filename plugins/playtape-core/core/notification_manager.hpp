@@ -6,6 +6,8 @@
 #include <string>
 #include <chrono>
 
+class QSoundEffect;
+
 namespace playtape::core {
 
 class NotificationManager : public QObject {
@@ -15,6 +17,11 @@ public:
 	static NotificationManager &instance();
 
 	void set_tray_icon(QSystemTrayIcon *trayIcon);
+	void set_test_mode(bool test_mode) { m_test_mode = test_mode; }
+
+	// UX-01: short confirmation/error sounds (also used by the "Test" button in Settings).
+	void play_saved_sound(bool force = false);
+	void play_error_sound(bool force = false);
 
 	// Notification triggers
 	void notify_replay_saved(const std::string &game_title, int duration_sec, const std::string &file_path);
@@ -45,6 +52,10 @@ private:
 	QSystemTrayIcon *m_tray_icon = nullptr;
 	std::string m_last_saved_clip_path;
 	std::string m_last_notification_type;
+	bool m_test_mode = false;
+	QSoundEffect *m_saved_sound = nullptr;
+	QSoundEffect *m_error_sound = nullptr;
+	void ensure_sounds();
 
 	std::chrono::steady_clock::time_point m_last_disk_warn_time{};
 	std::chrono::steady_clock::time_point m_last_error_warn_time{};

@@ -350,8 +350,10 @@
   własne lub CC0 — podaj źródło i licencję w PR), config `sound_on_save=true`, `sound_volume`.
 - **Kroki:** `QSoundEffect` (Qt Multimedia jest już linkowane) odtwarzany na `SAVED` i na błędzie
   zapisu (R-02). Ustawienia → Aplikacja: przełącznik + głośność + „Testuj”.
-- **Akceptacja:** [ ] przełącznik działa; [ ] klucze EN/PL; [ ] brak dźwięku, gdy wyłączony.
-- **Test właściciela:** słychać dźwięk w grze pełnoekranowej po skrócie.
+- **Akceptacja:** [x] przełącznik działa (`sound_on_save` / `sound_on_error` w Config); [x] klucze EN/PL
+  (`PlayTape.Settings.Sound*`); [x] brak dźwięku, gdy wyłączony (`NotificationManager::play_*` sprawdza
+  config; test mode nie tworzy `QSoundEffect`).
+- **Test właściciela:** słychać dźwięk w grze pełnoekranowej po skrócie (UX-01 w `MANUAL_TEST_CHECKLIST.md`).
 
 ### UX-02 · Kreator pierwszego uruchomienia (UX-2, AU-3, E-1, E-2)
 `P1` · `M` · zależności: DEC-1, DEC-2

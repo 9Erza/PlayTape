@@ -6,6 +6,8 @@
 
 class QCheckBox;
 class QComboBox;
+class QSlider;
+class QSpinBox;
 
 namespace playtape::frontend {
 
@@ -28,6 +30,10 @@ private slots:
 	void on_notifications_toggled(bool checked);
 	void on_notify_saved_toggled(bool checked);
 	void on_notify_errors_toggled(bool checked);
+	void on_sound_save_toggled(bool checked);
+	void on_sound_error_toggled(bool checked);
+	void on_sound_volume_changed(int value);
+	void on_test_sound_clicked();
 	void on_about_clicked();
 
 private:
@@ -39,6 +45,10 @@ private:
 	QCheckBox *m_notifications_enabled_checkbox = nullptr;
 	QCheckBox *m_notify_saved_checkbox = nullptr;
 	QCheckBox *m_notify_errors_checkbox = nullptr;
+	QCheckBox *m_sound_save_checkbox = nullptr;
+	QCheckBox *m_sound_error_checkbox = nullptr;
+	QSlider *m_sound_volume_slider = nullptr;
+	QSpinBox *m_sound_volume_spin = nullptr;
 };
 
 } // namespace playtape::frontend
