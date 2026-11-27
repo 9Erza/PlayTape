@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-06 · PR #37 · przycisk „Klasyczny OBS” w nawigacji widoczny tylko w trybie zaawansowanym (ten sam
+  przełącznik co Studio, opis zaktualizowany EN/PL); przełączenie interfejsu nadal w Ustawienia → Aplikacja ·
+  skompilowane: **tak**, testy 0 FAIL; `--ui-tour`: nawigacja bez „Klasyczny OBS”, zrzut
+  `screenshots/2026-11-28_games_1280_after_ux06.png` · test właściciela: nie wymaga
+
 - 2026-11-28 · T-06 · PR #35 (+ docs PR #36) · `PlayTape.exe --portable --multi --ui-tour <folder>`: przełącza Gry,
   Klipy, 6 stron Ustawień i edytor w 1280×720 i 1920×1080, zapisuje 18 PNG okna (`QWidget::grab`) i zamyka aplikację
   przez `TrayManager::request_exit` (czyste wyjście). Opis w `DEVELOPMENT.md` §4a i `AGENTS.md` · skompilowane: **tak**,
