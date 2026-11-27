@@ -400,7 +400,9 @@
   (`unitycrashhandler*.exe`, `crashreport*.exe`, `*_launcher.exe` tylko jeśli w katalogu Steam gry obok jest inny exe).
   `javaw.exe` → Minecraft tylko gdy tytuł okna zaczyna się od „Minecraft”. `leagueclientux.exe` →
   nie gra (klient), chyba że użytkownik włączy „nagrywaj lobby”. D-3: UTF-8 nazwy exe.
-- **Akceptacja:** [ ] testy dopasowań w `test_game_discovery.cpp`.
+- **Akceptacja:** [x] testy dopasowań w `test_game_discovery.cpp` (LeagueClientUx wykluczony,
+  javaw tylko z tytułem „Minecraft…”, exe narzędzi Steam/wallpaper/crash w wykluczeniach,
+  appid 228980/250820/431960 pomijane).
 
 ### L-01 · Skan biblioteki w tle (L-1)
 `P1` · `M` · zależności: R-04
