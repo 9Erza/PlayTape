@@ -111,3 +111,9 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Dźwięk: zmiana mikrofonu, trybu hotkeya, ścieżek audio, presetu głosu i dźwięku systemu działa jak wcześniej; mikser w Studio odświeża się od razu.
 - [ ] Ustawienia → Aktualizacje i diagnostyka: kanał aktualizacji, „Sprawdź aktualizacje”, eksport raportu, otwarcie logów i odświeżenie 5 domen działają; wygląd identyczny (karta, odstępy).
 - [ ] `--open-export-dialog` i (build dev) `--simulate-update-available` nadal otwierają właściwe okna z nowej strony.
+
+## A-01a2 — strony Aplikacja / Skróty / Smart Clips (dopisane przez agenta)
+- [ ] Ustawienia → Aplikacja: tryb interfejsu (przejście do klasycznego OBS), autostart, start zminimalizowany, zachowanie X, powiadomienia (w tym wyłączanie pod-opcji), „O programie”.
+- [ ] Ustawienia → Skróty: zmiana skrótu odświeża etykietę w nagłówku i na karcie gry; „Przywróć domyślne” działa.
+- [ ] Ustawienia → Smart Clips: master wyłącza/włącza kontrolki, zmianę widać od razu na karcie gry, „Instaluj cfg CS2 GSI” tworzy plik i pokazuje komunikat.
+- [ ] (build dev) `--demo-smart-settings` nadal ustawia stronę w stan „aktywne nasłuchiwanie”.

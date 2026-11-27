@@ -59,6 +59,14 @@ T-03, C-03, AU-01, R-06, C-04 są zakodowane i zbudowane; `playtape-logic` ma w�
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-01a2 · PR #5 · wyciągnięte kolejne strony Ustawień: `application_page.*`
+  (interfejs, autostart, zasobnik, powiadomienia, „O programie”), `hotkeys_page.*` (wszystkie
+  globalne skróty + reset), `smart_clips_page.*` (przełączniki, timing, instalacja CS2 GSI,
+  status telemetrii). Workspace przekazuje tylko sygnały (`notification_requested`,
+  `ui_mode_changed`, `hotkeys_changed`, `status_changed`). `playtape_workspace.cpp` z ~6 100
+  do ~5 300 linii · skompilowane: **tak**, `test-playtape-core` 0 FAIL, `check-locale` exit 0 ·
+  test właściciela: wygląd i działanie stron **NOT TESTED** (`MANUAL_TEST_CHECKLIST.md`)
+
 - 2026-11-27 · A-01a1 · PR #4 · wyciągnięte dwie strony Ustawień z `playtape_workspace.cpp`:
   `frontend/views/settings/diagnostics_page.*` (aktualizacje + 5 domen diagnostyki) i
   `audio_page.*` (mikrofon, tryb hotkeya, ścieżki, preset głosu, dźwięk systemu) + wspólny

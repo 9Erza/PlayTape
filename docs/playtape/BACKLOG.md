@@ -278,7 +278,8 @@
 - **A-01a** `frontend/views/settings/*.cpp` — strony: Nagrywanie, Dźwięk, Skróty, Smart Clips,
   Aplikacja, Aktualizacje i diagnostyka (każda klasa `QWidget` z własnymi slotami).
   **A-01a1 (zrobione):** `diagnostics_page.{hpp,cpp}` i `audio_page.{hpp,cpp}` + wspólny
-  `frontend/tr_text.hpp`. Pozostałe strony nadal w `playtape_workspace.cpp`.
+  `frontend/tr_text.hpp`. **A-01a2 (zrobione):** `application_page`, `hotkeys_page`,
+  `smart_clips_page`. Pozostała strona „Nagrywanie” + karta folderu.
 - **A-01b** `frontend/views/clips_view.cpp` (opakowanie `ClipLibraryWidget` + edytor).
 - **A-01c** `frontend/views/games_view.cpp`.
 - **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).
