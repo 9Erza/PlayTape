@@ -8,6 +8,7 @@
 #include "frontend/encoder_label.hpp"
 #include "frontend/tr_text.hpp"
 #include "playtape/logic/encoder_selection.hpp"
+#include "playtape/logic/obs_video_settings.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/bmem.h>
@@ -371,6 +372,80 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	refresh_displays();
 }
 
+void RecordingSettingsPage::load_from_obs()
+{
+	config_t *cfg = obs_frontend_get_profile_config();
+	if (!cfg) {
+		return; // tests / no profile: keep the defaults
+	}
+
+	m_updating = true;
+
+	// Output resolution: select it, or add a "current" entry when it is not a standard one.
+	const auto out_w = static_cast<int>(config_get_uint(cfg, "Video", "OutputCX"));
+	const auto out_h = static_cast<int>(config_get_uint(cfg, "Video", "OutputCY"));
+	if (m_res_combo && out_w > 0 && out_h > 0) {
+		int idx = m_res_combo->findData(QPoint(out_w, out_h));
+		if (idx < 0) {
+			m_res_combo->addItem(tr_text("PlayTape.Settings.CurrentResolution", "%1 × %2 (bieżąca)")
+						     .arg(out_w)
+						     .arg(out_h),
+					     QPoint(out_w, out_h));
+			idx = m_res_combo->count() - 1;
+		}
+		m_res_combo->setCurrentIndex(idx);
+		if (m_adv_width_spin && m_adv_height_spin) {
+			m_adv_width_spin->setValue(out_w);
+			m_adv_height_spin->setValue(out_h);
+		}
+	}
+
+	// FPS
+	const char *fps_common = config_get_string(cfg, "Video", "FPSCommon");
+	const uint32_t fps = logic::obs_fps_from_config(
+		static_cast<int>(config_get_uint(cfg, "Video", "FPSType")), fps_common ? fps_common : "",
+		static_cast<uint32_t>(config_get_uint(cfg, "Video", "FPSInt")),
+		static_cast<uint32_t>(config_get_uint(cfg, "Video", "FPSNum")),
+		static_cast<uint32_t>(config_get_uint(cfg, "Video", "FPSDen")));
+	if (m_fps_combo && fps > 0) {
+		int idx = m_fps_combo->findData(fps);
+		if (idx < 0) {
+			m_fps_combo->addItem(tr_text("PlayTape.Settings.CurrentFps", "%1 FPS (bieżące)").arg(fps), fps);
+			idx = m_fps_combo->count() - 1;
+		}
+		m_fps_combo->setCurrentIndex(idx);
+		if (m_adv_fps_spin) {
+			m_adv_fps_spin->setValue(static_cast<int>(fps));
+		}
+	}
+
+	// Rate control: Simple mode "Stream" quality = CBR, anything else = constant quality.
+	const char *mode = config_get_string(cfg, "Output", "Mode");
+	const bool advanced_mode = mode && QString::fromUtf8(mode).compare("Advanced", Qt::CaseInsensitive) == 0;
+	if (m_rc_combo && !advanced_mode) {
+		const char *quality = config_get_string(cfg, "SimpleOutput", "RecQuality");
+		const bool cbr = quality && QString::fromUtf8(quality) == "Stream";
+		m_rc_combo->setCurrentIndex(cbr ? 1 : 0);
+		if (m_cbr_lbl) m_cbr_lbl->setVisible(cbr);
+		if (m_cbr_spin) m_cbr_spin->setVisible(cbr);
+	}
+
+	// Replay buffer length lives in OBS (audit R-1).
+	const auto rb_time = static_cast<int>(
+		config_get_uint(cfg, advanced_mode ? "AdvOut" : "SimpleOutput", "RecRBTime"));
+	if (rb_time > 0 && m_duration_spin && m_duration_slider) {
+		m_duration_spin->blockSignals(true);
+		m_duration_slider->blockSignals(true);
+		m_duration_spin->setValue(rb_time);
+		m_duration_slider->setValue(rb_time);
+		m_duration_spin->blockSignals(false);
+		m_duration_slider->blockSignals(false);
+	}
+
+	m_updating = false;
+	update_summary();
+}
+
 void RecordingSettingsPage::refresh_displays()
 {
 	if (m_display_combo) {
@@ -393,6 +468,7 @@ void RecordingSettingsPage::refresh_displays()
 		m_display_combo->blockSignals(false);
 	}
 	on_display_changed(m_display_combo ? m_display_combo->currentIndex() : 0);
+	load_from_obs();
 }
 
 void RecordingSettingsPage::on_display_changed(int combo_index)

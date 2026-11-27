@@ -7,6 +7,7 @@
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/highlight_rules.hpp"
+#include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/recording_math.hpp"
 #include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/vdf_parser.hpp"
@@ -323,6 +324,18 @@ static void test_replay_status()
 	std::cout << "[PASS] logic: replay status kind (UX-09)" << std::endl;
 }
 
+static void test_obs_video_settings()
+{
+	PT_CHECK(obs_fps_from_config(0, "60", 0, 0, 0) == 60);
+	PT_CHECK(obs_fps_from_config(0, "29.97", 0, 0, 0) == 30);
+	PT_CHECK(obs_fps_from_config(0, "", 0, 0, 0) == 0);
+	PT_CHECK(obs_fps_from_config(0, "abc", 0, 0, 0) == 0);
+	PT_CHECK(obs_fps_from_config(1, "", 144, 0, 0) == 144);
+	PT_CHECK(obs_fps_from_config(2, "", 0, 60000, 1001) == 60);
+	PT_CHECK(obs_fps_from_config(2, "", 0, 120, 0) == 0);
+	std::cout << "[PASS] logic: OBS FPS config parsing (R-09)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -336,6 +349,7 @@ int main()
 	test_audio_channels();
 	test_encoder_selection();
 	test_replay_status();
+	test_obs_video_settings();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

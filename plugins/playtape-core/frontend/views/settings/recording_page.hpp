@@ -21,6 +21,8 @@ public:
 	explicit RecordingSettingsPage(QWidget *parent = nullptr);
 
 	void refresh_displays();
+	// R-09: select the values OBS currently uses (resolution, FPS, rate control, buffer length).
+	void load_from_obs();
 
 signals:
 	void notification_requested(const QString &text);
