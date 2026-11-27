@@ -60,6 +60,10 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · T-05b · PR #33 · `check-locale.py` zgłasza klucze zdefiniowane dwa razy w jednym pliku (exit 1);
+  usunięte 5 duplikatów `PlayTape.Clips.*` w EN i PL (zostały nowsze wartości: „Przenieś do Kosza”, puste stany
+  dla filtrów) · sprawdzone: skrypt wykrywa duplikat w pliku testowym, w repo 0 duplikatów
+
 - 2026-11-28 · L-10 · PR #32 · karta klipu: „Kopiuj plik” (plik w schowku jako CF_HDROP → Ctrl+V w Discordzie wysyła klip,
   w Eksploratorze kopiuje), przeciąganie karty do innej aplikacji, dwuklik = odtwórz, prawy przycisk = menu; menu
   przetłumaczone (klucze EN/PL) i w kolorach motywu · skompilowane: **tak**, testy 0 FAIL; sprawdzone w aplikacji:
