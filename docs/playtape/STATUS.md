@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · P-01a · PR #14 · `scripts/measure-fps.ps1`: uruchamia PresentMon dla procesu gry
+  przez N sekund, liczy avg FPS, 1% low, średni i p99 frametime, zapisuje surowy CSV + podsumowanie
+  Markdown; brak danych = błąd, bez interpretacji. Składnia PowerShell sprawdzona parserem ·
+  kompilowane: nie dotyczy · test właściciela: pomiar w CS2 **NOT TESTED**
+
 - 2026-11-27 · D-02 · PR #13 · mniej fałszywych trafień: wykluczenia `steam.exe`,
   `steamwebhelper.exe`, `gameoverlayui.exe`, Wallpaper Engine, SteamVR, crash handlery,
   `leagueclient(.ux).exe`; `javaw.exe` liczy się jako Minecraft tylko gdy tytuł okna zaczyna się

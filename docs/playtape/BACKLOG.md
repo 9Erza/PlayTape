@@ -493,6 +493,8 @@
 - `scripts/measure-fps.ps1`: uruchamia PresentMon (ścieżka jako parametr, bez pobierania z sieci
   bez zgody) dla procesu gry przez N sekund, liczy avg FPS, 1% low, p99 frametime, zapisuje CSV +
   podsumowanie Markdown. Bez fałszowania wyników: skrypt tylko mierzy, nie interpretuje.
+  **Zrobione (PR #14):** parametry `-PresentMonPath`, `-ProcessName`, `-Seconds`, `-Label`,
+  `-OutputDir`; CSV + Markdown, walidacja braku danych.
 
 ### P-01 · Pomiar wpływu na FPS (P-1)
 `P1` · **tylko właściciel** · metoda z `M5B_REAL_WORLD_STABILITY.md` (PresentMon/CapFrameX):
