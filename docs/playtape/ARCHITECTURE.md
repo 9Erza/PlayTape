@@ -1,5 +1,35 @@
 # PlayTape — Architektura Systemu (System Architecture)
 
+> **Aktualizacja 2026-11-27 (M7):** kod PlayTape jest w `plugins/playtape-core/`.
+> Czysta logika (parsery, matematyka, sesja gry, reguły highlightów, plan źródeł,
+> kanały audio) jest w `plugins/playtape-core/logic/` i buduje się samodzielnie
+> (`cmake -S plugins/playtape-core/logic -B build-logic`). Plugin i testy linkują
+> jedną bibliotekę `playtape-core-static`. UI jest w `frontend/` i `frontend/views/`
+> (strony Ustawień, Gry, Klipy, karta źródła Studio); `playtape_workspace.cpp` jest
+> już tylko glue code (~3,6 tys. linii).
+
+## 0. Stan po M7 (2026-11-27)
+
+- **Wątki (R-04):** publiczne metody serwisów są wołane z wątku głównego; zdarzenia
+  z wykrywania gier i hotkeyów przechodzą przez `core/main_thread.hpp`
+  (`post_to_main` / `post_to_main_delayed`).
+- **Konfiguracja (A-02):** `Config` ma mutex, `snapshot()` i `update()` z debounce
+  300 ms; zapis przez plik tymczasowy.
+- **Replay (R-01/R-02/R-06):** długość bufora trafia do `basic.ini`; watchdog 20 s;
+  `restart_with()` czeka na `REPLAY_BUFFER_STOPPED`, robi `ResetVideo`/`ResetOutputs`
+  i wznawia bufor z tym samym ownership.
+- **Przechwytywanie (C-01/C-03/C-04):** fallback Game → Window po 8 s bez klatek;
+  PlayTape zarządza tylko własnymi źródłami; stan napędzają sygnały `hooked/unhooked`
+  + timer 1 Hz wyłącznie w grze.
+- **Audio (AU-01):** kanały PlayTape to 10/11/12 (poza zakresem OBS 1–6); stare źródła
+  z kanałów 1–3 są migrowane przy starcie.
+- **Smart Clips (SC-01/SC-02/SC-04):** jeden token GSI, składanie żądań HTTP
+  z kawałków, polling LoL tylko w meczu.
+- **Aktualizacje (U-01):** auto-aktualizator OBS wyłączony; własny kanał aktualizacji
+  jest tylko lokalną atrapą do decyzji DEC-6.
+- **Wydania:** `scripts/release.ps1` (paczki, SHA-256, notatki, `gh release`).
+
+
 ## 1. Przegląd Architektury Warstwowej
 
 PlayTape wykorzystuje wielowarstwową architekturę, w której kluczową zasadą jest **separacja odpowiedzialności** oraz **minimalizacja modyfikacji rdzennego silnika libobs**.

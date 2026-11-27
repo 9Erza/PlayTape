@@ -121,9 +121,9 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
 | ✅ | REL-03 | GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`) (PR #17; składnia PowerShell OK) | P1 | M | E-03 |
 | ⬜ ❓ | REL-04 | Aktualizacje „tylko powiadomienie” (usunąć atrapę podpisów) | P0* | M | DEC-6 |
-| ⬜ | REL-05 | README ze zrzutami, przewodnik PL/EN, strona „Prywatność” | P2 | S | UX-03..06 |
-| ⬜ | REL-06 | Dokumentacja zgodna z kodem (ARCHITECTURE, DEVELOPMENT, zrzuty) | P2 | M | A-01 |
-| ⬜ | REL-07 | Propozycja trybu awaryjnego po 2 awariach | P3 | S | — |
+| 🧪 | REL-05 | README + strona „Prywatność” (PR #18; zrzuty ekranu i przewodnik PL/EN do uzupełnienia) | P2 | S | UX-03..06 |
+| 🧪 | REL-06 | Dokumentacja zgodna z kodem (ARCHITECTURE/DEVELOPMENT, PR #18; zrzuty ekranu do uzupełnienia) | P2 | M | A-01 |
+| ✅ | REL-07 | Propozycja trybu awaryjnego po 2 awariach (`SAFE_MODE_PROPOSAL.md`, PR #18) | P3 | S | — |
 
 \* P0 przed udostępnieniem jakiejkolwiek funkcji aktualizacji przez sieć.
 

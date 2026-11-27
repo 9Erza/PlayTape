@@ -547,8 +547,13 @@ sprawdzić, że powstaje crash log OBS i minidump; poprawić łańcuchowanie fil
   porównuje wersję, pokazuje link do strony wydania. Żadnego automatycznego pobierania/instalacji.
   JSON przez `QJsonDocument`.
 ### REL-05 · README z aktualnymi zrzutami, krótki przewodnik PL/EN, strona „Prywatność” (co aplikacja wysyła: nic)
+**Zrobione (PR #18):** `docs/playtape/PRIVACY.md`, linki w README, opis funkcji; zrzuty ekranu
+i pełny przewodnik PL/EN — do uzupełnienia przez właściciela.
 ### REL-06 · Dokumentacja w zgodzie z kodem (A-5): nowe `ARCHITECTURE.md`, poprawki `DEVELOPMENT.md`, zrzuty
+**Zrobione (PR #18):** sekcja „Stan po M7” w `ARCHITECTURE.md`, `playtape-logic`/`playtape-core-static`
+i `release.ps1` w `DEVELOPMENT.md`; zrzuty — do uzupełnienia.
 ### REL-07 · Propozycja trybu awaryjnego po 2 kolejnych awariach (U-5)
+**Zrobione (PR #18):** `docs/playtape/SAFE_MODE_PROPOSAL.md` (bez implementacji, decyzja właściciela).
 
 ---
 
