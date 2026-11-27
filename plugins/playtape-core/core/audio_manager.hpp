@@ -192,6 +192,8 @@ private:
 	std::string current_mic_device_id_ = "default";
 	bool mic_enabled_ = false;       // Default FALSE for privacy
 	float mic_volume_ = 1.0f;
+	float game_audio_volume_ = 1.0f; // last requested game volume (source may not exist yet / test mode)
+	bool game_audio_muted_ = false;
 	bool mic_muted_ = true;          // Default MUTED for privacy
 	MicHotkeyMode mic_hotkey_mode_ = MicHotkeyMode::ToggleMute;
 	bool ptt_pressed_ = false;
