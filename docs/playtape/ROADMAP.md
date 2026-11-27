@@ -33,7 +33,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 |---|---|---|---|---|---|
 | ✅ | — | Fork na GitHubie, `AGENTS.md`, `STATUS.md`, roadmapa, audyt | — | — | — |
 | 🧪 | T-01 | `PT_CHECK` zamiast `assert` — testy naprawdę testują (PR: T-01, czeka na build+run na Windows) | P0 | S | — |
-| ⬜ | T-05 | `scripts/check-locale.py` + brakujące 21 kluczy | P1 | S | — |
+| ✅ | T-05 | `scripts/check-locale.py` + brakujące 21 kluczy (PR #2) | P1 | S | — |
 | ⬜ | U-01 | Wyłączyć auto-aktualizator OBS i „What's New” | P0 | S | — |
 | ⬜ | R-01 | Długość bufora naprawdę stosowana (globalnie i per gra) | P0 | M | — |
 | ⬜ | R-02 | Watchdog zapisu (koniec zawieszeń w `Saving`) | P1 | S | — |
