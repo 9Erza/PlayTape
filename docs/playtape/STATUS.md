@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · ED-01a · PR #34 · edytor klipów: J/K/L (−5 s / pauza / odtwórz), `,` `.` = klatka wstecz/naprzód (długość
+  klatki z FPS klipu), przyciski edytora nie przejmują fokusu (wcześniej po kliknięciu przycisku Spacja „klikała” go
+  ponownie zamiast pauzować), legenda skrótów pod osią czasu (EN/PL) · skompilowane: **tak**, testy 0 FAIL ·
+  test w aplikacji: **NOT TESTED** (nie udało się bezpiecznie wysłać klawiszy do okna) · test właściciela: skróty w edytorze
+
 - 2026-11-28 · T-05b · PR #33 · `check-locale.py` zgłasza klucze zdefiniowane dwa razy w jednym pliku (exit 1);
   usunięte 5 duplikatów `PlayTape.Clips.*` w EN i PL (zostały nowsze wartości: „Przenieś do Kosza”, puste stany
   dla filtrów) · sprawdzone: skrypt wykrywa duplikat w pliku testowym, w repo 0 duplikatów
