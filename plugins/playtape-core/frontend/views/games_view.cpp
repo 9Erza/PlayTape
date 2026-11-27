@@ -158,13 +158,13 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	connect(m_game_toggle_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
 	btn_row->addWidget(m_game_toggle_replay_btn);
 
-	auto *studio_btn = new QPushButton(
+	m_studio_btn = new QPushButton(
 		tr_text("PlayTape.Profile.EditInStudio", "Edytuj kompozycję w Studio"), m_game_active_card);
-	studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#cbd5e1")));
-	studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px;");
-	connect(studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
-	btn_row->addWidget(studio_btn);
+	m_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#cbd5e1")));
+	m_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px;");
+	connect(m_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
+	btn_row->addWidget(m_studio_btn);
 
 	btn_row->addStretch(1);
 	active_layout->addLayout(btn_row);
@@ -177,7 +177,8 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	auto *empty_layout = new QVBoxLayout(m_game_empty_card);
 	empty_layout->setContentsMargins(32, 28, 32, 28);
 	empty_layout->setSpacing(14);
-	empty_layout->setAlignment(Qt::AlignCenter);
+	// No layout-wide alignment: aligned items lose height-for-width, which clipped the wrapped subtitle.
+	empty_layout->addStretch(1);
 
 	auto *badge_row = new QHBoxLayout();
 	badge_row->setAlignment(Qt::AlignCenter);
@@ -200,7 +201,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 			"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
 			"W dowolnym momencie naciśnij skrót klawiszowy, aby zapisać powtórkę z bufora."),
 		m_game_empty_card);
-	m_game_empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 600px; line-height: 1.4;");
+	m_game_empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px;");
 	m_game_empty_subtitle->setWordWrap(true);
 	m_game_empty_subtitle->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_game_empty_subtitle);
@@ -217,13 +218,13 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	connect(start_manual_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
 	empty_btn_row->addWidget(start_manual_btn);
 
-	auto *open_studio_btn =
+	m_empty_studio_btn =
 		new QPushButton(tr_text("PlayTape.EmptyState.OpenStudio", "Konfiguruj scenę w Studio"), m_game_empty_card);
-	open_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
-	open_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	open_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
-	connect(open_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
-	empty_btn_row->addWidget(open_studio_btn);
+	m_empty_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
+	m_empty_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_empty_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
+	connect(m_empty_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
+	empty_btn_row->addWidget(m_empty_studio_btn);
 
 	auto *open_clips_btn =
 		new QPushButton(tr_text("PlayTape.EmptyState.OpenClips", "Biblioteka klipów"), m_game_empty_card);
@@ -234,6 +235,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	empty_btn_row->addWidget(open_clips_btn);
 
 	empty_layout->addLayout(empty_btn_row);
+	empty_layout->addStretch(1);
 	layout->addWidget(m_game_empty_card);
 
 	// Dashboard 2-Column Row (Balanced 50% / 50% Grid)
@@ -312,10 +314,10 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	connect(goto_rec_btn, &QPushButton::clicked, this, &GamesView::open_settings_requested);
 	hw_btn_row->addWidget(goto_rec_btn);
 
-	auto *open_mixer_btn = new QPushButton("Mikser audio", dash_replay_card);
+	auto *open_mixer_btn = new QPushButton(tr_text("PlayTape.GameCard.AudioSettings", "Ustawienia dźwięku"), dash_replay_card);
 	open_mixer_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	open_mixer_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
-	connect(open_mixer_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
+	connect(open_mixer_btn, &QPushButton::clicked, this, &GamesView::open_audio_settings_requested);
 	hw_btn_row->addWidget(open_mixer_btn);
 
 	hw_btn_row->addStretch(1);
@@ -586,6 +588,16 @@ void GamesView::set_smart_status(const QString &text, const QString &style)
 	if (m_game_smart_status_lbl) {
 		m_game_smart_status_lbl->setText(text);
 		m_game_smart_status_lbl->setStyleSheet(style);
+	}
+}
+
+void GamesView::set_studio_available(bool available)
+{
+	if (m_studio_btn) {
+		m_studio_btn->setVisible(available);
+	}
+	if (m_empty_studio_btn) {
+		m_empty_studio_btn->setVisible(available);
 	}
 }
 
