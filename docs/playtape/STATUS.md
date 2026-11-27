@@ -60,6 +60,10 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-08a · PR #31 · siatka klipów: liczba kolumn i odstęp liczone z szerokości (`logic::fit_grid`, test),
+  siatka wyśrodkowana — koniec pustego pasa po prawej · skompilowane: **tak**, testy 0 FAIL, logic PASS; zrzut OK ·
+  test właściciela: nie wymaga. Reszta L-08 (grupy, ikony gier) jako L-08b
+
 - 2026-11-28 · L-07 · PR #30 · biblioteka: metadane klipu bez zmyśleń (brak ffprobe → nieznane, a nie „1080p60 • AV1 •
   60 s”; karta „Ostatni klip” nie pokazuje już stałych „0:30 / 1080p60 AV1 / CS2”), `ClipMetadata::quality_badge()` z
   testem; miniatury z ~40% długości (`thumbnail=30`, zachowane proporcje) zamiast czarnej 1. sekundy, kolejka max 2

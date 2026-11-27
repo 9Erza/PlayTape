@@ -152,7 +152,8 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | L-10 | Szybkie akcje na klipie (kopiuj plik, przeciągnij, zmień nazwę, Kosz) | P1 | S | — |
 | ⬜ | ED-01 | Edytor: klawiatura (J/K/L, I/O, klatka), zoom osi, rozmiar wyniku | P1 | M | — |
 | ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
-| ⬜ | L-08 | Biblioteka: responsywna siatka, grupy dat/gier, ikony gier | P1 | M | L-07 |
+| ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
+| ⬜ | L-08b | Biblioteka: grupy „Dziś / Wczoraj / Wcześniej” lub po grze, ikony gier | P1 | M | L-08a |
 | ⬜ | UX-12 | Toast w grze po zapisie (bez kradzieży fokusu) | P1 | M | — |
 | ⬜ | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze | P1 | M | L-06 |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
