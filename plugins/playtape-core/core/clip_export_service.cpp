@@ -103,50 +103,59 @@ QString ClipExportService::generate_temp_path(const QString &dest_path)
 	return dir.filePath(QString(".tmp_export_%1.mp4").arg(id));
 }
 
+namespace {
+
+// L-07: packaged builds ship ffmpeg.exe/ffprobe.exe next to PlayTape.exe. Dev builds find them in
+// .deps/obs-deps-*-x64/bin by walking up from the executable (no hardcoded developer paths).
+QString find_bundled_tool(const QString &exe_name)
+{
+	const QString app_dir = QCoreApplication::applicationDirPath();
+	const QString next_to_app = app_dir + "/" + exe_name;
+	if (QFileInfo::exists(next_to_app)) {
+		return QFileInfo(next_to_app).canonicalFilePath();
+	}
+
+	QDir dir(app_dir);
+	for (int depth = 0; depth < 8; ++depth) {
+		QDir deps(dir.filePath(".deps"));
+		if (deps.exists()) {
+			const QStringList candidates =
+				deps.entryList(QStringList() << "obs-deps-*-x64", QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed);
+			for (const QString &sub : candidates) {
+				const QString tool = deps.filePath(sub + "/bin/" + exe_name);
+				if (QFileInfo::exists(tool)) {
+					return QFileInfo(tool).canonicalFilePath();
+				}
+			}
+		}
+		if (!dir.cdUp()) {
+			break;
+		}
+	}
+
+	QString base = exe_name;
+	base.chop(4); // ".exe"
+	return QStandardPaths::findExecutable(base);
+}
+
+} // namespace
+
 QString ClipExportService::find_ffmpeg_executable()
 {
-	QString c0 = QCoreApplication::applicationDirPath() + "/ffmpeg.exe";
-	if (QFileInfo::exists(c0)) return QFileInfo(c0).canonicalFilePath();
-
-	QString c1 = QCoreApplication::applicationDirPath() + "/../../.deps/obs-deps-2026-10-23-x64/bin/ffmpeg.exe";
-	if (QFileInfo::exists(c1)) return QFileInfo(c1).canonicalFilePath();
-
-	QString c2 = QDir::currentPath() + "/bin/64bit/ffmpeg.exe";
-	if (QFileInfo::exists(c2)) return QFileInfo(c2).canonicalFilePath();
-
-	QString c3 = QDir::currentPath() + "/.deps/obs-deps-2026-10-23-x64/bin/ffmpeg.exe";
-	if (QFileInfo::exists(c3)) return QFileInfo(c3).canonicalFilePath();
-
-	QString c4 = "C:/1_eryk_prywatne/Projekty/PlayTape-OBS/.deps/obs-deps-2026-10-23-x64/bin/ffmpeg.exe";
-	if (QFileInfo::exists(c4)) return QFileInfo(c4).canonicalFilePath();
-
-	QString c5 = QStandardPaths::findExecutable("ffmpeg");
-	if (!c5.isEmpty()) return c5;
-
-	return QString();
+	static QString cached; // empty results are not cached (QCoreApplication may not exist yet)
+	if (cached.isEmpty()) {
+		cached = find_bundled_tool("ffmpeg.exe");
+	}
+	return cached;
 }
 
 QString ClipExportService::find_ffprobe_executable()
 {
-	QString c0 = QCoreApplication::applicationDirPath() + "/ffprobe.exe";
-	if (QFileInfo::exists(c0)) return QFileInfo(c0).canonicalFilePath();
-
-	QString c1 = QCoreApplication::applicationDirPath() + "/../../.deps/obs-deps-2026-10-23-x64/bin/ffprobe.exe";
-	if (QFileInfo::exists(c1)) return QFileInfo(c1).canonicalFilePath();
-
-	QString c2 = QDir::currentPath() + "/bin/64bit/ffprobe.exe";
-	if (QFileInfo::exists(c2)) return QFileInfo(c2).canonicalFilePath();
-
-	QString c3 = QDir::currentPath() + "/.deps/obs-deps-2026-10-23-x64/bin/ffprobe.exe";
-	if (QFileInfo::exists(c3)) return QFileInfo(c3).canonicalFilePath();
-
-	QString c4 = "C:/1_eryk_prywatne/Projekty/PlayTape-OBS/.deps/obs-deps-2026-10-23-x64/bin/ffprobe.exe";
-	if (QFileInfo::exists(c4)) return QFileInfo(c4).canonicalFilePath();
-
-	QString c5 = QStandardPaths::findExecutable("ffprobe");
-	if (!c5.isEmpty()) return c5;
-
-	return QString();
+	static QString cached; // empty results are not cached (QCoreApplication may not exist yet)
+	if (cached.isEmpty()) {
+		cached = find_bundled_tool("ffprobe.exe");
+	}
+	return cached;
 }
 
 QString ClipExportService::detect_best_video_encoder(ClipExportMode mode)

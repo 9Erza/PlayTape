@@ -263,15 +263,20 @@ void ClipCardWidget::refresh_display()
 	m_title_label->setToolTip(disp);
 
 	// Metadata
-	QString meta_text = QString("%1 • %2 • %3")
-		.arg(QString::fromStdString(m_meta.formatted_date()))
-		.arg(QString::fromStdString(m_meta.formatted_size()))
-		.arg(QString::fromStdString(m_meta.audio_tracks_badge()));
+	QStringList meta_parts{QString::fromStdString(m_meta.formatted_date()),
+			       QString::fromStdString(m_meta.formatted_size())};
+	if (!m_meta.audio_tracks_badge().empty()) {
+		meta_parts << QString::fromStdString(m_meta.audio_tracks_badge());
+	}
+	QString meta_text = meta_parts.join(" • ");
 	m_meta_label->setText(meta_text);
 
 	// Badges
 	m_duration_badge->setText(QString::fromStdString(m_meta.formatted_duration()));
-	m_codec_badge->setText(QString("%1 • %2").arg(QString::fromStdString(m_meta.codec_badge()), QString::fromStdString(m_meta.resolution_fps_string())));
+	m_duration_badge->setVisible(m_meta.duration_seconds > 0.0);
+	const QString quality = QString::fromStdString(m_meta.quality_badge());
+	m_codec_badge->setText(quality);
+	m_codec_badge->setVisible(!quality.isEmpty());
 	m_export_badge->setVisible(m_meta.is_exported);
 
 	if (m_meta.is_smart_clip) {

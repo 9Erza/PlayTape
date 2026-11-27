@@ -61,7 +61,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | 🧪 | A-04b | Studio naprawdę ukryte (przyciski w widoku Gier) (PR #25; zbudowane, testy PASS, zrzut OK) | P1 | S | A-04 |
 | 🧪 | AU-03 | Migracja kanałów audio przy każdym starcie (PR #29: zapis kolekcji po migracji, źródła audio PlayTape prywatne; log z 2 startów OK) | P1 | S | AU-01 |
 | ✅ | UX-10 | Motyw naprawdę działa (przyciski i karty), kompaktowy banner awarii (PR #28; zrzuty przed/po w `screenshots/`) | P1 | S | — |
-| ⬜ | L-07 | Klipy: właściwa gra zamiast „Inne nagrania”, miniatury bez czarnych pasów | P2 | M | — |
+| ✅ | L-07 | Klipy: miniatury z 40% klipu (kolejka ≤2 ffmpeg), bez zmyślonych metadanych, ffmpeg bez ścieżki dewelopera (PR #30). Kategoria gry starych klipów: niemożliwa do odtworzenia (nowe klipy dostają grę przy zapisie) | P2 | M | — |
 
 ## M7 — Architektura pod autonomiczny rozwój
 

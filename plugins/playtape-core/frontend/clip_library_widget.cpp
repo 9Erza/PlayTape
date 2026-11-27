@@ -6,6 +6,7 @@
 #include <obs-frontend-api.h>
 #include <util/bmem.h>
 
+#include <QFile>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QFileInfo>
@@ -515,8 +516,8 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 		connect(card, &ClipCardWidget::show_in_folder_requested, this, &ClipLibraryWidget::handle_show_folder_requested);
 		connect(card, &ClipCardWidget::copy_path_requested, this, &ClipLibraryWidget::handle_copy_path_requested);
 
-		// If thumbnail not yet ready, request generation
-		if (meta.thumbnail_path.empty()) {
+		// If thumbnail not yet ready (or its cached file was removed), request generation
+		if (meta.thumbnail_path.empty() || !QFile::exists(QString::fromStdString(meta.thumbnail_path))) {
 			core::ClipIndexManager::instance().request_thumbnail(meta.id);
 		}
 

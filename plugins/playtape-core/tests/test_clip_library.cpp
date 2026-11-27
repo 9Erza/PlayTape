@@ -78,6 +78,26 @@ void run_clip_library_tests()
 		meta.audio_track_count = 2;
 		PT_CHECK(meta.audio_tracks_badge().find("2") != std::string::npos);
 
+		// L-07: unknown metadata stays unknown (no invented 1080p60 AV1).
+		core::ClipMetadata unknown;
+		PT_CHECK(unknown.width == 0 && unknown.fps == 0 && unknown.video_codec.empty());
+		PT_CHECK(unknown.resolution_fps_string().empty());
+		PT_CHECK(unknown.codec_badge().empty());
+		PT_CHECK(unknown.quality_badge().empty());
+		PT_CHECK(unknown.audio_tracks_badge().empty());
+		unknown.width = 2560;
+		unknown.height = 1440;
+		PT_CHECK(unknown.resolution_fps_string() == "1440p");
+		PT_CHECK(unknown.quality_badge() == "1440p");
+		unknown.fps = 60;
+		unknown.video_codec = "av1";
+		PT_CHECK(unknown.quality_badge() == "1440p60 \xE2\x80\xA2 AV1");
+		unknown.width = 1600;
+		unknown.height = 900;
+		PT_CHECK(unknown.resolution_fps_string() == "1600x900 @ 60fps");
+		core::ClipMetadata parsed_old = core::ClipMetadata::from_json(QJsonObject{});
+		PT_CHECK(parsed_old.width == 0 && parsed_old.video_codec.empty());
+
 		std::cout << "[PASS] Test 1: Metadata formatting helpers (duration, size, resolution, badges)" << std::endl;
 	}
 
