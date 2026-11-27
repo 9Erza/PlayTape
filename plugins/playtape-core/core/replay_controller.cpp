@@ -779,12 +779,17 @@ void ReplayController::handle_game_session_changed(const GameSessionInfo &sessio
 		break;
 
 	case GameSessionState::GameExited: {
-		if (state_ != ReplayState::Buffering && state_ != ReplayState::Starting) {
+		// R-3: also handle exit while Saving (stop is deferred until SAVED by stop_replay)
+		// and while Starting (ownership is only assigned on STARTED, so use the pending flags).
+		if (state_ != ReplayState::Buffering && state_ != ReplayState::Starting && state_ != ReplayState::Saving) {
 			user_interrupted_session_ = false;
 			return;
 		}
 
-		if (ownership_ != ReplayOwnership::PlayTapeAuto) {
+		const bool auto_owned = ownership_ == ReplayOwnership::PlayTapeAuto ||
+					(state_ == ReplayState::Starting && pending_playtape_start_.load() &&
+					 !pending_playtape_manual_start_.load());
+		if (!auto_owned) {
 			Logger::info("Game session ended, but buffer is externally controlled. Leaving active.");
 			user_interrupted_session_ = false;
 			return;

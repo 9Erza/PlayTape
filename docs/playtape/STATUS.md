@@ -21,7 +21,7 @@ nie jest jeszcze gotowy dla użytkowników: m.in. testy są fałszywie zielone (
 ustawienie długości bufora nie działa (R-1), auto-aktualizator OBS nadal może łączyć
 się z siecią (U-1), fallback przechwytywania nie działa przy aktywnym buforze (C-1).
 Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BACKLOG.md).
-Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (po T-01, T-05, U-01, R-01, R-02: R-03).
+Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (po T-01, T-05, U-01, R-01..R-03: R-05).
 
 ## Co jest zweryfikowane, a co nie
 

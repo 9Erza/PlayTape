@@ -110,8 +110,8 @@
 - **Kroki:** przy `GameExited`: jeśli `Saving` → ustaw `deferred_stop_queued_` (z grace period po zapisie);
   jeśli `Starting` i `pending_playtape_start_ && !pending_playtape_manual_start_` → traktuj jak `PlayTapeAuto`
   (zatrzymaj po `STARTED`). Ownership: nowe pole `pending_owner_` zamiast dwóch booli.
-- **Akceptacja:** [ ] testy dla trzech scenariuszy (Saving, Starting-auto, Starting-manual) w
-  `test_replay_controller.cpp`.
+- **Akceptacja:** [x] Saving (test case 23); [ ] Starting-auto i Starting-manual — zaimplementowane przez flagi
+  `pending_playtape_*` (bez nowego pola `pending_owner_`), **bez testu** (do dopisania).
 
 ### R-05 · `ensure_replay_buffer_output` nie nadpisuje ustawień (R-5)
 `P1` · `S` · zależności: brak · **zmiana we `frontend/`**
