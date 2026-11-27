@@ -161,3 +161,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## AU-02 — podwójny dźwięk (dopisane przez agenta)
 - [ ] Włącz dźwięk systemu w Ustawieniach → Dźwięk: widoczne ostrzeżenie o podwójnym dźwięku; po wyłączeniu znika.
 - [ ] Nagraj klip z włączonym dźwiękiem systemu i gry — potwierdź, czy słychać podwójnie; wynik wpisz do STATUS.md.
+
+## P-02 — zero wybudzeń w tray (dopisane przez agenta)
+- [ ] Zminimalizuj PlayTape do zasobnika bez gry na 2 min → CPU ≈ 0%, brak skoków co 1 s w Menedżerze zadań/Process Explorerze.
+- [ ] Przywróć okno → statusy odświeżają się od razu, timer wraca do 1 s.
