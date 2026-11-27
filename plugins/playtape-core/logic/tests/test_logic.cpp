@@ -6,6 +6,7 @@
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
+#include "playtape/logic/grid_layout.hpp"
 #include "playtape/logic/highlight_rules.hpp"
 #include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/recording_math.hpp"
@@ -336,6 +337,23 @@ static void test_obs_video_settings()
 	std::cout << "[PASS] logic: OBS FPS config parsing (R-09)" << std::endl;
 }
 
+static void test_grid_layout()
+{
+	// 1104 px viewport, 270 px cards: 3 columns before (empty strip), still 3 but evenly spread up to 40 px.
+	auto fit = fit_grid(1104, 270, 16, 40);
+	PT_CHECK(fit.columns == 3);
+	PT_CHECK(fit.spacing == 40);
+	fit = fit_grid(1166, 270, 16, 40); // exactly 4 * 270 + 3 * 16 = 1128 <= 1166
+	PT_CHECK(fit.columns == 4);
+	PT_CHECK(fit.spacing >= 16 && fit.spacing <= 40);
+	PT_CHECK(4 * 270 + 3 * fit.spacing <= 1166);
+	fit = fit_grid(200, 270, 16, 40);
+	PT_CHECK(fit.columns == 1);
+	fit = fit_grid(556, 270, 16, 40); // 2 * 270 + 16 = 556
+	PT_CHECK(fit.columns == 2 && fit.spacing == 16);
+	std::cout << "[PASS] logic: clip grid fit (L-08a)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -350,6 +368,7 @@ int main()
 	test_encoder_selection();
 	test_replay_status();
 	test_obs_video_settings();
+	test_grid_layout();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

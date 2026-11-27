@@ -7,6 +7,7 @@
 #include <util/bmem.h>
 
 #include <QFile>
+#include "playtape/logic/grid_layout.hpp"
 #include <QDesktopServices>
 #include <QUrl>
 #include <QFileInfo>
@@ -328,7 +329,7 @@ void ClipLibraryWidget::setup_ui()
 	m_grid_layout = new QGridLayout();
 	m_grid_layout->setContentsMargins(0, 0, 0, 0);
 	m_grid_layout->setSpacing(16);
-	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
 	container_layout->addLayout(m_grid_layout);
 
 	// Empty State Frame
@@ -444,7 +445,7 @@ void ClipLibraryWidget::clear_grid_layout(bool delete_widgets)
 		m_grid_layout = new QGridLayout();
 		m_grid_layout->setContentsMargins(0, 0, 0, 0);
 		m_grid_layout->setSpacing(16);
-		m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+		m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
 		auto *container_layout = qobject_cast<QVBoxLayout *>(m_grid_container ? m_grid_container->layout() : nullptr);
 		if (container_layout) {
 			container_layout->insertLayout(0, m_grid_layout);
@@ -550,15 +551,18 @@ void ClipLibraryWidget::relayout_grid()
 	int card_w = 270;
 	int card_h = 275;
 	int spacing = 16;
-	int cols = std::max(1, (avail_w - 20) / (card_w + spacing));
+	// L-08a: spread the columns over the whole width (no empty strip on the right).
+	const auto fit = logic::fit_grid(avail_w - 4, card_w, spacing, 40);
+	int cols = fit.columns;
 	int rows = (static_cast<int>(m_card_widgets.size()) + cols - 1) / cols;
 
 	// Recreate QGridLayout to completely reset rowCount and row heights
 	delete m_grid_layout;
 	m_grid_layout = new QGridLayout();
 	m_grid_layout->setContentsMargins(0, 0, 0, 0);
-	m_grid_layout->setSpacing(spacing);
-	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+	m_grid_layout->setHorizontalSpacing(fit.spacing);
+	m_grid_layout->setVerticalSpacing(spacing);
+	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
 	auto *container_layout = qobject_cast<QVBoxLayout *>(m_grid_container ? m_grid_container->layout() : nullptr);
 	if (container_layout) {
 		container_layout->insertLayout(0, m_grid_layout);
