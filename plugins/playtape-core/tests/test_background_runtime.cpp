@@ -129,6 +129,7 @@ void run_background_runtime_tests()
 	{
 		std::cout << "  [Test 5] NotificationManager & Debounce Logic... " << std::flush;
 		auto &nm = NotificationManager::instance();
+		nm.set_test_mode(true); // UX-01: never create QSoundEffect in headless tests
 
 		// Configure notifications disabled
 		Config::instance().data().notifications_enabled = false;
@@ -180,6 +181,12 @@ void run_background_runtime_tests()
 		PT_CHECK(!json["notifications_enabled"].toBool());
 		PT_CHECK(json["low_disk_warning_mb"].toInt() == 4096);
 		PT_CHECK(json["close_action_prompted"].toBool());
+
+		// UX-01 defaults
+		ConfigData sound_defaults;
+		PT_CHECK(sound_defaults.sound_on_save);
+		PT_CHECK(sound_defaults.sound_on_error);
+		PT_CHECK(sound_defaults.sound_volume == 70);
 
 		// Restore sane defaults
 		Config::instance().data().minimize_to_tray_on_close = true;

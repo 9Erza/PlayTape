@@ -75,6 +75,9 @@ bool Config::load()
 	obs_data_set_default_bool(data, "notify_on_replay_saved", true);
 	obs_data_set_default_bool(data, "notify_on_errors", true);
 	obs_data_set_default_bool(data, "notify_on_low_disk", true);
+	obs_data_set_default_bool(data, "sound_on_save", true);
+	obs_data_set_default_bool(data, "sound_on_error", true);
+	obs_data_set_default_int(data, "sound_volume", 70);
 	obs_data_set_default_int(data, "low_disk_warning_mb", 2048);
 	obs_data_set_default_bool(data, "close_action_prompted", false);
 
@@ -115,6 +118,9 @@ bool Config::load()
 	data_.notify_on_replay_saved = obs_data_get_bool(data, "notify_on_replay_saved");
 	data_.notify_on_errors = obs_data_get_bool(data, "notify_on_errors");
 	data_.notify_on_low_disk = obs_data_get_bool(data, "notify_on_low_disk");
+	data_.sound_on_save = obs_data_get_bool(data, "sound_on_save");
+	data_.sound_on_error = obs_data_get_bool(data, "sound_on_error");
+	data_.sound_volume = static_cast<int>(obs_data_get_int(data, "sound_volume"));
 	data_.low_disk_warning_mb = static_cast<uint32_t>(obs_data_get_int(data, "low_disk_warning_mb"));
 	data_.close_action_prompted = obs_data_get_bool(data, "close_action_prompted");
 	data_.update_channel = obs_data_get_string(data, "update_channel");
@@ -256,6 +262,9 @@ bool Config::save() const
 	obs_data_set_bool(data, "notify_on_replay_saved", data_.notify_on_replay_saved);
 	obs_data_set_bool(data, "notify_on_errors", data_.notify_on_errors);
 	obs_data_set_bool(data, "notify_on_low_disk", data_.notify_on_low_disk);
+	obs_data_set_bool(data, "sound_on_save", data_.sound_on_save);
+	obs_data_set_bool(data, "sound_on_error", data_.sound_on_error);
+	obs_data_set_int(data, "sound_volume", data_.sound_volume);
 	obs_data_set_int(data, "low_disk_warning_mb", data_.low_disk_warning_mb);
 	obs_data_set_bool(data, "close_action_prompted", data_.close_action_prompted);
 	obs_data_set_string(data, "update_channel", data_.update_channel.c_str());

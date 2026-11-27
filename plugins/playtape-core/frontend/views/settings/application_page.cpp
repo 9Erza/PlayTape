@@ -1,6 +1,7 @@
 #include "frontend/views/settings/application_page.hpp"
 
 #include "core/config.hpp"
+#include "core/notification_manager.hpp"
 #include "core/playtape_version.hpp"
 #include "frontend/about_dialog.hpp"
 #include "frontend/tr_text.hpp"
@@ -12,6 +13,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSlider>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 namespace playtape::frontend {
@@ -134,6 +137,55 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 
 	bg_layout->addLayout(notif_indent_layout);
 
+	// UX-01: confirmation / error sounds
+	auto *sep_sound = new QFrame(bg_card);
+	sep_sound->setFrameShape(QFrame::HLine);
+	sep_sound->setStyleSheet("color: #232838; margin: 4px 0;");
+	bg_layout->addWidget(sep_sound);
+
+	auto *sound_hdr = new QLabel(tr_text("PlayTape.Settings.SoundGroup", "Dźwięki powiadomień"), bg_card);
+	sound_hdr->setStyleSheet("font-weight: 700; color: #cbd5e1; font-size: 12px;");
+	bg_layout->addWidget(sound_hdr);
+
+	m_sound_save_checkbox = new QCheckBox(
+		tr_text("PlayTape.Settings.SoundOnSave", "Odtwarzaj dźwięk po zapisaniu klipu"), bg_card);
+	m_sound_save_checkbox->setChecked(Config::instance().data().sound_on_save);
+	connect(m_sound_save_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_sound_save_toggled);
+	bg_layout->addWidget(m_sound_save_checkbox);
+
+	m_sound_error_checkbox = new QCheckBox(
+		tr_text("PlayTape.Settings.SoundOnError", "Odtwarzaj dźwięk przy błędzie zapisu"), bg_card);
+	m_sound_error_checkbox->setChecked(Config::instance().data().sound_on_error);
+	connect(m_sound_error_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_sound_error_toggled);
+	bg_layout->addWidget(m_sound_error_checkbox);
+
+	auto *sound_volume_row = new QHBoxLayout();
+	auto *sound_volume_lbl =
+		new QLabel(tr_text("PlayTape.Settings.SoundVolume", "Głośność dźwięków:"), bg_card);
+	sound_volume_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 180px;");
+	sound_volume_row->addWidget(sound_volume_lbl);
+
+	m_sound_volume_slider = new QSlider(Qt::Horizontal, bg_card);
+	m_sound_volume_slider->setRange(0, 100);
+	m_sound_volume_slider->setValue(Config::instance().data().sound_volume);
+	sound_volume_row->addWidget(m_sound_volume_slider, 1);
+
+	m_sound_volume_spin = new QSpinBox(bg_card);
+	m_sound_volume_spin->setRange(0, 100);
+	m_sound_volume_spin->setSuffix(" %");
+	m_sound_volume_spin->setValue(Config::instance().data().sound_volume);
+	sound_volume_row->addWidget(m_sound_volume_spin);
+	connect(m_sound_volume_slider, &QSlider::valueChanged, m_sound_volume_spin, &QSpinBox::setValue);
+	connect(m_sound_volume_spin, &QSpinBox::valueChanged, m_sound_volume_slider, &QSlider::setValue);
+	connect(m_sound_volume_spin, &QSpinBox::valueChanged, this, &ApplicationSettingsPage::on_sound_volume_changed);
+
+	auto *test_sound_btn =
+		new QPushButton(tr_text("PlayTape.Settings.SoundTest", "Testuj dźwięk"), bg_card);
+	test_sound_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(test_sound_btn, &QPushButton::clicked, this, &ApplicationSettingsPage::on_test_sound_clicked);
+	sound_volume_row->addWidget(test_sound_btn);
+	bg_layout->addLayout(sound_volume_row);
+
 	auto *sep_about = new QFrame(bg_card);
 	sep_about->setFrameShape(QFrame::HLine);
 	sep_about->setStyleSheet("color: #232838; margin: 4px 0;");
@@ -222,6 +274,26 @@ void ApplicationSettingsPage::on_notify_saved_toggled(bool checked)
 void ApplicationSettingsPage::on_notify_errors_toggled(bool checked)
 {
 	Config::instance().update([&](ConfigData &d) { d.notify_on_low_disk = checked; });
+}
+
+void ApplicationSettingsPage::on_sound_save_toggled(bool checked)
+{
+	Config::instance().update([&](ConfigData &d) { d.sound_on_save = checked; });
+}
+
+void ApplicationSettingsPage::on_sound_error_toggled(bool checked)
+{
+	Config::instance().update([&](ConfigData &d) { d.sound_on_error = checked; });
+}
+
+void ApplicationSettingsPage::on_sound_volume_changed(int value)
+{
+	Config::instance().update([&](ConfigData &d) { d.sound_volume = value; });
+}
+
+void ApplicationSettingsPage::on_test_sound_clicked()
+{
+	core::NotificationManager::instance().play_saved_sound(true);
 }
 
 void ApplicationSettingsPage::on_about_clicked()

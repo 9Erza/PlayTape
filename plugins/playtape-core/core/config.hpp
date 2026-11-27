@@ -47,6 +47,9 @@ struct ConfigData {
 	bool notify_on_errors = true;                // Balloon notification on errors
 	bool notify_on_low_disk = true;              // Warning when recording drive is low on space
 	uint32_t low_disk_warning_mb = 2048;         // Threshold in MB (default 2 GB)
+	bool sound_on_save = true;                   // UX-01: play confirmation sound after a clip is saved
+	bool sound_on_error = true;                  // UX-01: play error sound when saving fails
+	int sound_volume = 70;                       // UX-01: 0-100
 	bool close_action_prompted = false;          // Has user been informed about X button behavior?
 
 	// Safe Updates & Production Diagnostics (M4-A)
