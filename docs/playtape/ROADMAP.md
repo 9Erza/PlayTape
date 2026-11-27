@@ -57,7 +57,8 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 |---|---|---|---|---|---|
 | 🧪 | R-04 | Serwisy rdzenia tylko na wątku głównym (`post_to_main`) (zbudowane, testy PASS) | P1 | M | T-01 |
 | ✅ | A-02 | Bezpieczny `Config` (mutex, debounce zapisu) (zbudowane, testy PASS; 22 ustawienia w UI przez `update()`) | P1 | S | R-04 |
-| ⬜ | T-02 | Biblioteka `playtape-logic` + testy budowane na Linuksie | P1 | L | T-01 |
+| 🧪 | T-02a | Biblioteka `playtape-logic` (VDF/ACF/Epic, semver, ciąg okna) + testy, samodzielny CMake/ctest (zbudowane i przetestowane samodzielnie MSVC; **Linux NOT TESTED**) | P1 | M | T-01 |
+| ⬜ | T-02b | Przenieść resztę do `logic/`: `calculate_*` z `recording_profile`, matematyka aspect-fit, maszyna stanów sesji, `highlight_rules` (bez `QJsonObject`) | P1 | M | T-02a |
 | ⬜ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów | P2 | M | T-02 |
 | ⬜ ❓ | T-04 | CI: Linux (logika + lokalizacja), opcjonalnie self-hosted Windows | P2 | M | T-02, DEC-4 |
 | ✅ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` (zbudowane; DLL bez flag demo) | P2 | S | — |

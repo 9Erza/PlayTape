@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.28...3.30)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/playtape-version.cmake")
 
+# T-02: platform-independent logic (also builds standalone on Linux, see logic/CMakeLists.txt)
+add_subdirectory(logic)
+
 find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network)
 find_package(FFmpeg 8.0 REQUIRED avcodec avformat avutil swscale swresample)
 
@@ -181,6 +184,7 @@ target_include_directories(
 target_link_libraries(
   playtape-core
   PRIVATE
+    playtape-logic
     OBS::frontend-api
     OBS::libobs
     Qt::Widgets
@@ -291,6 +295,7 @@ target_include_directories(
 target_link_libraries(
   test-playtape-core
   PRIVATE
+    playtape-logic
     OBS::frontend-api
     OBS::libobs
     Qt::Core
