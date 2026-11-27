@@ -60,21 +60,22 @@ std::string ClipMetadata::formatted_size() const
 std::string ClipMetadata::resolution_fps_string() const
 {
 	if (width <= 0 || height <= 0) {
-		return "1080p60";
+		return {};
 	}
-	char buf[64];
-	if (height == 1080) {
-		std::snprintf(buf, sizeof(buf), "1080p%d", fps > 0 ? fps : 60);
-	} else if (height == 1440) {
-		std::snprintf(buf, sizeof(buf), "1440p%d", fps > 0 ? fps : 60);
+	std::string res;
+	bool short_form = true;
+	if (height == 1080 || height == 1440 || height == 720) {
+		res = std::to_string(height) + "p";
 	} else if (height == 2160) {
-		std::snprintf(buf, sizeof(buf), "4K%d", fps > 0 ? fps : 60);
-	} else if (height == 720) {
-		std::snprintf(buf, sizeof(buf), "720p%d", fps > 0 ? fps : 60);
+		res = "4K";
 	} else {
-		std::snprintf(buf, sizeof(buf), "%dx%d @ %dfps", width, height, fps > 0 ? fps : 60);
+		res = std::to_string(width) + "x" + std::to_string(height);
+		short_form = false;
 	}
-	return std::string(buf);
+	if (fps > 0) {
+		res += short_form ? std::to_string(fps) : " @ " + std::to_string(fps) + "fps";
+	}
+	return res;
 }
 
 std::string ClipMetadata::codec_badge() const
@@ -84,12 +85,25 @@ std::string ClipMetadata::codec_badge() const
 	if (c.find("av1") != std::string::npos) return "AV1";
 	if (c.find("264") != std::string::npos || c.find("avc") != std::string::npos) return "H.264";
 	if (c.find("265") != std::string::npos || c.find("hevc") != std::string::npos) return "HEVC";
-	return video_codec.empty() ? "MP4" : video_codec;
+	return video_codec; // empty when unknown
+}
+
+std::string ClipMetadata::quality_badge() const
+{
+	const std::string res = resolution_fps_string();
+	const std::string codec = codec_badge();
+	if (!res.empty() && !codec.empty()) {
+		return res + " • " + codec;
+	}
+	return res.empty() ? codec : res;
 }
 
 std::string ClipMetadata::audio_tracks_badge() const
 {
-	if (audio_track_count <= 1) {
+	if (audio_track_count <= 0) {
+		return {};
+	}
+	if (audio_track_count == 1) {
 		return "Stereo";
 	}
 	char buf[32];
@@ -159,11 +173,11 @@ ClipMetadata ClipMetadata::from_json(const QJsonObject &obj)
 	clip.created_at = static_cast<int64_t>(obj["created_at"].toInteger());
 	clip.file_size_bytes = static_cast<uint64_t>(obj["file_size_bytes"].toInteger());
 	clip.duration_seconds = obj["duration_seconds"].toDouble();
-	clip.width = obj["width"].toInt(1920);
-	clip.height = obj["height"].toInt(1080);
-	clip.fps = obj["fps"].toInt(60);
-	clip.video_codec = obj["video_codec"].toString("av1").toStdString();
-	clip.audio_track_count = obj["audio_track_count"].toInt(1);
+	clip.width = obj["width"].toInt(0);
+	clip.height = obj["height"].toInt(0);
+	clip.fps = obj["fps"].toInt(0);
+	clip.video_codec = obj["video_codec"].toString().toStdString();
+	clip.audio_track_count = obj["audio_track_count"].toInt(0);
 	if (obj.contains("audio_track_names")) {
 		QJsonArray arr = obj["audio_track_names"].toArray();
 		for (const auto &val : arr) {

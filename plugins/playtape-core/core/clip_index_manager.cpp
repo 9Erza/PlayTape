@@ -585,9 +585,19 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 		if (pending_thumbnails_.find(clip_id) != pending_thumbnails_.end()) {
 			return; // Thumbnail extraction already in flight
 		}
+		if (test_mode_ || file_path.empty()) return;
+		if (pending_thumbnails_.size() >= kMaxThumbnailJobs) {
+			// L-07: opening the library must not start one ffmpeg per clip.
+			if (std::find(thumbnail_queue_.begin(), thumbnail_queue_.end(), clip_id) == thumbnail_queue_.end()) {
+				if (priority) {
+					thumbnail_queue_.push_front(clip_id);
+				} else {
+					thumbnail_queue_.push_back(clip_id);
+				}
+			}
+			return;
+		}
 	}
-
-	if (test_mode_ || file_path.empty()) return;
 
 	std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(file_path.data(), static_cast<int>(file_path.size())), QCryptographicHash::Md5).toHex().toStdString();
 	std::string thumb_path = to_utf8((to_path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")));
@@ -611,11 +621,19 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 
 	auto *proc = new QProcess();
 	auto cleanup = [this, proc, clip_id]() {
+		std::string next_id;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			pending_thumbnails_.erase(clip_id);
+			if (!thumbnail_queue_.empty()) {
+				next_id = thumbnail_queue_.front();
+				thumbnail_queue_.pop_front();
+			}
 		}
 		proc->deleteLater();
+		if (!next_id.empty()) {
+			request_thumbnail(next_id, false);
+		}
 	};
 
 	QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
@@ -637,9 +655,20 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 		cleanup();
 	});
 
+	// L-07: a frame from ~40% of the clip (the start is often a black loading screen), the most
+	// representative of the next 30 frames, scaled keeping the aspect ratio.
+	double seek_sec = 1.0;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = clips_by_id_.find(clip_id);
+		if (it != clips_by_id_.end() && it->second.duration_seconds > 3.0) {
+			seek_sec = it->second.duration_seconds * 0.4;
+		}
+	}
 	QStringList args;
-	args << "-y" << "-ss" << "00:00:01" << "-i" << QString::fromStdString(file_path)
-	     << "-vframes" << "1" << "-s" << "320x180" << "-update" << "1" << QString::fromStdString(thumb_path);
+	args << "-y" << "-ss" << QString::number(seek_sec, 'f', 2) << "-i" << QString::fromStdString(file_path)
+	     << "-vf" << "thumbnail=30,scale=480:-2,format=yuvj420p" << "-frames:v" << "1" << "-update" << "1"
+	     << QString::fromStdString(thumb_path);
 
 	(void)priority;
 	proc->start(ffmpeg_bin, args);
@@ -655,12 +684,6 @@ ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file
 	meta.display_title = fi.completeBaseName().toStdString();
 	meta.file_size_bytes = static_cast<uint64_t>(fi.size());
 	meta.created_at = fi.lastModified().toSecsSinceEpoch();
-	meta.width = 1920;
-	meta.height = 1080;
-	meta.fps = 60;
-	meta.video_codec = "av1";
-	meta.audio_track_count = 1;
-	meta.duration_seconds = 60.0;
 
 	QString ffprobe_bin = ClipExportService::find_ffprobe_executable();
 	if (ffprobe_bin.isEmpty() || !QFile::exists(ffprobe_bin) || !fi.exists()) {
@@ -699,9 +722,9 @@ ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file
 		QJsonObject stream = s_val.toObject();
 		QString c_type = stream["codec_type"].toString();
 		if (c_type == "video") {
-			meta.width = stream["width"].toInt(1920);
-			meta.height = stream["height"].toInt(1080);
-			meta.video_codec = stream["codec_name"].toString("av1").toStdString();
+			meta.width = stream["width"].toInt(0);
+			meta.height = stream["height"].toInt(0);
+			meta.video_codec = stream["codec_name"].toString().toStdString();
 			QString r_fps = stream["r_frame_rate"].toString();
 			if (!r_fps.isEmpty()) {
 				auto parts = r_fps.split('/');
@@ -790,11 +813,11 @@ bool ClipIndexManager::load_index()
 		clip.created_at = static_cast<int64_t>(obj["created_at"].toInteger());
 		clip.file_size_bytes = static_cast<uint64_t>(obj["file_size_bytes"].toInteger());
 		clip.duration_seconds = obj["duration_seconds"].toDouble();
-		clip.width = obj["width"].toInt(1920);
-		clip.height = obj["height"].toInt(1080);
-		clip.fps = obj["fps"].toInt(60);
-		clip.video_codec = obj["video_codec"].toString("av1").toStdString();
-		clip.audio_track_count = obj["audio_track_count"].toInt(1);
+		clip.width = obj["width"].toInt(0);
+		clip.height = obj["height"].toInt(0);
+		clip.fps = obj["fps"].toInt(0);
+		clip.video_codec = obj["video_codec"].toString().toStdString();
+		clip.audio_track_count = obj["audio_track_count"].toInt(0);
 		clip.is_favorite = obj["is_favorite"].toBool(false);
 		clip.is_exported = obj["is_exported"].toBool(false);
 		clip.source_clip_id = obj["source_clip_id"].toString().toStdString();

@@ -7,6 +7,7 @@
 #include <vector>
 #include <unordered_map>
 #include <unordered_set>
+#include <deque>
 #include <mutex>
 #include <optional>
 #include <functional>
@@ -135,6 +136,9 @@ private:
 	std::unordered_map<std::string, ClipMetadata> clips_by_id_;
 	std::unordered_map<std::string, std::string> id_by_path_;
 	std::unordered_set<std::string> pending_thumbnails_;
+	// L-07: at most kMaxThumbnailJobs ffmpeg processes at a time; the rest wait here.
+	static constexpr size_t kMaxThumbnailJobs = 2;
+	std::deque<std::string> thumbnail_queue_;
 
 	std::mutex listeners_mutex_;
 	std::unordered_map<void *, ClipIndexChangeListener> change_listeners_;

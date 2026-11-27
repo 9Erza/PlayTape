@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-07 · PR #30 · biblioteka: metadane klipu bez zmyśleń (brak ffprobe → nieznane, a nie „1080p60 • AV1 •
+  60 s”; karta „Ostatni klip” nie pokazuje już stałych „0:30 / 1080p60 AV1 / CS2”), `ClipMetadata::quality_badge()` z
+  testem; miniatury z ~40% długości (`thumbnail=30`, zachowane proporcje) zamiast czarnej 1. sekundy, kolejka max 2
+  procesów ffmpeg, regeneracja gdy plik miniatury zniknął; ffmpeg/ffprobe szukane obok exe lub w `.deps` w górę drzewa
+  (usunięta zahardkodowana ścieżka `C:/1_eryk_prywatne/...`). Gry starych klipów („Inne nagrania”) nie da się odtworzyć —
+  nowe klipy dostają grę przy zapisie · skompilowane: **tak**, testy 0 FAIL; zrzut: `screenshots/2026-11-28_clips_after_l07.png`
+  (36/37 miniatur wygenerowanych w ~15 s) · test właściciela: nie wymaga
+
 - 2026-11-28 · AU-03 · PR #29 · migracja AU-01 powtarzała się, bo kolekcja scen OBS (kanały 1–6) zapisuje się tylko
   przy czystym zamknięciu; teraz po migracji `obs_frontend_save()` (raz, z opóźnieniem 1 s). Źródła audio PlayTape
   (gra/mikrofon/system) są tworzone jako **prywatne**, więc nie trafiają już do kolekcji scen i OBS nie odtwarza ich

@@ -64,7 +64,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	auto *thumb_bot_row = new QHBoxLayout();
 	thumb_bot_row->setContentsMargins(8, 0, 8, 8);
-	m_quality_badge = new QLabel("1080p60 • AV1", m_thumb_box);
+	m_quality_badge = new QLabel(m_thumb_box);
 	m_quality_badge->setStyleSheet(
 		"background-color: rgba(16, 20, 29, 0.85); border: 1px solid #303847; border-radius: 4px; color: #35D5A1; font-size: 10px; font-weight: 700; padding: 2px 6px;");
 	thumb_bot_row->addWidget(m_quality_badge);
@@ -171,9 +171,10 @@ void RecentClipCard::refresh()
 	std::string clip_path = clip.path;
 	std::string title_str;
 	std::string meta_str;
-	std::string duration_str = "0:30";
-	std::string quality_str = "1080p60 • AV1";
-	std::string game_str = "CS2";
+	// L-07: show only what the index knows about the clip (no invented 0:30 / 1080p60 AV1 / CS2).
+	std::string duration_str;
+	std::string quality_str;
+	std::string game_str;
 
 	if (clip_path.empty()) {
 		auto all_clips = core::ClipIndexManager::instance().get_all_clips();
@@ -194,7 +195,11 @@ void RecentClipCard::refresh()
 		double mb = static_cast<double>(clip.file_size_bytes > 0 ? clip.file_size_bytes : fi.size()) /
 			    (1024.0 * 1024.0);
 		meta_str = QString("Rozmiar: %1 MB • Zapisano w tej sesji").arg(mb, 0, 'f', 1).toStdString();
-		duration_str = QString("%1s").arg(Config::instance().data().replay_buffer_seconds).toStdString();
+	}
+	if (auto known = core::ClipIndexManager::instance().get_clip_by_path(clip_path)) {
+		if (known->duration_seconds > 0.0) duration_str = known->formatted_duration();
+		quality_str = known->quality_badge();
+		if (!known->game_name.empty()) game_str = known->game_name;
 	}
 
 	if (!clip_path.empty() && QFile::exists(QString::fromStdString(clip_path))) {
@@ -203,8 +208,11 @@ void RecentClipCard::refresh()
 		m_title->setText(QString::fromStdString(title_str));
 		m_meta->setText(QString::fromStdString(meta_str));
 		m_duration_badge->setText(QString::fromStdString(duration_str));
+		m_duration_badge->setVisible(!duration_str.empty());
 		m_quality_badge->setText(QString::fromStdString(quality_str));
+		m_quality_badge->setVisible(!quality_str.empty());
 		m_game_badge->setText(QString::fromStdString(game_str));
+		m_game_badge->setVisible(!game_str.empty());
 		m_edit_btn->setVisible(true);
 		m_play_btn->setVisible(true);
 		m_folder_btn->setVisible(true);
