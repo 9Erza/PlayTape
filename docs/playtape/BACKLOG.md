@@ -288,6 +288,8 @@
   (`refresh()`, sygnały odtwarzania/edycji, miniatura i folder). **A-01c (zrobione, PR #9):**
   cały widok Gier → `GamesView` (karta aktywnej gry, dashboard, puste stany, demo hooki).
 - **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).
+  **A-01d1 (zrobione, PR #10):** karta zaznaczonego źródła → `SelectedSourceCard`
+  (labelki, transformacje, właściwości/filtry). Reszta Studio w workspace.
 - **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
   `setStyleSheet` z kolorami; `objectName`/właściwości dynamiczne zamiast stylów w kodzie.
 - **Akceptacja:** [ ] `playtape_workspace.cpp` < 1 500 linii po całej serii; [ ] zrzuty przed/po

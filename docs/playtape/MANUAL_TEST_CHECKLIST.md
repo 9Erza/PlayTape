@@ -135,3 +135,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] W grze: tytuł/PID/czas/profil, banner przechwytywania, zmiana metody/proporcji i pin działają; dashboard pokazuje bufor, enkoder, hotkey i status Smart Clips.
 - [ ] Przyciski „Zapisz klip teraz” i „Uruchom/Zatrzymaj Replay” działają z karty gry.
 - [ ] (build dev) flagi `--demo-smart-cs2`, `--demo-smart-lol`, `--demo-smart-scheduled` ustawiają status na karcie gry.
+
+## A-01d1 — karta zaznaczonego źródła (dopisane przez agenta)
+- [ ] Studio → zaznacz źródło: nazwa/typ/widoczność/blokada/pozycja/skala są poprawne; przyciski Dopasuj/Wyśrodkuj/Rozciągnij/Resetuj działają.
+- [ ] Właściwości… i Filtry… otwierają okna OBS dla wybranego źródła.
