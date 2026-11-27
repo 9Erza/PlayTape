@@ -33,6 +33,7 @@
 #include "views/settings/hotkeys_page.hpp"
 #include "views/settings/smart_clips_page.hpp"
 #include "views/settings/recording_page.hpp"
+#include "views/clips_view.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -1708,17 +1709,11 @@ void PlayTapeWorkspace::setup_games_view()
 
 void PlayTapeWorkspace::setup_clips_view()
 {
-	m_clips_view = new QWidget(this);
-	m_clips_view->setStyleSheet("background-color: #0D1017;");
-	auto *layout = new QVBoxLayout(m_clips_view);
-	layout->setContentsMargins(0, 0, 0, 0);
-	layout->setSpacing(0);
-
-	m_clip_library = new ClipLibraryWidget(m_clips_view);
-	connect(m_clip_library, &ClipLibraryWidget::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
-	connect(m_clip_library, &ClipLibraryWidget::play_clip_requested, this, &PlayTapeWorkspace::open_clip_player);
-
-	layout->addWidget(m_clip_library, 1);
+	auto *clips_view = new ClipsView(this);
+	m_clips_view = clips_view;
+	m_clip_library = clips_view->library();
+	connect(clips_view, &ClipsView::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(clips_view, &ClipsView::play_clip_requested, this, &PlayTapeWorkspace::open_clip_player);
 }
 
 void PlayTapeWorkspace::setup_studio_view()

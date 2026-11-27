@@ -71,7 +71,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01a2 | Podział workspace: strony „Aplikacja”, „Skróty klawiszowe” i „Smart Clips” (PR #5; zbudowane, testy PASS, wygląd do sprawdzenia) | P1 | M | A-01a1 |
 | ✅ | A-01a3 | Podział workspace: strona „Nagrywanie” + karta folderu nagrań (PR #6; zbudowane, testy PASS, wygląd do sprawdzenia) | P1 | M | A-01a2 |
 | ✅ | A-01a | Podział workspace: wszystkie strony Ustawień w `frontend/views/settings/` (PR #4–#6); `playtape_workspace.cpp` 6 100 → 4 574 linii | P1 | M | T-01 |
-| ⬜ | A-01b | Podział workspace: widok Klipów (`frontend/views/clips_view.cpp`) | P1 | M | A-01a |
+| ✅ | A-01b | Podział workspace: widok Klipów (`frontend/views/clips_view.*`) (PR #7; zbudowane, testy PASS) | P1 | M | A-01a |
 | ⬜ | A-01b | Podział workspace: widok Klipów | P1 | M | A-01a |
 | ⬜ | A-01c | Podział workspace: widok Gier | P1 | M | A-01b |
 | ⬜ | A-01d | Podział workspace: widok Studio | P1 | M | A-01c |

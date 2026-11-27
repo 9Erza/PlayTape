@@ -142,6 +142,8 @@ target_sources(
     frontend/views/settings/smart_clips_page.cpp
     frontend/views/settings/recording_page.hpp
     frontend/views/settings/recording_page.cpp
+    frontend/views/clips_view.hpp
+    frontend/views/clips_view.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )

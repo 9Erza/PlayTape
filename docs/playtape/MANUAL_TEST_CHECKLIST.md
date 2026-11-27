@@ -123,3 +123,6 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Suwak długości bufora: po 0,5 s wartość trafia do OBS (lub komunikat o odroczeniu przy aktywnym buforze); opisy skrótów się aktualizują.
 - [ ] „Zastosuj parametry nagrywania” przy aktywnym buforze: pytanie → restart przez R-06 → status „Zastosowano…”.
 - [ ] Folder nagrań: „Przeglądaj…” i „Ustaw domyślny” zmieniają `FilePath`/`RecFilePath`; ostrzeżenie o folderze deweloperskim znika po resecie.
+
+## A-01b — widok Klipów (dopisane przez agenta)
+- [ ] Zakładka Klipy: biblioteka, miniatury, odtwarzanie i edycja klipu działają bez zmian po refactorze.
