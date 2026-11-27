@@ -13,6 +13,20 @@ void run_encoder_defaults_tests()
 {
 	std::cout << "\n=== Running M1-D Production Replay Defaults & Encoder Tests ===" << std::endl;
 
+	// E-04: queries on a fresh manager detect lazily (no undetected empty list -> x264 fallback).
+	{
+		EncoderManager fresh;
+		auto lazy_best = fresh.best_recommended_encoder();
+		PT_CHECK(lazy_best.has_value());
+		PT_CHECK(!fresh.available_encoders().empty());
+		auto h264 = fresh.find_best_for_codec("h264");
+		PT_CHECK(h264.has_value() && h264->is_hardware);
+		PT_CHECK(fresh.find_by_any_id("h264_texture_amf").has_value());
+		PT_CHECK(fresh.find_by_any_id("amd").has_value());
+		PT_CHECK(!fresh.find_by_any_id("").has_value());
+		std::cout << "[PASS] E-04 lazy encoder detection and lookup by simple/OBS id" << std::endl;
+	}
+
 	auto &em = EncoderManager::instance();
 	em.detect_encoders();
 

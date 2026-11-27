@@ -55,10 +55,21 @@ public:
 	~EncoderManager() = default;
 
 	void detect_encoders();
-	const std::vector<HardwareEncoder> &available_encoders() const { return encoders_; }
+	// E-04: every query detects lazily, so callers never see an empty (undetected) list.
+	void ensure_detected() const;
+	const std::vector<HardwareEncoder> &available_encoders() const
+	{
+		ensure_detected();
+		return encoders_;
+	}
 	std::optional<HardwareEncoder> best_recommended_encoder() const;
 	std::optional<HardwareEncoder> find_encoder(const std::string &simple_name) const;
 	std::optional<HardwareEncoder> find_best_for_codec(const std::string &codec) const;
+	// Looks up by simple name ("amd") or OBS encoder id ("h264_texture_amf").
+	std::optional<HardwareEncoder> find_by_any_id(const std::string &id) const;
+	// E-04: the encoder OBS actually uses for recording in the current profile (nullopt in tests
+	// or when it cannot be determined). recorded_id receives the raw id from the profile.
+	std::optional<HardwareEncoder> current_recording_encoder(std::string *recorded_id = nullptr) const;
 
 	bool is_encoder_available(const std::string &simple_name) const;
 	bool probe_encoder_functional(const std::string &obs_encoder_id);

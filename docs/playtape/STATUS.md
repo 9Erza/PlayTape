@@ -60,6 +60,15 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · E-04 · PR #23 · `EncoderManager` wykrywa enkodery leniwie przy każdym zapytaniu (wcześniej
+  tylko w jednej funkcji → „Zastosuj” zapisywało x264 na GPU AMD); wykrycie nie jest cache'owane, gdy OBS
+  nie zarejestrował jeszcze enkoderów. Nowe `logic/encoder_selection` (który enkoder OBS faktycznie
+  nagrywa: Simple/Advanced, „jak stream”) z testami; widok Gier i strona Nagrywanie pokazują faktyczny
+  enkoder (bez zmyślonego „AMD AMF AV1”), combo kodeka startuje od bieżącego kodeka, ostrzeżenie gdy
+  kodek niedostępny sprzętowo · skompilowane: **tak**, `test-playtape-core` 0 FAIL, `playtape-logic`
+  ctest PASS, `check-locale` OK; zrzut: strona Nagrywanie pokazuje „AMD AMF AV1” i AV1 (profil portable) ·
+  test właściciela: „Zastosuj” → klip nagrany sprzętowo **NOT TESTED**
+
 - 2026-11-27 · przegląd · (ten PR) · przegląd PR #1–#21, pełny build PASS, `test-playtape-core` 0 FAIL,
   `check-locale` OK, uruchomienie `--portable` i zrzuty okna. Znalezione błędy (E-04 x264 przy „Zastosuj”,
   UX-08 GPU autora na sztywno, UX-09 błędne podpowiedzi skrótów, A-04b Studio nadal dostępne, AU-03,
