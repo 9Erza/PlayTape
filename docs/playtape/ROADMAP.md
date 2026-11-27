@@ -119,7 +119,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 |---|---|---|---|---|---|
 | ⬜ ❓ | REL-01 | Repo publiczne / dostępność źródeł (GPL) | P1 | — | DEC-5 |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
-| ⬜ | REL-03 | GitHub Releases + `scripts/release.ps1` | P1 | M | E-03 |
+| ✅ | REL-03 | GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`) (PR #17; składnia PowerShell OK) | P1 | M | E-03 |
 | ⬜ ❓ | REL-04 | Aktualizacje „tylko powiadomienie” (usunąć atrapę podpisów) | P0* | M | DEC-6 |
 | ⬜ | REL-05 | README ze zrzutami, przewodnik PL/EN, strona „Prywatność” | P2 | S | UX-03..06 |
 | ⬜ | REL-06 | Dokumentacja zgodna z kodem (ARCHITECTURE, DEVELOPMENT, zrzuty) | P2 | M | A-01 |

@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · REL-03 · PR #17 · `scripts/release.ps1`: sprawdza wersję w
+  `playtape-version.cmake`, buduje portable + instalator, uruchamia `verify-package.ps1`,
+  zapisuje `SHA256SUMS-<wersja>.txt` i notatki z najnowszego wpisu `STATUS.md` (lub `-NotesFile`);
+  `gh release create` tylko z `-Publish` (domyślnie draft) · składnia PowerShell sprawdzona
+  parserem · publikacja na GitHubie: **NOT TESTED**
+
 - 2026-11-27 · P-02 · PR #16 · w tray `m_refresh_timer` jest zatrzymywany (wcześniej tylko
   zwalniany do 3 s), a po przywróceniu okna wraca do 1 s; mikser/podgląd już były wyłączane ·
   skompilowane: **tak** · test właściciela: pomiar CPU/wybudzeń w tray **NOT TESTED**
