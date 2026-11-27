@@ -150,7 +150,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 |---|---|---|---|---|---|
 | ⬜ | T-06 | `--ui-tour`: automatyczne zrzuty wszystkich widoków dla agentów | P1 | M | — |
 | 🧪 | L-10 | Szybkie akcje na klipie: kopiuj plik do schowka, przeciąganie, dwuklik = odtwórz, prawy przycisk = menu (PR #32; kopiowanie sprawdzone, przeciąganie do Discorda NOT TESTED) | P1 | S | — |
-| ⬜ | T-05b | `check-locale.py` wykrywa zduplikowane klucze (np. `PlayTape.Clips.Delete` dwa razy w obu plikach) i je usuwa | P2 | S | — |
+| ✅ | T-05b | (PR #33) `check-locale.py` wykrywa zduplikowane klucze (np. `PlayTape.Clips.Delete` dwa razy w obu plikach) i je usuwa | P2 | S | — |
 | ⬜ | ED-01 | Edytor: klawiatura (J/K/L, I/O, klatka), zoom osi, rozmiar wyniku | P1 | M | — |
 | ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
