@@ -54,7 +54,8 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| ⬜ | E-04 | Wykrywanie enkoderów przed UI i „Zastosuj” (dziś zapisuje programowy x264) | P0 | S | — |
+| 🧪 | E-04 | Wykrywanie enkoderów przed UI i „Zastosuj” (PR #23; zbudowane, testy PASS; etykiety pokazują faktyczny enkoder OBS) | P0 | S | — |
+| ⬜ | R-09 | Strona Nagrywanie startuje z bieżących ustawień OBS (rozdzielczość, FPS, rate control), a nie z wartości domyślnych | P0 | S | E-04 |
 | ⬜ | UX-08 | Usunąć zahardkodowany GPU „AMD RX 9070 XT” z UI | P0 | S | E-04 |
 | ⬜ | UX-09 | Prawdziwe skróty i jeden spójny stan bufora w UI | P1 | S | — |
 | ⬜ | A-04b | Studio naprawdę ukryte (przyciski w widoku Gier) | P1 | S | A-04 |

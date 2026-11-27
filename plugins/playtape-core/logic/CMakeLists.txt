@@ -21,6 +21,7 @@ add_library(
   include/playtape/logic/aspect_fit.hpp
   include/playtape/logic/audio_channels.hpp
   include/playtape/logic/capture_source_plan.hpp
+  include/playtape/logic/encoder_selection.hpp
   include/playtape/logic/game_identity.hpp
   include/playtape/logic/game_session.hpp
   include/playtape/logic/highlight_rules.hpp
@@ -30,6 +31,7 @@ add_library(
   include/playtape/logic/window_string.hpp
   src/aspect_fit.cpp
   src/capture_source_plan.cpp
+  src/encoder_selection.cpp
   src/game_identity.cpp
   src/highlight_rules.cpp
   src/recording_math.cpp

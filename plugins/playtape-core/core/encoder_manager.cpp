@@ -1,8 +1,10 @@
 #include "encoder_manager.hpp"
 #include "path_utils.hpp"
 #include "logger.hpp"
+#include "playtape/logic/encoder_selection.hpp"
 #include <obs.h>
 #include <obs-frontend-api.h>
+#include <util/config-file.h>
 
 #include <filesystem>
 #include <fstream>
@@ -31,6 +33,14 @@ EncoderManager &EncoderManager::instance()
 
 EncoderManager::EncoderManager()
 {
+}
+
+void EncoderManager::ensure_detected() const
+{
+	if (!detected_) {
+		// The singleton is never a const object, so this is well-defined.
+		const_cast<EncoderManager *>(this)->detect_encoders();
+	}
 }
 
 void EncoderManager::detect_encoders()
@@ -93,6 +103,12 @@ void EncoderManager::detect_encoders()
 		}
 	}
 
+	if (registered_ids.empty()) {
+		// Encoder modules are not loaded yet: do not cache an empty list (E-04).
+		Logger::warning("EncoderManager: no encoder types registered yet, detection postponed");
+		return;
+	}
+
 	// Always ensure x264 fallback exists if registered
 	if (encoders_.empty()) {
 		for (const auto &cand : candidates) {
@@ -127,6 +143,7 @@ bool EncoderManager::probe_encoder_functional(const std::string &obs_encoder_id)
 
 std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 {
+	ensure_detected();
 	// 1. Try functional Hardware H.264 (DEC-1: default codec for compatibility)
 	for (const auto &enc : encoders_) {
 		if (enc.is_hardware && !enc.is_av1 && !enc.is_hevc && enc.is_functional) {
@@ -159,6 +176,7 @@ std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 
 std::optional<HardwareEncoder> EncoderManager::find_best_for_codec(const std::string &codec) const
 {
+	ensure_detected();
 	if (codec == "av1") {
 		for (const auto &enc : encoders_) {
 			if (enc.is_hardware && enc.is_av1 && enc.is_functional) return enc;
@@ -184,6 +202,7 @@ std::optional<HardwareEncoder> EncoderManager::find_best_for_codec(const std::st
 
 std::optional<HardwareEncoder> EncoderManager::find_encoder(const std::string &simple_name) const
 {
+	ensure_detected();
 	for (const auto &enc : encoders_) {
 		if (enc.simple_name == simple_name) {
 			return enc;
@@ -192,8 +211,53 @@ std::optional<HardwareEncoder> EncoderManager::find_encoder(const std::string &s
 	return std::nullopt;
 }
 
+std::optional<HardwareEncoder> EncoderManager::find_by_any_id(const std::string &id) const
+{
+	ensure_detected();
+	if (id.empty()) {
+		return std::nullopt;
+	}
+	for (const auto &enc : encoders_) {
+		if (enc.simple_name == id || enc.obs_encoder_id == id) {
+			return enc;
+		}
+	}
+	return std::nullopt;
+}
+
+std::optional<HardwareEncoder> EncoderManager::current_recording_encoder(std::string *recorded_id) const
+{
+	if (recorded_id) {
+		recorded_id->clear();
+	}
+	if (!obs_initialized()) {
+		return std::nullopt;
+	}
+	config_t *cfg = obs_frontend_get_profile_config();
+	if (!cfg) {
+		return std::nullopt;
+	}
+	auto get = [cfg](const char *section, const char *key) {
+		const char *v = config_get_string(cfg, section, key);
+		return std::string(v ? v : "");
+	};
+	logic::RecordingEncoderConfig rc;
+	rc.output_mode = get("Output", "Mode");
+	rc.simple_rec_quality = get("SimpleOutput", "RecQuality");
+	rc.simple_rec_encoder = get("SimpleOutput", "RecEncoder");
+	rc.simple_stream_encoder = get("SimpleOutput", "StreamEncoder");
+	rc.adv_rec_encoder = get("AdvOut", "RecEncoder");
+	rc.adv_stream_encoder = get("AdvOut", "Encoder");
+	const std::string id = logic::resolve_recording_encoder_id(rc);
+	if (recorded_id) {
+		*recorded_id = id;
+	}
+	return find_by_any_id(id);
+}
+
 bool EncoderManager::is_encoder_available(const std::string &simple_name) const
 {
+	ensure_detected();
 	for (const auto &enc : encoders_) {
 		if (enc.simple_name == simple_name && enc.is_functional) {
 			return true;

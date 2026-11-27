@@ -583,6 +583,19 @@ Raport: [`REVIEW_2026-11-27.md`](REVIEW_2026-11-27.md). Te zadania mają pierwsz
   `RecEncoder` = `amd`/`nvenc`/`qsv` na sprzęcie z GPU.
 - **Test właściciela:** Ustawienia → Nagrywanie → Zastosuj → nagrać klip, MediaInfo: H.264 AMF.
 
+### R-09 · Strona Nagrywanie odczytuje bieżące ustawienia OBS (P0)
+`P0` · `S` · zależności: E-04
+- **Problem:** combo rozdzielczości, FPS i trybu jakości zawsze startują od wartości domyślnych
+  (1080p, 60 FPS, CQP), niezależnie od `basic.ini`. Użytkownik zmienia tylko długość bufora, klika
+  „Zastosuj” i po cichu traci własne ustawienia (łamie zasadę „nie nadpisuj ustawień użytkownika”).
+  E-04 naprawił już kodek (combo startuje od kodeka faktycznego enkodera).
+- **Pliki:** `frontend/views/settings/recording_page.cpp` (nowa `load_from_obs()` wołana w konstruktorze
+  i w `refresh_display_settings()`), logika dopasowania wartości do pozycji combo w `logic/` z testem.
+- **Kroki:** odczyt `Video/OutputCX/CY`, `FPSCommon`/`FPSType`, `SimpleOutput/RecQuality`/`VBitrate`;
+  wybór najbliższej pozycji combo albo dodanie pozycji „Własne: 2560×1440 @ 144”.
+- **Akceptacja:** [ ] otwarcie strony i „Zastosuj” bez zmian nie zmienia żadnego klucza w `basic.ini`
+  poza długością bufora (test właściciela: porównanie pliku przed/po).
+
 ### UX-08 · Zahardkodowany GPU właściciela w UI (P0)
 `P0` · `S` · zależności: E-04
 - **Problem:** „AMD RX 9070 XT” na sztywno: `games_view.cpp` (badge), `recording_page.cpp`

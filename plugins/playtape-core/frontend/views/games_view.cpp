@@ -7,6 +7,7 @@
 #include "core/hotkey_manager.hpp"
 #include "core/replay_controller.hpp"
 #include "core/service_manager.hpp"
+#include "frontend/encoder_label.hpp"
 #include "frontend/icon_helper.hpp"
 #include "frontend/tr_text.hpp"
 #include "frontend/views/recent_clip_card.hpp"
@@ -277,11 +278,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	hw_box_layout->addWidget(m_game_replay_status_lbl);
 
 	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
-	auto best_enc = EncoderManager::instance().best_recommended_encoder();
-	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
-
-	m_game_encoder_lbl =
-		new QLabel(QString("Enkoder wideo: %1 • 1080p60").arg(QString::fromStdString(enc_name)), hw_box);
+	m_game_encoder_lbl = new QLabel(QString("Enkoder wideo: %1").arg(recording_encoder_label()), hw_box);
 	m_game_encoder_lbl->setStyleSheet("color: #B9C2D1; font-size: 12px;");
 	m_game_encoder_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_encoder_lbl);
@@ -442,8 +439,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
 	QString hk_str = hk.empty() ? "F8" : QString::fromStdString(hk);
 	set_hotkey(dur, hk_str);
-	auto best_enc = EncoderManager::instance().best_recommended_encoder();
-	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
+	const QString enc_name = recording_encoder_label();
 	uint32_t out_w = 1920;
 	uint32_t out_h = 1080;
 	uint32_t out_fps = 60;
@@ -467,7 +463,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 				     .arg(QString::number(scale_factor, 'f', 2));
 	}
 	m_game_encoder_lbl->setText(QString("Enkoder wideo: %1 • %2x%3 @ %4 FPS%5")
-					    .arg(QString::fromStdString(enc_name))
+					    .arg(enc_name)
 					    .arg(out_w)
 					    .arg(out_h)
 					    .arg(out_fps)

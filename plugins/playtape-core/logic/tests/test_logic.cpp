@@ -3,6 +3,7 @@
 #include "playtape/logic/aspect_fit.hpp"
 #include "playtape/logic/audio_channels.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
+#include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/highlight_rules.hpp"
@@ -262,6 +263,47 @@ static void test_audio_channels()
 	std::cout << "[PASS] logic: audio channels (AU-01)" << std::endl;
 }
 
+static void test_encoder_selection()
+{
+	RecordingEncoderConfig simple;
+	simple.output_mode = "Simple";
+	simple.simple_rec_quality = "HQ";
+	simple.simple_rec_encoder = "amd_av1";
+	simple.simple_stream_encoder = "x264";
+	PT_CHECK(resolve_recording_encoder_id(simple) == "amd_av1");
+
+	simple.simple_rec_quality = "Stream"; // "same as stream" uses the streaming encoder
+	PT_CHECK(resolve_recording_encoder_id(simple) == "x264");
+
+	simple.simple_rec_quality = "Lossless";
+	PT_CHECK(resolve_recording_encoder_id(simple).empty());
+
+	RecordingEncoderConfig missing_mode; // OBS treats a missing Mode as Simple
+	missing_mode.simple_rec_quality = "HQ";
+	missing_mode.simple_rec_encoder = "nvenc";
+	PT_CHECK(resolve_recording_encoder_id(missing_mode) == "nvenc");
+
+	RecordingEncoderConfig adv;
+	adv.output_mode = "Advanced";
+	adv.adv_rec_encoder = "none";
+	adv.adv_stream_encoder = "h264_texture_amf";
+	PT_CHECK(resolve_recording_encoder_id(adv) == "h264_texture_amf");
+	adv.adv_rec_encoder = "jim_av1_nvenc";
+	PT_CHECK(resolve_recording_encoder_id(adv) == "jim_av1_nvenc");
+
+	PT_CHECK(codec_of_encoder_id("amd") == "h264");
+	PT_CHECK(codec_of_encoder_id("x264") == "h264");
+	PT_CHECK(codec_of_encoder_id("obs_x264") == "h264");
+	PT_CHECK(codec_of_encoder_id("h264_texture_amf") == "h264");
+	PT_CHECK(codec_of_encoder_id("amd_hevc") == "hevc");
+	PT_CHECK(codec_of_encoder_id("h265_texture_amf") == "hevc");
+	PT_CHECK(codec_of_encoder_id("nvenc_av1") == "av1");
+	PT_CHECK(codec_of_encoder_id("av1_texture_amf") == "av1");
+	PT_CHECK(codec_of_encoder_id("").empty());
+	PT_CHECK(codec_of_encoder_id("ffmpeg_aac").empty());
+	std::cout << "[PASS] logic: recording encoder resolution (E-04)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -273,6 +315,7 @@ int main()
 	test_highlight_rules();
 	test_capture_source_plan();
 	test_audio_channels();
+	test_encoder_selection();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

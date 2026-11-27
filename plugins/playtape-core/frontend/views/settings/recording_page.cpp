@@ -5,7 +5,9 @@
 #include "core/recording_profile.hpp"
 #include "core/replay_controller.hpp"
 #include "core/service_manager.hpp"
+#include "frontend/encoder_label.hpp"
 #include "frontend/tr_text.hpp"
+#include "playtape/logic/encoder_selection.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/bmem.h>
@@ -50,8 +52,6 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	hw_badges_row->setSpacing(8);
 
 	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
-	auto best_enc = EncoderManager::instance().best_recommended_encoder();
-	std::string enc_name = best_enc ? best_enc->display_name : "H.264 (x264)";
 
 	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), recording_card);
 	m_hardware_gpu_label->setStyleSheet(
@@ -59,7 +59,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	hw_badges_row->addWidget(m_hardware_gpu_label);
 
 	m_hardware_encoder_label =
-		new QLabel(QString::fromStdString("Enkoder: " + enc_name + " • Hybrid MP4"), recording_card);
+		new QLabel("Enkoder: " + recording_encoder_label() + " • Hybrid MP4", recording_card);
 	m_hardware_encoder_label->setStyleSheet(
 		"background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; padding: 6px 10px; color: #34d399; font-size: 11px; font-weight: 600;");
 	hw_badges_row->addWidget(m_hardware_encoder_label);
@@ -113,6 +113,16 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	m_codec_combo->addItem("H.264 / AVC (Zalecany, maksymalna kompatybilność)", "h264");
 	m_codec_combo->addItem("AV1 (Najlepsza jakość / rozmiar, nowszy sprzęt)", "av1");
 	m_codec_combo->addItem("HEVC / H.265 (Wysoka wydajność sprzętowa)", "hevc");
+	{
+		// E-04: start from the codec OBS really records with, not always H.264.
+		std::string current_id;
+		EncoderManager::instance().current_recording_encoder(&current_id);
+		const int idx = m_codec_combo->findData(
+			QString::fromStdString(logic::codec_of_encoder_id(current_id)));
+		if (idx >= 0) {
+			m_codec_combo->setCurrentIndex(idx);
+		}
+	}
 	connect(m_codec_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
 		&RecordingSettingsPage::on_codec_changed);
 	param_grid->addWidget(m_codec_combo, 3, 1);
@@ -555,7 +565,12 @@ void RecordingSettingsPage::update_summary()
 	// Update Encoder badge
 	auto best_enc = EncoderManager::instance().find_best_for_codec(codec_str);
 	if (m_hardware_encoder_label) {
-		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name) : "H.264 (x264)";
+		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name)
+					    : tr_text("PlayTape.Encoder.Unknown", "nieznany");
+		if (best_enc && logic::codec_of_encoder_id(best_enc->simple_name) != codec_str) {
+			enc_disp += " — " + tr_text("PlayTape.Encoder.CodecUnavailable",
+						     "wybrany kodek nie jest dostępny sprzętowo");
+		}
 		m_hardware_encoder_label->setText("Enkoder: " + enc_disp + " • Format: Hybrid MP4");
 	}
 
