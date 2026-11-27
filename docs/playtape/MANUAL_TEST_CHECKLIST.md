@@ -126,3 +126,6 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ## A-01b — widok Klipów (dopisane przez agenta)
 - [ ] Zakładka Klipy: biblioteka, miniatury, odtwarzanie i edycja klipu działają bez zmian po refactorze.
+
+## A-01c1 — karta ostatniego klipu (dopisane przez agenta)
+- [ ] Zakładka Gry → „Ostatnio Zapisana Powtórka”: miniatura, badge gry/czasu/jakości, przyciski Odtwórz/Edytuj/Folder działają; po braku klipów widoczny pusty stan.
