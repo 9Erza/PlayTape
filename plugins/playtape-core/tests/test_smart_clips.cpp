@@ -7,6 +7,8 @@
 #include <QJsonArray>
 #include <QTcpSocket>
 #include <QHostAddress>
+#include <QDir>
+#include <QDateTime>
 
 #include "../core/game_event.hpp"
 #include "../core/highlight_rules.hpp"
@@ -191,6 +193,49 @@ void test_cs2_gsi_parsing()
 	}
 
 	std::cout << "[PASS] CS2 GSI Parsing (Auth, SingleKill, MultiKill streaks, Ace, Round reset)" << std::endl;
+
+	// SC-01: token generation, config file consistency, empty token rejection
+	{
+		std::string tok;
+		PT_CHECK(core::CS2GameEventProvider::ensure_auth_token(tok));
+		PT_CHECK(tok.size() == 32);
+		PT_CHECK(tok.find_first_not_of("0123456789abcdef") == std::string::npos);
+		const std::string kept = tok;
+		PT_CHECK(!core::CS2GameEventProvider::ensure_auth_token(tok));
+		PT_CHECK(tok == kept);
+		PT_CHECK(core::CS2GameEventProvider::generate_auth_token() != kept);
+
+		// Empty config token -> manager generates and stores one
+		auto &data = Config::instance().data();
+		const std::string saved_token = data.cs2_gsi_auth_token;
+		data.cs2_gsi_auth_token.clear();
+		const std::string generated = core::SmartClipManager::ensure_cs2_gsi_token();
+		PT_CHECK(generated.size() == 32 && data.cs2_gsi_auth_token == generated);
+		data.cs2_gsi_auth_token = saved_token;
+
+		// cfg file: missing -> not current; installed -> current; other token -> stale -> rewritten
+		const QString dir = QDir::tempPath() + "/playtape_gsi_test_" + QString::number(QDateTime::currentMSecsSinceEpoch());
+		const std::string d = dir.toStdString();
+		PT_CHECK(!core::CS2GameEventProvider::is_gsi_config_current(31337, kept, d));
+		PT_CHECK(!core::CS2GameEventProvider::install_gsi_config(31337, "", d)); // empty token refused
+		PT_CHECK(core::CS2GameEventProvider::install_gsi_config(31337, "oldtoken", d));
+		PT_CHECK(!core::CS2GameEventProvider::is_gsi_config_current(31337, kept, d));
+		PT_CHECK(core::CS2GameEventProvider::install_gsi_config(31337, kept, d));
+		PT_CHECK(core::CS2GameEventProvider::is_gsi_config_current(31337, kept, d));
+		PT_CHECK(!core::CS2GameEventProvider::is_gsi_config_current(31338, kept, d));
+		QDir(dir).removeRecursively();
+
+		// Provider without a token rejects everything, including token-less payloads
+		core::CS2GameEventProvider no_token(31337, "");
+		QJsonObject root;
+		PT_CHECK(!no_token.process_json_payload(root, 1000));
+		QJsonObject auth;
+		auth["token"] = "";
+		root["auth"] = auth;
+		PT_CHECK(!no_token.process_json_payload(root, 1000));
+		PT_CHECK(!no_token.is_connected());
+		std::cout << "[PASS] SC-01 CS2 GSI token generation, cfg consistency, empty token rejection" << std::endl;
+	}
 }
 
 void test_lol_api_parsing()

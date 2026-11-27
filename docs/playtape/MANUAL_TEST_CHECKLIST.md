@@ -69,3 +69,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Gra z zablokowanym hakiem (np. CS2 bez `-allow_third_party_software`) przy działającym buforze → po ok. 8 s obraz z WGC, powiadomienie w zasobniku, klip nie jest czarny.
 - [ ] Fallback nie następuje w trakcie zapisu klipu.
 - [ ] Po ponownym uruchomieniu tej gry od razu używany jest Window Capture; ręczny wybór metody w Studio nadal wygrywa.
+
+## SC-01 — token CS2 GSI (dopisane przez agenta)
+- [ ] Po starcie PlayTape z włączonymi Smart Clips plik `gamestate_integration_playtape.cfg` w katalogu CS2 zawiera 32-znakowy token (nie pusty) i jest nadpisany, jeśli był stary.
+- [ ] W CS2 (uruchomionym po PlayTape) kill/headshot pojawia się w diagnostyce i daje smart clip.

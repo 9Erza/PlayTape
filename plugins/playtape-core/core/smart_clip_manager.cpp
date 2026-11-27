@@ -19,6 +19,22 @@ SmartClipManager::~SmartClipManager()
 	shutdown();
 }
 
+std::string SmartClipManager::ensure_cs2_gsi_token()
+{
+	auto &data = Config::instance().data();
+	if (CS2GameEventProvider::ensure_auth_token(data.cs2_gsi_auth_token)) {
+		Config::instance().save();
+		Logger::info("SmartClipManager: generated a new CS2 GSI auth token.");
+	}
+	return data.cs2_gsi_auth_token;
+}
+
+int SmartClipManager::effective_cs2_gsi_port()
+{
+	const int port = Config::instance().data().cs2_gsi_port;
+	return port > 0 ? port : 31337;
+}
+
 bool SmartClipManager::initialize()
 {
 	std::lock_guard<std::mutex> lock(mutex_);
@@ -26,10 +42,7 @@ bool SmartClipManager::initialize()
 
 	const auto &cfg = Config::instance().data();
 
-	cs2_provider_ = std::make_unique<CS2GameEventProvider>(
-		cfg.cs2_gsi_port > 0 ? cfg.cs2_gsi_port : 31337,
-		cfg.cs2_gsi_auth_token.empty() ? "PLAYTAPE_LOCAL_SECURE_TOKEN" : cfg.cs2_gsi_auth_token
-	);
+	cs2_provider_ = std::make_unique<CS2GameEventProvider>(effective_cs2_gsi_port(), ensure_cs2_gsi_token());
 
 	lol_provider_ = std::make_unique<LoLGameEventProvider>(1000);
 
@@ -45,8 +58,9 @@ bool SmartClipManager::initialize()
 		if (cfg.smart_cs2_enabled) {
 			cs2_provider_->start();
 			// Attempt safe auto-install of GSI cfg if CS2 directory exists
-			if (!CS2GameEventProvider::is_gsi_config_installed()) {
-				CS2GameEventProvider::install_gsi_config(cfg.cs2_gsi_port, cfg.cs2_gsi_auth_token);
+			// SC-01: rewrite the cfg when port/token differ (e.g. old file with an empty token)
+			if (!CS2GameEventProvider::is_gsi_config_current(effective_cs2_gsi_port(), ensure_cs2_gsi_token())) {
+				CS2GameEventProvider::install_gsi_config(effective_cs2_gsi_port(), ensure_cs2_gsi_token());
 			}
 		}
 		if (cfg.smart_lol_enabled) {
@@ -92,8 +106,8 @@ void SmartClipManager::refresh_configuration()
 		if (!initialized_) return;
 
 		if (cs2_provider_) {
-			cs2_provider_->set_port(cfg.cs2_gsi_port > 0 ? cfg.cs2_gsi_port : 31337);
-			cs2_provider_->set_auth_token(cfg.cs2_gsi_auth_token);
+			cs2_provider_->set_port(effective_cs2_gsi_port());
+			cs2_provider_->set_auth_token(ensure_cs2_gsi_token());
 
 			if (cfg.smart_clips_enabled && cfg.smart_cs2_enabled && !test_mode_) {
 				if (!cs2_provider_->is_running()) {
@@ -133,8 +147,9 @@ void SmartClipManager::handle_game_session_changed(const playtape::GameSessionIn
 			if (cs2_provider_ && !cs2_provider_->is_running()) {
 				cs2_provider_->start();
 			}
-			if (!CS2GameEventProvider::is_gsi_config_installed()) {
-				CS2GameEventProvider::install_gsi_config(cfg.cs2_gsi_port, cfg.cs2_gsi_auth_token);
+			// SC-01: rewrite the cfg when port/token differ (e.g. old file with an empty token)
+			if (!CS2GameEventProvider::is_gsi_config_current(effective_cs2_gsi_port(), ensure_cs2_gsi_token())) {
+				CS2GameEventProvider::install_gsi_config(effective_cs2_gsi_port(), ensure_cs2_gsi_token());
 			}
 		} else if (name == "League of Legends" && cfg.smart_lol_enabled) {
 			if (lol_provider_ && !lol_provider_->is_running()) {

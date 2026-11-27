@@ -14,7 +14,7 @@ class CS2GameEventProvider : public QObject, public IGameEventProvider {
 	Q_OBJECT
 
 public:
-	explicit CS2GameEventProvider(int port = 31337, const std::string &auth_token = "PLAYTAPE_LOCAL_SECURE_TOKEN", QObject *parent = nullptr);
+	explicit CS2GameEventProvider(int port = 31337, const std::string &auth_token = "", QObject *parent = nullptr);
 	~CS2GameEventProvider() override;
 
 	// IGameEventProvider implementation
@@ -38,9 +38,17 @@ public:
 
 	// CS2 Config management
 	static std::string find_cs2_cfg_dir();
-	static bool install_gsi_config(int port = 31337, const std::string &auth_token = "PLAYTAPE_LOCAL_SECURE_TOKEN", const std::string &custom_dir = "");
+	// SC-01: an empty token is never valid (requests are rejected, config is not written).
+	static bool install_gsi_config(int port, const std::string &auth_token, const std::string &custom_dir = "");
 	static bool uninstall_gsi_config(const std::string &custom_dir = "");
 	static bool is_gsi_config_installed(const std::string &custom_dir = "");
+	// True when the cfg file exists with exactly this port and token.
+	static bool is_gsi_config_current(int port, const std::string &auth_token, const std::string &custom_dir = "");
+	static QString gsi_config_content(int port, const std::string &auth_token);
+	// Random 32-char hex token (QRandomGenerator::system()).
+	static std::string generate_auth_token();
+	// Fills token if empty; returns true when a new token was generated.
+	static bool ensure_auth_token(std::string &token);
 
 private slots:
 	void handle_new_connection();
@@ -52,7 +60,7 @@ private:
 	void send_http_response(QTcpSocket *socket, int status_code, const QString &body);
 
 	int port_ = 31337;
-	std::string auth_token_ = "PLAYTAPE_LOCAL_SECURE_TOKEN";
+	std::string auth_token_;
 	std::atomic<bool> is_running_{false};
 	std::atomic<bool> is_connected_{false};
 	int64_t last_payload_timestamp_ms_ = 0;

@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
+#include <QRandomGenerator>
 #include <chrono>
 
 namespace playtape::core {
@@ -170,17 +171,17 @@ bool CS2GameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 			std::chrono::system_clock::now().time_since_epoch()).count();
 	}
 
-	last_payload_timestamp_ms_ = now_ms;
-	is_connected_ = true;
-
-	// Validate auth token if configured
-	if (!auth_token_.empty()) {
+	// SC-01: always authenticate; an unset token rejects everything.
+	{
 		QJsonObject auth = root["auth"].toObject();
 		std::string incoming_token = auth["token"].toString().toStdString();
-		if (incoming_token != auth_token_) {
+		if (auth_token_.empty() || incoming_token != auth_token_) {
 			return false;
 		}
 	}
+
+	last_payload_timestamp_ms_ = now_ms;
+	is_connected_ = true;
 
 	QJsonObject map_obj = root["map"].toObject();
 	QJsonObject round_obj = root["round"].toObject();
@@ -325,25 +326,9 @@ std::string CS2GameEventProvider::find_cs2_cfg_dir()
 	return "";
 }
 
-bool CS2GameEventProvider::install_gsi_config(int port, const std::string &auth_token, const std::string &custom_dir)
+QString CS2GameEventProvider::gsi_config_content(int port, const std::string &auth_token)
 {
-	std::string cfg_dir = custom_dir.empty() ? find_cs2_cfg_dir() : custom_dir;
-	if (cfg_dir.empty()) {
-		return false;
-	}
-
-	QDir dir(QString::fromStdString(cfg_dir));
-	if (!dir.exists()) {
-		dir.mkpath(".");
-	}
-
-	QString file_path = QString::fromStdString(cfg_dir) + "/gamestate_integration_playtape.cfg";
-	QFile f(file_path);
-	if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
-		return false;
-	}
-
-	QString content = QString(
+	return QString(
 		"\"PlayTape CS2 Integration\"\n"
 		"{\n"
 		"    \"uri\" \"http://127.0.0.1:%1/\"\n"
@@ -367,6 +352,64 @@ bool CS2GameEventProvider::install_gsi_config(int port, const std::string &auth_
 		"    }\n"
 		"}\n"
 	).arg(port).arg(QString::fromStdString(auth_token));
+}
+
+std::string CS2GameEventProvider::generate_auth_token()
+{
+	static const char hex[] = "0123456789abcdef";
+	std::string token;
+	token.reserve(32);
+	auto *rng = QRandomGenerator::system();
+	for (int i = 0; i < 32; ++i) {
+		token.push_back(hex[rng->bounded(16)]);
+	}
+	return token;
+}
+
+bool CS2GameEventProvider::ensure_auth_token(std::string &token)
+{
+	if (!token.empty()) {
+		return false;
+	}
+	token = generate_auth_token();
+	return true;
+}
+
+bool CS2GameEventProvider::is_gsi_config_current(int port, const std::string &auth_token, const std::string &custom_dir)
+{
+	std::string cfg_dir = custom_dir.empty() ? find_cs2_cfg_dir() : custom_dir;
+	if (cfg_dir.empty() || auth_token.empty()) {
+		return false;
+	}
+	QFile f(QString::fromStdString(cfg_dir) + "/gamestate_integration_playtape.cfg");
+	if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+		return false;
+	}
+	return QString::fromUtf8(f.readAll()) == gsi_config_content(port, auth_token);
+}
+
+bool CS2GameEventProvider::install_gsi_config(int port, const std::string &auth_token, const std::string &custom_dir)
+{
+	if (auth_token.empty()) {
+		return false;
+	}
+	std::string cfg_dir = custom_dir.empty() ? find_cs2_cfg_dir() : custom_dir;
+	if (cfg_dir.empty()) {
+		return false;
+	}
+
+	QDir dir(QString::fromStdString(cfg_dir));
+	if (!dir.exists()) {
+		dir.mkpath(".");
+	}
+
+	QString file_path = QString::fromStdString(cfg_dir) + "/gamestate_integration_playtape.cfg";
+	QFile f(file_path);
+	if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+		return false;
+	}
+
+	QString content = gsi_config_content(port, auth_token);
 
 	f.write(content.toUtf8());
 	f.close();

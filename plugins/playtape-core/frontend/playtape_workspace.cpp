@@ -5968,8 +5968,8 @@ void PlayTapeWorkspace::on_settings_smart_notifications_toggled(bool checked)
 
 void PlayTapeWorkspace::on_install_cs2_gsi_clicked()
 {
-	const auto &cfg = Config::instance().data();
-	bool ok = core::CS2GameEventProvider::install_gsi_config(cfg.cs2_gsi_port, cfg.cs2_gsi_auth_token);
+	bool ok = core::CS2GameEventProvider::install_gsi_config(
+		core::SmartClipManager::effective_cs2_gsi_port(), core::SmartClipManager::ensure_cs2_gsi_token());
 	if (ok) {
 		QMessageBox::information(this, "PlayTape — CS2 GSI",
 			"Plik konfiguracji 'gamestate_integration_playtape.cfg' został pomyślnie utworzony w katalogu CS2 cfg.\n\n"
