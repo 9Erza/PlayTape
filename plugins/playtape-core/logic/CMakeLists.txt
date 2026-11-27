@@ -19,6 +19,7 @@ add_library(
   playtape-logic
   STATIC
   include/playtape/logic/aspect_fit.hpp
+  include/playtape/logic/audio_channels.hpp
   include/playtape/logic/capture_source_plan.hpp
   include/playtape/logic/game_identity.hpp
   include/playtape/logic/game_session.hpp

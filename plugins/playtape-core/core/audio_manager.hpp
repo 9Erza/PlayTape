@@ -87,7 +87,7 @@ public:
 	void set_test_mode(bool test_mode) { test_mode_ = test_mode; }
 	bool is_test_mode() const { return test_mode_; }
 
-	// --- Game Audio Management (Channel 2) ---
+	// --- Game Audio Management (channel 11) ---
 	bool update_game_audio(const GameIdentity &identity, const GameProfile &profile);
 	void clear_game_audio();
 	void set_game_audio_volume(float volume); // 0.0f - 1.0f (or higher)
@@ -97,7 +97,7 @@ public:
 	std::string get_game_audio_status_text() const;
 	AudioChannelLevels get_game_audio_levels() const;
 
-	// --- Microphone Management (Channel 3) ---
+	// --- Microphone Management (channel 12) ---
 	std::vector<AudioDeviceInfo> get_available_microphones() const;
 	bool set_mic_device(const std::string &device_id);
 	std::string get_mic_device_id() const { return current_mic_device_id_; }
@@ -123,7 +123,7 @@ public:
 	bool set_filter_enabled(const std::string &filter_id, bool enabled);
 	bool is_filter_enabled(const std::string &filter_id) const;
 
-	// --- System / Desktop Audio (Channel 1, Disabled by default) ---
+	// --- System / Desktop Audio (channel 10, disabled by default) ---
 	void set_system_audio_enabled(bool enabled);
 	bool is_system_audio_enabled() const;
 	void set_system_audio_volume(float volume);
@@ -165,6 +165,7 @@ private:
 
 	void apply_voice_preset_locked(bool enable);
 	void apply_audio_mixers_routing_locked();
+	void migrate_legacy_channels_locked();
 
 	mutable std::recursive_mutex mutex_;
 	bool initialized_ = false;
@@ -172,9 +173,9 @@ private:
 	bool test_mode_ = false;
 
 	// OBS Sources
-	obs_source_t *game_audio_source_ = nullptr; // wasapi_process_output_capture on Channel 2
-	obs_source_t *mic_source_ = nullptr;        // wasapi_input_capture on Channel 3
-	obs_source_t *system_source_ = nullptr;     // wasapi_output_capture on Channel 1
+	obs_source_t *game_audio_source_ = nullptr; // wasapi_process_output_capture on channel 11
+	obs_source_t *mic_source_ = nullptr;        // wasapi_input_capture on channel 12
+	obs_source_t *system_source_ = nullptr;     // wasapi_output_capture on channel 10
 
 	// OBS Volmeters
 	obs_volmeter_t *game_volmeter_ = nullptr;

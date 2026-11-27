@@ -1,6 +1,7 @@
 // T-02: unit tests for playtape-logic. Pure C++, runs on Windows and Linux.
 #include "pt_check.hpp"
 #include "playtape/logic/aspect_fit.hpp"
+#include "playtape/logic/audio_channels.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
@@ -11,6 +12,7 @@
 #include "playtape/logic/window_string.hpp"
 
 #include <iostream>
+#include <iterator>
 
 using namespace playtape;
 using namespace playtape::logic;
@@ -243,6 +245,23 @@ static void test_capture_source_plan()
 	std::cout << "[PASS] logic: capture source plan (C-03)" << std::endl;
 }
 
+static void test_audio_channels()
+{
+	// AU-01: never collide with OBS global audio channels 1-6.
+	PT_CHECK(kAudioChannelSystem > 6);
+	PT_CHECK(kAudioChannelGame > 6);
+	PT_CHECK(kAudioChannelMic > 6);
+	PT_CHECK(kAudioChannelSystem != kAudioChannelGame);
+	PT_CHECK(kAudioChannelGame != kAudioChannelMic);
+	PT_CHECK(std::size(kLegacyAudioChannels) == 3);
+
+	PT_CHECK(is_playtape_audio_source_name("PlayTape Game Audio"));
+	PT_CHECK(is_playtape_audio_source_name("PlayTape Microphone"));
+	PT_CHECK(!is_playtape_audio_source_name("Desktop Audio"));
+	PT_CHECK(!is_playtape_audio_source_name("PlayTape")); // no space: user source
+	std::cout << "[PASS] logic: audio channels (AU-01)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -253,6 +272,7 @@ int main()
 	test_game_identity_and_session();
 	test_highlight_rules();
 	test_capture_source_plan();
+	test_audio_channels();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;
