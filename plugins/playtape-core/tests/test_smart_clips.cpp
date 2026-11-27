@@ -1,4 +1,4 @@
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <vector>
 #include <string>
@@ -39,8 +39,8 @@ void test_cs2_gsi_parsing()
 		root["auth"] = auth;
 
 		bool ok = provider.process_json_payload(root, 1000);
-		assert(!ok); // Rejected due to wrong token
-		assert(emitted_events.empty());
+		PT_CHECK(!ok); // Rejected due to wrong token
+		PT_CHECK(emitted_events.empty());
 	}
 
 	// Payload 2: Round 1 Start, 0 kills
@@ -62,8 +62,8 @@ void test_cs2_gsi_parsing()
 		root["player"] = player_obj;
 
 		bool ok = provider.process_json_payload(root, 2000);
-		assert(ok);
-		assert(emitted_events.empty());
+		PT_CHECK(ok);
+		PT_CHECK(emitted_events.empty());
 	}
 
 	// Payload 3: Kill 1 in Round 1
@@ -85,12 +85,12 @@ void test_cs2_gsi_parsing()
 		root["player"] = player_obj;
 
 		bool ok = provider.process_json_payload(root, 5000);
-		assert(ok);
-		assert(emitted_events.size() == 1);
-		assert(emitted_events.back().type == core::GameEventType::Kill);
-		assert(emitted_events.back().subtype == "SingleKill");
-		assert(emitted_events.back().streak_count == 1);
-		assert(emitted_events.back().details["round_killhs"] == "1");
+		PT_CHECK(ok);
+		PT_CHECK(emitted_events.size() == 1);
+		PT_CHECK(emitted_events.back().type == core::GameEventType::Kill);
+		PT_CHECK(emitted_events.back().subtype == "SingleKill");
+		PT_CHECK(emitted_events.back().streak_count == 1);
+		PT_CHECK(emitted_events.back().details["round_killhs"] == "1");
 	}
 
 	// Payload 4: Kill 2 (Double Kill streak)
@@ -111,11 +111,11 @@ void test_cs2_gsi_parsing()
 		root["player"] = player_obj;
 
 		bool ok = provider.process_json_payload(root, 8000);
-		assert(ok);
-		assert(emitted_events.size() == 2);
-		assert(emitted_events.back().type == core::GameEventType::MultiKill);
-		assert(emitted_events.back().subtype == "DoubleKill");
-		assert(emitted_events.back().streak_count == 2);
+		PT_CHECK(ok);
+		PT_CHECK(emitted_events.size() == 2);
+		PT_CHECK(emitted_events.back().type == core::GameEventType::MultiKill);
+		PT_CHECK(emitted_events.back().subtype == "DoubleKill");
+		PT_CHECK(emitted_events.back().streak_count == 2);
 	}
 
 	// Payload 5: Kill 3 (Triple Kill streak)
@@ -136,11 +136,11 @@ void test_cs2_gsi_parsing()
 		root["player"] = player_obj;
 
 		bool ok = provider.process_json_payload(root, 11000);
-		assert(ok);
-		assert(emitted_events.size() == 3);
-		assert(emitted_events.back().type == core::GameEventType::MultiKill);
-		assert(emitted_events.back().subtype == "TripleKill");
-		assert(emitted_events.back().streak_count == 3);
+		PT_CHECK(ok);
+		PT_CHECK(emitted_events.size() == 3);
+		PT_CHECK(emitted_events.back().type == core::GameEventType::MultiKill);
+		PT_CHECK(emitted_events.back().subtype == "TripleKill");
+		PT_CHECK(emitted_events.back().streak_count == 3);
 	}
 
 	// Payload 6: Kill 5 (Ace)
@@ -161,11 +161,11 @@ void test_cs2_gsi_parsing()
 		root["player"] = player_obj;
 
 		bool ok = provider.process_json_payload(root, 15000);
-		assert(ok);
-		assert(emitted_events.size() == 4);
-		assert(emitted_events.back().type == core::GameEventType::Ace);
-		assert(emitted_events.back().subtype == "Ace");
-		assert(emitted_events.back().streak_count == 5);
+		PT_CHECK(ok);
+		PT_CHECK(emitted_events.size() == 4);
+		PT_CHECK(emitted_events.back().type == core::GameEventType::Ace);
+		PT_CHECK(emitted_events.back().subtype == "Ace");
+		PT_CHECK(emitted_events.back().streak_count == 5);
 	}
 
 	// Payload 7: Round transition to Round 2 (resets kills streak)
@@ -186,8 +186,8 @@ void test_cs2_gsi_parsing()
 		root["player"] = player_obj;
 
 		bool ok = provider.process_json_payload(root, 20000);
-		assert(ok);
-		assert(emitted_events.size() == 4); // No new kill event emitted on reset
+		PT_CHECK(ok);
+		PT_CHECK(emitted_events.size() == 4); // No new kill event emitted on reset
 	}
 
 	std::cout << "[PASS] CS2 GSI Parsing (Auth, SingleKill, MultiKill streaks, Ace, Round reset)" << std::endl;
@@ -279,22 +279,22 @@ void test_lol_api_parsing()
 	root["Events"] = events_arr;
 
 	bool ok = provider.process_json_payload(root, 30000);
-	assert(ok);
+	PT_CHECK(ok);
 
 	// We expect 5 events emitted:
 	// Event 1 (ChampionKill), Event 3 (Multikill), Event 4 (BaronKill), Event 5 (DragonKill), Event 6 (Ace)
-	assert(emitted_events.size() == 5);
-	assert(emitted_events[0].subtype == "ChampionKill");
-	assert(emitted_events[1].subtype == "DoubleKill");
-	assert(emitted_events[2].subtype == "Baron");
-	assert(emitted_events[2].description.find("Kradzież") != std::string::npos);
-	assert(emitted_events[3].subtype == "Dragon");
-	assert(emitted_events[4].type == core::GameEventType::Ace);
+	PT_CHECK(emitted_events.size() == 5);
+	PT_CHECK(emitted_events[0].subtype == "ChampionKill");
+	PT_CHECK(emitted_events[1].subtype == "DoubleKill");
+	PT_CHECK(emitted_events[2].subtype == "Baron");
+	PT_CHECK(emitted_events[2].description.find("Kradzież") != std::string::npos);
+	PT_CHECK(emitted_events[3].subtype == "Dragon");
+	PT_CHECK(emitted_events[4].type == core::GameEventType::Ace);
 
 	// Deduplication test: re-feeding the same payload should NOT emit anything new
 	emitted_events.clear();
 	provider.process_json_payload(root, 31000);
-	assert(emitted_events.empty());
+	PT_CHECK(emitted_events.empty());
 
 	std::cout << "[PASS] LoL Live Client Data API Parsing (Player Filtering, MultiKill, Baron Steal, Dragon, Ace, Deduplication)" << std::endl;
 }
@@ -315,17 +315,17 @@ void test_highlight_rules_engine()
 	cs2_ev.streak_count = 2;
 
 	auto match1 = engine.evaluate_event(cs2_ev, 100000);
-	assert(match1.has_value());
-	assert(match1->id == "cs2_multikill");
-	assert(match1->priority == 8);
+	PT_CHECK(match1.has_value());
+	PT_CHECK(match1->id == "cs2_multikill");
+	PT_CHECK(match1->priority == 8);
 
 	// Test 2: Cooldown check — repeating identical evaluation within 5 seconds must return nullopt
 	auto match2 = engine.evaluate_event(cs2_ev, 102000); // Only 2s later, cooldown is 20s
-	assert(!match2.has_value());
+	PT_CHECK(!match2.has_value());
 
 	// After cooldown passes (25s later = 125000)
 	auto match3 = engine.evaluate_event(cs2_ev, 125000);
-	assert(match3.has_value());
+	PT_CHECK(match3.has_value());
 
 	// Test 3: LoL Objective Match
 	core::GameEvent lol_baron;
@@ -335,16 +335,16 @@ void test_highlight_rules_engine()
 	lol_baron.streak_count = 1;
 
 	auto match_baron = engine.evaluate_event(lol_baron, 130000);
-	assert(match_baron.has_value());
-	assert(match_baron->id == "lol_objective");
-	assert(match_baron->priority == 9);
+	PT_CHECK(match_baron.has_value());
+	PT_CHECK(match_baron->id == "lol_objective");
+	PT_CHECK(match_baron->priority == 9);
 
 	// Test 4: JSON serialization and deserialization
 	QJsonObject json = engine.to_json();
-	assert(json.contains("rules"));
+	PT_CHECK(json.contains("rules"));
 	core::HighlightRulesEngine engine2;
 	engine2.from_json(json);
-	assert(engine2.get_all_rules().size() >= 8);
+	PT_CHECK(engine2.get_all_rules().size() >= 8);
 
 	std::cout << "[PASS] Highlight Rules Engine (Priority Matching, Cooldowns, JSON persistence)" << std::endl;
 }
@@ -375,12 +375,12 @@ void test_smart_clip_scheduler()
 
 	// Event 1 scheduled at T = 10000ms
 	bool ok1 = sched.schedule_event(ev1, rule, 10000);
-	assert(ok1);
-	assert(sched.has_pending_task());
+	PT_CHECK(ok1);
+	PT_CHECK(sched.has_pending_task());
 	auto t1 = sched.current_task();
-	assert(t1.has_value());
-	assert(t1->deadline_ms == 10000 + 8000); // 18000
-	assert(t1->merged_events_count == 1);
+	PT_CHECK(t1.has_value());
+	PT_CHECK(t1->deadline_ms == 10000 + 8000); // 18000
+	PT_CHECK(t1->merged_events_count == 1);
 
 	// Event 2 arrives at T = 14000ms (within 12s merge window)
 	core::GameEvent ev2;
@@ -392,17 +392,17 @@ void test_smart_clip_scheduler()
 	ev2.streak_count = 3;
 
 	bool ok2 = sched.schedule_event(ev2, rule, 14000);
-	assert(ok2);
+	PT_CHECK(ok2);
 	auto t2 = sched.current_task();
-	assert(t2.has_value());
-	assert(t2->merged_events_count == 2);
-	assert(t2->deadline_ms == 14000 + 8000); // extended to 22000
-	assert(t2->combined_description == "CS2: Triple Kill"); // Upgraded!
+	PT_CHECK(t2.has_value());
+	PT_CHECK(t2->merged_events_count == 2);
+	PT_CHECK(t2->deadline_ms == 14000 + 8000); // extended to 22000
+	PT_CHECK(t2->combined_description == "CS2: Triple Kill"); // Upgraded!
 
 	// Force flush
 	sched.force_flush();
-	assert(!sched.has_pending_task());
-	assert(sched.session_clip_count() == 1);
+	PT_CHECK(!sched.has_pending_task());
+	PT_CHECK(sched.session_clip_count() == 1);
 
 	std::cout << "[PASS] Smart Clip Scheduler (Deadline Timing, Event Merging, Force Flush)" << std::endl;
 }
@@ -424,18 +424,18 @@ void test_clip_metadata_and_library_smart_integration()
 
 	// Badge test
 	std::string badge = clip.smart_clip_badge();
-	assert(badge.find("MultiKill") != std::string::npos);
+	PT_CHECK(badge.find("MultiKill") != std::string::npos);
 
 	// JSON Roundtrip test
 	QJsonObject json = clip.to_json();
-	assert(json["is_smart_clip"].toBool() == true);
-	assert(json["smart_event_type"].toString() == "MultiKill");
-	assert(json["highlight_marker_sec"].toDouble() == 42.5);
+	PT_CHECK(json["is_smart_clip"].toBool() == true);
+	PT_CHECK(json["smart_event_type"].toString() == "MultiKill");
+	PT_CHECK(json["highlight_marker_sec"].toDouble() == 42.5);
 
 	core::ClipMetadata restored = core::ClipMetadata::from_json(json);
-	assert(restored.is_smart_clip == true);
-	assert(restored.smart_event_description == "CS2: Triple Kill");
-	assert(restored.highlight_marker_sec == 42.5);
+	PT_CHECK(restored.is_smart_clip == true);
+	PT_CHECK(restored.smart_event_description == "CS2: Triple Kill");
+	PT_CHECK(restored.highlight_marker_sec == 42.5);
 
 	// ClipIndexManager source filter test
 	auto &idx = core::ClipIndexManager::instance();
@@ -453,20 +453,20 @@ void test_clip_metadata_and_library_smart_integration()
 	core::ClipFilterOptions filter_all;
 	filter_all.source_filter = core::ClipSourceFilter::All;
 	auto all_clips = idx.get_filtered_clips(filter_all);
-	assert(all_clips.size() >= 2);
+	PT_CHECK(all_clips.size() >= 2);
 
 	core::ClipFilterOptions filter_smart;
 	filter_smart.source_filter = core::ClipSourceFilter::SmartOnly;
 	auto smart_clips = idx.get_filtered_clips(filter_smart);
 	for (const auto &c : smart_clips) {
-		assert(c.is_smart_clip);
+		PT_CHECK(c.is_smart_clip);
 	}
 
 	core::ClipFilterOptions filter_manual;
 	filter_manual.source_filter = core::ClipSourceFilter::ManualOnly;
 	auto manual_clips = idx.get_filtered_clips(filter_manual);
 	for (const auto &c : manual_clips) {
-		assert(!c.is_smart_clip);
+		PT_CHECK(!c.is_smart_clip);
 	}
 
 	std::cout << "[PASS] ClipMetadata & ClipIndexManager Smart Clips Integration (JSON, Badges, Filters)" << std::endl;
@@ -489,7 +489,7 @@ void test_smart_clips_manager_end_to_end()
 
 	// Telemetry query check
 	std::string status = mgr.combined_telemetry_status();
-	assert(!status.empty());
+	PT_CHECK(!status.empty());
 
 	// Simulate receiving CS2 Ace event
 	core::GameEvent ace_ev;
@@ -505,27 +505,27 @@ void test_smart_clips_manager_end_to_end()
 	core::SmartClipScheduler::instance().set_clip_saved_listener(
 		[&saved_callback_invoked](const std::string &path, const core::ScheduledClipTask &task) {
 			saved_callback_invoked = true;
-			assert(task.combined_description == "CS2: As rundy (Ace 5K)");
+			PT_CHECK(task.combined_description == "CS2: As rundy (Ace 5K)");
 		}
 	);
 
 	mgr.handle_game_event(ace_ev);
 
 	// Check scheduler caught it
-	assert(core::SmartClipScheduler::instance().has_pending_task());
+	PT_CHECK(core::SmartClipScheduler::instance().has_pending_task());
 
 	// Simulate Replay save trigger
 	core::SmartClipScheduler::instance().force_flush();
 
 	// Simulate OBS finishing replay buffer save
 	core::SmartClipScheduler::instance().on_replay_buffer_saved("C:/PlayTape/Replay_Ace_CS2.mp4");
-	assert(saved_callback_invoked);
+	PT_CHECK(saved_callback_invoked);
 
 	// Verify clip was registered in index as a Smart Clip
 	auto registered = core::ClipIndexManager::instance().get_clip_by_path("C:/PlayTape/Replay_Ace_CS2.mp4");
-	assert(registered.has_value());
-	assert(registered->is_smart_clip == true);
-	assert(registered->smart_event_description == "CS2: As rundy (Ace 5K)");
+	PT_CHECK(registered.has_value());
+	PT_CHECK(registered->is_smart_clip == true);
+	PT_CHECK(registered->smart_event_description == "CS2: As rundy (Ace 5K)");
 
 	// Restore config
 	cfg.smart_clips_enabled = orig_enabled;

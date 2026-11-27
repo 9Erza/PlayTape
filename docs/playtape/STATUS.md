@@ -21,13 +21,13 @@ nie jest jeszcze gotowy dla użytkowników: m.in. testy są fałszywie zielone (
 ustawienie długości bufora nie działa (R-1), auto-aktualizator OBS nadal może łączyć
 się z siecią (U-1), fallback przechwytywania nie działa przy aktywnym buforze (C-1).
 Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BACKLOG.md).
-Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (zaczyna się od T-01).
+Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (po T-01: T-05).
 
 ## Co jest zweryfikowane, a co nie
 
 | Obszar | Stan |
 |---|---|
-| Testy jednostkowe `test-playtape-core` (14–15 pakietów) | Raportowane PASS (M5-F), ale **niewiarygodne**: `assert()` wyłączone w `RelWithDebInfo` (audyt T-1). Do naprawy w T-01 |
+| Testy jednostkowe `test-playtape-core` (14–15 pakietów) | Raportowane PASS (M5-F), ale **niewiarygodne**: `assert()` wyłączone w `RelWithDebInfo` (audyt T-1). T-01 wykonane w kodzie (`PT_CHECK`, kod wyjścia ≠ 0), **nie skompilowane** — właściciel musi zbudować i uruchomić; mogą wyjść realne porażki (do opisania jako nowe zadania) |
 | Paczka portable + instalator (`verify-package.ps1`) | PASS (M5-F) |
 | Nagrywanie/replay w CS2 przez właściciela | Testowane ręcznie; M5-F naprawił błędy z tych testów (4:3 stretched, układ zakładki Gry). Ponowny test po M5-F: **NIE ZROBIONY** |
 | Wpływ na FPS / frametime w grze (1% low) | **NOT TESTED** (M5-B) |

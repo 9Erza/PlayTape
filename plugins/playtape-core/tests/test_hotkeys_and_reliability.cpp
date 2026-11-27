@@ -1,4 +1,4 @@
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -21,29 +21,29 @@ void run_hotkeys_and_reliability_tests()
 	// Case 1: Versioning and Branding checks
 	{
 		std::string ver = playtape::version();
-		assert(ver == "0.18.2-m5f" || ver == "0.18.1-m5e" || ver == "0.18.0-m5d" || ver.rfind("0.1", 0) == 0);
+		PT_CHECK(ver == "0.18.2-m5f" || ver == "0.18.1-m5e" || ver == "0.18.0-m5d" || ver.rfind("0.1", 0) == 0);
 		std::string full_ver = playtape::full_version_string();
-		assert(full_ver.find("PlayTape") != std::string::npos);
-		assert(std::string(playtape::commit_hash()).length() > 0);
-		assert(std::string(playtape::build_config()).length() > 0);
+		PT_CHECK(full_ver.find("PlayTape") != std::string::npos);
+		PT_CHECK(std::string(playtape::commit_hash()).length() > 0);
+		PT_CHECK(std::string(playtape::build_config()).length() > 0);
 		std::cout << "[PASS] Case 1: PlayTape versioning & branding verified (" << full_ver << ")" << std::endl;
 	}
 
 	// Case 2: HotkeyManager initialization and defaults
 	auto &hkm = core::HotkeyManager::instance();
 	hkm.set_test_mode(true);
-	assert(hkm.initialize());
+	PT_CHECK(hkm.initialize());
 	{
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleReplay) == "Ctrl+Shift+S");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::TogglePreview) == "Ctrl+Shift+P");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleMicMute) == "Ctrl+Shift+M");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::PushToTalk) == "");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::PushToMute) == "");
-		assert(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleRecording) == "Ctrl+Shift+R");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleReplay) == "Ctrl+Shift+S");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::TogglePreview) == "Ctrl+Shift+P");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleMicMute) == "Ctrl+Shift+M");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::PushToTalk) == "");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::PushToMute) == "");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleRecording) == "Ctrl+Shift+R");
 
 		auto all = hkm.get_all_hotkeys();
-		assert(all.size() == static_cast<size_t>(core::PlayTapeHotkeyId::Count));
+		PT_CHECK(all.size() == static_cast<size_t>(core::PlayTapeHotkeyId::Count));
 		std::cout << "[PASS] Case 2: HotkeyManager registered all 7 default actions" << std::endl;
 	}
 
@@ -51,55 +51,55 @@ void run_hotkeys_and_reliability_tests()
 	{
 		// Test F10
 		auto combo1 = core::HotkeyManager::parse_combo("F10");
-		assert(combo1.key == OBS_KEY_F10);
-		assert(combo1.modifiers == 0);
+		PT_CHECK(combo1.key == OBS_KEY_F10);
+		PT_CHECK(combo1.modifiers == 0);
 		std::string fmt1 = core::HotkeyManager::format_combo(combo1);
-		assert(fmt1 == "F10");
+		PT_CHECK(fmt1 == "F10");
 
 		// Test Ctrl+Shift+R
 		auto combo2 = core::HotkeyManager::parse_combo("Ctrl+Shift+R");
-		assert(combo2.key == OBS_KEY_R);
-		assert((combo2.modifiers & INTERACT_CONTROL_KEY) != 0);
-		assert((combo2.modifiers & INTERACT_SHIFT_KEY) != 0);
-		assert((combo2.modifiers & INTERACT_ALT_KEY) == 0);
+		PT_CHECK(combo2.key == OBS_KEY_R);
+		PT_CHECK((combo2.modifiers & INTERACT_CONTROL_KEY) != 0);
+		PT_CHECK((combo2.modifiers & INTERACT_SHIFT_KEY) != 0);
+		PT_CHECK((combo2.modifiers & INTERACT_ALT_KEY) == 0);
 		std::string fmt2 = core::HotkeyManager::format_combo(combo2);
-		assert(fmt2 == "Ctrl+Shift+R");
+		PT_CHECK(fmt2 == "Ctrl+Shift+R");
 
 		// Test Alt+F11
 		auto combo3 = core::HotkeyManager::parse_combo("Alt+F11");
-		assert(combo3.key == OBS_KEY_F11);
-		assert((combo3.modifiers & INTERACT_ALT_KEY) != 0);
+		PT_CHECK(combo3.key == OBS_KEY_F11);
+		PT_CHECK((combo3.modifiers & INTERACT_ALT_KEY) != 0);
 		std::string fmt3 = core::HotkeyManager::format_combo(combo3);
-		assert(fmt3 == "Alt+F11");
+		PT_CHECK(fmt3 == "Alt+F11");
 
 		// Test complex combo Ctrl+Alt+Shift+F12
 		auto combo4 = core::HotkeyManager::parse_combo("Ctrl+Alt+Shift+F12");
-		assert(combo4.key == OBS_KEY_F12);
-		assert((combo4.modifiers & INTERACT_CONTROL_KEY) != 0);
-		assert((combo4.modifiers & INTERACT_ALT_KEY) != 0);
-		assert((combo4.modifiers & INTERACT_SHIFT_KEY) != 0);
+		PT_CHECK(combo4.key == OBS_KEY_F12);
+		PT_CHECK((combo4.modifiers & INTERACT_CONTROL_KEY) != 0);
+		PT_CHECK((combo4.modifiers & INTERACT_ALT_KEY) != 0);
+		PT_CHECK((combo4.modifiers & INTERACT_SHIFT_KEY) != 0);
 		std::string fmt4 = core::HotkeyManager::format_combo(combo4);
-		assert(fmt4 == "Ctrl+Alt+Shift+F12");
+		PT_CHECK(fmt4 == "Ctrl+Alt+Shift+F12");
 
 		// Test single digit key "8"
 		auto combo5 = core::HotkeyManager::parse_combo("8");
-		assert(combo5.key == OBS_KEY_8);
-		assert(combo5.modifiers == 0);
+		PT_CHECK(combo5.key == OBS_KEY_8);
+		PT_CHECK(combo5.modifiers == 0);
 		std::string fmt5 = core::HotkeyManager::format_combo(combo5);
-		assert(fmt5 == "8");
+		PT_CHECK(fmt5 == "8");
 
 		// Test Alt+0
 		auto combo6 = core::HotkeyManager::parse_combo("Alt+0");
-		assert(combo6.key == OBS_KEY_0);
-		assert((combo6.modifiers & INTERACT_ALT_KEY) != 0);
+		PT_CHECK(combo6.key == OBS_KEY_0);
+		PT_CHECK((combo6.modifiers & INTERACT_ALT_KEY) != 0);
 		std::string fmt6 = core::HotkeyManager::format_combo(combo6);
-		assert(fmt6 == "Alt+0");
+		PT_CHECK(fmt6 == "Alt+0");
 
 		// Test Numpad "Num 0" / "NUMPAD0"
 		auto combo7 = core::HotkeyManager::parse_combo("NUMPAD0");
-		assert(combo7.key == OBS_KEY_NUM0);
+		PT_CHECK(combo7.key == OBS_KEY_NUM0);
 		std::string fmt7 = core::HotkeyManager::format_combo(combo7);
-		assert(fmt7 == "Num 0");
+		PT_CHECK(fmt7 == "Num 0");
 
 		std::cout << "[PASS] Case 3: Hotkey string parser and formatter roundtrip" << std::endl;
 	}
@@ -109,20 +109,20 @@ void run_hotkeys_and_reliability_tests()
 		core::PlayTapeHotkeyId conflict_id;
 		// F10 is already assigned to SaveReplay. Trying to assign F10 to ToggleReplay should conflict!
 		bool conflict = hkm.check_conflict(core::PlayTapeHotkeyId::ToggleReplay, "F10", conflict_id);
-		assert(conflict == true);
-		assert(conflict_id == core::PlayTapeHotkeyId::SaveReplay);
+		PT_CHECK(conflict == true);
+		PT_CHECK(conflict_id == core::PlayTapeHotkeyId::SaveReplay);
 
 		// Same action with same key should NOT report conflict with itself
 		conflict = hkm.check_conflict(core::PlayTapeHotkeyId::SaveReplay, "F10", conflict_id);
-		assert(conflict == false);
+		PT_CHECK(conflict == false);
 
 		// An unused key (e.g. F9) should NOT conflict
 		conflict = hkm.check_conflict(core::PlayTapeHotkeyId::ToggleReplay, "F9", conflict_id);
-		assert(conflict == false);
+		PT_CHECK(conflict == false);
 
 		// Empty string (unbound) should NOT conflict
 		conflict = hkm.check_conflict(core::PlayTapeHotkeyId::ToggleReplay, "", conflict_id);
-		assert(conflict == false);
+		PT_CHECK(conflict == false);
 
 		std::cout << "[PASS] Case 4: Hotkey conflict detection" << std::endl;
 	}
@@ -140,19 +140,19 @@ void run_hotkeys_and_reliability_tests()
 		});
 
 		// Change SaveReplay to F9
-		assert(hkm.set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay, "F9"));
-		assert(notified == true);
-		assert(changed_id == core::PlayTapeHotkeyId::SaveReplay);
-		assert(changed_combo == "F9");
-		assert(hkm.get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay) == "F9");
+		PT_CHECK(hkm.set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay, "F9"));
+		PT_CHECK(notified == true);
+		PT_CHECK(changed_id == core::PlayTapeHotkeyId::SaveReplay);
+		PT_CHECK(changed_combo == "F9");
+		PT_CHECK(hkm.get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay) == "F9");
 
 		// Verify persistence in Config
-		assert(Config::instance().data().hotkeys["SaveReplay"] == "F9");
+		PT_CHECK(Config::instance().data().hotkeys["SaveReplay"] == "F9");
 
 		// Reset to default
-		assert(hkm.reset_to_default(core::PlayTapeHotkeyId::SaveReplay));
-		assert(hkm.get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
-		assert(Config::instance().data().hotkeys["SaveReplay"] == "F10");
+		PT_CHECK(hkm.reset_to_default(core::PlayTapeHotkeyId::SaveReplay));
+		PT_CHECK(hkm.get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
+		PT_CHECK(Config::instance().data().hotkeys["SaveReplay"] == "F10");
 
 		hkm.remove_listener(&notified);
 		std::cout << "[PASS] Case 5: Hotkey modification, listener notification, and config persistence" << std::endl;
@@ -171,7 +171,7 @@ void run_hotkeys_and_reliability_tests()
 		session.identity.source = GameSource::ManualCustom;
 		rc.handle_game_session_changed(session);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// Attach a listener that re-queries ReplayController while inside the notification
 		bool listener_executed = false;
@@ -182,26 +182,26 @@ void run_hotkeys_and_reliability_tests()
 			auto st = rc.state();
 			auto op = rc.save_operation_state();
 			auto last = rc.last_saved_clip();
-			assert(st == ReplayState::Saving || st == ReplayState::Buffering || st == ReplayState::Idle);
+			PT_CHECK(st == ReplayState::Saving || st == ReplayState::Buffering || st == ReplayState::Idle);
 			(void)op;
 			(void)last;
 		});
 
 		// Canonical Save Replay entry point
 		bool req_ok = rc.RequestSaveReplay("unit_test");
-		assert(req_ok == true);
-		assert(rc.save_operation_state() == ReplaySaveOperationState::SaveRequested);
+		PT_CHECK(req_ok == true);
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::SaveRequested);
 
 		// Simulate OBS synchronous event dispatch (this caused the MSVC system_error crash in M3-A!)
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING);
-		assert(rc.state() == ReplayState::Saving);
-		assert(rc.save_operation_state() == ReplaySaveOperationState::Saving);
-		assert(listener_executed == true);
+		PT_CHECK(rc.state() == ReplayState::Saving);
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::Saving);
+		PT_CHECK(listener_executed == true);
 
 		// Simulate OBS completion event
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
-		assert(rc.state() == ReplayState::Buffering);
-		assert(rc.save_operation_state() == ReplaySaveOperationState::Saved);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::Saved);
 
 		rc.remove_state_listener(&listener_executed);
 		std::cout << "[PASS] Case 6: Recursive mutex reentrancy & synchronous event dispatch (Crash 100% fixed)" << std::endl;
@@ -214,20 +214,20 @@ void run_hotkeys_and_reliability_tests()
 
 		// Start buffering
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// First save request succeeds
 		bool first_save = rc.RequestSaveReplay("ui");
-		assert(first_save == true);
+		PT_CHECK(first_save == true);
 
 		// Immediate second save request while state is SaveRequested or Saving should be safely rejected
 		bool second_save = rc.RequestSaveReplay("hotkey");
-		assert(second_save == false); // Debounced!
+		PT_CHECK(second_save == false); // Debounced!
 
 		// Complete the first save
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		std::cout << "[PASS] Case 7: Rapid save debouncing protection" << std::endl;
 	}

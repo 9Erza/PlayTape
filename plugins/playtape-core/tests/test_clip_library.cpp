@@ -4,7 +4,7 @@
 #include "../core/logger.hpp"
 #include "../core/replay_controller.hpp"
 
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <chrono>
 #include <vector>
@@ -29,52 +29,52 @@ void run_clip_library_tests()
 	{
 		ClipMetadata meta;
 		meta.duration_seconds = 65.4;
-		assert(meta.formatted_duration() == "1:05");
+		PT_CHECK(meta.formatted_duration() == "1:05");
 
 		meta.duration_seconds = 9.0;
-		assert(meta.formatted_duration() == "0:09");
+		PT_CHECK(meta.formatted_duration() == "0:09");
 
 		meta.duration_seconds = 3661.0;
-		assert(meta.formatted_duration() == "1:01:01");
+		PT_CHECK(meta.formatted_duration() == "1:01:01");
 
 		meta.file_size_bytes = 512;
-		assert(meta.formatted_size() == "512 B");
+		PT_CHECK(meta.formatted_size() == "512 B");
 
 		meta.file_size_bytes = 1024 * 1024 * 45; // 45 MB
-		assert(meta.formatted_size().find("45") != std::string::npos);
+		PT_CHECK(meta.formatted_size().find("45") != std::string::npos);
 
 		meta.file_size_bytes = 1024ULL * 1024ULL * 1024ULL * 2ULL + 1024ULL * 1024ULL * 500ULL; // 2.5 GB
-		assert(meta.formatted_size().find("2.5") != std::string::npos);
+		PT_CHECK(meta.formatted_size().find("2.5") != std::string::npos);
 
 		meta.width = 1920;
 		meta.height = 1080;
 		meta.fps = 60;
-		assert(meta.resolution_fps_string() == "1080p60");
+		PT_CHECK(meta.resolution_fps_string() == "1080p60");
 
 		meta.width = 2560;
 		meta.height = 1440;
 		meta.fps = 144;
-		assert(meta.resolution_fps_string() == "1440p144");
+		PT_CHECK(meta.resolution_fps_string() == "1440p144");
 
 		meta.width = 3840;
 		meta.height = 2160;
 		meta.fps = 60;
-		assert(meta.resolution_fps_string() == "4K60");
+		PT_CHECK(meta.resolution_fps_string() == "4K60");
 
 		meta.video_codec = "av1";
-		assert(meta.codec_badge() == "AV1");
+		PT_CHECK(meta.codec_badge() == "AV1");
 
 		meta.video_codec = "h264";
-		assert(meta.codec_badge() == "H.264");
+		PT_CHECK(meta.codec_badge() == "H.264");
 
 		meta.video_codec = "hevc";
-		assert(meta.codec_badge() == "HEVC");
+		PT_CHECK(meta.codec_badge() == "HEVC");
 
 		meta.audio_track_count = 1;
-		assert(meta.audio_tracks_badge().find("1") != std::string::npos);
+		PT_CHECK(meta.audio_tracks_badge().find("1") != std::string::npos);
 
 		meta.audio_track_count = 2;
-		assert(meta.audio_tracks_badge().find("2") != std::string::npos);
+		PT_CHECK(meta.audio_tracks_badge().find("2") != std::string::npos);
 
 		std::cout << "[PASS] Test 1: Metadata formatting helpers (duration, size, resolution, badges)" << std::endl;
 	}
@@ -109,25 +109,25 @@ void run_clip_library_tests()
 		QJsonObject obj = orig.to_json();
 		ClipMetadata parsed = ClipMetadata::from_json(obj);
 
-		assert(parsed.id == orig.id);
-		assert(parsed.file_path == orig.file_path);
-		assert(parsed.file_name == orig.file_name);
-		assert(parsed.display_title == orig.display_title);
-		assert(parsed.game_id == orig.game_id);
-		assert(parsed.game_name == orig.game_name);
-		assert(parsed.created_at == orig.created_at);
-		assert(parsed.file_size_bytes == orig.file_size_bytes);
-		assert(std::abs(parsed.duration_seconds - orig.duration_seconds) < 0.01);
-		assert(parsed.width == orig.width);
-		assert(parsed.height == orig.height);
-		assert(parsed.fps == orig.fps);
-		assert(parsed.video_codec == orig.video_codec);
-		assert(parsed.audio_track_count == orig.audio_track_count);
-		assert(parsed.audio_track_names.size() == orig.audio_track_names.size());
-		assert(parsed.is_favorite == orig.is_favorite);
-		assert(parsed.is_exported == orig.is_exported);
-		assert(parsed.source_clip_id == orig.source_clip_id);
-		assert(parsed.thumbnail_path == orig.thumbnail_path);
+		PT_CHECK(parsed.id == orig.id);
+		PT_CHECK(parsed.file_path == orig.file_path);
+		PT_CHECK(parsed.file_name == orig.file_name);
+		PT_CHECK(parsed.display_title == orig.display_title);
+		PT_CHECK(parsed.game_id == orig.game_id);
+		PT_CHECK(parsed.game_name == orig.game_name);
+		PT_CHECK(parsed.created_at == orig.created_at);
+		PT_CHECK(parsed.file_size_bytes == orig.file_size_bytes);
+		PT_CHECK(std::abs(parsed.duration_seconds - orig.duration_seconds) < 0.01);
+		PT_CHECK(parsed.width == orig.width);
+		PT_CHECK(parsed.height == orig.height);
+		PT_CHECK(parsed.fps == orig.fps);
+		PT_CHECK(parsed.video_codec == orig.video_codec);
+		PT_CHECK(parsed.audio_track_count == orig.audio_track_count);
+		PT_CHECK(parsed.audio_track_names.size() == orig.audio_track_names.size());
+		PT_CHECK(parsed.is_favorite == orig.is_favorite);
+		PT_CHECK(parsed.is_exported == orig.is_exported);
+		PT_CHECK(parsed.source_clip_id == orig.source_clip_id);
+		PT_CHECK(parsed.thumbnail_path == orig.thumbnail_path);
 
 		// Cleanup
 		QDir(temp_dir).removeRecursively();
@@ -144,7 +144,7 @@ void run_clip_library_tests()
 		QDir().mkpath(temp_dir);
 		QString clip1_path = temp_dir + "/Replay_2026-11-12_20-00-00.mp4";
 		QFile file1(clip1_path);
-		assert(file1.open(QIODevice::WriteOnly));
+		PT_CHECK(file1.open(QIODevice::WriteOnly));
 		file1.write("dummy_video_content_bytes_for_testing");
 		file1.close();
 
@@ -154,29 +154,29 @@ void run_clip_library_tests()
 		game_id.source = GameSource::KnownList;
 
 		std::string reg_id = mgr.register_new_replay(clip1_path.toStdString(), game_id).id;
-		assert(!reg_id.empty());
+		PT_CHECK(!reg_id.empty());
 
 		auto found = mgr.get_clip_by_id(reg_id);
-		assert(found.has_value());
-		assert(found->game_name == "League of Legends");
-		assert(found->file_name == "Replay_2026-11-12_20-00-00.mp4");
-		assert(!found->is_exported);
+		PT_CHECK(found.has_value());
+		PT_CHECK(found->game_name == "League of Legends");
+		PT_CHECK(found->file_name == "Replay_2026-11-12_20-00-00.mp4");
+		PT_CHECK(!found->is_exported);
 
 		// Register an exported sub-clip
 		QString clip_exp_path = temp_dir + "/Replay_2026-11-12_20-00-00_clip_001.mp4";
 		QFile file_exp(clip_exp_path);
-		assert(file_exp.open(QIODevice::WriteOnly));
+		PT_CHECK(file_exp.open(QIODevice::WriteOnly));
 		file_exp.write("exported_video_bytes");
 		file_exp.close();
 
 		std::string exp_id = mgr.register_exported_clip(clip_exp_path.toStdString(), reg_id, "League of Legends").id;
-		assert(!exp_id.empty());
+		PT_CHECK(!exp_id.empty());
 
 		auto found_exp = mgr.get_clip_by_id(exp_id);
-		assert(found_exp.has_value());
-		assert(found_exp->is_exported == true);
-		assert(found_exp->source_clip_id == reg_id);
-		assert(found_exp->game_name == "League of Legends");
+		PT_CHECK(found_exp.has_value());
+		PT_CHECK(found_exp->is_exported == true);
+		PT_CHECK(found_exp->source_clip_id == reg_id);
+		PT_CHECK(found_exp->game_name == "League of Legends");
 
 		// Clean up
 		mgr.remove_clip(reg_id);
@@ -193,32 +193,32 @@ void run_clip_library_tests()
 		QDir().mkpath(temp_dir);
 		QString file_path = temp_dir + "/favorite_test.mp4";
 		QFile f(file_path);
-		assert(f.open(QIODevice::WriteOnly));
+		PT_CHECK(f.open(QIODevice::WriteOnly));
 		f.write("content");
 		f.close();
 
 		GameIdentity id;
 		id.game_name = "Cyberpunk 2077";
 		std::string clip_id = mgr.register_new_replay(file_path.toStdString(), id).id;
-		assert(!clip_id.empty());
+		PT_CHECK(!clip_id.empty());
 
 		// Toggle favorite
 		mgr.set_favorite(clip_id, true);
 		auto c = mgr.get_clip_by_id(clip_id);
-		assert(c.has_value());
-		assert(c->is_favorite == true);
+		PT_CHECK(c.has_value());
+		PT_CHECK(c->is_favorite == true);
 
 		// Set custom display title
 		mgr.set_display_title(clip_id, "Night City Drive 1080p");
 		c = mgr.get_clip_by_id(clip_id);
-		assert(c.has_value());
-		assert(c->display_title == "Night City Drive 1080p");
+		PT_CHECK(c.has_value());
+		PT_CHECK(c->display_title == "Night City Drive 1080p");
 
 		// Untoggle favorite
 		mgr.set_favorite(clip_id, false);
 		c = mgr.get_clip_by_id(clip_id);
-		assert(c.has_value());
-		assert(c->is_favorite == false);
+		PT_CHECK(c.has_value());
+		PT_CHECK(c->is_favorite == false);
 
 		// Clean up
 		mgr.remove_clip(clip_id);
@@ -252,25 +252,25 @@ void run_clip_library_tests()
 		ClipFilterOptions opt;
 		opt.search_query = "Ace";
 		auto results = mgr.get_filtered_clips(opt);
-		assert(results.size() == 1);
-		assert(results[0].id == c1);
+		PT_CHECK(results.size() == 1);
+		PT_CHECK(results[0].id == c1);
 
 		// Search by game "League"
 		opt.search_query = "league";
 		results = mgr.get_filtered_clips(opt);
-		assert(results.size() == 1);
-		assert(results[0].id == c2);
+		PT_CHECK(results.size() == 1);
+		PT_CHECK(results[0].id == c2);
 
 		// Search by filename part "Chase"
 		opt.search_query = "chase";
 		results = mgr.get_filtered_clips(opt);
-		assert(results.size() == 1);
-		assert(results[0].id == c3);
+		PT_CHECK(results.size() == 1);
+		PT_CHECK(results[0].id == c3);
 
 		// Empty search returns all 3
 		opt.search_query = "";
 		results = mgr.get_filtered_clips(opt);
-		assert(results.size() >= 3);
+		PT_CHECK(results.size() >= 3);
 
 		// Clean up
 		mgr.remove_clip(c1);
@@ -306,13 +306,13 @@ void run_clip_library_tests()
 		ClipFilterOptions opt;
 		opt.game_name = "GameAlpha";
 		auto r = mgr.get_filtered_clips(opt);
-		assert(r.size() == 2);
+		PT_CHECK(r.size() == 2);
 
 		// Filter by GameBeta
 		opt.game_name = "GameBeta";
 		r = mgr.get_filtered_clips(opt);
-		assert(r.size() == 1);
-		assert(r[0].id == c3);
+		PT_CHECK(r.size() == 1);
+		PT_CHECK(r[0].id == c3);
 
 		// Filter by Favorites Only
 		opt.game_name = "";
@@ -324,7 +324,7 @@ void run_clip_library_tests()
 			if (item.id == c3) found_c3 = true;
 			if (item.id == c2) found_c2 = true;
 		}
-		assert(found_c1 && found_c3 && !found_c2);
+		PT_CHECK(found_c1 && found_c3 && !found_c2);
 
 		// Clean up
 		mgr.remove_clip(c1);
@@ -376,9 +376,9 @@ void run_clip_library_tests()
 		bool has_today = false;
 		for (const auto &item : r) {
 			if (item.id == id_today) has_today = true;
-			assert(item.id != id_old);
+			PT_CHECK(item.id != id_old);
 		}
-		assert(has_today);
+		PT_CHECK(has_today);
 
 		// Clean up
 		mgr.remove_clip(id_today);
@@ -402,42 +402,42 @@ void run_clip_library_tests()
 		// 1. NewestFirst
 		auto s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::NewestFirst);
-		assert(s[0].id == "2" && s[1].id == "3" && s[2].id == "1");
+		PT_CHECK(s[0].id == "2" && s[1].id == "3" && s[2].id == "1");
 
 		// 2. OldestFirst
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::OldestFirst);
-		assert(s[0].id == "1" && s[1].id == "3" && s[2].id == "2");
+		PT_CHECK(s[0].id == "1" && s[1].id == "3" && s[2].id == "2");
 
 		// 3. DurationDesc
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::DurationDesc);
-		assert(s[0].id == "2" && s[1].id == "3" && s[2].id == "1");
+		PT_CHECK(s[0].id == "2" && s[1].id == "3" && s[2].id == "1");
 
 		// 4. DurationAsc
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::DurationAsc);
-		assert(s[0].id == "1" && s[1].id == "3" && s[2].id == "2");
+		PT_CHECK(s[0].id == "1" && s[1].id == "3" && s[2].id == "2");
 
 		// 5. SizeDesc
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::SizeDesc);
-		assert(s[0].id == "2" && s[1].id == "3" && s[2].id == "1");
+		PT_CHECK(s[0].id == "2" && s[1].id == "3" && s[2].id == "1");
 
 		// 6. SizeAsc
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::SizeAsc);
-		assert(s[0].id == "1" && s[1].id == "3" && s[2].id == "2");
+		PT_CHECK(s[0].id == "1" && s[1].id == "3" && s[2].id == "2");
 
 		// 7. TitleAsc
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::TitleAsc);
-		assert(s[0].id == "1" && s[1].id == "2" && s[2].id == "3");
+		PT_CHECK(s[0].id == "1" && s[1].id == "2" && s[2].id == "3");
 
 		// 8. TitleDesc
 		s = list;
 		ClipIndexManager::sort_clips(s, ClipSortMode::TitleDesc);
-		assert(s[0].id == "3" && s[1].id == "2" && s[2].id == "1");
+		PT_CHECK(s[0].id == "3" && s[1].id == "2" && s[2].id == "1");
 
 		std::cout << "[PASS] Test 8: All 8 sorting modes verified" << std::endl;
 	}
@@ -450,21 +450,21 @@ void run_clip_library_tests()
 
 		QString file_path = temp_dir + "/delete_me.mp4";
 		QFile f(file_path);
-		assert(f.open(QIODevice::WriteOnly));
+		PT_CHECK(f.open(QIODevice::WriteOnly));
 		f.write("content to delete");
 		f.close();
-		assert(QFileInfo::exists(file_path));
+		PT_CHECK(QFileInfo::exists(file_path));
 
 		GameIdentity gi;
 		std::string cid = mgr.register_new_replay(file_path.toStdString(), gi).id;
-		assert(!cid.empty());
-		assert(mgr.get_clip_by_id(cid).has_value());
+		PT_CHECK(!cid.empty());
+		PT_CHECK(mgr.get_clip_by_id(cid).has_value());
 
 		// Move to recycle bin
 		bool deleted = mgr.delete_clip(cid, true);
-		assert(deleted);
-		assert(!QFileInfo::exists(file_path)); // Removed from original folder!
-		assert(!mgr.get_clip_by_id(cid).has_value()); // Removed from index!
+		PT_CHECK(deleted);
+		PT_CHECK(!QFileInfo::exists(file_path)); // Removed from original folder!
+		PT_CHECK(!mgr.get_clip_by_id(cid).has_value()); // Removed from index!
 
 		QDir(temp_dir).removeRecursively();
 		std::cout << "[PASS] Test 9: Safe deletion (move to trash / recycle bin) verified" << std::endl;
@@ -476,12 +476,12 @@ void run_clip_library_tests()
 		QString ghost_path = "C:/NonExistentFolder12345/GhostClip.mp4";
 		GameIdentity gi;
 		std::string cid = mgr.register_new_replay(ghost_path.toStdString(), gi).id;
-		assert(!cid.empty());
+		PT_CHECK(!cid.empty());
 
 		mgr.verify_clip_files();
 		auto c = mgr.get_clip_by_id(cid);
-		assert(c.has_value());
-		assert(c->is_missing == true);
+		PT_CHECK(c.has_value());
+		PT_CHECK(c->is_missing == true);
 
 		mgr.remove_clip(cid);
 		std::cout << "[PASS] Test 10: Missing file detection verified" << std::endl;
@@ -546,9 +546,9 @@ void run_clip_library_tests()
 			std::cout << "[BENCHMARK " << count << " CLIPS] Sort: " << sort_ms << " ms | Filter: " << filter_ms
 			          << " ms | JSON (" << (json_data.size() / 1024) << " KB): " << json_ms << " ms" << std::endl;
 
-			assert(sort_ms < 50.0);   // Sort must be well under 50ms (typically <2ms)
-			assert(filter_ms < 20.0); // Filter must be well under 20ms (typically <1ms)
-			assert(json_ms < 100.0);  // JSON serialization under 100ms
+			PT_CHECK(sort_ms < 50.0);   // Sort must be well under 50ms (typically <2ms)
+			PT_CHECK(filter_ms < 20.0); // Filter must be well under 20ms (typically <1ms)
+			PT_CHECK(json_ms < 100.0);  // JSON serialization under 100ms
 		}
 
 		std::cout << "[PASS] Test 11: Scalability & latency benchmarks (100, 500, 1000 items) verified" << std::endl;
@@ -559,11 +559,11 @@ void run_clip_library_tests()
 		auto &rc = ReplayController::instance();
 		// State is Inactive, requesting save returns false without locking forever
 		bool ok = rc.RequestSaveReplay("unit_test");
-		assert(!ok); // Expected false when buffer is not active
+		PT_CHECK(!ok); // Expected false when buffer is not active
 
 		// Set state to Buffering manually via injection
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// Now RequestSaveReplay can be called safely
 		// In unit test without real OBS output, RequestSaveReplay handles fallback gracefully

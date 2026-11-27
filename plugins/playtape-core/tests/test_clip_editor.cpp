@@ -2,7 +2,7 @@
 #include "core/logger.hpp"
 #include "frontend/native_video_player.hpp"
 
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <filesystem>
 #include <QCoreApplication>
@@ -26,22 +26,22 @@ void run_clip_editor_tests()
 
 	// Test 1: Timestamp Formatting & Parsing
 	{
-		assert(ClipExportService::format_time_hms_ms(0) == "00:00:00.000");
-		assert(ClipExportService::format_time_hms_ms(1500) == "00:00:01.500");
-		assert(ClipExportService::format_time_hms_ms(65432) == "00:01:05.432");
-		assert(ClipExportService::format_time_hms_ms(3661123) == "01:01:01.123");
+		PT_CHECK(ClipExportService::format_time_hms_ms(0) == "00:00:00.000");
+		PT_CHECK(ClipExportService::format_time_hms_ms(1500) == "00:00:01.500");
+		PT_CHECK(ClipExportService::format_time_hms_ms(65432) == "00:01:05.432");
+		PT_CHECK(ClipExportService::format_time_hms_ms(3661123) == "01:01:01.123");
 
-		assert(ClipExportService::parse_time_hms_ms("00:00:00.000") == 0);
-		assert(ClipExportService::parse_time_hms_ms("00:00:01.500") == 1500);
-		assert(ClipExportService::parse_time_hms_ms("00:01:05.432") == 65432);
-		assert(ClipExportService::parse_time_hms_ms("01:01:01.123") == 3661123);
-		assert(ClipExportService::parse_time_hms_ms("05:30.000") == 330000);
-		assert(ClipExportService::parse_time_hms_ms("12.500") == 12500);
+		PT_CHECK(ClipExportService::parse_time_hms_ms("00:00:00.000") == 0);
+		PT_CHECK(ClipExportService::parse_time_hms_ms("00:00:01.500") == 1500);
+		PT_CHECK(ClipExportService::parse_time_hms_ms("00:01:05.432") == 65432);
+		PT_CHECK(ClipExportService::parse_time_hms_ms("01:01:01.123") == 3661123);
+		PT_CHECK(ClipExportService::parse_time_hms_ms("05:30.000") == 330000);
+		PT_CHECK(ClipExportService::parse_time_hms_ms("12.500") == 12500);
 
 		// Invariant roundtrip
 		qint64 test_ms = 789456;
 		QString formatted = ClipExportService::format_time_hms_ms(test_ms);
-		assert(ClipExportService::parse_time_hms_ms(formatted) == test_ms);
+		PT_CHECK(ClipExportService::parse_time_hms_ms(formatted) == test_ms);
 
 		std::cout << "[PASS] Test 1: Timestamp formatting and parsing roundtrip verified" << std::endl;
 	}
@@ -52,28 +52,28 @@ void run_clip_editor_tests()
 		QString target_dir = QDir::tempPath();
 		QString dest_path = ClipExportService::generate_destination_path(dummy_source, target_dir);
 
-		assert(dest_path.contains("Cyberpunk2077_clip_"));
-		assert(dest_path.endsWith(".mp4"));
-		assert(dest_path != dummy_source);
+		PT_CHECK(dest_path.contains("Cyberpunk2077_clip_"));
+		PT_CHECK(dest_path.endsWith(".mp4"));
+		PT_CHECK(dest_path != dummy_source);
 
 		// Test collision handling
 		QFile touch_file(dest_path);
 		bool opened = touch_file.open(QIODevice::WriteOnly);
-		assert(opened);
+		PT_CHECK(opened);
 		touch_file.write("dummy");
 		touch_file.close();
 
 		QString dest_collision = ClipExportService::generate_destination_path(dummy_source, target_dir);
-		assert(dest_collision != dest_path);
-		assert(dest_collision.contains("_1.mp4"));
+		PT_CHECK(dest_collision != dest_path);
+		PT_CHECK(dest_collision.contains("_1.mp4"));
 
 		QFile::remove(dest_path);
 
 		// Temp file pattern
 		QString temp_path = ClipExportService::generate_temp_path(dest_path);
-		assert(temp_path.contains(".tmp_export_"));
-		assert(temp_path.endsWith(".mp4"));
-		assert(QFileInfo(temp_path).absolutePath() == QFileInfo(dest_path).absolutePath());
+		PT_CHECK(temp_path.contains(".tmp_export_"));
+		PT_CHECK(temp_path.endsWith(".mp4"));
+		PT_CHECK(QFileInfo(temp_path).absolutePath() == QFileInfo(dest_path).absolutePath());
 
 		std::cout << "[PASS] Test 2: Safe path generation and collision avoidance verified" << std::endl;
 	}
@@ -90,25 +90,25 @@ void run_clip_editor_tests()
 		QString temp_path = "C:/Videos/.tmp_test.mp4";
 		QStringList fast_args = ClipExportService::build_ffmpeg_args(fast_opts, temp_path, "copy");
 
-		assert(fast_args.contains("-y"));
-		assert(fast_args.contains("-ss"));
-		assert(fast_args.contains("00:00:05.000"));
-		assert(fast_args.contains("-to"));
-		assert(fast_args.contains("00:00:15.000"));
-		assert(fast_args.contains("-c"));
-		assert(fast_args.contains("copy"));
-		assert(fast_args.contains("-map"));
-		assert(fast_args.contains("0:v:0"));
-		assert(fast_args.contains("0:a:0"));
-		assert(fast_args.last() == temp_path);
+		PT_CHECK(fast_args.contains("-y"));
+		PT_CHECK(fast_args.contains("-ss"));
+		PT_CHECK(fast_args.contains("00:00:05.000"));
+		PT_CHECK(fast_args.contains("-to"));
+		PT_CHECK(fast_args.contains("00:00:15.000"));
+		PT_CHECK(fast_args.contains("-c"));
+		PT_CHECK(fast_args.contains("copy"));
+		PT_CHECK(fast_args.contains("-map"));
+		PT_CHECK(fast_args.contains("0:v:0"));
+		PT_CHECK(fast_args.contains("0:a:0"));
+		PT_CHECK(fast_args.last() == temp_path);
 
 		// Multi-track audio mode
 		ClipExportOptions multi_opts = fast_opts;
 		multi_opts.audio_mode = ClipAudioExportMode::AllTracks;
 		QStringList multi_args = ClipExportService::build_ffmpeg_args(multi_opts, temp_path, "copy");
-		assert(multi_args.contains("-map"));
-		assert(multi_args.contains("0"));
-		assert(!multi_args.contains("0:v:0"));
+		PT_CHECK(multi_args.contains("-map"));
+		PT_CHECK(multi_args.contains("0"));
+		PT_CHECK(!multi_args.contains("0:v:0"));
 
 		// Precise Re-encode mode
 		ClipExportOptions precise_opts;
@@ -120,16 +120,16 @@ void run_clip_editor_tests()
 		precise_opts.audio_bitrate_kbps = 192;
 
 		QStringList precise_args = ClipExportService::build_ffmpeg_args(precise_opts, temp_path, "libx264");
-		assert(precise_args.contains("-c:v"));
-		assert(precise_args.contains("libx264"));
-		assert(precise_args.contains("-preset"));
-		assert(precise_args.contains("veryfast"));
-		assert(precise_args.contains("-b:v"));
-		assert(precise_args.contains("12000k"));
-		assert(precise_args.contains("-c:a"));
-		assert(precise_args.contains("aac"));
-		assert(precise_args.contains("-b:a"));
-		assert(precise_args.contains("192k"));
+		PT_CHECK(precise_args.contains("-c:v"));
+		PT_CHECK(precise_args.contains("libx264"));
+		PT_CHECK(precise_args.contains("-preset"));
+		PT_CHECK(precise_args.contains("veryfast"));
+		PT_CHECK(precise_args.contains("-b:v"));
+		PT_CHECK(precise_args.contains("12000k"));
+		PT_CHECK(precise_args.contains("-c:a"));
+		PT_CHECK(precise_args.contains("aac"));
+		PT_CHECK(precise_args.contains("-b:a"));
+		PT_CHECK(precise_args.contains("192k"));
 
 		std::cout << "[PASS] Test 3: FFmpeg command builders for Fast and Precise modes verified" << std::endl;
 	}
@@ -137,12 +137,12 @@ void run_clip_editor_tests()
 	// Test 4: Real FFmpeg Fast Export Execution & Stream Integrity
 	{
 		QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
-		assert(!ffmpeg_bin.isEmpty());
-		assert(QFileInfo::exists(ffmpeg_bin));
+		PT_CHECK(!ffmpeg_bin.isEmpty());
+		PT_CHECK(QFileInfo::exists(ffmpeg_bin));
 
 		QString ffprobe_bin = ClipExportService::find_ffprobe_executable();
-		assert(!ffprobe_bin.isEmpty());
-		assert(QFileInfo::exists(ffprobe_bin));
+		PT_CHECK(!ffprobe_bin.isEmpty());
+		PT_CHECK(QFileInfo::exists(ffprobe_bin));
 
 		// Create a small synthetic 3-second test clip in temp dir
 		QString synthetic_src = QDir::tempPath() + "/playtape_test_src.mp4";
@@ -161,10 +161,10 @@ void run_clip_editor_tests()
 
 		gen_proc.start(ffmpeg_bin, gen_args);
 		bool gen_ok = gen_proc.waitForFinished(10000);
-		assert(gen_ok && gen_proc.exitCode() == 0);
-		assert(QFileInfo::exists(synthetic_src));
+		PT_CHECK(gen_ok && gen_proc.exitCode() == 0);
+		PT_CHECK(QFileInfo::exists(synthetic_src));
 		qint64 src_size = QFileInfo(synthetic_src).size();
-		assert(src_size > 0);
+		PT_CHECK(src_size > 0);
 
 		// Now export a 1.0s clip (from 1.0s to 2.0s) using Fast Stream Copy
 		QString export_dest = QDir::tempPath() + "/playtape_test_exported.mp4";
@@ -186,18 +186,18 @@ void run_clip_editor_tests()
 		QProcess export_proc;
 		export_proc.start(ffmpeg_bin, export_args);
 		bool export_ok = export_proc.waitForFinished(10000);
-		assert(export_ok && export_proc.exitCode() == 0);
-		assert(QFileInfo::exists(temp_path));
+		PT_CHECK(export_ok && export_proc.exitCode() == 0);
+		PT_CHECK(QFileInfo::exists(temp_path));
 
 		// Perform atomic commit
 		bool rename_ok = QFile::rename(temp_path, export_dest);
-		assert(rename_ok);
-		assert(QFileInfo::exists(export_dest));
-		assert(QFileInfo(export_dest).size() > 0);
+		PT_CHECK(rename_ok);
+		PT_CHECK(QFileInfo::exists(export_dest));
+		PT_CHECK(QFileInfo(export_dest).size() > 0);
 
 		// Source must remain completely unmodified
-		assert(QFileInfo::exists(synthetic_src));
-		assert(QFileInfo(synthetic_src).size() == src_size);
+		PT_CHECK(QFileInfo::exists(synthetic_src));
+		PT_CHECK(QFileInfo(synthetic_src).size() == src_size);
 
 		// Probe the exported clip with ffprobe to verify validity
 		QProcess probe_proc;
@@ -208,9 +208,9 @@ void run_clip_editor_tests()
 			   << export_dest;
 		probe_proc.start(ffprobe_bin, probe_args);
 		bool probe_ok = probe_proc.waitForFinished(5000);
-		assert(probe_ok && probe_proc.exitCode() == 0);
+		PT_CHECK(probe_ok && probe_proc.exitCode() == 0);
 		double probed_dur = probe_proc.readAllStandardOutput().trimmed().toDouble();
-		assert(probed_dur >= 0.8 && probed_dur <= 1.5);
+		PT_CHECK(probed_dur >= 0.8 && probed_dur <= 1.5);
 
 		// Clean up test files
 		QFile::remove(synthetic_src);
@@ -222,7 +222,7 @@ void run_clip_editor_tests()
 	// Test 5: Real QMediaPlayer Video Playback & Frame Decoding (H.264 & AV1)
 	{
 		QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
-		assert(!ffmpeg_bin.isEmpty());
+		PT_CHECK(!ffmpeg_bin.isEmpty());
 
 		// 5a. Generate a 2-second H.264 MP4
 		QString h264_file = QDir::tempPath() + "/playtape_test_h264.mp4";
@@ -234,23 +234,23 @@ void run_clip_editor_tests()
 			  << "-c:v" << "libx264" << "-pix_fmt" << "yuv420p" << "-c:a" << "aac" << h264_file;
 		gen_h264.start(ffmpeg_bin, h264_args);
 		gen_h264.waitForFinished(10000);
-		assert(QFileInfo::exists(h264_file));
+		PT_CHECK(QFileInfo::exists(h264_file));
 
 		// Test H.264 with NativeVideoPlayer
 		{
 			frontend::NativeVideoPlayer player;
 			bool load_ok = player.load(h264_file);
-			assert(load_ok);
-			assert(player.has_video());
-			assert(player.video_width() == 640);
-			assert(player.video_height() == 360);
-			assert(player.duration() >= 1800);
+			PT_CHECK(load_ok);
+			PT_CHECK(player.has_video());
+			PT_CHECK(player.video_width() == 640);
+			PT_CHECK(player.video_height() == 360);
+			PT_CHECK(player.duration() >= 1800);
 			std::cout << "[PASS] NativeVideoPlayer loaded H.264 video: " << player.video_width()
 				  << "x" << player.video_height() << " @ " << player.fps()
 				  << " FPS, dur=" << player.duration() << "ms" << std::endl;
 
 			player.seek(1000);
-			assert(player.position() >= 900);
+			PT_CHECK(player.position() >= 900);
 		}
 
 		// 5b. Generate a 2-second AV1 MP4 (using libsvtav1 or libaom-av1)
@@ -273,17 +273,17 @@ void run_clip_editor_tests()
 		if (QFileInfo::exists(av1_file)) {
 			frontend::NativeVideoPlayer player;
 			bool load_ok = player.load(av1_file);
-			assert(load_ok);
-			assert(player.has_video());
-			assert(player.video_width() > 0);
-			assert(player.duration() >= 1000);
+			PT_CHECK(load_ok);
+			PT_CHECK(player.has_video());
+			PT_CHECK(player.video_width() > 0);
+			PT_CHECK(player.duration() >= 1000);
 			std::cout << "[PASS] NativeVideoPlayer loaded AV1 video: " << player.video_width()
 				  << "x" << player.video_height() << " @ " << player.fps()
 				  << " FPS, codec=" << player.codec_name().toStdString()
 				  << ", dur=" << player.duration() << "ms" << std::endl;
 
 			player.seek(500);
-			assert(player.position() >= 0);
+			PT_CHECK(player.position() >= 0);
 		}
 
 		// 5c. Test user's real CS2 AV1 recording file if available
@@ -291,16 +291,16 @@ void run_clip_editor_tests()
 		if (QFileInfo::exists(real_av1)) {
 			frontend::NativeVideoPlayer player;
 			bool load_ok = player.load(real_av1);
-			assert(load_ok);
-			assert(player.has_video());
-			assert(player.video_width() == 1920);
-			assert(player.video_height() == 1080);
-			assert(player.duration() > 50000);
+			PT_CHECK(load_ok);
+			PT_CHECK(player.has_video());
+			PT_CHECK(player.video_width() == 1920);
+			PT_CHECK(player.video_height() == 1080);
+			PT_CHECK(player.duration() > 50000);
 			std::cout << "[PASS] NativeVideoPlayer loaded Real User AV1 Recording: 1920x1080 @ "
 				  << player.fps() << " FPS, dur=" << player.duration() << "ms" << std::endl;
 
 			player.seek(25000);
-			assert(player.position() >= 20000);
+			PT_CHECK(player.position() >= 20000);
 		}
 
 		QFile::remove(h264_file);

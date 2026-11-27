@@ -35,7 +35,7 @@
   4. Dodaj w `CMakeLists.txt` dla `test-playtape-core`: `target_compile_options(... PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>)`
      tylko jako dodatkowe zabezpieczenie (opcjonalnie).
 - **Akceptacja:**
-  - [ ] `grep -rn "assert(" plugins/playtape-core/tests` zwraca 0 wyników (poza komentarzami).
+  - [x] `grep -rn "assert(" plugins/playtape-core/tests` zwraca 0 wyników (poza komentarzami).
   - [ ] Celowo zepsuty warunek powoduje kod wyjścia ≠ 0 (sprawdź lokalnie i usuń).
   - [ ] PR wymienia, które testy zaczęły **realnie** padać po zmianie (to oczekiwane);
         każdą porażkę albo naprawić, albo opisać jako nowe zadanie w BACKLOG.

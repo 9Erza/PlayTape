@@ -1,4 +1,4 @@
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <QApplication>
 #include <obs-module.h>
@@ -37,54 +37,54 @@ int main(int argc, char *argv[])
 
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
 	playtape::ConfigData cfg;
-	assert(cfg.enabled == true);
-	assert(cfg.auto_replay_buffer == true);
-	assert(cfg.replay_buffer_seconds == 60);
-	assert(cfg.replay_grace_period_seconds == 5);
-	assert(cfg.manual_override_enabled == true);
-	assert(cfg.auto_save_on_game_exit == false);
-	assert(cfg.show_diagnostics_dock == true);
-	assert(cfg.language == "auto");
-	assert(cfg.game_discovery_enabled == true);
-	assert(cfg.classic_ui == false);
-	assert(cfg.preview_enabled == false);
-	assert(cfg.recordings_path.empty());
-	assert(cfg.minimize_to_tray_on_close == true);
-	assert(cfg.start_minimized_to_tray == false);
-	assert(cfg.autostart_with_windows == false);
-	assert(cfg.notifications_enabled == true);
-	assert(cfg.notify_on_replay_saved == true);
-	assert(cfg.notify_on_errors == true);
-	assert(cfg.notify_on_low_disk == true);
-	assert(cfg.low_disk_warning_mb == 2048);
-	assert(cfg.smart_clips_enabled == false);
-	assert(cfg.smart_cs2_enabled == true);
-	assert(cfg.smart_lol_enabled == true);
-	assert(cfg.smart_clip_pre_roll_seconds == 15);
-	assert(cfg.smart_clip_post_roll_seconds == 8);
-	assert(cfg.smart_clip_cooldown_seconds == 30);
-	assert(cfg.smart_clip_merge_window_seconds == 12);
-	assert(cfg.smart_clip_max_per_session == 20);
+	PT_CHECK(cfg.enabled == true);
+	PT_CHECK(cfg.auto_replay_buffer == true);
+	PT_CHECK(cfg.replay_buffer_seconds == 60);
+	PT_CHECK(cfg.replay_grace_period_seconds == 5);
+	PT_CHECK(cfg.manual_override_enabled == true);
+	PT_CHECK(cfg.auto_save_on_game_exit == false);
+	PT_CHECK(cfg.show_diagnostics_dock == true);
+	PT_CHECK(cfg.language == "auto");
+	PT_CHECK(cfg.game_discovery_enabled == true);
+	PT_CHECK(cfg.classic_ui == false);
+	PT_CHECK(cfg.preview_enabled == false);
+	PT_CHECK(cfg.recordings_path.empty());
+	PT_CHECK(cfg.minimize_to_tray_on_close == true);
+	PT_CHECK(cfg.start_minimized_to_tray == false);
+	PT_CHECK(cfg.autostart_with_windows == false);
+	PT_CHECK(cfg.notifications_enabled == true);
+	PT_CHECK(cfg.notify_on_replay_saved == true);
+	PT_CHECK(cfg.notify_on_errors == true);
+	PT_CHECK(cfg.notify_on_low_disk == true);
+	PT_CHECK(cfg.low_disk_warning_mb == 2048);
+	PT_CHECK(cfg.smart_clips_enabled == false);
+	PT_CHECK(cfg.smart_cs2_enabled == true);
+	PT_CHECK(cfg.smart_lol_enabled == true);
+	PT_CHECK(cfg.smart_clip_pre_roll_seconds == 15);
+	PT_CHECK(cfg.smart_clip_post_roll_seconds == 8);
+	PT_CHECK(cfg.smart_clip_cooldown_seconds == 30);
+	PT_CHECK(cfg.smart_clip_merge_window_seconds == 12);
+	PT_CHECK(cfg.smart_clip_max_per_session == 20);
 	std::cout << "[PASS] ConfigData defaults verification" << std::endl;
 
 	// Test 2: ServiceManager status before initialization
 	auto &sm = playtape::ServiceManager::instance();
-	assert(!sm.is_initialized());
-	assert(sm.uptime_seconds() == 0);
-	assert(sm.uptime_formatted() == "00:00:00");
+	PT_CHECK(!sm.is_initialized());
+	PT_CHECK(sm.uptime_seconds() == 0);
+	PT_CHECK(sm.uptime_formatted() == "00:00:00");
 	std::cout << "[PASS] ServiceManager initial state" << std::endl;
 
 	// Test 3: Event string mapping
 	const char *evt_name = playtape::frontend::ObsFrontendGateway::event_to_string(OBS_FRONTEND_EVENT_RECORDING_STARTED);
-	assert(std::string(evt_name) == "RECORDING_STARTED");
+	PT_CHECK(std::string(evt_name) == "RECORDING_STARTED");
 	evt_name = playtape::frontend::ObsFrontendGateway::event_to_string(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
-	assert(std::string(evt_name) == "REPLAY_BUFFER_SAVED");
+	PT_CHECK(std::string(evt_name) == "REPLAY_BUFFER_SAVED");
 	std::cout << "[PASS] Event mapping to string" << std::endl;
 
 	// Test 4: Platform Win system info
 	auto sys = playtape::platform::PlatformWin::get_system_info();
-	assert(!sys.os_name.empty());
-	assert(!sys.build_number.empty());
+	PT_CHECK(!sys.os_name.empty());
+	PT_CHECK(!sys.build_number.empty());
 	std::cout << "[PASS] Platform Win OS info: " << sys.os_name << " (Build " << sys.build_number << ")" << std::endl;
 
 	// Run Game Discovery engine tests (M1-B)
@@ -125,6 +125,11 @@ int main(int argc, char *argv[])
 
 	// Run Universal Recording Engine & Profiles tests (M4-E)
 	playtape::tests::run_recording_profiles_tests();
+
+	const int failures = playtape::tests::pt_failures();
+	std::cout << "PlayTape tests: " << failures << " failures" << std::endl;
+	if (failures != 0)
+		return 1;
 
 	std::cout << "All PlayTape tests (Foundation + Discovery + Replay + Defaults + Profiles + Capture + Audio + ClipEditor + Hotkeys + ClipLibrary + BackgroundRuntime + DiagnosticsUpdates + SmartClips + RecordingProfiles) PASSED!" << std::endl;
 	return 0;

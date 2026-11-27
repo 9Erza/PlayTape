@@ -5,7 +5,7 @@
 #include "../core/playtape_version.hpp"
 #include "../core/logger.hpp"
 
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <string>
 #include <filesystem>
@@ -26,20 +26,20 @@ void run_background_runtime_tests()
 	{
 		std::cout << "  [Test 1] Dynamic Versioning & Build Metadata... " << std::flush;
 		std::string ver = playtape::version();
-		assert(ver == "0.18.2-m5f" || ver == "0.18.1-m5e" || ver == "0.18.0-m5d" || ver.rfind("0.1", 0) == 0);
+		PT_CHECK(ver == "0.18.2-m5f" || ver == "0.18.1-m5e" || ver == "0.18.0-m5d" || ver.rfind("0.1", 0) == 0);
 
 		std::string obs_ver = playtape::obs_base_version();
-		assert(obs_ver.find("33.0.1") != std::string::npos);
-		assert(obs_ver.find("Qt 6.11.1") != std::string::npos);
+		PT_CHECK(obs_ver.find("33.0.1") != std::string::npos);
+		PT_CHECK(obs_ver.find("Qt 6.11.1") != std::string::npos);
 
 		std::string commit = playtape::commit_hash();
-		assert(!commit.empty());
+		PT_CHECK(!commit.empty());
 
 		std::string dirty_suffix = playtape::dirty_suffix();
-		assert(dirty_suffix == "" || dirty_suffix == "-dirty");
+		PT_CHECK(dirty_suffix == "" || dirty_suffix == "-dirty");
 
 		std::string license = playtape::license_info();
-		assert(license.find("GPLv2+") != std::string::npos);
+		PT_CHECK(license.find("GPLv2+") != std::string::npos);
 
 		std::cout << "PASS (v" << ver << ", " << commit << dirty_suffix << ")" << std::endl;
 	}
@@ -48,21 +48,21 @@ void run_background_runtime_tests()
 	{
 		std::cout << "  [Test 2] Autostart Command Line & Dev Detection... " << std::flush;
 		auto &am = AutostartManager::instance();
-		assert(am.is_supported());
+		PT_CHECK(am.is_supported());
 
 		std::wstring normal_cmd = am.build_command_line(false);
-		assert(!normal_cmd.empty());
-		assert(normal_cmd.front() == L'\"');
-		assert(normal_cmd.find(L"--portable") != std::wstring::npos);
-		assert(normal_cmd.find(L"--minimize-to-tray") == std::wstring::npos);
+		PT_CHECK(!normal_cmd.empty());
+		PT_CHECK(normal_cmd.front() == L'\"');
+		PT_CHECK(normal_cmd.find(L"--portable") != std::wstring::npos);
+		PT_CHECK(normal_cmd.find(L"--minimize-to-tray") == std::wstring::npos);
 
 		std::wstring min_cmd = am.build_command_line(true);
-		assert(min_cmd.find(L"--portable") != std::wstring::npos);
-		assert(min_cmd.find(L"--minimize-to-tray") != std::wstring::npos);
+		PT_CHECK(min_cmd.find(L"--portable") != std::wstring::npos);
+		PT_CHECK(min_cmd.find(L"--minimize-to-tray") != std::wstring::npos);
 
 		// Current test executable runs from build_x64, so is_dev_build must be true
 		bool is_dev = am.is_dev_build();
-		assert(is_dev == true);
+		PT_CHECK(is_dev == true);
 
 		std::cout << "PASS (dev_build=" << (is_dev ? "true" : "false") << ")" << std::endl;
 	}
@@ -76,31 +76,31 @@ void run_background_runtime_tests()
 
 		// Clean state
 		am.set_enabled(false);
-		assert(!am.is_enabled());
+		PT_CHECK(!am.is_enabled());
 
 		// Enable autostart with minimized flag
 		bool ok = am.set_enabled(true, true);
-		assert(ok);
-		assert(am.is_enabled());
+		PT_CHECK(ok);
+		PT_CHECK(am.is_enabled());
 
 		// Read registry value directly to verify contents
 		HKEY hKey = nullptr;
 		LSTATUS st = RegOpenKeyExW(HKEY_CURRENT_USER, test_key.c_str(), 0, KEY_READ, &hKey);
-		assert(st == ERROR_SUCCESS);
+		PT_CHECK(st == ERROR_SUCCESS);
 		wchar_t buf[1024] = {0};
 		DWORD bufSize = sizeof(buf);
 		st = RegQueryValueExW(hKey, L"PlayTape", nullptr, nullptr, reinterpret_cast<LPBYTE>(buf), &bufSize);
-		assert(st == ERROR_SUCCESS);
+		PT_CHECK(st == ERROR_SUCCESS);
 		RegCloseKey(hKey);
 
 		std::wstring regVal(buf);
-		assert(regVal.find(L"--portable") != std::wstring::npos);
-		assert(regVal.find(L"--minimize-to-tray") != std::wstring::npos);
+		PT_CHECK(regVal.find(L"--portable") != std::wstring::npos);
+		PT_CHECK(regVal.find(L"--minimize-to-tray") != std::wstring::npos);
 
 		// Disable autostart
 		ok = am.set_enabled(false);
-		assert(ok);
-		assert(!am.is_enabled());
+		PT_CHECK(ok);
+		PT_CHECK(!am.is_enabled());
 
 		// Clean up registry test key
 		RegDeleteKeyW(HKEY_CURRENT_USER, test_key.c_str());
@@ -114,12 +114,12 @@ void run_background_runtime_tests()
 	{
 		std::cout << "  [Test 4] Single Instance IPC & Messages... " << std::flush;
 		UINT activateMsg = SingleInstanceManager::get_activate_window_message();
-		assert(activateMsg != 0);
+		PT_CHECK(activateMsg != 0);
 
 		auto &sim = SingleInstanceManager::instance();
 		// Test bypass with allow_multi
 		bool claimed = sim.check_and_claim_instance(true);
-		assert(claimed);
+		PT_CHECK(claimed);
 		sim.shutdown();
 
 		std::cout << "PASS (msg=" << activateMsg << ")" << std::endl;
@@ -134,13 +134,13 @@ void run_background_runtime_tests()
 		Config::instance().data().notifications_enabled = false;
 		nm.notify_replay_saved("League of Legends", 60, "C:\\test\\clip.mp4");
 		// Last clip path should not be recorded if notifications disabled
-		assert(nm.last_saved_clip_path().empty());
+		PT_CHECK(nm.last_saved_clip_path().empty());
 
 		// Re-enable notifications
 		Config::instance().data().notifications_enabled = true;
 		Config::instance().data().notify_on_replay_saved = true;
 		nm.notify_replay_saved("League of Legends", 60, "C:\\test\\clip.mp4");
-		assert(nm.last_saved_clip_path() == "C:\\test\\clip.mp4");
+		PT_CHECK(nm.last_saved_clip_path() == "C:\\test\\clip.mp4");
 
 		// Test disk space check without crash
 		nm.check_disk_space("C:\\");
@@ -174,12 +174,12 @@ void run_background_runtime_tests()
 		json["low_disk_warning_mb"] = static_cast<qint64>(cfg.low_disk_warning_mb);
 		json["close_action_prompted"] = cfg.close_action_prompted;
 
-		assert(!json["minimize_to_tray_on_close"].toBool());
-		assert(json["start_minimized_to_tray"].toBool());
-		assert(json["autostart_with_windows"].toBool());
-		assert(!json["notifications_enabled"].toBool());
-		assert(json["low_disk_warning_mb"].toInt() == 4096);
-		assert(json["close_action_prompted"].toBool());
+		PT_CHECK(!json["minimize_to_tray_on_close"].toBool());
+		PT_CHECK(json["start_minimized_to_tray"].toBool());
+		PT_CHECK(json["autostart_with_windows"].toBool());
+		PT_CHECK(!json["notifications_enabled"].toBool());
+		PT_CHECK(json["low_disk_warning_mb"].toInt() == 4096);
+		PT_CHECK(json["close_action_prompted"].toBool());
 
 		// Restore sane defaults
 		Config::instance().data().minimize_to_tray_on_close = true;
