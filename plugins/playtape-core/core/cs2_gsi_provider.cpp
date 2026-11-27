@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QSettings>
 #include <QRandomGenerator>
+#include <QTimer>
 #include <chrono>
 
 namespace playtape::core {
@@ -97,6 +98,13 @@ void CS2GameEventProvider::handle_new_connection()
 		}
 
 		connect(socket, &QTcpSocket::readyRead, this, &CS2GameEventProvider::handle_socket_ready_read);
+		// SC-02: drop connections that never complete a request
+		QTimer::singleShot(kSocketTimeoutMs, socket, [this, socket]() {
+			if (pending_requests_.contains(socket)) {
+				pending_requests_.remove(socket);
+				socket->abort();
+			}
+		});
 		connect(socket, &QTcpSocket::disconnected, this, &CS2GameEventProvider::handle_socket_disconnected);
 	}
 }
@@ -106,30 +114,88 @@ void CS2GameEventProvider::handle_socket_ready_read()
 	auto *socket = qobject_cast<QTcpSocket *>(sender());
 	if (!socket) return;
 
-	QByteArray data = socket->readAll();
-	parse_http_request(socket, data);
+	QByteArray &buffer = pending_requests_[socket];
+	buffer.append(socket->readAll());
+
+	QByteArray body;
+	switch (try_extract_http_body(buffer, body)) {
+	case HttpAssembleResult::Incomplete:
+		return; // wait for more data (socket timeout guards against stalls)
+	case HttpAssembleResult::TooLarge:
+		pending_requests_.remove(socket);
+		send_http_response(socket, 413, "Payload Too Large");
+		return;
+	case HttpAssembleResult::BadRequest:
+		pending_requests_.remove(socket);
+		send_http_response(socket, 400, "Bad Request");
+		return;
+	case HttpAssembleResult::Complete:
+		pending_requests_.remove(socket);
+		handle_http_body(socket, body);
+		return;
+	}
 }
 
 void CS2GameEventProvider::handle_socket_disconnected()
 {
 	auto *socket = qobject_cast<QTcpSocket *>(sender());
 	if (socket) {
+		pending_requests_.remove(socket);
 		socket->deleteLater();
 	}
 }
 
-void CS2GameEventProvider::parse_http_request(QTcpSocket *socket, const QByteArray &data)
+CS2GameEventProvider::HttpAssembleResult CS2GameEventProvider::try_extract_http_body(QByteArray &buffer,
+										      QByteArray &body_out,
+										      int max_bytes)
 {
-	int header_end = data.indexOf("\r\n\r\n");
-	if (header_end == -1) {
-		header_end = data.indexOf("\n\n");
-		if (header_end == -1) return;
-		header_end += 2;
-	} else {
-		header_end += 4;
+	if (buffer.size() > max_bytes) {
+		return HttpAssembleResult::TooLarge;
 	}
 
-	QByteArray body = data.mid(header_end);
+	int header_end = buffer.indexOf("\r\n\r\n");
+	int sep_len = 4;
+	if (header_end == -1) {
+		header_end = buffer.indexOf("\n\n");
+		sep_len = 2;
+	}
+	if (header_end == -1) {
+		return HttpAssembleResult::Incomplete;
+	}
+
+	// Content-Length (case-insensitive); without it the body is whatever followed the headers.
+	const QByteArray headers = buffer.left(header_end);
+	qint64 content_length = -1;
+	for (const QByteArray &line : headers.split('\n')) {
+		const QByteArray trimmed = line.trimmed();
+		if (trimmed.toLower().startsWith("content-length:")) {
+			bool ok = false;
+			content_length = trimmed.mid(15).trimmed().toLongLong(&ok);
+			if (!ok || content_length < 0) {
+				return HttpAssembleResult::BadRequest;
+			}
+		}
+	}
+
+	const int body_start = header_end + sep_len;
+	if (content_length < 0) {
+		body_out = buffer.mid(body_start);
+		buffer.clear();
+		return HttpAssembleResult::Complete;
+	}
+	if (content_length > max_bytes) {
+		return HttpAssembleResult::TooLarge;
+	}
+	if (buffer.size() - body_start < content_length) {
+		return HttpAssembleResult::Incomplete;
+	}
+	body_out = buffer.mid(body_start, static_cast<int>(content_length));
+	buffer.remove(0, body_start + static_cast<int>(content_length));
+	return HttpAssembleResult::Complete;
+}
+
+void CS2GameEventProvider::handle_http_body(QTcpSocket *socket, const QByteArray &body)
+{
 	if (body.isEmpty()) {
 		send_http_response(socket, 200, "OK");
 		return;

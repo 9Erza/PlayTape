@@ -4,6 +4,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 #include <mutex>
 #include <atomic>
@@ -36,6 +37,14 @@ public:
 	// Manual JSON parser for unit testing and network payloads
 	bool process_json_payload(const QJsonObject &root, int64_t now_ms = 0);
 
+	// SC-02: incremental HTTP request assembly (a POST may arrive in several TCP chunks).
+	enum class HttpAssembleResult { Incomplete, Complete, TooLarge, BadRequest };
+	static constexpr int kMaxRequestBytes = 1024 * 1024;
+	static constexpr int kSocketTimeoutMs = 5000;
+	// Consumes one complete request from buffer into body_out when available.
+	static HttpAssembleResult try_extract_http_body(QByteArray &buffer, QByteArray &body_out,
+							int max_bytes = kMaxRequestBytes);
+
 	// CS2 Config management
 	static std::string find_cs2_cfg_dir();
 	// SC-01: an empty token is never valid (requests are rejected, config is not written).
@@ -56,7 +65,8 @@ private slots:
 	void handle_socket_disconnected();
 
 private:
-	void parse_http_request(QTcpSocket *socket, const QByteArray &data);
+	void handle_http_body(QTcpSocket *socket, const QByteArray &body);
+	QHash<QTcpSocket *, QByteArray> pending_requests_;
 	void send_http_response(QTcpSocket *socket, int status_code, const QString &body);
 
 	int port_ = 31337;

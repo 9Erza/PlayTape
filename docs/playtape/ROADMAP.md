@@ -42,7 +42,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | 🧪 | C-01 | Fallback Game→Window Capture działa przy aktywnym buforze (PR #2, zbudowane, testy PASS) | P1 | S | — |
 | ✅ | C-02 | Escape ciągu okna `title:class:exe` (PR #2, zbudowane, testy PASS) | P1 | S | — |
 | 🧪 | SC-01 | Token CS2 GSI generowany i spójny (PR #2, zbudowane, testy PASS) | P1 | S | — |
-| ⬜ | SC-02 | Buforowanie żądań HTTP w GSI | P1 | S | — |
+| ✅ | SC-02 | Buforowanie żądań HTTP w GSI (PR #2, zbudowane, testy PASS) | P1 | S | — |
 | ⬜ | L-05 | Ścieżki Unicode (manifest UTF-8 + helper ścieżek) | P1 | S+M | — |
 | ⬜ | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” | P2 | S | R-03 |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny 0.18.x wg `MANUAL_TEST_CHECKLIST.md` | — | — | U-01, R-01 |

@@ -236,6 +236,44 @@ void test_cs2_gsi_parsing()
 		PT_CHECK(!no_token.is_connected());
 		std::cout << "[PASS] SC-01 CS2 GSI token generation, cfg consistency, empty token rejection" << std::endl;
 	}
+
+	// SC-02: HTTP request split across 3 TCP chunks -> one complete body -> one event
+	{
+		using P = core::CS2GameEventProvider;
+		core::CS2GameEventProvider chunked(31337, "CHUNK_TOKEN");
+		std::vector<core::GameEvent> events;
+		chunked.set_event_callback([&events](const core::GameEvent &ev) { events.push_back(ev); });
+
+		// Establish round 1 with 0 kills first (no event)
+		const QByteArray base = R"({"auth":{"token":"CHUNK_TOKEN"},"map":{"round":1,"phase":"live"},"player":{"state":{"round_kills":0,"round_killhs":0},"match_stats":{"kills":0}}})";
+		PT_CHECK(chunked.process_json_payload(QJsonDocument::fromJson(base).object(), 1000));
+
+		const QByteArray body = R"({"auth":{"token":"CHUNK_TOKEN"},"map":{"round":1,"phase":"live"},"player":{"state":{"round_kills":1,"round_killhs":0},"match_stats":{"kills":1}}})";
+		const QByteArray request = "POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: " +
+					   QByteArray::number(body.size()) + "\r\n\r\n" + body;
+		const int a = 20, b = static_cast<int>(request.size()) - 15; // split inside headers and inside body
+		QByteArray buffer;
+		QByteArray out;
+		buffer.append(request.left(a));
+		PT_CHECK(P::try_extract_http_body(buffer, out) == P::HttpAssembleResult::Incomplete);
+		buffer.append(request.mid(a, b - a));
+		PT_CHECK(P::try_extract_http_body(buffer, out) == P::HttpAssembleResult::Incomplete);
+		buffer.append(request.mid(b));
+		PT_CHECK(P::try_extract_http_body(buffer, out) == P::HttpAssembleResult::Complete);
+		PT_CHECK(out == body);
+		PT_CHECK(buffer.isEmpty());
+		PT_CHECK(chunked.process_json_payload(QJsonDocument::fromJson(out).object(), 2000));
+		PT_CHECK(events.size() == 1);
+
+		// Oversized Content-Length -> 413, malformed -> 400
+		QByteArray huge = "POST / HTTP/1.1\r\nContent-Length: 999999999\r\n\r\n{";
+		PT_CHECK(P::try_extract_http_body(huge, out) == P::HttpAssembleResult::TooLarge);
+		QByteArray bad = "POST / HTTP/1.1\r\nContent-Length: abc\r\n\r\n{}";
+		PT_CHECK(P::try_extract_http_body(bad, out) == P::HttpAssembleResult::BadRequest);
+		QByteArray big_no_header(P::kMaxRequestBytes + 1, 'x');
+		PT_CHECK(P::try_extract_http_body(big_no_header, out) == P::HttpAssembleResult::TooLarge);
+		std::cout << "[PASS] SC-02 GSI HTTP request assembled from 3 chunks, size limits enforced" << std::endl;
+	}
 }
 
 void test_lol_api_parsing()
