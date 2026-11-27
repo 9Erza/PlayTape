@@ -12,8 +12,11 @@ clip library, simple trim/export) built as a **fork of OBS Studio**
 
 - Product vision (PL): `docs/playtape/PRODUCT_VISION.md`
 - Current state and what is verified: `docs/playtape/STATUS.md`  ← start here
-- What to do next: `docs/playtape/ROADMAP.md`
-- Architecture (PL): `docs/playtape/ARCHITECTURE.md`
+- What to do next: `docs/playtape/ROADMAP.md` (ordered task list) and
+  `docs/playtape/BACKLOG.md` (one card per task: files, steps, acceptance criteria)
+- Why those tasks exist: `docs/playtape/AUDIT_2026-11-27.md` (findings with IDs like `R-1`)
+- What only the owner can test (games, FPS, anti-cheat): `docs/playtape/MANUAL_TEST_CHECKLIST.md`
+- Architecture (PL, partly outdated — describes M1; see audit A-5): `docs/playtape/ARCHITECTURE.md`
 - Build / test / run (PL): `docs/playtape/DEVELOPMENT.md`
 - Upstream sync rules (PL): `docs/playtape/UPSTREAM_STRATEGY.md`
 - Licensing (PL): `docs/playtape/LICENSING.md`
@@ -61,7 +64,72 @@ cd build_x64\rundir\RelWithDebInfo\bin\64bit; .\PlayTape.exe --portable --multi
 
 Agents on Linux/macOS cloud machines **cannot build or run** this project. In that
 case: make the change, keep it small, say clearly in the PR that it was not
-compiled, and list what the owner must build/test on Windows.
+compiled, and list what the owner must build/test on Windows. Re-read your diff
+for compile errors (includes, signatures, Qt/OBS API names) — nobody else will
+catch them before the owner builds.
+
+What *does* run on Linux today: Python scripts in `scripts/` (e.g.
+`scripts/check-locale.py` once task T-05 lands). After task T-02 the pure-logic
+library will build and test on Linux too — the command will be documented here.
+
+> **Test warning (until task T-01 is merged):** all tests use `assert()`, which
+> MSVC removes in `RelWithDebInfo` (`/DNDEBUG`). A green `test-playtape-core.exe`
+> currently proves nothing. Do T-01 first, and use `PT_CHECK` in new tests.
+
+## How to work autonomously
+
+1. Read `STATUS.md`, then `ROADMAP.md`. Pick the **first unchecked task in the
+   lowest milestone** whose dependencies are done and which is not marked 👤
+   (owner only) or ❓ (waiting for an owner decision). If the owner named a
+   task, do that one instead.
+2. Open its card in `BACKLOG.md` and the referenced finding in the audit. The
+   card lists files, steps and acceptance criteria — treat acceptance criteria
+   as the definition of done. If the code no longer matches the card (someone
+   already changed it), adapt and say so in the PR.
+3. One task = one branch = one PR to `main`. Branch: `agent/<task-id>-<slug>`
+   (e.g. `agent/r-01-buffer-length`) unless your harness assigns a branch name.
+   PR title: `fix(playtape): R-01 apply replay buffer length`.
+4. PR description must contain: task ID and link to the card; what changed;
+   **Compiled: yes/no**; tests added/changed; **manual test steps for the owner**
+   (copy the relevant row from `MANUAL_TEST_CHECKLIST.md`); risks.
+5. In the same PR: tick the task in `ROADMAP.md` (`✅`, or `🧪` if it still needs
+   an owner test) with the PR link, and add a short dated entry to `STATUS.md`.
+6. Found a new bug? Add a new card to `BACKLOG.md` (next free ID in that area)
+   and a row in `ROADMAP.md`. Don't fix unrelated things inside another task's PR.
+7. Never make owner decisions (`DEC-*` in `BACKLOG.md`) yourself. If a task
+   needs one, skip to the next task and mention it in your final report.
+8. If a task is bigger than its size estimate, split it (e.g. `A-01a`, `A-01b`)
+   and ship the first part.
+
+## Known pitfalls in this codebase (read before coding)
+
+- **Threads.** `GameDiscoveryService` calls its listeners from a WinEvent-hook
+  thread and a reconciliation thread; OBS hotkey callbacks come from the OBS
+  hotkey thread. Do **not** call Qt widgets, start `QTimer`/`QTcpServer`, or call
+  OBS frontend functions that touch the UI from those threads. Until task R-04
+  lands, marshal to the main thread with
+  `QMetaObject::invokeMethod(qApp, [..]{ .. }, Qt::QueuedConnection)`.
+- **Paths are UTF-8 strings, Windows APIs are not.** Never construct
+  `std::filesystem::path` from a UTF-8 `std::string` directly (MSVC uses the ANSI
+  code page). Use `std::filesystem::u8path` / the helper from task L-05, `QString`,
+  or wide Win32 APIs (`CreateFileW`). Test with Polish characters (`ąćęłńóśźż`).
+- **OBS config files.** `obs_frontend_get_profile_config()` (basic.ini: output,
+  video), `obs_frontend_get_user_config()` (user.ini) and the app config
+  (`App()->GetAppConfig()`, global.ini) are different files. Check which one OBS
+  actually reads for a key before writing it (see audit U-1).
+- **Don't silently overwrite the user's OBS settings** (resolution, FPS, encoder,
+  rate control). Set defaults once; change values only on explicit user action.
+- **Replay buffer length** lives in OBS (`SimpleOutput/RecRBTime`, `AdvOut/RecRBTime`),
+  not only in PlayTape's `Config` (audit R-1).
+- **UI strings:** use `tr_text("PlayTape.Area.Key", ...)`/`obs_module_text` and add
+  the key to both `.ini` files. There are ~340 legacy hardcoded Polish strings
+  (task I-01) — don't add new ones.
+- **`playtape_workspace.cpp` is 6,000+ lines.** Don't add new views or settings
+  pages to it; create a new file (see task A-01) and keep the workspace as glue.
+- **Polling.** No new periodic timers that run while the window is hidden or no
+  game is running. Prefer OBS signals (`hooked`/`unhooked`, frontend events).
+- **Tests run headless with `set_test_mode(true)`** on the services; OBS frontend
+  calls are skipped in test mode. Keep new OBS calls behind the same guard.
 
 ## Rules
 
@@ -89,6 +157,7 @@ compiled, and list what the owner must build/test on Windows.
    (root `.gitignore` excludes everything not explicitly allowed).
 10. **GitHub Actions:** upstream OBS workflows were removed on purpose (they would
     burn private-repo minutes and can't build PlayTape as-is). Don't restore them.
+    A small PlayTape-specific Linux workflow is allowed only via task T-04.
 11. **Docs:** when you finish a task, update `docs/playtape/STATUS.md` (and
     ROADMAP.md if scope changed). Bigger milestones get their own
     `docs/playtape/M<n><x>_<NAME>.md` report, like the existing ones.

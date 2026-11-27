@@ -14,14 +14,20 @@ PlayTape to fork OBS Studio z własnym interfejsem (Qt 6) i całą logiką w plu
 `plugins/playtape-core`. Etapy M1–M5F są zrobione: wykrywanie gier, automatyczny
 replay buffer, profile gier, kompozytor scen, mikser audio, biblioteka i edytor
 klipów, tray/autostart, diagnostyka, smart clips (CS2 GSI, LoL API), redesign UI,
-instalator (Inno Setup) i paczka portable. `test-playtape-core.exe`: 100% PASS
-(stan z M5-F).
+instalator (Inno Setup) i paczka portable.
+
+**Audyt 2026-11-27** ([`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md)) pokazał, że produkt
+nie jest jeszcze gotowy dla użytkowników: m.in. testy są fałszywie zielone (T-1),
+ustawienie długości bufora nie działa (R-1), auto-aktualizator OBS nadal może łączyć
+się z siecią (U-1), fallback przechwytywania nie działa przy aktywnym buforze (C-1).
+Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BACKLOG.md).
+Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (zaczyna się od T-01).
 
 ## Co jest zweryfikowane, a co nie
 
 | Obszar | Stan |
 |---|---|
-| Testy jednostkowe `test-playtape-core` (14–15 pakietów) | PASS (M5-F, 2026-11-14) |
+| Testy jednostkowe `test-playtape-core` (14–15 pakietów) | Raportowane PASS (M5-F), ale **niewiarygodne**: `assert()` wyłączone w `RelWithDebInfo` (audyt T-1). Do naprawy w T-01 |
 | Paczka portable + instalator (`verify-package.ps1`) | PASS (M5-F) |
 | Nagrywanie/replay w CS2 przez właściciela | Testowane ręcznie; M5-F naprawił błędy z tych testów (4:3 stretched, układ zakładki Gry). Ponowny test po M5-F: **NIE ZROBIONY** |
 | Wpływ na FPS / frametime w grze (1% low) | **NOT TESTED** (M5-B) |
@@ -32,12 +38,24 @@ instalator (Inno Setup) i paczka portable. `test-playtape-core.exe`: 100% PASS
 
 ## Znane otwarte sprawy
 
+- Pełna lista błędów i ryzyk z priorytetami: `AUDIT_2026-11-27.md`. Najważniejsze (P0):
+  T-1 (testy), R-1 (długość bufora), U-1 (aktualizator OBS / prywatność),
+  U-2 (atrapa weryfikacji aktualizacji — nie podłączać do sieci).
+- Interfejs ma ~340 polskich napisów na sztywno — wersja angielska jest mieszana (I-1).
 - Repo dopiero trafiło na GitHuba (2026-11-27); wcześniej istniało tylko lokalnie.
 - Wcześniejsza wersja WinUI 3 (osobna architektura) została porzucona i usunięta
   z GitHuba. Nie wracać do niej.
 - Licencja: docelowo GPL (patrz `LICENSING.md`), ale repo jest prywatne. Przed
   publiczną dystrybucją binarek trzeba udostępnić źródła (wymóg GPL).
 - Brak automatycznego CI: buildy i testy uruchamia się lokalnie na Windows.
+
+## Dziennik zmian (wpisy agentów)
+
+Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-27 · audyt · (ten PR) · audyt kodu/UX, `AUDIT_2026-11-27.md`, `BACKLOG.md`,
+  `MANUAL_TEST_CHECKLIST.md`, nowa `ROADMAP.md`, zasady pracy autonomicznej w `AGENTS.md` ·
+  tylko dokumentacja, kodu nie zmieniano · nie dotyczy
 
 ## Historia wersji
 

@@ -1,0 +1,48 @@
+# PlayTape — Ręczna lista testów (dla właściciela)
+
+> Agenci nie mogą uruchamiać gier ani mierzyć FPS. Te testy robi właściciel na Windows.
+> Wyniki wpisz do `STATUS.md` (tabela „Co jest zweryfikowane”) z datą i wersją.
+> Zawsze uruchamiaj build deweloperski z `--portable --multi`.
+> Format wyniku: ✅ działa / ❌ nie działa (+ co się stało, log z `config/PlayTape/logs`) / ⏭ pominięte.
+
+## A. Szybki test po każdym większym PR (≈10 min)
+
+| # | Krok | Oczekiwany wynik |
+|---|---|---|
+| A1 | `test-playtape-core.exe` (po T-01) | Kod wyjścia 0, „0 failures” |
+| A2 | Start aplikacji | Okno PlayTape, brak okien OBS, brak komunikatów o aktualizacji OBS |
+| A3 | Uruchom CS2 (lub inną grę z biblioteki Steam) | W ciągu ~5 s: stan „Aktywna gra”, bufor „Aktywny” |
+| A4 | Graj 1–2 min, naciśnij skrót zapisu | Klip w bibliotece; długość ≈ ustawiona długość bufora; (po UX-01) słychać dźwięk |
+| A5 | Odtwórz klip w PlayTape i w Windows „Filmy i TV”/przeglądarce | Obraz i dźwięk gry, nie czarny ekran |
+| A6 | Alt+Tab na pulpit i z powrotem | Bufor nadal działa, sesja się nie restartuje |
+| A7 | Zamknij grę | Po okresie karencji (domyślnie 5 s) bufor się zatrzymuje; użycie GPU przez PlayTape spada |
+| A8 | Zminimalizuj do zasobnika, odczekaj 1 min | CPU PlayTape ≈ 0% w Menedżerze zadań |
+| A9 | Zamknij aplikację z zasobnika | Proces kończy się w < 5 s |
+
+## B. Testy wymagane przez konkretne zadania
+
+| Test | Dla zadania | Jak | Oczekiwany wynik |
+|---|---|---|---|
+| **Cisza sieciowa przy starcie** | U-01 | Windows Firewall: reguła blokująca + log, albo Procmon / Resource Monitor → Sieć, filtr `PlayTape.exe`; start aplikacji, 2 min bezczynności | Zero połączeń wychodzących (wyjątek: 127.0.0.1 przy włączonych Smart Clips) |
+| **Długość bufora** | R-01 | Ustaw 30 s → zapisz klip w grze; zmień na 90 s w trakcie gry | 1) klip ≈30 s; 2) komunikat o odroczeniu; po ponownym starcie bufora klip ≈90 s |
+| **CBR przeżywa restart** | R-05 | Ustawienia → Nagrywanie → CBR 20 Mb/s → Zastosuj → wyjdź z gry i wejdź ponownie | ffprobe/MediaInfo klipu pokazuje ~20 Mb/s; w trybie Klasyczny OBS ustawienie nadal CBR |
+| **Fallback przechwytywania** | C-01 | CS2 uruchomione **bez** `-allow_third_party_software`, metoda Game Capture | Po kilku sekundach przełączenie na Window Capture, klip nie jest czarny |
+| **Tytuł z dwukropkiem** | C-02 | Gra, której tytuł okna zawiera „:” (sprawdź tytuł w Menedżerze zadań) | Game Capture łapie obraz |
+| **Polskie znaki w ścieżce** | L-05 | Folder nagrań `C:\Test\Nagrania ąćęłńóśźż`; jeśli możliwe: konto Windows z polską literą w nazwie | Zapis, miniatury, biblioteka, eksport, paczka diagnostyczna działają |
+| **Ustawienia audio OBS** | AU-01 | Tryb Klasyczny OBS → Ustawienia → Dźwięk → OK; wróć do PlayTape; nagraj klip | Mikrofon nie włączył się sam; klip ma dźwięk gry |
+| **GSI CS2** | SC-01, SC-02, R-04 | Włącz Smart Clips (CS2), uruchom CS2 po starcie PlayTape, zrób kill/headshot | Zdarzenie w diagnostyce, smart clip zapisany |
+| **Kodek domyślny** | E-01 | Świeży profil (portable od zera) → klip → wyślij na Discord i otwórz na telefonie | Podgląd na Discordzie, odtwarzanie na telefonie |
+| **Hook podpisany** | C-06 | CS2 w trybie zaufanym (bez flag), Valorant | Game Capture działa, brak ostrzeżeń anti-cheat |
+| **Wykrywanie nieznanych gier** | D-01a | Gra spoza Steam/Epic w pełnym ekranie; YouTube w przeglądarce na pełnym ekranie | Gra wykryta (lub propozycja „To gra”); przeglądarka **nie** |
+| **Duża biblioteka** | L-01 | Folder z ≥ 300 klipami, pierwsze otwarcie Klipów | UI reaguje od razu, metadane doczytują się stopniowo |
+| **FPS / frametime** | P-01 | Metoda z `M5B_REAL_WORLD_STABILITY.md`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
+| **Wariant slim** | B-01 | Porównaj paczkę pełną i slim | Rozmiar paczki, RAM w idle, czas startu → `STATUS.md` |
+
+## C. Przed wydaniem publicznym (M10)
+
+- Instalacja na czystym Windows 11 (VM lub drugi komputer), bez Visual C++ Redistributable.
+- Instalator: instalacja, aktualizacja z poprzedniej wersji, deinstalacja — folder nagrań nietknięty.
+- Autostart z Windows + start zminimalizowany.
+- Interfejs w języku angielskim (OBS → English) — brak polskich tekstów (po I-01).
+- 3 gry różnych typów: DX11, DX12, Vulkan; jedna w oknie bez ramki, jedna w pełnym ekranie.
+- Długa sesja (≥ 2 h gry) — brak wycieku pamięci (RAM PlayTape na początku i na końcu).
