@@ -88,6 +88,7 @@ struct CaptureStatus {
 
 using CaptureStateCallback = std::function<void(const CaptureStatus &status)>;
 
+// Threading (R-04): call public methods from the Qt main thread only; see core/main_thread.hpp.
 class CaptureStateManager {
 public:
 	static CaptureStateManager &instance();

@@ -7,6 +7,10 @@
 
 #include "pt_check.hpp"
 #include <iostream>
+#include <thread>
+#include <vector>
+#include <QCoreApplication>
+#include "../core/main_thread.hpp"
 #include <windows.h>
 
 namespace playtape::tests {
@@ -195,6 +199,51 @@ void run_game_discovery_tests()
 
 		discovery.remove_session_listener(listener_key);
 		std::cout << "[PASS] GameDiscoveryService state transitions (Foreground -> Alt+Tab Background -> Refocus -> Candidate)" << std::endl;
+	}
+
+	// R-04: listeners are never called on a worker thread
+	{
+		auto &discovery = GameDiscoveryService::instance();
+		core::set_main_thread_dispatch(core::MainThreadDispatch::Queued);
+
+		const std::thread::id main_id = std::this_thread::get_id();
+		std::vector<std::thread::id> callback_threads;
+		void *key = reinterpret_cast<void *>(0x5678);
+		discovery.add_session_listener(key, [&](const GameSessionInfo &) {
+			callback_threads.push_back(std::this_thread::get_id());
+		});
+
+		platform::ForegroundWindowEvent evt;
+		evt.hwnd = reinterpret_cast<HWND>(0x1000);
+		evt.pid = 4444;
+		evt.creation_time = 5000000;
+		evt.exe_path = L"C:\\Games\\TestAction\\test_action.exe";
+		evt.exe_name = "test_action.exe";
+		evt.window_title = "Test Action Game v1.0";
+
+		// Make the event a state change: put the game in the background first
+		platform::ForegroundWindowEvent explorer;
+		explorer.hwnd = reinterpret_cast<HWND>(0x2000);
+		explorer.pid = 1000;
+		explorer.creation_time = 100000;
+		explorer.exe_path = L"C:\\Windows\\explorer.exe";
+		explorer.exe_name = "explorer.exe";
+		explorer.window_title = "File Explorer";
+		discovery.trigger_process_event(explorer);
+		QCoreApplication::processEvents();
+		callback_threads.clear();
+
+		std::thread worker([&]() { discovery.trigger_process_event(evt); });
+		worker.join();
+		PT_CHECK(callback_threads.empty()); // queued, not run on the worker
+		QCoreApplication::processEvents();
+		PT_CHECK(callback_threads.size() == 1);
+		PT_CHECK(!callback_threads.empty() && callback_threads.front() == main_id);
+
+		discovery.remove_session_listener(key);
+		core::set_main_thread_dispatch(core::MainThreadDispatch::Immediate);
+		discovery.trigger_process_event(explorer); // leave the game in background like before
+		std::cout << "[PASS] R-04: GameDiscoveryService listeners run on the main thread" << std::endl;
 	}
 
 	std::cout << "All Game Discovery tests PASSED successfully!\n" << std::endl;

@@ -77,3 +77,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## R-07 — auto-zapis po wyjściu z gry (dopisane przez agenta)
 - [ ] Włącz „Automatycznie zapisz klip po zakończeniu gry”, zagraj chwilę, wyjdź z gry → w bibliotece pojawia się klip z końcówki gry, potem bufor się zatrzymuje (po okresie grace).
 - [ ] Z wyłączoną opcją wyjście z gry nie tworzy klipu.
+
+## R-04 — jeden wątek dla serwisów (dopisane przez agenta)
+- [ ] Start i wyjście z gry 5× z rzędu, Alt+Tab, przełączenie między dwiema grami: brak zawieszeń, bufor startuje i zatrzymuje się poprawnie (także po okresie grace).
+- [ ] Skrót zapisu klipu (hotkey) działa w grze.
+- [ ] GSI CS2 odbiera zdarzenia, gdy CS2 uruchomiono po PlayTape.

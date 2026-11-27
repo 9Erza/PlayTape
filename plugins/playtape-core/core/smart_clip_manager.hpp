@@ -17,6 +17,7 @@ namespace playtape::core {
 
 using SmartClipStatusListener = std::function<void()>;
 
+// Threading (R-04): call public methods from the Qt main thread only; see core/main_thread.hpp.
 class SmartClipManager {
 public:
 	static SmartClipManager &instance();

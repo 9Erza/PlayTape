@@ -17,6 +17,7 @@ namespace playtape {
 
 using ReplayStateCallback = std::function<void(ReplayState state, ReplayOwnership ownership, const ReplayDiagnostics &diag)>;
 
+// Threading (R-04): call public methods from the Qt main thread only; see core/main_thread.hpp.
 class ReplayController {
 public:
 	static ReplayController &instance();
@@ -93,7 +94,7 @@ private:
 	// Grace period timer proc
 	void schedule_stop_grace_period(uint32_t seconds);
 	void cancel_scheduled_stop();
-	void grace_period_worker(uint32_t seconds, uint64_t session_id);
+	void on_grace_period_expired(uint64_t session_id);
 
 	std::atomic<bool> initialized_{false};
 	mutable std::recursive_mutex mutex_;
@@ -121,7 +122,6 @@ private:
 	// Grace period cancellation
 	std::atomic<bool> scheduled_stop_active_{false};
 	std::atomic<uint64_t> stop_session_counter_{0};
-	std::thread grace_period_thread_;
 
 	bool test_mode_ = false;
 

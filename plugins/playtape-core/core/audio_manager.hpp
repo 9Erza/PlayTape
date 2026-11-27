@@ -72,6 +72,7 @@ struct AudioDeviceInfo {
 	std::string name;
 };
 
+// Threading (R-04): call public methods from the Qt main thread only; see core/main_thread.hpp.
 class AudioManager {
 public:
 	static AudioManager &instance();

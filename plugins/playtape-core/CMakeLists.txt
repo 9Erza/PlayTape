@@ -27,6 +27,7 @@ target_sources(
     core/replay_controller.hpp
     core/replay_controller.cpp
     core/obs_profile_migration.cpp
+    core/main_thread.cpp
     core/service_manager.hpp
     core/service_manager.cpp
     core/game_profile.hpp
@@ -225,6 +226,7 @@ add_executable(
   core/game_discovery_service.cpp
   core/replay_controller.cpp
   core/obs_profile_migration.cpp
+  core/main_thread.cpp
   core/service_manager.cpp
   core/game_profile_manager.cpp
   core/capture_state_manager.cpp

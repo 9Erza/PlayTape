@@ -6,6 +6,7 @@
 #include "recording_diagnostics.hpp"
 #include "recording_profile.hpp"
 #include "obs_profile_migration.hpp"
+#include "main_thread.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <QCoreApplication>
@@ -226,6 +227,7 @@ CaptureSourceStatus ReplayController::check_current_scene_capture_source()
 
 bool ReplayController::start_replay(ReplayOwnership initiator)
 {
+	PT_ASSERT_MAIN_THREAD();
 	bool should_start_obs = false;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -309,6 +311,7 @@ output_fail:
 
 bool ReplayController::stop_replay(bool user_forced)
 {
+	PT_ASSERT_MAIN_THREAD();
 	bool should_stop = false;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -767,6 +770,7 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 
 void ReplayController::handle_game_session_changed(const GameSessionInfo &session)
 {
+	PT_ASSERT_MAIN_THREAD();
 	switch (session.state) {
 	case GameSessionState::GameRunningForeground: {
 		cancel_scheduled_stop();
@@ -848,11 +852,9 @@ void ReplayController::schedule_stop_grace_period(uint32_t seconds)
 
 	Logger::info("Scheduling Replay Buffer stop in " + std::to_string(seconds) + " seconds (grace period)...");
 
-	if (grace_period_thread_.joinable()) {
-		grace_period_thread_.join();
-	}
-
-	grace_period_thread_ = std::thread(&ReplayController::grace_period_worker, this, seconds, current_session);
+	// R-04: main-thread timer instead of a sleeping worker thread
+	core::post_to_main_delayed(static_cast<int>(seconds) * 1000,
+				   [this, current_session]() { on_grace_period_expired(current_session); });
 }
 
 void ReplayController::cancel_scheduled_stop()
@@ -862,21 +864,10 @@ void ReplayController::cancel_scheduled_stop()
 		++stop_session_counter_;
 		Logger::info("Cancelling scheduled Replay Buffer stop (game refocused or new game started).");
 	}
-
-	if (grace_period_thread_.joinable()) {
-		grace_period_thread_.join();
-	}
 }
 
-void ReplayController::grace_period_worker(uint32_t seconds, uint64_t session_id)
+void ReplayController::on_grace_period_expired(uint64_t session_id)
 {
-	for (uint32_t i = 0; i < seconds * 10; ++i) {
-		if (!scheduled_stop_active_.load() || stop_session_counter_.load() != session_id) {
-			return; // Cancelled
-		}
-		std::this_thread::sleep_for(std::chrono::milliseconds(100));
-	}
-
 	if (scheduled_stop_active_.load() && stop_session_counter_.load() == session_id) {
 		scheduled_stop_active_.store(false);
 		Logger::info("Grace period expired. Stopping auto Replay Buffer.");

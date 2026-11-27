@@ -4,6 +4,7 @@
 #include <obs-module.h>
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
+#include "../core/main_thread.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
@@ -66,6 +67,9 @@ int main(int argc, char *argv[])
 {
 	configure_headless_qt();
 	QApplication app(argc, argv);
+	// R-04: tests run without an event loop; core posts execute inline (see test_game_discovery
+	// for the queued, cross-thread case).
+	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)

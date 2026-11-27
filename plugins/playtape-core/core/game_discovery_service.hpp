@@ -47,6 +47,8 @@ private:
 	void handle_foreground_event(const platform::ForegroundWindowEvent &evt);
 	void reconciliation_thread_proc();
 	void notify_listeners(const GameSessionInfo &session);
+	void deliver_to_listeners(const GameSessionInfo &session); // main thread only
+	void finish_exit_transition(uint32_t pid);
 
 	std::atomic<bool> initialized_{false};
 	std::atomic<bool> stop_reconciliation_{false};

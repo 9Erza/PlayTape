@@ -14,6 +14,7 @@ namespace playtape::core {
 
 using ProfileChangeCallback = std::function<void(const GameProfile &profile)>;
 
+// Threading (R-04): call public methods from the Qt main thread only; see core/main_thread.hpp.
 class GameProfileManager {
 public:
 	static GameProfileManager &instance();
