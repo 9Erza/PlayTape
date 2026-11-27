@@ -156,6 +156,9 @@ void run_clip_editor_tests()
 			 << "-f" << "lavfi" << "-i" << "testsrc=duration=3:size=1280x720:rate=30"
 			 << "-f" << "lavfi" << "-i" << "sine=frequency=1000:duration=3"
 			 << "-c:v" << "libx264" << "-pix_fmt" << "yuv420p"
+			 // Keyframe every 1s (OBS uses 1-2s). Fast mode is keyframe-aligned, so with the
+			 // x264 default GOP (250) a 1.0-2.0s cut would start at 0s and last ~2s.
+			 << "-g" << "30"
 			 << "-c:a" << "aac"
 			 << synthetic_src;
 

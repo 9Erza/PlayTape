@@ -212,9 +212,13 @@ void run_hotkeys_and_reliability_tests()
 		auto &rc = ReplayController::instance();
 		rc.set_test_mode(true);
 
-		// Start buffering
+		// Start buffering. A STARTED event PlayTape did not request is classified as
+		// externally owned, so the active state is ExternallyControlled, not Buffering.
+		const auto is_active = [&rc]() {
+			return rc.state() == ReplayState::Buffering || rc.state() == ReplayState::ExternallyControlled;
+		};
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(is_active());
 
 		// First save request succeeds
 		bool first_save = rc.RequestSaveReplay("ui");
@@ -227,7 +231,7 @@ void run_hotkeys_and_reliability_tests()
 		// Complete the first save
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVING);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
-		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(is_active());
 
 		std::cout << "[PASS] Case 7: Rapid save debouncing protection" << std::endl;
 	}

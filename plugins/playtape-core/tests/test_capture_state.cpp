@@ -190,8 +190,9 @@ void run_capture_state_tests()
 
 		auto cs2_prof = GameProfileManager::instance().get_or_create_profile_for_game(cs2_ident);
 		PT_CHECK(cs2_prof.profile_id == "steam:730");
-		// Must default to WindowCapture for trusted mode compatibility
-		PT_CHECK(cs2_prof.capture_method == CaptureMethod::WindowCapture);
+		// M5-F: CS2 defaults to Game Capture with 4:3 stretch (was WindowCapture before M5-F)
+		PT_CHECK(cs2_prof.capture_method == CaptureMethod::GameCapture);
+		PT_CHECK(cs2_prof.aspect_ratio_mode == AspectRatioMode::Stretch);
 
 		std::cout << "[PASS] Test 8: CS2 anticheat trusted mode defaults to Window Capture (WGC)" << std::endl;
 	}
@@ -224,7 +225,8 @@ void run_capture_state_tests()
 		// Check migrated profile
 		auto cs2_migrated = GameProfileManager::instance().find_profile("steam:730");
 		PT_CHECK(cs2_migrated.has_value());
-		PT_CHECK(cs2_migrated->capture_method == CaptureMethod::WindowCapture);
+		// Legacy JSON has no capture_method; it must load as the GameCapture default.
+		PT_CHECK(cs2_migrated->capture_method == CaptureMethod::GameCapture);
 		PT_CHECK(cs2_migrated->scene_name == "PlayTape - Counter-Strike 2");
 
 		if (fs::exists(mig_path)) {

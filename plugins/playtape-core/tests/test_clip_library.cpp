@@ -29,22 +29,24 @@ void run_clip_library_tests()
 	{
 		ClipMetadata meta;
 		meta.duration_seconds = 65.4;
-		PT_CHECK(meta.formatted_duration() == "1:05");
+		// Shipped UI format is zero-padded MM:SS / HH:MM:SS.
+		PT_CHECK(meta.formatted_duration() == "01:05");
 
 		meta.duration_seconds = 9.0;
-		PT_CHECK(meta.formatted_duration() == "0:09");
+		PT_CHECK(meta.formatted_duration() == "00:09");
 
 		meta.duration_seconds = 3661.0;
-		PT_CHECK(meta.formatted_duration() == "1:01:01");
+		PT_CHECK(meta.formatted_duration() == "01:01:01");
 
+		// Sizes below 1 GB are always shown in MB with one decimal.
 		meta.file_size_bytes = 512;
-		PT_CHECK(meta.formatted_size() == "512 B");
+		PT_CHECK(meta.formatted_size() == "0.0 MB");
 
 		meta.file_size_bytes = 1024 * 1024 * 45; // 45 MB
 		PT_CHECK(meta.formatted_size().find("45") != std::string::npos);
 
-		meta.file_size_bytes = 1024ULL * 1024ULL * 1024ULL * 2ULL + 1024ULL * 1024ULL * 500ULL; // 2.5 GB
-		PT_CHECK(meta.formatted_size().find("2.5") != std::string::npos);
+		meta.file_size_bytes = 1024ULL * 1024ULL * 1024ULL * 2ULL + 1024ULL * 1024ULL * 512ULL; // 2.5 GiB
+		PT_CHECK(meta.formatted_size() == "2.50 GB");
 
 		meta.width = 1920;
 		meta.height = 1080;
@@ -71,7 +73,7 @@ void run_clip_library_tests()
 		PT_CHECK(meta.codec_badge() == "HEVC");
 
 		meta.audio_track_count = 1;
-		PT_CHECK(meta.audio_tracks_badge().find("1") != std::string::npos);
+		PT_CHECK(meta.audio_tracks_badge() == "Stereo");
 
 		meta.audio_track_count = 2;
 		PT_CHECK(meta.audio_tracks_badge().find("2") != std::string::npos);
@@ -137,7 +139,12 @@ void run_clip_library_tests()
 	// Test 3: Clip Registration (Replay and Exported Clips)
 	{
 		auto &mgr = ClipIndexManager::instance();
-		mgr.initialize();
+		// Isolated index per run: a shared temp index leaks clips between runs and breaks
+		// the exact-count search/filter assertions below.
+		const std::string index_dir = (QDir::tempPath() + "/playtape_clip_index_test_" +
+					       QString::number(QDateTime::currentMSecsSinceEpoch()))
+						      .toStdString();
+		mgr.initialize(index_dir);
 
 		// Create a physical temporary dummy video file
 		QString temp_dir = QDir::tempPath() + "/playtape_clips_test_" + QString::number(QDateTime::currentMSecsSinceEpoch());
@@ -248,24 +255,21 @@ void run_clip_library_tests()
 		std::string c2 = make_clip("Replay_LoL_Baron.mp4", "League of Legends", "Baron Steal Smite");
 		std::string c3 = make_clip("Replay_Cyberpunk_Chase.mp4", "Cyberpunk 2077", "Police Chase");
 
-		// Search by title "Ace"
+		// Search by title "1v5" ("Ace" would also match "Chase")
 		ClipFilterOptions opt;
-		opt.search_query = "Ace";
+		opt.search_query = "1V5";
 		auto results = mgr.get_filtered_clips(opt);
-		PT_CHECK(results.size() == 1);
-		PT_CHECK(results[0].id == c1);
+		PT_CHECK(results.size() == 1 && results[0].id == c1);
 
 		// Search by game "League"
 		opt.search_query = "league";
 		results = mgr.get_filtered_clips(opt);
-		PT_CHECK(results.size() == 1);
-		PT_CHECK(results[0].id == c2);
+		PT_CHECK(results.size() == 1 && results[0].id == c2);
 
 		// Search by filename part "Chase"
 		opt.search_query = "chase";
 		results = mgr.get_filtered_clips(opt);
-		PT_CHECK(results.size() == 1);
-		PT_CHECK(results[0].id == c3);
+		PT_CHECK(results.size() == 1 && results[0].id == c3);
 
 		// Empty search returns all 3
 		opt.search_query = "";
@@ -311,8 +315,7 @@ void run_clip_library_tests()
 		// Filter by GameBeta
 		opt.game_name = "GameBeta";
 		r = mgr.get_filtered_clips(opt);
-		PT_CHECK(r.size() == 1);
-		PT_CHECK(r[0].id == c3);
+		PT_CHECK(r.size() == 1 && r[0].id == c3);
 
 		// Filter by Favorites Only
 		opt.game_name = "";
