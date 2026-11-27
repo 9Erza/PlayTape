@@ -30,8 +30,35 @@ extern "C" obs_module_t *obs_current_module(void)
 	return nullptr;
 }
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+// The test binary must never show a window or a modal error dialog (it is run
+// while the owner may be gaming). Force Qt's headless "minimal" platform and
+// point Qt at the platform plugins shipped next to Qt6Core.dll (the OBS rundir),
+// since test-playtape-core.exe does not live in the rundir itself.
+static void configure_headless_qt()
+{
+	if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
+		qputenv("QT_QPA_PLATFORM", "minimal");
+#ifdef _WIN32
+	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+	if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM_PLUGIN_PATH")) {
+		HMODULE qt_core = GetModuleHandleW(L"Qt6Core.dll");
+		wchar_t path[MAX_PATH] = {};
+		if (qt_core && GetModuleFileNameW(qt_core, path, MAX_PATH) > 0) {
+			std::wstring dir(path);
+			dir = dir.substr(0, dir.find_last_of(L"\\/")) + L"\\platforms";
+			_wputenv_s(L"QT_QPA_PLATFORM_PLUGIN_PATH", dir.c_str());
+		}
+	}
+#endif
+}
+
 int main(int argc, char *argv[])
 {
+	configure_headless_qt();
 	QApplication app(argc, argv);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
