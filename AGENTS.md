@@ -174,7 +174,9 @@ library will build and test on Linux too — the command will be documented here
    (root `.gitignore` excludes everything not explicitly allowed).
 10. **GitHub Actions:** upstream OBS workflows were removed on purpose (they would
     burn private-repo minutes and can't build PlayTape as-is). Don't restore them.
-    A small PlayTape-specific Linux workflow is allowed only via task T-04.
+    The only allowed workflow is `.github/workflows/playtape-logic.yml` (T-04):
+    Linux build/test of `playtape-logic` + `check-locale.py`. Don't add Windows/OBS
+    workflows without an owner decision (self-hosted runner).
 11. **Docs:** when you finish a task, update `docs/playtape/STATUS.md` (and
     ROADMAP.md if scope changed). Bigger milestones get their own
     `docs/playtape/M<n><x>_<NAME>.md` report, like the existing ones.

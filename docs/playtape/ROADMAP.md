@@ -60,7 +60,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | 🧪 | T-02a | Biblioteka `playtape-logic` (VDF/ACF/Epic, semver, ciąg okna) + testy, samodzielny CMake/ctest (zbudowane i przetestowane samodzielnie MSVC; **Linux NOT TESTED**) | P1 | M | T-01 |
 | ✅ | T-02b | Przenieść resztę do `logic/`: `calculate_*` z `recording_profile`, matematyka aspect-fit, maszyna stanów sesji, `highlight_rules` (bez `QJsonObject`) (PR #3; zbudowane, testy PASS) | P1 | M | T-02a |
 | ✅ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów (`playtape-core-static`) (PR #3) | P2 | M | T-02 |
-| ⬜ ❓ | T-04 | CI: Linux (logika + lokalizacja), opcjonalnie self-hosted Windows | P2 | M | T-02, DEC-4 |
+| ✅ | T-04 | CI: Linux (logika + lokalizacja) (PR #20; workflow `playtape-logic.yml`) | P2 | M | T-02, DEC-4 |
 | ✅ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` (zbudowane; DLL bez flag demo) | P2 | S | — |
 | ✅ | E-03 | Jedno źródło wersji + `scripts/bump-version.ps1` (zbudowane; PlayTape.exe 0.18.2-m5f z `playtape-version.cmake`) | P2 | S | — |
 | ✅ | C-03 | Zarządzanie wyłącznie własnymi źródłami przechwytywania (PR #3; test logiki planu źródeł) | P1 | M | R-04 |
