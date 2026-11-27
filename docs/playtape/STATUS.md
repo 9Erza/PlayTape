@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-01c1 · PR #8 · karta „Ostatnio Zapisana Powtórka” wyciągnięta do
+  `frontend/views/recent_clip_card.*`: własne `refresh()`, miniatura/placeholder, badge,
+  przyciski odtwarzania/edycji (sygnały do workspace) i otwierania folderu.
+  `playtape_workspace.cpp`: 4 574 → 4 332 linie · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: miniatura i
+  przyciski karty **NOT TESTED**
+
 - 2026-11-27 · A-01b · PR #7 · widok Klipów wyciągnięty do `frontend/views/clips_view.*`:
   `ClipsView` opakowuje `ClipLibraryWidget` i przekazuje sygnały `edit_clip_requested` /
   `play_clip_requested`; workspace trzyma tylko wskaźnik do biblioteki · skompilowane: **tak**,
