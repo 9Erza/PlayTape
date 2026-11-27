@@ -33,6 +33,9 @@ class HotkeyRowWidget;
 class ClipLibraryWidget;
 class DiagnosticsSettingsPage;
 class AudioSettingsPage;
+class ApplicationSettingsPage;
+class HotkeysSettingsPage;
+class SmartClipsSettingsPage;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -157,26 +160,17 @@ private slots:
 	void on_clips_open_folder_clicked();
 	void on_clips_refresh_clicked();
 
-	void on_hotkey_setting_changed(int id, const QString &combo);
 	void handle_replay_saved_feedback();
 	void on_notification_close_clicked();
 
 	void on_settings_duration_changed(int value);
 	void on_settings_auto_replay_toggled(bool checked);
 	void on_settings_auto_save_toggled(bool checked);
-	void on_settings_preview_startup_toggled(bool checked);
-	void on_settings_ui_mode_changed(int index);
 	void on_settings_browse_folder_clicked();
 	void on_settings_reset_folder_clicked();
 	void on_composition_doctor_clicked();
 
 	// M3-E Background Runtime & System Tray
-	void on_settings_autostart_toggled(bool checked);
-	void on_settings_start_minimized_toggled(bool checked);
-	void on_settings_close_action_changed(int index);
-	void on_settings_notifications_toggled(bool checked);
-	void on_settings_notify_saved_toggled(bool checked);
-	void on_settings_notify_errors_toggled(bool checked);
 	void on_about_playtape_clicked();
 
 	// Audio Settings Slots (M2-D)
@@ -200,16 +194,6 @@ private slots:
 	void update_recording_summary_ui();
 
 	// M4-B Smart Clips Slots
-	void on_settings_smart_master_toggled(bool checked);
-	void on_settings_smart_cs2_toggled(bool checked);
-	void on_settings_smart_lol_toggled(bool checked);
-	void on_settings_smart_pre_roll_changed(int value);
-	void on_settings_smart_post_roll_changed(int value);
-	void on_settings_smart_cooldown_changed(int value);
-	void on_settings_smart_max_session_changed(int value);
-	void on_settings_smart_notifications_toggled(bool checked);
-	void on_install_cs2_gsi_clicked();
-	void update_smart_clips_ui();
 
 private:
 	void setup_ui();
@@ -225,7 +209,6 @@ private:
 	void update_replay_status_ui();
 	void update_window_title();
 	void update_hotkey_labels();
-	void update_hotkey_descriptions(uint32_t duration_sec);
 	void refresh_display_settings();
 	void validate_window_geometry();
 	bool eventFilter(QObject *watched, QEvent *event) override;
@@ -383,7 +366,6 @@ private:
 	QTimer *m_duration_apply_timer = nullptr;
 	QCheckBox *m_auto_replay_check = nullptr;
 	QCheckBox *m_auto_save_check = nullptr;
-	QCheckBox *m_preview_startup_check = nullptr;
 	QLabel *m_hardware_gpu_label = nullptr;
 	QLabel *m_hardware_encoder_label = nullptr;
 	QLabel *m_output_folder_label = nullptr;
@@ -424,36 +406,17 @@ private:
 	// Audio Settings View (A-01a: page extracted to frontend/views/settings/)
 	AudioSettingsPage *m_audio_settings_page = nullptr;
 
-	// Background Runtime Widgets (M3-E)
-	QCheckBox *m_autostart_checkbox = nullptr;
-	QCheckBox *m_start_minimized_checkbox = nullptr;
-	QComboBox *m_close_action_combo = nullptr;
-	QCheckBox *m_notifications_enabled_checkbox = nullptr;
-	QCheckBox *m_notify_saved_checkbox = nullptr;
-	QCheckBox *m_notify_errors_checkbox = nullptr;
-	QPushButton *m_about_btn = nullptr;
+	ApplicationSettingsPage *m_application_settings_page = nullptr;
 
 	// Diagnostics & Safe Updates (A-01a: page extracted to frontend/views/settings/)
 	DiagnosticsSettingsPage *m_diagnostics_page = nullptr;
 
-	// Smart Clips Widgets (M4-B)
-	QCheckBox *m_smart_master_check = nullptr;
-	QCheckBox *m_smart_cs2_check = nullptr;
-	QCheckBox *m_smart_lol_check = nullptr;
-	QSlider *m_smart_pre_slider = nullptr;
-	QSpinBox *m_smart_pre_spin = nullptr;
-	QSlider *m_smart_post_slider = nullptr;
-	QSpinBox *m_smart_post_spin = nullptr;
-	QSlider *m_smart_cooldown_slider = nullptr;
-	QSpinBox *m_smart_cooldown_spin = nullptr;
-	QSpinBox *m_smart_max_session_spin = nullptr;
-	QCheckBox *m_smart_notifications_check = nullptr;
-	QLabel *m_smart_status_lbl = nullptr;
+	// Smart Clips (A-01a: page extracted to frontend/views/settings/)
+	SmartClipsSettingsPage *m_smart_clips_page = nullptr;
 	QLabel *m_game_smart_status_lbl = nullptr;
-	QPushButton *m_smart_cs2_install_btn = nullptr;
 
-	// Hotkeys Settings (M3-B)
-	std::vector<HotkeyRowWidget *> m_hotkey_rows;
+	// Hotkeys Settings (A-01a: page extracted to frontend/views/settings/)
+	HotkeysSettingsPage *m_hotkeys_page = nullptr;
 
 	// Studio Audio Mixer Card (M2-D)
 	AudioMixerCard *m_audio_mixer = nullptr;

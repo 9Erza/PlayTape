@@ -29,6 +29,9 @@
 #include "delete_clip_dialog.hpp"
 #include "views/settings/diagnostics_page.hpp"
 #include "views/settings/audio_page.hpp"
+#include "views/settings/application_page.hpp"
+#include "views/settings/hotkeys_page.hpp"
+#include "views/settings/smart_clips_page.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -356,7 +359,11 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 
 	// Listen to SmartClipManager telemetry updates
 	ServiceManager::instance().smart_clip_manager().add_status_listener(this, [this]() {
-		QMetaObject::invokeMethod(this, "update_smart_clips_ui", Qt::QueuedConnection);
+		QMetaObject::invokeMethod(this, [this]() {
+		if (m_smart_clips_page) {
+			m_smart_clips_page->refresh_state();
+		}
+	}, Qt::QueuedConnection);
 	});
 
 	// Listen to ClipIndexManager changes & thumbnail events
@@ -644,10 +651,8 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		QTimer::singleShot(250, []() {
 			if (s_instance) {
 				s_instance->switch_tab(WorkspaceTab::Settings);
-				if (s_instance->m_smart_master_check) s_instance->m_smart_master_check->setChecked(true);
-				if (s_instance->m_smart_status_lbl) {
-					s_instance->m_smart_status_lbl->setStyleSheet("background-color: #1a1625; border: 1px solid #a855f7; border-radius: 4px; padding: 6px 10px; color: #c084fc; font-size: 11px;");
-					s_instance->m_smart_status_lbl->setText("⚡ Smart Clips: Aktywne nasłuchiwanie (CS2: 31337 • LoL: 2999) • Gotowy");
+				if (s_instance->m_smart_clips_page) {
+					s_instance->m_smart_clips_page->simulate_active_status();
 				}
 			}
 		});
@@ -2482,93 +2487,17 @@ void PlayTapeWorkspace::setup_settings_view()
 		}
 	});
 
-	// Card 4: Global Hotkeys (M3-B)
-	auto *hotkey_card = new QFrame(content);
-	hotkey_card->setProperty("class", "PlayTapeCard");
-	auto *hotkey_layout = new QVBoxLayout(hotkey_card);
-	hotkey_layout->setSpacing(12);
-
-	auto *hotkey_header_row = new QHBoxLayout();
-	auto *hotkey_hdr = new QLabel(tr_text("PlayTape.Settings.HotkeysGroup", "Skróty Klawiszowe (Globalne Hotkeye)"), hotkey_card);
-	hotkey_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	hotkey_header_row->addWidget(hotkey_hdr);
-	hotkey_header_row->addStretch(1);
-
-	auto *reset_all_btn = new QPushButton(tr_text("PlayTape.Settings.ResetAllHotkeys", "Przywróć domyślne"), hotkey_card);
-	reset_all_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	reset_all_btn->setStyleSheet("padding: 4px 12px; font-size: 11px;");
-	connect(reset_all_btn, &QPushButton::clicked, [this]() {
-		auto all = core::HotkeyManager::instance().get_all_hotkeys();
-		for (const auto &hk : all) {
-			core::HotkeyManager::instance().reset_to_default(hk.id);
-		}
-		for (auto *row : m_hotkey_rows) {
-			if (row) row->refresh_display();
-		}
+	// Card 4: Global Hotkeys (M3-B) — A-01a page
+	m_hotkeys_page = new HotkeysSettingsPage(content);
+	connect(m_hotkeys_page, &HotkeysSettingsPage::notification_requested, this,
+		[this](const QString &text) { show_notification(text); });
+	connect(m_hotkeys_page, &HotkeysSettingsPage::hotkeys_changed, this, [this]() {
 		update_hotkey_labels();
-		show_notification("Przywrócono domyślne skróty klawiszowe.");
+		update_window_title();
+		update_recent_clip_display();
 	});
-	hotkey_header_row->addWidget(reset_all_btn);
-	hotkey_layout->addLayout(hotkey_header_row);
 
-	auto *hotkey_sub = new QLabel(tr_text("PlayTape.Settings.HotkeysSub", "Globalne skróty klawiszowe działają w trakcie gry oraz przy zminimalizowanej aplikacji."), hotkey_card);
-	hotkey_sub->setStyleSheet("color: #64748b; font-size: 11px; margin-bottom: 4px;");
-	hotkey_layout->addWidget(hotkey_sub);
-
-	m_hotkey_rows.clear();
-
-	struct HotkeyInfo {
-		core::PlayTapeHotkeyId id;
-		QString title;
-		QString desc;
-	};
-
-	std::vector<HotkeyInfo> hk_infos = {
-		{core::PlayTapeHotkeyId::SaveReplay, tr_text("PlayTape.Hotkeys.SaveReplay", "Zapisz powtórkę"), tr_text("PlayTape.Hotkeys.SaveReplayDesc", "Zapisuje ostatnie 60 sekund gry do pliku MP4")},
-		{core::PlayTapeHotkeyId::ToggleReplay, tr_text("PlayTape.Hotkeys.ToggleReplay", "Włącz / Wyłącz bufor powtórek"), tr_text("PlayTape.Hotkeys.ToggleReplayDesc", "Ręczne włączanie lub zatrzymanie bufora Replay")},
-		{core::PlayTapeHotkeyId::TogglePreview, tr_text("PlayTape.Hotkeys.TogglePreview", "Przełącz podgląd wideo"), tr_text("PlayTape.Hotkeys.TogglePreviewDesc", "Włącza lub wyłącza renderowanie podglądu OBS")},
-		{core::PlayTapeHotkeyId::ToggleMicMute, tr_text("PlayTape.Hotkeys.ToggleMicMute", "Wycisz / Odcisz mikrofon"), tr_text("PlayTape.Hotkeys.ToggleMicMuteDesc", "Przełącza wyciszenie aktywnego mikrofonu")},
-		{core::PlayTapeHotkeyId::PushToTalk, tr_text("PlayTape.Hotkeys.PushToTalk", "Naciśnij, aby mówić (Push-to-Talk)"), tr_text("PlayTape.Hotkeys.PushToTalkDesc", "Aktywuje mikrofon tylko podczas przytrzymania klawisza")},
-		{core::PlayTapeHotkeyId::PushToMute, tr_text("PlayTape.Hotkeys.PushToMute", "Naciśnij, aby wyciszyć (Push-to-Mute)"), tr_text("PlayTape.Hotkeys.PushToMuteDesc", "Wycisza mikrofon podczas przytrzymania klawisza")},
-		{core::PlayTapeHotkeyId::ToggleRecording, tr_text("PlayTape.Hotkeys.ToggleRecording", "Rozpocznij / Zatrzymaj nagrywanie"), tr_text("PlayTape.Hotkeys.ToggleRecordingDesc", "Pełne nagrywanie sesji gry (Hybrid MP4)")}
-	};
-
-	for (const auto &info : hk_infos) {
-		auto *row = new HotkeyRowWidget(info.id, info.title, info.desc, hotkey_card);
-		connect(row, &HotkeyRowWidget::hotkey_changed, this, [this](core::PlayTapeHotkeyId id, const QString &combo) {
-			on_hotkey_setting_changed(static_cast<int>(id), combo);
-		});
-		m_hotkey_rows.push_back(row);
-		hotkey_layout->addWidget(row);
-	}
-
-	// Card 5: UI Mode & Display
-	auto *ui_card = new QFrame(content);
-	ui_card->setProperty("class", "PlayTapeCard");
-	auto *ui_layout = new QVBoxLayout(ui_card);
-	ui_layout->setSpacing(10);
-
-	auto *ui_hdr = new QLabel(tr_text("PlayTape.Settings.InterfaceGroup", "Interfejs Użytkownika"), ui_card);
-	ui_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	ui_layout->addWidget(ui_hdr);
-
-	auto *mode_row = new QHBoxLayout();
-	auto *mode_lbl = new QLabel(tr_text("PlayTape.Settings.UiMode", "Domyślny tryb interfejsu:"), ui_card);
-	mode_row->addWidget(mode_lbl);
-
-	auto *mode_combo = new QComboBox(ui_card);
-	mode_combo->addItem(tr_text("PlayTape.Settings.UiModePlayTape", "Nowoczesny PlayTape Gaming UI"));
-	mode_combo->addItem(tr_text("PlayTape.Settings.UiModeClassic", "Klasyczny OBS Studio"));
-	mode_combo->setCurrentIndex(Config::instance().data().classic_ui ? 1 : 0);
-	connect(mode_combo, &QComboBox::currentIndexChanged, this, &PlayTapeWorkspace::on_settings_ui_mode_changed);
-	mode_row->addWidget(mode_combo, 1);
-
-	ui_layout->addLayout(mode_row);
-
-	m_preview_startup_check = new QCheckBox(tr_text("PlayTape.Settings.PreviewDefault", "Podgląd sceny włączony przy starcie"), ui_card);
-	m_preview_startup_check->setChecked(Config::instance().data().preview_enabled);
-	connect(m_preview_startup_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_preview_startup_toggled);
-	ui_layout->addWidget(m_preview_startup_check);
+	// Card 5: UI Mode & Display — moved to ApplicationSettingsPage (A-01a)
 
 	// Card 4: Output Folder
 	auto *folder_card = new QFrame(content);
@@ -2617,234 +2546,46 @@ void PlayTapeWorkspace::setup_settings_view()
 	m_folder_warning_badge->setVisible(is_test_dir);
 	folder_layout->addWidget(m_folder_warning_badge);
 
-	// Card 5: Application & Background Runtime (M3-E)
-	auto *bg_card = new QFrame(content);
-	bg_card->setProperty("class", "PlayTapeCard");
-	auto *bg_layout = new QVBoxLayout(bg_card);
-	bg_layout->setSpacing(12);
-
-	auto *bg_hdr = new QLabel(tr_text("PlayTape.Settings.BgGroup", "Aplikacja i Działanie w Tle"), bg_card);
-	bg_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	bg_layout->addWidget(bg_hdr);
-
-	auto *bg_desc = new QLabel(tr_text("PlayTape.Settings.BgDesc", "Konfiguracja autostartu z systemem Windows, zachowania zasobnika systemowego oraz powiadomień."), bg_card);
-	bg_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
-	bg_layout->addWidget(bg_desc);
-
-	// Autostart checkbox
-	m_autostart_checkbox = new QCheckBox(tr_text("PlayTape.Settings.Autostart", "Uruchamiaj PlayTape razem ze startem systemu Windows"), bg_card);
-	m_autostart_checkbox->setChecked(Config::instance().data().autostart_with_windows);
-	connect(m_autostart_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_autostart_toggled);
-	bg_layout->addWidget(m_autostart_checkbox);
-
-	// Start minimized checkbox
-	auto *min_indent_layout = new QHBoxLayout();
-	min_indent_layout->setContentsMargins(24, 0, 0, 0);
-	m_start_minimized_checkbox = new QCheckBox(tr_text("PlayTape.Settings.StartMinimized", "Uruchamiaj zminimalizowany do zasobnika systemowego"), bg_card);
-	m_start_minimized_checkbox->setChecked(Config::instance().data().start_minimized_to_tray);
-	connect(m_start_minimized_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_start_minimized_toggled);
-	min_indent_layout->addWidget(m_start_minimized_checkbox);
-	bg_layout->addLayout(min_indent_layout);
-
-	// Close action row
-	auto *close_row = new QHBoxLayout();
-	auto *close_lbl = new QLabel(tr_text("PlayTape.Settings.CloseAction", "Zachowanie przycisku zamknięcia (X):"), bg_card);
-	close_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 220px;");
-	close_row->addWidget(close_lbl);
-
-	m_close_action_combo = new QComboBox(bg_card);
-	m_close_action_combo->addItem(tr_text("PlayTape.Settings.CloseActionTray", "Minimalizuj do zasobnika systemowego (działa w tle)"), "tray");
-	m_close_action_combo->addItem(tr_text("PlayTape.Settings.CloseActionExit", "Zakończ aplikację PlayTape"), "exit");
-	m_close_action_combo->setCurrentIndex(Config::instance().data().minimize_to_tray_on_close ? 0 : 1);
-	connect(m_close_action_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_close_action_changed);
-	close_row->addWidget(m_close_action_combo, 1);
-	bg_layout->addLayout(close_row);
-
-	// Notifications separator and controls
-	auto *sep_notif = new QFrame(bg_card);
-	sep_notif->setFrameShape(QFrame::HLine);
-	sep_notif->setStyleSheet("color: #232838; margin: 4px 0;");
-	bg_layout->addWidget(sep_notif);
-
-	m_notifications_enabled_checkbox = new QCheckBox(tr_text("PlayTape.Settings.NotificationsEnabled", "Włącz powiadomienia w zasobniku systemowym"), bg_card);
-	m_notifications_enabled_checkbox->setChecked(Config::instance().data().notifications_enabled);
-	connect(m_notifications_enabled_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_notifications_toggled);
-	bg_layout->addWidget(m_notifications_enabled_checkbox);
-
-	auto *notif_indent_layout = new QVBoxLayout();
-	notif_indent_layout->setContentsMargins(24, 0, 0, 0);
-	notif_indent_layout->setSpacing(6);
-
-	m_notify_saved_checkbox = new QCheckBox(tr_text("PlayTape.Settings.NotifySaved", "Powiadamiaj o pomyślnym zapisaniu powtórki"), bg_card);
-	m_notify_saved_checkbox->setChecked(Config::instance().data().notify_on_replay_saved);
-	m_notify_saved_checkbox->setEnabled(Config::instance().data().notifications_enabled);
-	connect(m_notify_saved_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_notify_saved_toggled);
-	notif_indent_layout->addWidget(m_notify_saved_checkbox);
-
-	m_notify_errors_checkbox = new QCheckBox(tr_text("PlayTape.Settings.NotifyErrors", "Powiadamiaj o błędach i niskim poziomie miejsca na dysku (< 2 GB)"), bg_card);
-	m_notify_errors_checkbox->setChecked(Config::instance().data().notify_on_errors);
-	m_notify_errors_checkbox->setEnabled(Config::instance().data().notifications_enabled);
-	connect(m_notify_errors_checkbox, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_notify_errors_toggled);
-	notif_indent_layout->addWidget(m_notify_errors_checkbox);
-
-	bg_layout->addLayout(notif_indent_layout);
-
-	// About section separator and row
-	auto *sep_about = new QFrame(bg_card);
-	sep_about->setFrameShape(QFrame::HLine);
-	sep_about->setStyleSheet("color: #232838; margin: 4px 0;");
-	bg_layout->addWidget(sep_about);
-
-	auto *about_row = new QHBoxLayout();
-	auto *ver_lbl = new QLabel(QString("PlayTape v%1 (%2%3)").arg(playtape::version(), playtape::commit_hash(), playtape::dirty_suffix()), bg_card);
-	ver_lbl->setStyleSheet("color: #64748b; font-size: 11px;");
-	about_row->addWidget(ver_lbl);
-	about_row->addStretch(1);
-
-	m_about_btn = new QPushButton(tr_text("PlayTape.Settings.AboutBtn", "O programie PlayTape..."), bg_card);
-	m_about_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_about_btn->setCursor(Qt::PointingHandCursor);
-	connect(m_about_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_about_playtape_clicked);
-	about_row->addWidget(m_about_btn);
-
-	bg_layout->addLayout(about_row);
+	// Card 5: Application & Background Runtime (M3-E) — A-01a page
+	m_application_settings_page = new ApplicationSettingsPage(content);
+	connect(m_application_settings_page, &ApplicationSettingsPage::notification_requested, this,
+		[this](const QString &text) { show_notification(text); });
+	connect(m_application_settings_page, &ApplicationSettingsPage::ui_mode_changed, this, [](int index) {
+		if (index == 1) {
+			PlayTapeWorkspace::set_playtape_mode(false);
+		}
+	});
 
 	// Card 6: Updates & Production Diagnostics (M4-A) — A-01a page
 	m_diagnostics_page = new DiagnosticsSettingsPage(content);
 	connect(m_diagnostics_page, &DiagnosticsSettingsPage::notification_requested, this,
 		[this](const QString &text) { show_notification(text); });
 
-	// Card 7: Smart Clips — Automatyczne powtórki (M4-B)
-	auto *smart_card = new QFrame(content);
-	smart_card->setProperty("class", "PlayTapeCard");
-	auto *smart_layout = new QVBoxLayout(smart_card);
-	smart_layout->setSpacing(12);
-
-	auto *smart_hdr = new QLabel("⚡ Smart Clips — Automatyczne powtórki zdarzeń", smart_card);
-	smart_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	smart_layout->addWidget(smart_hdr);
-
-	auto *smart_desc = new QLabel("Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych. Bezpieczne dla antycheatów (oficjalne API Valve GSI i Riot Live Client).", smart_card);
-	smart_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
-	smart_desc->setWordWrap(true);
-	smart_layout->addWidget(smart_desc);
-
-	// Master opt-in
-	m_smart_master_check = new QCheckBox("Włącz Smart Clips (automatyczne zapisywanie powtórek)", smart_card);
-	m_smart_master_check->setChecked(Config::instance().data().smart_clips_enabled);
-	m_smart_master_check->setStyleSheet("font-weight: 700; color: #a855f7;");
-	connect(m_smart_master_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_master_toggled);
-	smart_layout->addWidget(m_smart_master_check);
-
-	// Games toggles row
-	auto *games_toggles_layout = new QHBoxLayout();
-	m_smart_cs2_check = new QCheckBox("Counter-Strike 2 (Valve GSI)", smart_card);
-	m_smart_cs2_check->setChecked(Config::instance().data().smart_cs2_enabled);
-	connect(m_smart_cs2_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_cs2_toggled);
-	games_toggles_layout->addWidget(m_smart_cs2_check);
-
-	m_smart_lol_check = new QCheckBox("League of Legends (Riot Live Client API)", smart_card);
-	m_smart_lol_check->setChecked(Config::instance().data().smart_lol_enabled);
-	connect(m_smart_lol_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_lol_toggled);
-	games_toggles_layout->addWidget(m_smart_lol_check);
-	games_toggles_layout->addStretch(1);
-	smart_layout->addLayout(games_toggles_layout);
-
-	// Timing Controls Grid
-	auto *timing_grid = new QGridLayout();
-	timing_grid->setSpacing(8);
-
-	// Pre-roll
-	auto *pre_lbl = new QLabel("Czas przed zdarzeniem (Pre-roll):", smart_card);
-	timing_grid->addWidget(pre_lbl, 0, 0);
-	m_smart_pre_slider = new QSlider(Qt::Horizontal, smart_card);
-	m_smart_pre_slider->setRange(5, 30);
-	m_smart_pre_slider->setValue(Config::instance().data().smart_clip_pre_roll_seconds);
-	timing_grid->addWidget(m_smart_pre_slider, 0, 1);
-	m_smart_pre_spin = new QSpinBox(smart_card);
-	m_smart_pre_spin->setRange(5, 30);
-	m_smart_pre_spin->setSuffix(" s");
-	m_smart_pre_spin->setValue(Config::instance().data().smart_clip_pre_roll_seconds);
-	timing_grid->addWidget(m_smart_pre_spin, 0, 2);
-	connect(m_smart_pre_slider, &QSlider::valueChanged, m_smart_pre_spin, &QSpinBox::setValue);
-	connect(m_smart_pre_spin, &QSpinBox::valueChanged, m_smart_pre_slider, &QSlider::setValue);
-	connect(m_smart_pre_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_pre_roll_changed);
-
-	// Post-roll
-	auto *post_lbl = new QLabel("Czas po zdarzeniu (Post-roll):", smart_card);
-	timing_grid->addWidget(post_lbl, 1, 0);
-	m_smart_post_slider = new QSlider(Qt::Horizontal, smart_card);
-	m_smart_post_slider->setRange(3, 20);
-	m_smart_post_slider->setValue(Config::instance().data().smart_clip_post_roll_seconds);
-	timing_grid->addWidget(m_smart_post_slider, 1, 1);
-	m_smart_post_spin = new QSpinBox(smart_card);
-	m_smart_post_spin->setRange(3, 20);
-	m_smart_post_spin->setSuffix(" s");
-	m_smart_post_spin->setValue(Config::instance().data().smart_clip_post_roll_seconds);
-	timing_grid->addWidget(m_smart_post_spin, 1, 2);
-	connect(m_smart_post_slider, &QSlider::valueChanged, m_smart_post_spin, &QSpinBox::setValue);
-	connect(m_smart_post_spin, &QSpinBox::valueChanged, m_smart_post_slider, &QSlider::setValue);
-	connect(m_smart_post_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_post_roll_changed);
-
-	// Cooldown
-	auto *cd_lbl = new QLabel("Minimalny odstęp (Cooldown):", smart_card);
-	timing_grid->addWidget(cd_lbl, 2, 0);
-	m_smart_cooldown_slider = new QSlider(Qt::Horizontal, smart_card);
-	m_smart_cooldown_slider->setRange(10, 120);
-	m_smart_cooldown_slider->setValue(Config::instance().data().smart_clip_cooldown_seconds);
-	timing_grid->addWidget(m_smart_cooldown_slider, 2, 1);
-	m_smart_cooldown_spin = new QSpinBox(smart_card);
-	m_smart_cooldown_spin->setRange(10, 120);
-	m_smart_cooldown_spin->setSuffix(" s");
-	m_smart_cooldown_spin->setValue(Config::instance().data().smart_clip_cooldown_seconds);
-	timing_grid->addWidget(m_smart_cooldown_spin, 2, 2);
-	connect(m_smart_cooldown_slider, &QSlider::valueChanged, m_smart_cooldown_spin, &QSpinBox::setValue);
-	connect(m_smart_cooldown_spin, &QSpinBox::valueChanged, m_smart_cooldown_slider, &QSlider::setValue);
-	connect(m_smart_cooldown_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_cooldown_changed);
-
-	// Max per session
-	auto *max_lbl = new QLabel("Limit klipów na sesję/mecz:", smart_card);
-	timing_grid->addWidget(max_lbl, 3, 0);
-	m_smart_max_session_spin = new QSpinBox(smart_card);
-	m_smart_max_session_spin->setRange(5, 50);
-	m_smart_max_session_spin->setValue(Config::instance().data().smart_clip_max_per_session);
-	timing_grid->addWidget(m_smart_max_session_spin, 3, 1, 1, 2);
-	connect(m_smart_max_session_spin, &QSpinBox::valueChanged, this, &PlayTapeWorkspace::on_settings_smart_max_session_changed);
-
-	smart_layout->addLayout(timing_grid);
-
-	// Notifications
-	m_smart_notifications_check = new QCheckBox("Powiadamiaj w zasobniku po automatycznym zapisaniu Smart Clipa", smart_card);
-	m_smart_notifications_check->setChecked(Config::instance().data().smart_clip_notifications);
-	connect(m_smart_notifications_check, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_smart_notifications_toggled);
-	smart_layout->addWidget(m_smart_notifications_check);
-
-	// Status & CS2 install button row
-	auto *smart_footer_row = new QHBoxLayout();
-	m_smart_status_lbl = new QLabel("Status: Inicjalizacja modułów telemetrycznych...", smart_card);
-	m_smart_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #94a3b8; font-size: 11px;");
-	smart_footer_row->addWidget(m_smart_status_lbl, 1);
-
-	m_smart_cs2_install_btn = new QPushButton("Instaluj cfg CS2 GSI", smart_card);
-	m_smart_cs2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_smart_cs2_install_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_install_cs2_gsi_clicked);
-	smart_footer_row->addWidget(m_smart_cs2_install_btn);
-
-	smart_layout->addLayout(smart_footer_row);
+	// Card 7: Smart Clips — Automatyczne powtórki (M4-B) — A-01a page
+	m_smart_clips_page = new SmartClipsSettingsPage(content);
+	connect(m_smart_clips_page, &SmartClipsSettingsPage::status_changed, this,
+		[this](const QString &status, bool enabled) {
+			if (m_game_smart_status_lbl) {
+				m_game_smart_status_lbl->setText(enabled ? QString("⚡ %1").arg(status)
+									 : "⚡ Smart Clips: Wyłączone");
+			}
+		});
 
 	// Add category pages to stacked widget
 	m_settings_stack->addWidget(make_scroll_page("Ustawienia Nagrywania i Akceleracji GPU", {recording_card, folder_card}));
 	m_settings_stack->addWidget(make_scroll_page("Dźwięk, Mikrofon i Miksowanie", {m_audio_settings_page}));
-	m_settings_stack->addWidget(make_scroll_page("Globalne Skróty Klawiszowe", {hotkey_card}));
-	m_settings_stack->addWidget(make_scroll_page("Smart Clips — Automatyczne Zdarzenia z Gier", {smart_card}));
-	m_settings_stack->addWidget(make_scroll_page("Ustawienia Aplikacji i Działanie w Tle", {bg_card, ui_card}));
+	m_settings_stack->addWidget(make_scroll_page("Globalne Skróty Klawiszowe", {m_hotkeys_page}));
+	m_settings_stack->addWidget(make_scroll_page("Smart Clips — Automatyczne Zdarzenia z Gier", {m_smart_clips_page}));
+	m_settings_stack->addWidget(make_scroll_page("Ustawienia Aplikacji i Działanie w Tle", {m_application_settings_page}));
 	m_settings_stack->addWidget(make_scroll_page("Aktualizacje, Diagnostyka i Stan Systemu", {m_diagnostics_page}));
 
 	outer_layout->addWidget(m_settings_stack, 1);
 	m_settings_nav_list->setCurrentRow(0);
 
 	on_settings_display_changed(0);
-	update_hotkey_descriptions(Config::instance().data().replay_buffer_seconds);
+	if (m_hotkeys_page) {
+		m_hotkeys_page->update_descriptions(Config::instance().data().replay_buffer_seconds);
+	}
 }
 
 void PlayTapeWorkspace::switch_to_tab(int tab_index)
@@ -2981,7 +2722,7 @@ void PlayTapeWorkspace::refresh_status()
 	if (m_diagnostics_page) {
 		m_diagnostics_page->refresh();
 	}
-	update_smart_clips_ui();
+	m_smart_clips_page->refresh_state();
 	if (m_audio_mixer) {
 		m_audio_mixer->refresh_mixer_state();
 	}
@@ -4806,7 +4547,9 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 void PlayTapeWorkspace::on_settings_duration_changed(int value)
 {
 	Config::instance().update([&](ConfigData &d) { d.replay_buffer_seconds = static_cast<uint32_t>(value); });
-	update_hotkey_descriptions(static_cast<uint32_t>(value));
+	if (m_hotkeys_page) {
+		m_hotkeys_page->update_descriptions(static_cast<uint32_t>(value));
+	}
 
 	// Debounce: the slider fires on every step; apply to OBS 500 ms after the last change.
 	if (!m_duration_apply_timer) {
@@ -4824,15 +4567,6 @@ void PlayTapeWorkspace::on_settings_duration_changed(int value)
 	m_duration_apply_timer->start(500);
 }
 
-void PlayTapeWorkspace::update_hotkey_descriptions(uint32_t duration_sec)
-{
-	for (auto *row : m_hotkey_rows) {
-		if (row && row->hotkey_id() == core::PlayTapeHotkeyId::SaveReplay) {
-			row->set_description(QString("Zapisuje ostatnie %1 sekund gry do pliku MP4").arg(duration_sec));
-		}
-	}
-}
-
 void PlayTapeWorkspace::on_settings_auto_replay_toggled(bool checked)
 {
 	ServiceManager::instance().replay_controller().set_auto_replay_enabled(checked);
@@ -4842,18 +4576,6 @@ void PlayTapeWorkspace::on_settings_auto_replay_toggled(bool checked)
 void PlayTapeWorkspace::on_settings_auto_save_toggled(bool checked)
 {
 	Config::instance().update([&](ConfigData &d) { d.auto_save_on_game_exit = checked; });
-}
-
-void PlayTapeWorkspace::on_settings_preview_startup_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.preview_enabled = checked; });
-}
-
-void PlayTapeWorkspace::on_settings_ui_mode_changed(int index)
-{
-	if (index == 1) {
-		set_playtape_mode(false);
-	}
 }
 
 void PlayTapeWorkspace::on_settings_browse_folder_clicked()
@@ -4914,20 +4636,6 @@ void PlayTapeWorkspace::on_composition_doctor_clicked()
 void PlayTapeWorkspace::on_open_audio_settings_requested()
 {
 	switch_tab(WorkspaceTab::Settings);
-}
-
-void PlayTapeWorkspace::on_hotkey_setting_changed(int id, const QString &combo)
-{
-	Q_UNUSED(id);
-	Q_UNUSED(combo);
-	for (auto *row : m_hotkey_rows) {
-		if (row) row->refresh_display();
-	}
-	update_hotkey_labels();
-	update_window_title();
-
-	// Update recent clip card if any clips already exist in index
-	update_recent_clip_display();
 }
 
 void PlayTapeWorkspace::update_hotkey_labels()
@@ -5451,57 +5159,6 @@ void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, cons
 	}
 }
 
-void PlayTapeWorkspace::on_settings_autostart_toggled(bool checked)
-{
-	if (checked && platform::AutostartManager::instance().is_dev_build()) {
-		show_notification("Uwaga: PlayTape jest uruchomiony z folderu deweloperskiego. Autostart zarejestruje bieżącą ścieżkę kompilacji.");
-	}
-
-	platform::AutostartManager::instance().set_enabled(checked, Config::instance().data().start_minimized_to_tray);
-	Config::instance().update([&](ConfigData &d) { d.autostart_with_windows = checked; });
-
-	show_notification(checked ? "Włączono autostart z systemem Windows." : "Wyłączono autostart z systemem Windows.");
-}
-
-void PlayTapeWorkspace::on_settings_start_minimized_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.start_minimized_to_tray = checked; });
-
-	if (Config::instance().data().autostart_with_windows) {
-		platform::AutostartManager::instance().set_enabled(true, checked);
-	}
-	show_notification(checked ? "PlayTape uruchomi się zminimalizowany do traya." : "PlayTape uruchomi się z otwartym oknem.");
-}
-
-void PlayTapeWorkspace::on_settings_close_action_changed(int index)
-{
-	bool min_to_tray = (index == 0);
-	Config::instance().update([&](ConfigData &d) { d.minimize_to_tray_on_close = min_to_tray; });
-
-	show_notification(min_to_tray ? "Przycisk X zminimalizuje aplikację do zasobnika systemowego." : "Przycisk X zamknie aplikację PlayTape.");
-}
-
-void PlayTapeWorkspace::on_settings_notifications_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.notifications_enabled = checked; });
-
-	if (m_notify_saved_checkbox) m_notify_saved_checkbox->setEnabled(checked);
-	if (m_notify_errors_checkbox) m_notify_errors_checkbox->setEnabled(checked);
-
-	show_notification(checked ? "Włączono powiadomienia w zasobniku systemowym." : "Wyłączono powiadomienia w zasobniku systemowym.");
-}
-
-void PlayTapeWorkspace::on_settings_notify_saved_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.notify_on_replay_saved = checked; });
-}
-
-void PlayTapeWorkspace::on_settings_notify_errors_toggled(bool checked)
-{
-	Config::instance().data().notify_on_errors = checked;
-	Config::instance().update([&](ConfigData &d) { d.notify_on_low_disk = checked; });
-}
-
 void PlayTapeWorkspace::on_about_playtape_clicked()
 {
 	AboutDialog dlg(this);
@@ -5530,102 +5187,6 @@ void PlayTapeWorkspace::on_crash_open_folder_clicked()
 		QDir().mkpath(crash_dir);
 	}
 	QDesktopServices::openUrl(QUrl::fromLocalFile(crash_dir));
-}
-
-void PlayTapeWorkspace::on_settings_smart_master_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_clips_enabled = checked; });
-	ServiceManager::instance().smart_clip_manager().refresh_configuration();
-	update_smart_clips_ui();
-}
-
-void PlayTapeWorkspace::on_settings_smart_cs2_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_cs2_enabled = checked; });
-	ServiceManager::instance().smart_clip_manager().refresh_configuration();
-	update_smart_clips_ui();
-}
-
-void PlayTapeWorkspace::on_settings_smart_lol_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_lol_enabled = checked; });
-	ServiceManager::instance().smart_clip_manager().refresh_configuration();
-	update_smart_clips_ui();
-}
-
-void PlayTapeWorkspace::on_settings_smart_pre_roll_changed(int value)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_clip_pre_roll_seconds = value; });
-}
-
-void PlayTapeWorkspace::on_settings_smart_post_roll_changed(int value)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_clip_post_roll_seconds = value; });
-}
-
-void PlayTapeWorkspace::on_settings_smart_cooldown_changed(int value)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_clip_cooldown_seconds = value; });
-}
-
-void PlayTapeWorkspace::on_settings_smart_max_session_changed(int value)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_clip_max_per_session = value; });
-}
-
-void PlayTapeWorkspace::on_settings_smart_notifications_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.smart_clip_notifications = checked; });
-}
-
-void PlayTapeWorkspace::on_install_cs2_gsi_clicked()
-{
-	bool ok = core::CS2GameEventProvider::install_gsi_config(
-		core::SmartClipManager::effective_cs2_gsi_port(), core::SmartClipManager::ensure_cs2_gsi_token());
-	if (ok) {
-		QMessageBox::information(this, "PlayTape — CS2 GSI",
-			"Plik konfiguracji 'gamestate_integration_playtape.cfg' został pomyślnie utworzony w katalogu CS2 cfg.\n\n"
-			"Gra Counter-Strike 2 będzie automatycznie przesyłać zdarzenia rozgrywki do PlayTape.");
-	} else {
-		QMessageBox::warning(this, "PlayTape — CS2 GSI",
-			"Nie odnaleziono automatycznie folderu instalacji gry Counter-Strike 2.\n"
-			"Uruchom grę CS2 chociaż raz przez platformę Steam lub utwórz plik 'gamestate_integration_playtape.cfg' ręcznie w folderze 'game/csgo/cfg'.");
-	}
-	update_smart_clips_ui();
-}
-
-void PlayTapeWorkspace::update_smart_clips_ui()
-{
-	bool master_enabled = Config::instance().data().smart_clips_enabled;
-	if (m_smart_master_check && m_smart_master_check->isChecked() != master_enabled) {
-		m_smart_master_check->blockSignals(true);
-		m_smart_master_check->setChecked(master_enabled);
-		m_smart_master_check->blockSignals(false);
-	}
-
-	if (m_smart_cs2_check) m_smart_cs2_check->setEnabled(master_enabled);
-	if (m_smart_lol_check) m_smart_lol_check->setEnabled(master_enabled);
-	if (m_smart_pre_slider) m_smart_pre_slider->setEnabled(master_enabled);
-	if (m_smart_pre_spin) m_smart_pre_spin->setEnabled(master_enabled);
-	if (m_smart_post_slider) m_smart_post_slider->setEnabled(master_enabled);
-	if (m_smart_post_spin) m_smart_post_spin->setEnabled(master_enabled);
-	if (m_smart_cooldown_slider) m_smart_cooldown_slider->setEnabled(master_enabled);
-	if (m_smart_cooldown_spin) m_smart_cooldown_spin->setEnabled(master_enabled);
-	if (m_smart_max_session_spin) m_smart_max_session_spin->setEnabled(master_enabled);
-	if (m_smart_notifications_check) m_smart_notifications_check->setEnabled(master_enabled);
-	if (m_smart_cs2_install_btn) m_smart_cs2_install_btn->setEnabled(master_enabled);
-
-	auto &mgr = ServiceManager::instance().smart_clip_manager();
-	std::string status = master_enabled ? mgr.combined_telemetry_status() : "Wyłączone (Smart Clips są nieaktywne)";
-	QString status_qstr = QString::fromStdString(status);
-
-	if (m_smart_status_lbl) {
-		m_smart_status_lbl->setText(status_qstr);
-	}
-
-	if (m_game_smart_status_lbl) {
-		m_game_smart_status_lbl->setText(master_enabled ? QString("⚡ %1").arg(status_qstr) : "⚡ Smart Clips: Wyłączone");
-	}
 }
 
 bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)

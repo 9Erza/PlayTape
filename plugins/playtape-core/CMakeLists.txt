@@ -134,6 +134,12 @@ target_sources(
     frontend/views/settings/diagnostics_page.cpp
     frontend/views/settings/audio_page.hpp
     frontend/views/settings/audio_page.cpp
+    frontend/views/settings/application_page.hpp
+    frontend/views/settings/application_page.cpp
+    frontend/views/settings/hotkeys_page.hpp
+    frontend/views/settings/hotkeys_page.cpp
+    frontend/views/settings/smart_clips_page.hpp
+    frontend/views/settings/smart_clips_page.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
