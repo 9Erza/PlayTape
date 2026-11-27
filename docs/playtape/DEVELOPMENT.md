@@ -110,6 +110,19 @@ cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\
 
 ---
 
+## 4a. Automatyczne zrzuty UI (`--ui-tour`, T-06)
+
+Aplikacja sama przechodzi przez Gry, Klipy, wszystkie strony Ustawień i edytor (pierwszy istniejący klip) w
+rozmiarach 1280×720 i 1920×1080, zapisuje PNG okna i zamyka się czysto (bez bannera awarii przy kolejnym starcie):
+
+```powershell
+cd build_x64\rundir\RelWithDebInfo\bin\64bit
+.\PlayTape.exe --portable --multi --ui-tour C:\temp\ui-tour
+```
+
+Pliki: `<szer>x<wys>_<nr>_<widok>.png`. Nie używa myszy ani klawiatury, więc można go uruchamiać, gdy ktoś pracuje
+na komputerze. Uwaga: odtwarzacz wideo w edytorze bywa czarny na zrzucie (powierzchnia sprzętowa).
+
 ## 4b. Logika bez OBS/Qt i testy
 
 Czysta logika jest w `plugins/playtape-core/logic/` i buduje się samodzielnie:
