@@ -71,6 +71,11 @@ public:
 	uint64_t save_generation() const;
 	void on_save_timeout(uint64_t generation);
 
+	// R-06: apply settings that need inactive outputs (video reset/output recreate). The
+	// callback must only write config/settings - no ResetOutputs/ResetVideo/start. Returns
+	// false when the buffer is controlled outside PlayTape (nothing is restarted).
+	bool restart_with(std::function<void()> apply);
+
 	enum class BufferLengthResult { Applied, Deferred };
 	static uint32_t clamp_buffer_length(uint32_t seconds);
 	BufferLengthResult apply_buffer_length(uint32_t seconds);
@@ -118,6 +123,12 @@ private:
 	uint64_t save_generation_ = 0;
 
 	void write_buffer_length_to_obs(uint32_t seconds);
+
+	// R-06: restart flow state (guarded by mutex_).
+	std::function<void()> restart_apply_;
+	ReplayOwnership restart_ownership_ = ReplayOwnership::None;
+	bool restart_pending_ = false;
+	GameSessionState last_session_state_ = GameSessionState::NotRunning;
 
 	// Grace period cancellation
 	std::atomic<bool> scheduled_stop_active_{false};

@@ -465,7 +465,38 @@ void run_replay_controller_tests()
 		std::cout << "[PASS] Case 24: Auto-save on game exit saves, then stops after SAVED" << std::endl;
 	}
 
-	std::cout << "All 24 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 25: R-06 restart flow - apply after STOPPED, then start again with same ownership
+	{
+		rc.set_auto_replay_enabled(true);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+
+		GameSessionInfo session;
+		session.state = GameSessionState::GameRunningForeground;
+		session.identity.pid = 8888;
+		session.identity.game_name = "Restart Settings Game";
+		session.identity.source = GameSource::Steam;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.ownership() == ReplayOwnership::PlayTapeAuto);
+
+		bool applied = false;
+		PT_CHECK(rc.restart_with([&applied]() { applied = true; }));
+		PT_CHECK(!applied); // settings are applied only after the buffer really stops
+		PT_CHECK(rc.state() == ReplayState::Stopping);
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		PT_CHECK(applied);
+		PT_CHECK(rc.state() == ReplayState::Starting); // game still runs -> auto buffer restarted
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		session.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		std::cout << "[PASS] Case 25: R-06 settings restart waits for STOPPED and restarts auto buffer" << std::endl;
+	}
+
+	std::cout << "All 25 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests

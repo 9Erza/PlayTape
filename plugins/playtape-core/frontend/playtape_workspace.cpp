@@ -4939,10 +4939,6 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 			config_save(cfg);
 		}
 
-		if (s_main_window) {
-			QMetaObject::invokeMethod(s_main_window, "ResetOutputs");
-		}
-
 		if (m_recording_status_msg) {
 			m_recording_status_msg->setText("Zastosowano parametry nagrywania!");
 			QTimer::singleShot(3500, this, [this]() {
@@ -4965,13 +4961,18 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 			return;
 		}
 
-		replay.stop_replay();
-		apply_routine();
-		QTimer::singleShot(600, this, [&replay]() {
-			replay.start_replay(ReplayOwnership::PlayTapeAuto);
-		});
+		// R-06: stop -> wait for REPLAY_BUFFER_STOPPED -> apply -> ResetVideo/ResetOutputs
+		// -> start again with the same ownership. Never a fixed sleep.
+		if (!replay.restart_with(apply_routine)) {
+			// Buffer is controlled outside PlayTape: save settings, but do not touch it.
+			apply_routine();
+			if (m_recording_status_msg) {
+				m_recording_status_msg->setText(
+					"Zapisano ustawienia. Bufor powtórek jest kontrolowany poza PlayTape — zrestartuj go ręcznie.");
+			}
+		}
 	} else {
-		apply_routine();
+		replay.restart_with(apply_routine);
 	}
 }
 
