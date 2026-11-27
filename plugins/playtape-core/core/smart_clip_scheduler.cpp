@@ -202,8 +202,22 @@ void SmartClipScheduler::execute_save(const ScheduledClipTask &task)
 	// Trigger real Replay Buffer save
 	bool ok = playtape::ReplayController::instance().RequestSaveReplay("smart_clip");
 	if (!ok) {
+		// No save will produce a file for this tag; drop it so the next (e.g. manual) save
+		// is not mislabelled as this smart clip.
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if (!awaiting_file_tags_.empty()) {
+				awaiting_file_tags_.pop_back();
+			}
+		}
 		Logger::warning("SmartClipScheduler: ReplayController::RequestSaveReplay returned false (buffer not active?)");
 	}
+}
+
+void SmartClipScheduler::clear_awaiting_saves()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	awaiting_file_tags_.clear();
 }
 
 void SmartClipScheduler::on_replay_buffer_saved(const std::string &saved_file_path)
