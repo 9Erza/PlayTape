@@ -36,7 +36,7 @@ void run_background_runtime_tests()
 		PT_CHECK(!commit.empty());
 
 		std::string dirty_suffix = playtape::dirty_suffix();
-		PT_CHECK(dirty_suffix == "" || dirty_suffix == "-dirty");
+		PT_CHECK(dirty_suffix == "" || dirty_suffix == " (dirty)"); // CMake: PLAYTAPE_GIT_DIRTY_STR
 
 		std::string license = playtape::license_info();
 		PT_CHECK(license.find("GPL-2.0+") != std::string::npos);
