@@ -1303,7 +1303,9 @@ void PlayTapeWorkspace::setup_studio_view()
 	// Studio Top Bar (Profile selection, scene info, save profile)
 	m_studio_top_bar = new QFrame(m_studio_view);
 	m_studio_top_bar->setProperty("class", "PlayTapeCard");
-	m_studio_top_bar->setStyleSheet("padding: 8px 14px; background-color: #13161c; border: 1px solid #232834; border-radius: 8px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	m_studio_top_bar->setObjectName("PlayTapeScoped_studio_top_bar");
+	m_studio_top_bar->setStyleSheet("#PlayTapeScoped_studio_top_bar { padding: 8px 14px; background-color: #13161c; border: 1px solid #232834; border-radius: 8px; }");
 	m_studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 	auto *top_bar_layout = new QHBoxLayout(m_studio_top_bar);
 	top_bar_layout->setContentsMargins(0, 0, 0, 0);
@@ -1550,7 +1552,9 @@ void PlayTapeWorkspace::setup_studio_view()
 	// Onboarding Empty State Card
 	m_sources_empty_card = new QFrame(m_studio_sidebar);
 	m_sources_empty_card->setProperty("class", "PlayTapeCard");
-	m_sources_empty_card->setStyleSheet("background-color: #141720; border: 1px dashed #2d3748; border-radius: 8px; padding: 12px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	m_sources_empty_card->setObjectName("PlayTapeScoped_sources_empty_card");
+	m_sources_empty_card->setStyleSheet("#PlayTapeScoped_sources_empty_card { background-color: #141720; border: 1px dashed #2d3748; border-radius: 8px; padding: 12px; }");
 	auto *empty_layout = new QVBoxLayout(m_sources_empty_card);
 	empty_layout->setSpacing(8);
 

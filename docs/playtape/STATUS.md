@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-16 · PR #38 · dokończenie UX-10: 9 kolejnych niezawężonych arkuszy kontenerów (panel sterowania i eksportu
+  w edytorze, „O programie”, okno usuwania klipu, pasek Studio, karta ostatniego klipu) dostało selektor `#objectName`;
+  przyciski edytora o stałym rozmiarze mają `padding: 0`, żeby „-5s”/„[<” się mieściły · skompilowane: **tak**, testy 0
+  FAIL; `--ui-tour`: edytor bez ramek wokół etykiet, przyciski czytelne · test właściciela: nie wymaga
+
 - 2026-11-28 · UX-06 · PR #37 · przycisk „Klasyczny OBS” w nawigacji widoczny tylko w trybie zaawansowanym (ten sam
   przełącznik co Studio, opis zaktualizowany EN/PL); przełączenie interfejsu nadal w Ustawienia → Aplikacja ·
   skompilowane: **tak**, testy 0 FAIL; `--ui-tour`: nawigacja bez „Klasyczny OBS”, zrzut

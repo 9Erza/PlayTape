@@ -44,7 +44,9 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	// Real 16:9 Thumbnail Frame
 	m_thumb_box = new QFrame(this);
 	m_thumb_box->setFixedHeight(145);
-	m_thumb_box->setStyleSheet("background-color: #10141D; border: 1px solid #303847; border-radius: 8px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	m_thumb_box->setObjectName("PlayTapeScoped_thumb_box");
+	m_thumb_box->setStyleSheet("#PlayTapeScoped_thumb_box { background-color: #10141D; border: 1px solid #303847; border-radius: 8px; }");
 	auto *thumb_box_layout = new QVBoxLayout(m_thumb_box);
 	thumb_box_layout->setContentsMargins(0, 0, 0, 0);
 
@@ -85,7 +87,9 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	// Empty box fallback
 	m_empty_box = new QFrame(this);
 	m_empty_box->setFixedHeight(145);
-	m_empty_box->setStyleSheet("background-color: #10141D; border: 1px dashed #303847; border-radius: 8px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	m_empty_box->setObjectName("PlayTapeScoped_empty_box");
+	m_empty_box->setStyleSheet("#PlayTapeScoped_empty_box { background-color: #10141D; border: 1px dashed #303847; border-radius: 8px; }");
 	auto *empty_box_layout = new QVBoxLayout(m_empty_box);
 	empty_box_layout->setAlignment(Qt::AlignCenter);
 	empty_box_layout->setSpacing(6);

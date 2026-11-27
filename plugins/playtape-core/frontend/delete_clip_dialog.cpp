@@ -40,7 +40,9 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 
 	auto *icon_frame = new QFrame(this);
 	icon_frame->setFixedSize(42, 42);
-	icon_frame->setStyleSheet("background-color: rgba(240, 108, 125, 0.15); border: 1px solid #F06C7D; border-radius: 21px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	icon_frame->setObjectName("PlayTapeScoped_icon_frame");
+	icon_frame->setStyleSheet("#PlayTapeScoped_icon_frame { background-color: rgba(240, 108, 125, 0.15); border: 1px solid #F06C7D; border-radius: 21px; }");
 	auto *icon_layout = new QVBoxLayout(icon_frame);
 	icon_layout->setContentsMargins(0, 0, 0, 0);
 	icon_layout->setAlignment(Qt::AlignCenter);

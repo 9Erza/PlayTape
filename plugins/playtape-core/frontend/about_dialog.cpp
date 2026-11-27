@@ -31,7 +31,9 @@ void AboutDialog::setup_ui()
 
 	auto *logo_box = new QWidget(this);
 	logo_box->setFixedSize(40, 40);
-	logo_box->setStyleSheet("background-color: #8B7BFF; border-radius: 10px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	logo_box->setObjectName("PlayTapeScoped_logo_box");
+	logo_box->setStyleSheet("#PlayTapeScoped_logo_box { background-color: #8B7BFF; border-radius: 10px; }");
 	auto *logo_box_layout = new QVBoxLayout(logo_box);
 	logo_box_layout->setContentsMargins(0, 0, 0, 0);
 	auto *logo_symbol = new QLabel("▶", logo_box);
@@ -61,7 +63,9 @@ void AboutDialog::setup_ui()
 
 	// 2. Info Grid Card
 	auto *card = new QFrame(this);
-	card->setStyleSheet("background-color: #161B26; border: 1px solid #303847; border-radius: 14px; padding: 16px 20px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	card->setObjectName("PlayTapeScoped_card");
+	card->setStyleSheet("#PlayTapeScoped_card { background-color: #161B26; border: 1px solid #303847; border-radius: 14px; padding: 16px 20px; }");
 	auto *card_layout = new QVBoxLayout(card);
 	card_layout->setSpacing(10);
 	card_layout->setContentsMargins(12, 12, 12, 12);
