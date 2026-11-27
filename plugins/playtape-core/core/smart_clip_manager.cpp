@@ -63,9 +63,8 @@ bool SmartClipManager::initialize()
 				CS2GameEventProvider::install_gsi_config(effective_cs2_gsi_port(), ensure_cs2_gsi_token());
 			}
 		}
-		if (cfg.smart_lol_enabled) {
-			lol_provider_->start();
-		}
+		// SC-04: the LoL provider polls the local Live Client API; start it only when a
+		// League of Legends match session is detected (see handle_game_session_changed).
 	}
 
 	initialized_ = true;
@@ -84,6 +83,7 @@ void SmartClipManager::shutdown()
 	if (lol_provider_) {
 		lol_provider_->stop();
 	}
+	lol_session_active_ = false;
 
 	SmartClipScheduler::instance().cancel_pending();
 
@@ -121,7 +121,7 @@ void SmartClipManager::refresh_configuration()
 		}
 
 		if (lol_provider_) {
-			if (cfg.smart_clips_enabled && cfg.smart_lol_enabled && !test_mode_) {
+			if (cfg.smart_clips_enabled && cfg.smart_lol_enabled && lol_session_active_ && !test_mode_) {
 				if (!lol_provider_->is_running()) {
 					lol_provider_->start();
 				}
@@ -139,6 +139,13 @@ void SmartClipManager::refresh_configuration()
 void SmartClipManager::handle_game_session_changed(const playtape::GameSessionInfo &session)
 {
 	const auto &cfg = Config::instance().data();
+	const bool lol_session =
+		session.has_active_game() && session.identity.game_name == "League of Legends";
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		lol_session_active_ = lol_session;
+	}
+
 	if (!cfg.smart_clips_enabled || test_mode_) return;
 
 	if (session.has_active_game()) {
@@ -156,6 +163,12 @@ void SmartClipManager::handle_game_session_changed(const playtape::GameSessionIn
 				lol_provider_->start();
 			}
 		}
+	}
+
+	// SC-04: stop polling the Live Client API as soon as the match ends (or when another
+	// game is detected). The LoL client alone does not start the provider.
+	if (lol_provider_ && !lol_session && lol_provider_->is_running()) {
+		lol_provider_->stop();
 	}
 
 	notify_status_changed();
@@ -210,6 +223,12 @@ bool SmartClipManager::is_lol_running() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	return lol_provider_ ? lol_provider_->is_running() : false;
+}
+
+bool SmartClipManager::has_lol_session() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return lol_session_active_;
 }
 
 bool SmartClipManager::is_lol_connected() const
