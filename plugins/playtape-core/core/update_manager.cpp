@@ -4,6 +4,10 @@
 #include "playtape_version.hpp"
 #include "config.hpp"
 
+#include <QByteArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include <fstream>
 #include <sstream>
 #include <filesystem>
@@ -132,6 +136,7 @@ bool PlayTapeUpdateManager::is_newer_version(const std::string &candidate_ver, u
 bool PlayTapeUpdateManager::can_apply_update(std::string &reason) const
 {
 	if (test_replay_active_ || ReplayController::instance().state() == ReplayState::Buffering ||
+	    ReplayController::instance().state() == ReplayState::ExternallyControlled ||
 	    ReplayController::instance().state() == ReplayState::Starting ||
 	    ReplayController::instance().state() == ReplayState::Saving) {
 		reason = "Bufor powtórek jest aktywny. Zatrzymaj nagrywanie przed aktualizacją aplikacji.";
@@ -192,23 +197,54 @@ UpdateCheckStatus PlayTapeUpdateManager::parse_manifest(const std::string &manif
 		out_manifest.build_number = static_cast<uint32_t>(std::atoi(bnum.c_str()));
 	}
 
-	// Parse packages sub-fields
-	out_manifest.installer_package.filename = extract_json_field(json_content, "installer_filename");
-	if (out_manifest.installer_package.filename.empty()) {
-		out_manifest.installer_package.filename = extract_json_field(json_content, "filename");
+	// Packages: the documented manifest nests them as "installer_package" / "portable_package"
+	// objects (url, filename, sha256, signature, size_bytes). The flat key scan above cannot
+	// tell those apart, so parse them as JSON; flat legacy keys remain a fallback.
+	const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(json_content));
+	const QJsonObject root = doc.isObject() ? doc.object() : QJsonObject();
+	const auto read_package = [&root](const char *key, UpdatePackageInfo &pkg) -> bool {
+		const QJsonValue v = root.value(QLatin1String(key));
+		if (!v.isObject()) {
+			return false;
+		}
+		const QJsonObject o = v.toObject();
+		pkg.url = o.value("url").toString().toStdString();
+		pkg.filename = o.value("filename").toString().toStdString();
+		pkg.sha256 = o.value("sha256").toString().toStdString();
+		pkg.signature = o.value("signature").toString().toStdString();
+		const double size = o.value("size_bytes").toDouble(0.0);
+		pkg.size_bytes = size > 0.0 ? static_cast<size_t>(size) : 0;
+		return true;
+	};
+	if (root.contains("schema_version")) {
+		out_manifest.schema_version = static_cast<uint32_t>(root.value("schema_version").toInt(1));
 	}
-	out_manifest.installer_package.sha256 = extract_json_field(json_content, "installer_sha256");
-	if (out_manifest.installer_package.sha256.empty()) {
-		out_manifest.installer_package.sha256 = extract_json_field(json_content, "sha256");
+	if (root.value("min_os_version").isString()) {
+		out_manifest.min_os_version = root.value("min_os_version").toString().toStdString();
 	}
-	out_manifest.installer_package.signature = extract_json_field(json_content, "installer_signature");
-	if (out_manifest.installer_package.signature.empty()) {
-		out_manifest.installer_package.signature = extract_json_field(json_content, "signature");
+	const bool nested_installer = read_package("installer_package", out_manifest.installer_package);
+	const bool nested_portable = read_package("portable_package", out_manifest.portable_package);
+
+	if (!nested_installer) {
+		out_manifest.installer_package.filename = extract_json_field(json_content, "installer_filename");
+		if (out_manifest.installer_package.filename.empty() && !nested_portable) {
+			out_manifest.installer_package.filename = extract_json_field(json_content, "filename");
+		}
+		out_manifest.installer_package.sha256 = extract_json_field(json_content, "installer_sha256");
+		if (out_manifest.installer_package.sha256.empty() && !nested_portable) {
+			out_manifest.installer_package.sha256 = extract_json_field(json_content, "sha256");
+		}
+		out_manifest.installer_package.signature = extract_json_field(json_content, "installer_signature");
+		if (out_manifest.installer_package.signature.empty() && !nested_portable) {
+			out_manifest.installer_package.signature = extract_json_field(json_content, "signature");
+		}
 	}
 
-	out_manifest.portable_package.filename = extract_json_field(json_content, "portable_filename");
-	out_manifest.portable_package.sha256 = extract_json_field(json_content, "portable_sha256");
-	out_manifest.portable_package.signature = extract_json_field(json_content, "portable_signature");
+	if (!nested_portable) {
+		out_manifest.portable_package.filename = extract_json_field(json_content, "portable_filename");
+		out_manifest.portable_package.sha256 = extract_json_field(json_content, "portable_sha256");
+		out_manifest.portable_package.signature = extract_json_field(json_content, "portable_signature");
+	}
 
 	if (out_manifest.version.empty()) {
 		error_msg = "Brak pola wersji w manifeście aktualizacji.";
