@@ -48,6 +48,20 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | 🧪 | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” (PR #2, zbudowane, testy PASS) | P2 | S | R-03 |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny 0.18.x wg `MANUAL_TEST_CHECKLIST.md` | — | — | U-01, R-01 |
 
+## M6b — Błędy z przeglądu 2026-11-27 (pierwszeństwo)
+
+Źródło: [`REVIEW_2026-11-27.md`](REVIEW_2026-11-27.md) — przegląd PR #1–#21 i uruchomienie aplikacji.
+
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ⬜ | E-04 | Wykrywanie enkoderów przed UI i „Zastosuj” (dziś zapisuje programowy x264) | P0 | S | — |
+| ⬜ | UX-08 | Usunąć zahardkodowany GPU „AMD RX 9070 XT” z UI | P0 | S | E-04 |
+| ⬜ | UX-09 | Prawdziwe skróty i jeden spójny stan bufora w UI | P1 | S | — |
+| ⬜ | A-04b | Studio naprawdę ukryte (przyciski w widoku Gier) | P1 | S | A-04 |
+| ⬜ | AU-03 | Migracja kanałów audio przy każdym starcie + „Device '' failed” | P1 | S | AU-01 |
+| ⬜ | UX-10 | Przycisk „Zastosuj” bez stylu, kompaktowy banner awarii | P2 | S | — |
+| ⬜ | L-07 | Klipy: właściwa gra zamiast „Inne nagrania”, miniatury bez czarnych pasów | P2 | M | — |
+
 ## M7 — Architektura pod autonomiczny rozwój
 
 Cel: jeden model wątków, logika kompilowalna na Linuksie (agenci w chmurze mogą testować),
@@ -87,7 +101,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 |---|---|---|---|---|---|
 | 🧪 | UX-01 | Dźwięk potwierdzenia zapisu / błędu (PR #12; zbudowane, testy PASS; czeka na test w grze) | P1 | S | R-02 |
 | ✅ | E-01 | Domyślny kodek H.264 sprzętowo, AV1/HEVC jako opcja (PR #19; DEC-1) | P1 | S | DEC-1 |
-| ⬜ ❓ | UX-02 | Kreator pierwszego uruchomienia | P1 | M | DEC-1, DEC-2, R-01, R-05 |
+| ⬜ | UX-02 | Kreator pierwszego uruchomienia (DEC-1, DEC-2 podjęte) | P1 | M | R-01, R-05, E-04 |
 | ⬜ | D-01a | Wykrywanie nieznanych gier (pełny ekran) + „To gra / Nigdy” w UI | P1 | M | R-04 |
 | ⬜ | D-01b | Dostawcy GOG / EA / Ubisoft / Battle.net / Xbox | P1 | L | T-02 |
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
@@ -108,7 +122,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 |---|---|---|---|---|---|
 | ✅ | P-01a | Skrypt pomiaru FPS/frametime (`scripts/measure-fps.ps1`, PresentMon) (PR #14; składnia PowerShell OK) | P2 | S | — |
 | ⬜ 👤 | P-01 | Pomiar wpływu na FPS w CS2 (dziś **NOT TESTED**) | P1 | — | P-01a |
-| ⬜ ❓ | B-01 | Wariant „slim” (bez CEF/usług streamingowych) + pomiar RAM/dysku | P2 | M | DEC-3 |
+| ⬜ | B-01 | Wariant „slim” (DEC-3: CEF zostaje, bez usług streamingowych) + pomiar RAM/dysku | P2 | M | DEC-3 |
 | 🧪 | P-02 | Zero wybudzeń w zasobniku (timer UI zatrzymany; czeka na pomiar właściciela) (PR #16) | P3 | S | C-04 |
 | ⬜ | C-06 | Podpisane binaria hooka z oficjalnego OBS (anti-cheat; po PR obowiązkowy test właściciela) | P1 | M | — |
 | ⬜ | U-04 | Weryfikacja filtra wyjątków vs crash handler OBS | P2 | S | U-03 |
@@ -120,12 +134,32 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ ❓ | REL-01 | Repo publiczne / dostępność źródeł (GPL) | P1 | — | DEC-5 |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
 | ✅ | REL-03 | GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`) (PR #17; składnia PowerShell OK) | P1 | M | E-03 |
-| ⬜ ❓ | REL-04 | Aktualizacje „tylko powiadomienie” (usunąć atrapę podpisów) | P0* | M | DEC-6 |
+| ⬜ | REL-04 | Aktualizacje opt-in „tylko powiadomienie” (DEC-6; usunąć atrapę podpisów) | P0* | M | DEC-6 |
 | 🧪 | REL-05 | README + strona „Prywatność” (PR #18; zrzuty ekranu i przewodnik PL/EN do uzupełnienia) | P2 | S | UX-03..06 |
 | 🧪 | REL-06 | Dokumentacja zgodna z kodem (ARCHITECTURE/DEVELOPMENT, PR #18; zrzuty ekranu do uzupełnienia) | P2 | M | A-01 |
 | ✅ | REL-07 | Propozycja trybu awaryjnego po 2 awariach (`SAFE_MODE_PROPOSAL.md`, PR #18) | P3 | S | — |
 
 \* P0 przed udostępnieniem jakiejkolwiek funkcji aktualizacji przez sieć.
+
+## M12 — Jakość premium i QoL
+
+Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. Każdy PR z UI ma zrzuty.
+
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ⬜ | T-06 | `--ui-tour`: automatyczne zrzuty wszystkich widoków dla agentów | P1 | M | — |
+| ⬜ | L-10 | Szybkie akcje na klipie (kopiuj plik, przeciągnij, zmień nazwę, Kosz) | P1 | S | — |
+| ⬜ | ED-01 | Edytor: klawiatura (J/K/L, I/O, klatka), zoom osi, rozmiar wyniku | P1 | M | — |
+| ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
+| ⬜ | L-08 | Biblioteka: responsywna siatka, grupy dat/gier, ikony gier | P1 | M | L-07 |
+| ⬜ | UX-12 | Toast w grze po zapisie (bez kradzieży fokusu) | P1 | M | — |
+| ⬜ | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze | P1 | M | L-06 |
+| ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
+| ⬜ | S-01 | Podsumowanie sesji po wyjściu z gry | P2 | S | — |
+| ⬜ | UX-13 | Znacznik momentu (bookmark) widoczny w edytorze | P2 | M | L-02 |
+| ⬜ | L-09 | Podgląd po najechaniu na kartę klipu | P2 | M | L-07 |
+| ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
+| ⬜ | P-03 | Skrypt pomiaru startu i RAM w idle | P2 | S | T-06 |
 
 ## M11 — Premium (później)
 

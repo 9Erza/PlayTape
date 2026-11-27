@@ -558,6 +558,177 @@ i `release.ps1` w `DEVELOPMENT.md`; zrzuty — do uzupełnienia.
 
 ---
 
+## M6b — Błędy z przeglądu 2026-11-27 (Claude, po PR #1–#21)
+
+Znalezione przy przeglądzie kodu i uruchomieniu aplikacji (`--portable`, zrzuty okna) na Eryk-PC.
+Raport: [`REVIEW_2026-11-27.md`](REVIEW_2026-11-27.md). Te zadania mają pierwszeństwo przed M8+.
+
+### E-04 · Wykrywanie enkoderów przed UI i „Zastosuj” (P0)
+`P0` · `S` · zależności: brak
+- **Problem:** `EncoderManager::detect_encoders()` wywołuje tylko `get_recommended_profile_options()`.
+  `best_recommended_encoder()` i `find_best_for_codec()` na niewykrytej liście zwracają `nullopt`, więc
+  strona Nagrywanie pokazuje „Enkoder: H.264 (x264)”, a „Zastosuj” zapisuje do OBS **programowy x264**
+  na komputerze z AMD/NVIDIA/Intel. Widok Gier pokazuje wtedy zmyślony fallback „AMD AMF AV1”.
+- **Pliki:** `core/encoder_manager.{hpp,cpp}`, `core/service_manager.cpp` (lub miejsce inicjalizacji
+  po `OBS_FRONTEND_EVENT_FINISHED_LOADING`), `frontend/views/games_view.cpp`,
+  `frontend/views/settings/recording_page.cpp`, `tests/test_encoder_defaults.cpp`.
+- **Kroki:** 1) `ensure_detected()` (leniwie, wątek główny) wołane z `best_recommended_encoder`,
+  `find_best_for_codec`, `available_encoders`; 2) jawne wykrycie przy starcie po załadowaniu OBS;
+  3) etykiety pokazują **faktyczny** enkoder z profilu OBS (`SimpleOutput/RecEncoder` lub
+  `AdvOut/RecEncoder`), a gdy brak danych — „nieznany”, nigdy zmyśloną nazwę;
+  4) `find_best_for_codec` nie może zwrócić enkodera innego kodeka bez informacji (UI ma wiedzieć, że
+  wybrany kodek nie jest dostępny sprzętowo).
+- **Akceptacja:** [ ] test: świeży `EncoderManager` bez `detect_encoders()` → `best_recommended_encoder()`
+  zwraca sprzętowy H.264; [ ] `grep "AMD AMF AV1"` w `frontend/` = 0; [ ] po „Zastosuj” w basic.ini
+  `RecEncoder` = `amd`/`nvenc`/`qsv` na sprzęcie z GPU.
+- **Test właściciela:** Ustawienia → Nagrywanie → Zastosuj → nagrać klip, MediaInfo: H.264 AMF.
+
+### UX-08 · Zahardkodowany GPU właściciela w UI (P0)
+`P0` · `S` · zależności: E-04
+- **Problem:** „AMD RX 9070 XT” na sztywno: `games_view.cpp` (badge), `recording_page.cpp`
+  (przycisk „Przywróć zalecane (AMD RX 9070 XT)” i komunikat). Każdy użytkownik widzi GPU autora.
+- **Kroki:** nazwa z `EncoderManager::get_primary_gpu_name()` (DXGI), skrócona (bez „AMD Radeon”/
+  „NVIDIA GeForce” gdy za długa), brak → ukryć badge. Teksty przez `tr_text` z `%1`.
+- **Akceptacja:** [ ] `grep -rn "9070" plugins/playtape-core` = 0; [ ] klucze EN/PL.
+
+### UX-09 · Prawdziwe skróty i stan bufora w UI (P1)
+`P1` · `S` · zależności: brak
+- **Problem:** „Stan bufora: Zatrzymany • Uruchom klawiszem F8” — F8 to *zapis*, przełącznik bufora to
+  `Ctrl+Shift+S` (błąd sprzed E-01, E-01 tylko zamienił F10→F8). „(Ostatnie 60s)” na sztywno.
+  Trzy różne stany naraz: nagłówek „Replay: Gotowy”, odznaka „Auto-Replay Aktywny”, karta „Zatrzymany”.
+  Odznaka skrótu w nagłówku „[Alt+0]” wygląda jak surowy tekst.
+- **Kroki:** jedna funkcja `replay_status_text(state, auto_replay, has_game)` w `logic/` (z testem),
+  używana przez nagłówek i widok Gier: „Czeka na grę” / „Nagrywa w tle (ostatnie 120 s)” / „Zapisywanie…” /
+  „Wyłączony”. Skróty zawsze z `HotkeyManager` (zapis i przełącznik osobno), długość z OBS/Config.
+- **Akceptacja:** [ ] test tekstów stanu; [ ] brak literałów `F8`/`F10`/`Alt+0`/`60s` w etykietach widoku Gier.
+
+### A-04b · Studio naprawdę ukryte (P1)
+`P1` · `S` · zależności: A-04
+- **Problem:** po A-04 Studio jest dalej osiągalne z widoku Gier: „Przejdź do Studio (Scena i Podgląd)”
+  (pusty stan), „Edytuj kompozycję w Studio” (karta gry), „Mikser audio” (dashboard) — wszystkie wołają
+  `open_studio_requested`. `on_nav_studio_clicked()` nie sprawdza ustawienia.
+- **Kroki:** `GamesView::set_studio_available(bool)` ukrywa przyciski Studio; „Mikser audio” otwiera
+  Ustawienia → Dźwięk; `on_nav_studio_clicked` i `switch_tab(Studio)` ignorowane, gdy ukryte.
+- **Akceptacja:** [ ] przy `studio_advanced_visible=false` brak drogi do Studio w UI; [ ] przełącznik
+  w Ustawieniach przywraca przyciski bez restartu.
+
+### AU-03 · Migracja kanałów audio przy każdym starcie (P1)
+`P1` · `S` · zależności: AU-01
+- **Problem:** log każdego uruchomienia: „removing legacy PlayTape audio source … from OBS channel 2/3 (AU-01)”
+  — migracja nie jest trwała (źródła wracają na kanały 2/3 przy ładowaniu kolekcji scen?). Dodatkowo
+  `WASAPI: Device '' failed to start (source: PlayTape Game Audio)` — źródło gry tworzone z pustym
+  `device_id`, gdy nie ma gry.
+- **Kroki:** ustalić, kto przypisuje kanały 2/3 (kolekcja scen OBS zapisuje kanały globalne); zapisać
+  flagę migracji w configu i/lub usunąć wpisy `DesktopAudioDevice1/AuxAudioDevice1` z profilu;
+  źródło gry tworzyć dopiero przy sesji gry (albo jako `wasapi_process_output_capture` bez urządzenia).
+- **Akceptacja:** [ ] drugi start nie loguje migracji; [ ] brak „Device '' failed” w logu bez gry.
+
+### UX-10 · Szybkie poprawki wyglądu (P2)
+`P2` · `S` · zależności: brak
+- „Zastosuj parametry nagrywania” wygląda jak zwykły tekst (brak klasy przycisku) — zrobić z niego
+  główny przycisk. Banner „nieoczekiwane zamknięcie” zajmuje ~80 px nad całą aplikacją, ma ikonę w
+  osobnej ramce i 3 przyciski — zamienić na kompaktowy pasek (ikona + tekst + „Szczegóły” + ✕).
+- **Akceptacja:** zrzuty przed/po w PR.
+
+### L-07 · Klipy: kategoria gry i miniatury (P2)
+`P2` · `M` · zależności: L-01
+- **Problem:** klipy z CS2 (scena „PlayTape - Counter-Strike 2”) trafiają do „Inne nagrania”; miniatury
+  mają czarne pasy po bokach (16:9 w 4:3 kadrze karty?) i bywają czarne (klatka 0 = czarny ekran).
+- **Kroki:** miniatura z klatki ~25% długości (lub pierwsza niebędąca czarną), `KeepAspectRatioByExpanding`
+  + przycięcie do karty; przypisanie gry z metadanych zapisu (`ReplayController` zna aktywną grę) zamiast
+  zgadywania z nazwy pliku; migracja istniejących wpisów „Inne”, gdy w indeksie jest `game_exe`.
+- **Akceptacja:** [ ] test wyboru gry dla klipu; [ ] zrzut biblioteki bez czarnych pasów.
+
+---
+
+## M12 — Jakość premium i QoL (po M6b, równolegle z M8)
+
+Cel: aplikacja, która wygląda i działa jak dopracowany produkt (Medal/ShadowPlay/Outplayed), a nie jak
+nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umożliwia agentom).
+
+### T-06 · Automatyczne zrzuty UI dla agentów (`--ui-tour`)
+`P1` · `M` · zależności: brak (kod za `PLAYTAPE_DEV_TOOLS` lub flagą wiersza poleceń)
+- Argument `--ui-tour <folder>`: po starcie przełącza kolejno widoki (Gry, Klipy, każda strona
+  Ustawień, edytor z pierwszym klipem, Studio jeśli widoczne) w rozmiarach 1280×720 i 1920×1080,
+  zapisuje `QWidget::grab()` do PNG i zamyka aplikację **czysto** (bez bannera awarii przy następnym
+  starcie). Działa z `--portable`.
+- **Akceptacja:** [ ] jedno polecenie daje komplet PNG; [ ] `DEVELOPMENT.md` opisuje użycie.
+
+### UX-11 · Nowy nagłówek i jeden wskaźnik stanu
+`P1` · `M` · zależności: UX-09, A-01e
+- Nagłówek: logo, jeden „pill” stanu (kolor + tekst z UX-09), nazwa gry z ikoną, po prawej główny
+  przycisk „Zapisz klip” z chipem skrótu (styl `kbd`) i menu ⋮. Usunąć trzy osobne pigułki.
+- **Akceptacja:** zrzuty 1280×720 i 1920×1080; brak przycięć tekstu w PL i EN.
+
+### UX-12 · Powiadomienie w grze po zapisie (overlay)
+`P1` · `M` · zależności: R-04
+- Mały, nieaktywujący się toast (`Qt::Tool | FramelessWindowHint | WindowStaysOnTopHint |
+  WindowTransparentForInput`, `WS_EX_NOACTIVATE`) w rogu monitora gry na 2 s: „Klip zapisany · 0:30 · CS2”.
+  Nie kradnie fokusu; w exclusive fullscreen nie będzie widoczny — wtedy tylko dźwięk (UX-01).
+  Ustawienie: pozycja (4 rogi) / wyłączone.
+- **Akceptacja:** [ ] fokus gry nie zmienia się (test właściciela); [ ] klucze EN/PL.
+
+### UX-13 · Znacznik momentu („bookmark”)
+`P2` · `M` · zależności: L-02
+- Skrót „Oznacz moment” w trakcie gry zapisuje znacznik czasu; przy zapisie klipu znaczniki z jego zakresu
+  trafiają do metadanych i są widoczne na osi edytora (kliknięcie = skok). Bez zapisu klipu — znaczniki
+  przepadają po wyjściu z gry (prywatność).
+- **Akceptacja:** [ ] test przeliczenia czasu znacznika na pozycję w klipie.
+
+### L-08 · Biblioteka: responsywna siatka i grupowanie
+`P1` · `M` · zależności: L-07
+- Liczba kolumn z szerokości (min. 260 px karta), bez pustego pasa po prawej; nagłówki grup
+  „Dziś / Wczoraj / Wcześniej” lub po grze; ikona gry (z exe przez `SHGetFileInfoW` lub z katalogu Steam);
+  licznik i rozmiar per grupa.
+- **Akceptacja:** zrzuty przy 1280 i 1920 px; test logiki grupowania dat w `logic/`.
+
+### L-09 · Podgląd po najechaniu na kartę
+`P2` · `M` · zależności: L-07
+- Ruch myszy po miniaturze przewija 6–10 wcześniej wygenerowanych klatek (sprite generowany w tle przy
+  skanie, cache obok indeksu). Zero kosztu, gdy okno ukryte.
+
+### L-10 · Szybkie akcje na klipie
+`P1` · `S` · zależności: brak
+- Menu ⋮ i skróty: „Kopiuj plik” (`QMimeData` z URL — wklejenie w Discordzie wysyła plik),
+  przeciąganie karty do innej aplikacji (drag z URL pliku), „Zmień nazwę” w miejscu (F2), „Usuń” do Kosza
+  (`SHFileOperationW` z `FOF_ALLOWUNDO`), „Pokaż w folderze”.
+- **Akceptacja:** [ ] usuwanie zawsze do Kosza (reguła 5); [ ] klucze EN/PL.
+
+### ED-01 · Edytor: sterowanie klawiaturą i oś czasu
+`P1` · `M` · zależności: brak
+- Spacja odtwórz/pauza, J/K/L, ←/→ klatka (Shift = 1 s), I/O = początek/koniec, Ctrl+E eksport;
+  zoom osi kółkiem myszy; widoczny czas zaznaczenia i szacowany rozmiar wyniku.
+- **Akceptacja:** [ ] test mapowania skrótów → akcje (bez widgetów); lista skrótów w tooltipie.
+
+### ED-02 · Eksport z presetami „Do udostępnienia”
+`P1` · `M` · zależności: L-06
+- W edytorze wybór presetu (Discord 10 MB / 50 MB / Wysoka / Bez kodowania), szacowany rozmiar na żywo,
+  po eksporcie: „Kopiuj plik”, „Pokaż w folderze”. Wybór ścieżek audio (gra / mikrofon).
+
+### S-01 · Podsumowanie sesji po wyjściu z gry
+`P2` · `S` · zależności: R-04
+- Po `GameExited`: jedno powiadomienie „CS2 · 1 h 12 min · 4 klipy (180 MB)” z akcją „Pokaż klipy”
+  (filtr biblioteki na tę grę i dzisiejszą datę). Nic, gdy 0 klipów.
+
+### UX-14 · Tożsamość aplikacji (zero śladów OBS w zwykłym użyciu)
+`P1` · `M` · zależności: UX-06
+- Przegląd wszystkich okien/dialogów osiągalnych bez trybu zaawansowanego: tytuły, ikony, komunikaty
+  OBS (np. dialogi błędów wyjścia, „Profil”, „Kolekcja scen”) — zastąpić własnymi lub ukryć. „Klasyczny OBS”
+  tylko w Ustawienia → Zaawansowane (UX-06). Własna ikona w tray, oknie, instalatorze.
+- **Akceptacja:** lista sprawdzonych ekranów w PR + zrzuty.
+
+### UX-15 · Skalowanie DPI i klawiatura
+`P2` · `M` · zależności: A-01e
+- Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny
+  focus ring, Esc zamyka dialogi, Enter = akcja główna.
+
+### P-03 · Pomiar startu i pamięci w idle
+`P2` · `S` · zależności: T-06
+- `scripts/measure-idle.ps1`: czas od startu do pokazania okna (log), RAM prywatny po 30 s i po
+  zminimalizowaniu do tray, liczba wątków; wynik w Markdown. Bez interpretacji.
+
+---
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
