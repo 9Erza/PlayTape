@@ -918,7 +918,8 @@ void PlayTapeWorkspace::setup_ui()
 
 	// Notification Banner (for Replay save feedback)
 	m_notification_banner = new QFrame(this);
-	m_notification_banner->setStyleSheet("background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
+	m_notification_banner->setObjectName("PlayTapeNotificationBanner");
+	m_notification_banner->setStyleSheet("QFrame#PlayTapeNotificationBanner { background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }");
 	m_notification_banner->setVisible(false);
 	auto *notif_layout = new QHBoxLayout(m_notification_banner);
 	notif_layout->setContentsMargins(8, 4, 8, 4);
@@ -930,7 +931,6 @@ void PlayTapeWorkspace::setup_ui()
 
 	m_notification_action_btn = new QPushButton(m_notification_banner);
 	m_notification_action_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_notification_action_btn->setStyleSheet("padding: 4px 12px; font-size: 11px; font-weight: 700;");
 	m_notification_action_btn->setVisible(false);
 	connect(m_notification_action_btn, &QPushButton::clicked, [this]() {
 		if (m_notification_action) {
@@ -955,43 +955,32 @@ void PlayTapeWorkspace::setup_ui()
 
 	// Crash Recovery Notice Banner (M4-A / M4-D)
 	m_crash_recovery_banner = new QFrame(this);
-	m_crash_recovery_banner->setStyleSheet("background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
+	m_crash_recovery_banner->setObjectName("PlayTapeCrashBanner");
+	m_crash_recovery_banner->setStyleSheet("QFrame#PlayTapeCrashBanner { background-color: #1f1418; border: 1px solid #7f1d1d; border-radius: 8px; margin: 4px 16px; }");
 	m_crash_recovery_banner->setVisible(core::CrashRecoveryManager::instance().had_abnormal_shutdown());
 	m_crash_recovery_banner->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	auto *crash_layout = new QHBoxLayout(m_crash_recovery_banner);
-	crash_layout->setContentsMargins(8, 4, 8, 4);
-	crash_layout->setSpacing(12);
+	crash_layout->setContentsMargins(14, 6, 8, 6);
+	crash_layout->setSpacing(10);
 
 	auto *crash_icon_lbl = new QLabel("⚠", m_crash_recovery_banner);
-	crash_icon_lbl->setStyleSheet("color: #f87171; font-size: 16px; font-weight: bold;");
+	crash_icon_lbl->setStyleSheet("color: #f87171; font-size: 14px; font-weight: bold; background: transparent;");
 	crash_layout->addWidget(crash_icon_lbl);
 
-	auto *crash_msg_lbl = new QLabel(tr_text("PlayTape.Crash.Notice", "PlayTape: Wykryto nieoczekiwane zamknięcie poprzedniej sesji. Stan aplikacji został zabezpieczony."), m_crash_recovery_banner);
-	crash_msg_lbl->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px;");
+	auto *crash_msg_lbl = new QLabel(tr_text("PlayTape.Crash.NoticeShort", "Poprzednia sesja zakończyła się nieoczekiwanie. Twoje klipy i ustawienia są bezpieczne."), m_crash_recovery_banner);
+	crash_msg_lbl->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px; background: transparent;");
 	crash_msg_lbl->setWordWrap(true);
 	crash_msg_lbl->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 	crash_layout->addWidget(crash_msg_lbl, 1);
 
 	auto *crash_details_btn = new QPushButton(tr_text("PlayTape.Crash.DetailsBtn", "Pokaż szczegóły"), m_crash_recovery_banner);
-	crash_details_btn->setProperty("class", "PlayTapePrimaryBtn");
-	crash_details_btn->setStyleSheet("padding: 4px 12px; font-size: 11px; font-weight: 700; background-color: #dc2626; border-color: #ef4444;");
+	crash_details_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(crash_details_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_details_clicked);
 	crash_layout->addWidget(crash_details_btn);
 
-	auto *crash_logs_btn = new QPushButton(tr_text("PlayTape.Crash.LogsBtn", "Katalog awarii"), m_crash_recovery_banner);
-	crash_logs_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	crash_logs_btn->setStyleSheet("padding: 4px 10px; font-size: 11px;");
-	connect(crash_logs_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_open_folder_clicked);
-	crash_layout->addWidget(crash_logs_btn);
-
-	auto *crash_ack_btn = new QPushButton(tr_text("PlayTape.Crash.AckBtn", "Oznacz jako przeczytane"), m_crash_recovery_banner);
-	crash_ack_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	crash_ack_btn->setStyleSheet("padding: 4px 12px; font-size: 11px; font-weight: 600; color: #cbd5e1;");
-	connect(crash_ack_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_dismiss_clicked);
-	crash_layout->addWidget(crash_ack_btn);
-
 	auto *crash_dismiss_btn = new QPushButton("✕", m_crash_recovery_banner);
 	crash_dismiss_btn->setFixedSize(22, 22);
+	crash_dismiss_btn->setToolTip(tr_text("PlayTape.Crash.AckBtn", "Oznacz jako przeczytane"));
 	crash_dismiss_btn->setCursor(Qt::PointingHandCursor);
 	crash_dismiss_btn->setStyleSheet("background: transparent; border: none; color: #94a3b8; font-weight: 700;");
 	connect(crash_dismiss_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_crash_dismiss_clicked);
@@ -1286,7 +1275,9 @@ void PlayTapeWorkspace::setup_clips_view()
 void PlayTapeWorkspace::setup_studio_view()
 {
 	m_studio_view = new QWidget(this);
-	m_studio_view->setStyleSheet("background-color: #0D1017;");
+	m_studio_view->setObjectName("PlayTapeStudioView");
+	m_studio_view->setAttribute(Qt::WA_StyledBackground, true);
+	m_studio_view->setStyleSheet("QWidget#PlayTapeStudioView { background-color: #0D1017; }");
 	auto *layout = new QVBoxLayout(m_studio_view);
 	layout->setContentsMargins(12, 10, 12, 12);
 	layout->setSpacing(10);
@@ -1417,7 +1408,6 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_preview_enable_btn->setIcon(IconHelper::eye_icon(true, 14, QColor("#FFFFFF")));
 	m_preview_enable_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_preview_enable_btn->setFixedWidth(200);
-	m_preview_enable_btn->setStyleSheet("padding: 8px 16px; font-weight: 700;");
 	connect(m_preview_enable_btn, &QPushButton::clicked, this, [this]() {
 		set_preview_display_enabled(true);
 	});
@@ -1642,7 +1632,9 @@ void PlayTapeWorkspace::setup_studio_view()
 void PlayTapeWorkspace::setup_settings_view()
 {
 	m_settings_view = new QWidget(this);
-	m_settings_view->setStyleSheet("background-color: #0D1017;");
+	m_settings_view->setObjectName("PlayTapeSettingsView");
+	m_settings_view->setAttribute(Qt::WA_StyledBackground, true);
+	m_settings_view->setStyleSheet("QWidget#PlayTapeSettingsView { background-color: #0D1017; }");
 	auto *outer_layout = new QHBoxLayout(m_settings_view);
 	outer_layout->setContentsMargins(20, 16, 20, 16);
 	outer_layout->setSpacing(16);
@@ -1694,10 +1686,9 @@ void PlayTapeWorkspace::setup_settings_view()
 		scroll->setWidgetResizable(true);
 		scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 		scroll->setFrameShape(QFrame::NoFrame);
-		scroll->setStyleSheet("background: transparent;");
+		scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
 
 		auto *page = new QWidget();
-		page->setStyleSheet("background: transparent;");
 		auto *playout = new QVBoxLayout(page);
 		playout->setContentsMargins(0, 0, 16, 0);
 		playout->setSpacing(16);
@@ -3367,10 +3358,10 @@ void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, co
 	m_notification_action = action;
 
 	if (is_error) {
-		m_notification_banner->setStyleSheet("background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
+		m_notification_banner->setStyleSheet("QFrame#PlayTapeNotificationBanner { background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }");
 		m_notification_label->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px;");
 	} else {
-		m_notification_banner->setStyleSheet("background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px;");
+		m_notification_banner->setStyleSheet("QFrame#PlayTapeNotificationBanner { background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }");
 		m_notification_label->setStyleSheet("color: #6ee7b7; font-weight: 600; font-size: 12px;");
 	}
 

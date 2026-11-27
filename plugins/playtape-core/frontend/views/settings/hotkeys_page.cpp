@@ -24,7 +24,6 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *reset_all_btn = new QPushButton(tr_text("PlayTape.Settings.ResetAllHotkeys", "Przywróć domyślne"), this);
 	reset_all_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	reset_all_btn->setStyleSheet("padding: 4px 12px; font-size: 11px;");
 	connect(reset_all_btn, &QPushButton::clicked, this, &HotkeysSettingsPage::on_reset_all_clicked);
 	header_row->addWidget(reset_all_btn);
 	layout->addLayout(header_row);

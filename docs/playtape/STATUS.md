@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-10 · PR #28 · przyczyna „płaskiego” wyglądu: niezawężone `setStyleSheet("background-color: …")` na
+  widokach (Gry, Ustawienia, Studio, Biblioteka, scroll area) kaskadowały na **wszystkie** dzieci i nadpisywały
+  klasy motywu — przyciski wyglądały jak tekst, karty nie miały tła. Arkusze zawężone selektorem `#objectName`
+  (+ `WA_StyledBackground`), usunięte 21 inline'owych stylów samego paddingu na przyciskach z klasą, zawężone
+  style bannerów (ramki wokół etykiet znikły); banner awarii: jedna linia, „Pokaż szczegóły” + ✕ (folder awarii
+  jest w oknie szczegółów) · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK; zrzuty przed/po:
+  `docs/playtape/screenshots/2026-11-28_*` · test właściciela: nie wymaga (wygląd)
+
 - 2026-11-28 · R-09 · PR #27 · strona Nagrywanie wczytuje bieżące ustawienia OBS (`load_from_obs()`):
   rozdzielczość wyjściowa (dodaje pozycję „bieżąca”, gdy nie jest standardowa), FPS (`logic::obs_fps_from_config`
   dla FPSType 0/1/2, z testem), tryb jakości (Simple „Stream” = CBR) i długość bufora `RecRBTime`. Wcześniej

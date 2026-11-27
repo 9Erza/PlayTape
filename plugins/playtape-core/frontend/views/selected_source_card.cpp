@@ -41,7 +41,6 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
 	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_fit_btn->setMinimumHeight(32);
-	m_fit_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_fit_btn->setToolTip(tr_text("PlayTape.Studio.FitTooltip", "Dopasuj do ekranu z zachowaniem proporcji"));
 	connect(m_fit_btn, &QPushButton::clicked, this, &SelectedSourceCard::fit_requested);
 	trans_grid->addWidget(m_fit_btn, 0, 0);
@@ -50,7 +49,6 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
 	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_center_btn->setMinimumHeight(32);
-	m_center_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj źródło na ekranie"));
 	connect(m_center_btn, &QPushButton::clicked, this, &SelectedSourceCard::center_requested);
 	trans_grid->addWidget(m_center_btn, 0, 1);
@@ -59,7 +57,6 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
 	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_stretch_btn->setMinimumHeight(32);
-	m_stretch_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_stretch_btn->setToolTip(
 		tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu bez zachowania proporcji"));
 	connect(m_stretch_btn, &QPushButton::clicked, this, &SelectedSourceCard::stretch_requested);
@@ -69,7 +66,6 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
 	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_reset_btn->setMinimumHeight(32);
-	m_reset_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
 	m_reset_btn->setToolTip(
 		tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar i transformację 1:1"));
 	connect(m_reset_btn, &QPushButton::clicked, this, &SelectedSourceCard::reset_requested);
