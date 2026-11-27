@@ -25,4 +25,9 @@ std::string resolve_recording_encoder_id(const RecordingEncoderConfig &cfg);
 // Empty when unknown.
 std::string codec_of_encoder_id(const std::string &encoder_id);
 
+// UX-08: compact GPU name for badges, e.g. "AMD Radeon RX 9070 XT" -> "Radeon RX 9070 XT",
+// "NVIDIA GeForce RTX 4070" -> "GeForce RTX 4070", "Intel(R) Arc(TM) A770 Graphics" -> "Intel Arc A770 Graphics".
+// Empty input stays empty (callers hide the badge).
+std::string short_gpu_name(const std::string &full_name);
+
 } // namespace playtape::logic

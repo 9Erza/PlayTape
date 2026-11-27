@@ -59,4 +59,38 @@ std::string codec_of_encoder_id(const std::string &encoder_id)
 	return {};
 }
 
+std::string short_gpu_name(const std::string &full_name)
+{
+	std::string name = full_name;
+	auto erase_all = [&name](const std::string &what) {
+		for (size_t pos = name.find(what); pos != std::string::npos; pos = name.find(what)) {
+			name.erase(pos, what.size());
+		}
+	};
+	erase_all("(R)");
+	erase_all("(TM)");
+	erase_all("(tm)");
+	for (const char *prefix : {"AMD ", "NVIDIA "}) {
+		const std::string p(prefix);
+		if (name.rfind(p, 0) == 0) {
+			name.erase(0, p.size());
+		}
+	}
+	// collapse whitespace and trim
+	std::string out;
+	bool space = false;
+	for (char c : name) {
+		if (c == ' ' || c == '	') {
+			space = !out.empty();
+			continue;
+		}
+		if (space) {
+			out += ' ';
+			space = false;
+		}
+		out += c;
+	}
+	return out;
+}
+
 } // namespace playtape::logic
