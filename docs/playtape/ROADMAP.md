@@ -112,7 +112,8 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ | UX-07a | Kilka skrótów zapisu o różnej długości | P2 | M | R-01 |
 | ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
 | ⬜ | I-01 | Wszystkie teksty UI w lokalizacji (PR per plik) | P1 | L | T-05 |
-| ⬜ | UX-03..06 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA, „Klasyczny OBS”) | P2 | M | A-01, I-01 |
+| ✅ | UX-06 | „Klasyczny OBS” tylko w trybie zaawansowanym (nawigacja) i w Ustawienia → Aplikacja (PR #37) | P2 | S | A-04 |
+| ⬜ | UX-03..05 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA) | P2 | M | A-01, I-01 |
 | ✅ | SC-04 | Polling LoL tylko podczas meczu (PR #11; provider startuje na sesji `League of Legends.exe`, stop po wyjściu) | P2 | S | R-04 |
 | 🧪 | AU-02 | Ostrzeżenie o podwójnym dźwięku gry przy włączonym dźwięku systemu (PR #15; opcja przechwytywania Discorda do weryfikacji) | P2 | S | AU-01 |
 | 🧪 | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie, przełącznik w Ustawieniach) (PR #21) | P2 | M | DEC-8, A-01d |

@@ -1249,6 +1249,10 @@ void PlayTapeWorkspace::apply_studio_visibility()
 	if (m_nav_studio_btn) {
 		m_nav_studio_btn->setVisible(visible);
 	}
+	if (m_nav_classic_btn) {
+		// UX-06: the shortcut back to classic OBS is an advanced-mode tool too (also in Settings → Application).
+		m_nav_classic_btn->setVisible(visible);
+	}
 	if (m_games_view_page) {
 		m_games_view_page->set_studio_available(visible);
 	}
