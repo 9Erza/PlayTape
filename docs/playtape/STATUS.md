@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-01d1 · PR #10 · karta zaznaczonego źródła w Studio wyciągnięta do
+  `frontend/views/selected_source_card.*`: etykiety źródła/typu/transformacji, przyciski
+  dopasuj/wyśrodkuj/rozciągnij/resetuj oraz właściwości/filtry (sygnały do workspace).
+  `playtape_workspace.cpp`: 3 683 → 3 583 linie · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: **NOT TESTED**
+
 - 2026-11-27 · A-01c · PR #9 · cały widok Gier wyciągnięty do `frontend/views/games_view.*`:
   karta aktywnej gry, metoda/proporcje/pin, banner przechwytywania, dashboard (sprzęt, replay,
   hotkey, Smart Clips status), puste stany i tipy. Workspace przekazuje `set_session`,

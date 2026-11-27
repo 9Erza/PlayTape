@@ -36,6 +36,7 @@
 #include "views/clips_view.hpp"
 #include "views/recent_clip_card.hpp"
 #include "views/games_view.hpp"
+#include "views/selected_source_card.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -1586,87 +1587,14 @@ void PlayTapeWorkspace::setup_studio_view()
 
 	side_layout->addLayout(src_mgmt_row);
 
-	// Selected Source Properties & Transform Card
-	m_selected_source_card = new QFrame(m_studio_sidebar);
-	m_selected_source_card->setProperty("class", "PlayTapeCard");
-	auto *sel_layout = new QVBoxLayout(m_selected_source_card);
-	sel_layout->setContentsMargins(10, 10, 10, 10);
-	sel_layout->setSpacing(8);
-
-	m_sel_title_label = new QLabel(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"), m_selected_source_card);
-	m_sel_title_label->setStyleSheet("font-size: 13px; font-weight: 700; color: #FFFFFF;");
-	m_sel_title_label->setWordWrap(true);
-	sel_layout->addWidget(m_sel_title_label);
-
-	m_sel_details_label = new QLabel("Typ: -- • Widoczne • Odblokowane", m_selected_source_card);
-	m_sel_details_label->setStyleSheet("color: #8995A9; font-size: 11px;");
-	m_sel_details_label->setWordWrap(true);
-	sel_layout->addWidget(m_sel_details_label);
-
-	m_sel_transform_label = new QLabel("Pozycja: (0, 0) • Skala: (1.0, 1.0)", m_selected_source_card);
-	m_sel_transform_label->setStyleSheet("color: #8B7BFF; font-size: 11px; font-weight: 600;");
-	m_sel_transform_label->setWordWrap(true);
-	sel_layout->addWidget(m_sel_transform_label);
-
-	// Quick Transform Grid
-	auto *trans_grid = new QGridLayout();
-	trans_grid->setSpacing(6);
-
-	m_fit_btn = new QPushButton(tr_text("PlayTape.Studio.FitToScreen", "Dopasuj"), m_selected_source_card);
-	m_fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
-	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_fit_btn->setMinimumHeight(32);
-	m_fit_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
-	m_fit_btn->setToolTip(tr_text("PlayTape.Studio.FitTooltip", "Dopasuj do ekranu z zachowaniem proporcji"));
-	connect(m_fit_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_fit_clicked);
-	trans_grid->addWidget(m_fit_btn, 0, 0);
-
-	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Wyśrodkuj"), m_selected_source_card);
-	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
-	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_center_btn->setMinimumHeight(32);
-	m_center_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
-	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj źródło na ekranie"));
-	connect(m_center_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_center_clicked);
-	trans_grid->addWidget(m_center_btn, 0, 1);
-
-	m_stretch_btn = new QPushButton(tr_text("PlayTape.Studio.StretchToScreen", "Rozciągnij"), m_selected_source_card);
-	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
-	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_stretch_btn->setMinimumHeight(32);
-	m_stretch_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
-	m_stretch_btn->setToolTip(tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu bez zachowania proporcji"));
-	connect(m_stretch_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
-	trans_grid->addWidget(m_stretch_btn, 1, 0);
-
-	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Resetuj"), m_selected_source_card);
-	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
-	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_reset_btn->setMinimumHeight(32);
-	m_reset_btn->setStyleSheet("padding: 6px 4px; font-size: 11px; font-weight: 600;");
-	m_reset_btn->setToolTip(tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar i transformację 1:1"));
-	connect(m_reset_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_transform_reset_clicked);
-	trans_grid->addWidget(m_reset_btn, 1, 1);
-
-	sel_layout->addLayout(trans_grid);
-
-	// Properties and Filters action buttons
-	auto *sel_btn_row = new QHBoxLayout();
-	sel_btn_row->setSpacing(6);
-
-	m_sel_properties_btn = new QPushButton(tr_text("PlayTape.Studio.Properties", "Właściwości..."), m_selected_source_card);
-	m_sel_properties_btn->setIcon(IconHelper::settings_icon(12, QColor("#cbd5e1")));
-	m_sel_properties_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_sel_properties_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_properties_clicked);
-	sel_btn_row->addWidget(m_sel_properties_btn);
-
-	m_sel_filters_btn = new QPushButton(tr_text("PlayTape.Studio.Filters", "Filtry..."), m_selected_source_card);
-	m_sel_filters_btn->setIcon(IconHelper::filters_icon(12, QColor("#cbd5e1")));
-	m_sel_filters_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_sel_filters_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_filters_clicked);
-	sel_btn_row->addWidget(m_sel_filters_btn);
-
-	sel_layout->addLayout(sel_btn_row);
+	// Selected Source Properties & Transform Card (A-01d1 widget)
+	m_selected_source_card = new SelectedSourceCard(m_studio_sidebar);
+	connect(m_selected_source_card, &SelectedSourceCard::fit_requested, this, &PlayTapeWorkspace::on_transform_fit_clicked);
+	connect(m_selected_source_card, &SelectedSourceCard::center_requested, this, &PlayTapeWorkspace::on_transform_center_clicked);
+	connect(m_selected_source_card, &SelectedSourceCard::stretch_requested, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
+	connect(m_selected_source_card, &SelectedSourceCard::reset_requested, this, &PlayTapeWorkspace::on_transform_reset_clicked);
+	connect(m_selected_source_card, &SelectedSourceCard::properties_requested, this, &PlayTapeWorkspace::on_source_properties_clicked);
+	connect(m_selected_source_card, &SelectedSourceCard::filters_requested, this, &PlayTapeWorkspace::on_source_filters_clicked);
 	side_layout->addWidget(m_selected_source_card);
 
 	m_studio_splitter->addWidget(m_studio_sidebar);
@@ -2444,12 +2372,11 @@ void PlayTapeWorkspace::refresh_sources_list()
 
 void PlayTapeWorkspace::update_selected_source_properties(obs_sceneitem_t *item)
 {
+	if (m_selected_source_card) {
+		m_selected_source_card->set_item(item);
+	}
+
 	if (!item) {
-		m_sel_title_label->setText(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"));
-		m_sel_details_label->setText("Typ: -- • -- • --");
-		m_sel_transform_label->setText("Pozycja: -- • Skala: --");
-		m_sel_properties_btn->setEnabled(false);
-		m_sel_filters_btn->setEnabled(false);
 		m_source_order_up_btn->setEnabled(false);
 		m_source_order_down_btn->setEnabled(false);
 		m_source_visible_btn->setEnabled(false);
@@ -2457,52 +2384,25 @@ void PlayTapeWorkspace::update_selected_source_properties(obs_sceneitem_t *item)
 		m_source_lock_btn->setEnabled(false);
 		m_source_lock_btn->setIcon(IconHelper::lock_icon(false, 14, QColor("#64748b")));
 		m_source_rename_btn->setEnabled(false);
-		if (m_fit_btn) m_fit_btn->setEnabled(false);
-		if (m_center_btn) m_center_btn->setEnabled(false);
-		if (m_stretch_btn) m_stretch_btn->setEnabled(false);
-		if (m_reset_btn) m_reset_btn->setEnabled(false);
 		if (m_remove_source_btn) m_remove_source_btn->setEnabled(false);
 		return;
 	}
 
 	obs_source_t *source = obs_sceneitem_get_source(item);
-	const char *name = source ? obs_source_get_name(source) : "Unnamed";
-	const char *id = source ? obs_source_get_id(source) : "unknown";
 	bool visible = obs_sceneitem_visible(item);
 	bool locked = obs_sceneitem_locked(item);
 
-	struct vec2 pos;
-	struct vec2 scale;
-	obs_sceneitem_get_pos(item, &pos);
-	obs_sceneitem_get_scale(item, &scale);
-
-	m_sel_title_label->setText(tr_text("PlayTape.Studio.SelectedTitle", "Wybrane źródło: %1").arg(QString::fromUtf8(name)));
-	QString vis_str = visible ? tr_text("PlayTape.Studio.SelectedVisible", "Widoczne") : tr_text("PlayTape.Studio.SelectedHidden", "Ukryte");
-	QString lock_str = locked ? tr_text("PlayTape.Studio.SelectedLocked", "Zablokowane") : tr_text("PlayTape.Studio.SelectedUnlocked", "Odblokowane");
-
-	m_sel_details_label->setText(QString("Typ: %1 • %2 • %3").arg(QString::fromUtf8(id)).arg(vis_str).arg(lock_str));
-	m_sel_transform_label->setText(QString("Pozycja: (%1, %2) • Skala: (%3, %4)")
-		.arg(QString::number(pos.x, 'f', 0))
-		.arg(QString::number(pos.y, 'f', 0))
-		.arg(QString::number(scale.x, 'f', 2))
-		.arg(QString::number(scale.y, 'f', 2)));
-
-	m_sel_properties_btn->setEnabled(source != nullptr);
-	m_sel_filters_btn->setEnabled(source != nullptr);
 	m_source_order_up_btn->setEnabled(true);
 	m_source_order_down_btn->setEnabled(true);
 	m_source_visible_btn->setEnabled(true);
-	m_source_visible_btn->setIcon(IconHelper::eye_icon(visible, 14, visible ? QColor("#cbd5e1") : QColor("#ef4444")));
+	m_source_visible_btn->setIcon(
+		IconHelper::eye_icon(visible, 14, visible ? QColor("#cbd5e1") : QColor("#ef4444")));
 	m_source_lock_btn->setEnabled(true);
-	m_source_lock_btn->setIcon(IconHelper::lock_icon(locked, 14, locked ? QColor("#facc15") : QColor("#cbd5e1")));
+	m_source_lock_btn->setIcon(
+		IconHelper::lock_icon(locked, 14, locked ? QColor("#facc15") : QColor("#cbd5e1")));
 	m_source_rename_btn->setEnabled(source != nullptr);
-	if (m_fit_btn) m_fit_btn->setEnabled(true);
-	if (m_center_btn) m_center_btn->setEnabled(true);
-	if (m_stretch_btn) m_stretch_btn->setEnabled(true);
-	if (m_reset_btn) m_reset_btn->setEnabled(true);
 	if (m_remove_source_btn) m_remove_source_btn->setEnabled(true);
 }
-
 void PlayTapeWorkspace::refresh_clips_library()
 {
 	if (m_clip_library) {

@@ -39,6 +39,7 @@ class SmartClipsSettingsPage;
 class RecordingSettingsPage;
 class RecentClipCard;
 class GamesView;
+class SelectedSourceCard;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -295,19 +296,10 @@ private:
 	QPushButton *m_source_lock_btn = nullptr;
 	QPushButton *m_source_rename_btn = nullptr;
 	QPushButton *m_remove_source_btn = nullptr;
-	QPushButton *m_fit_btn = nullptr;
-	QPushButton *m_center_btn = nullptr;
-	QPushButton *m_stretch_btn = nullptr;
-	QPushButton *m_reset_btn = nullptr;
 	std::vector<obs_sceneitem_t *> m_current_scene_items;
 
-	// Selected source properties card
-	QFrame *m_selected_source_card = nullptr;
-	QLabel *m_sel_title_label = nullptr;
-	QLabel *m_sel_details_label = nullptr;
-	QLabel *m_sel_transform_label = nullptr;
-	QPushButton *m_sel_properties_btn = nullptr;
-	QPushButton *m_sel_filters_btn = nullptr;
+	// Selected source properties card (A-01d1: extracted)
+	SelectedSourceCard *m_selected_source_card = nullptr;
 
 	// Settings View
 	QWidget *m_settings_view = nullptr;

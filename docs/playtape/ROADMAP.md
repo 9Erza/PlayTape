@@ -74,7 +74,8 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01b | Podział workspace: widok Klipów (`frontend/views/clips_view.*`) (PR #7; zbudowane, testy PASS) | P1 | M | A-01a |
 | ✅ | A-01c1 | Podział workspace: karta „Ostatnio Zapisana Powtórka” → `frontend/views/recent_clip_card.*` (PR #8; zbudowane, testy PASS) | P1 | M | A-01b |
 | ✅ | A-01c | Podział workspace: widok Gier (`frontend/views/games_view.*`: karta gry, dashboard, puste stany) (PR #9; zbudowane, testy PASS) | P1 | M | A-01c1 |
-| ⬜ | A-01d | Podział workspace: widok Studio | P1 | M | A-01c |
+| ✅ | A-01d1 | Podział workspace: karta zaznaczonego źródła → `frontend/views/selected_source_card.*` (PR #10; zbudowane, testy PASS) | P1 | M | A-01c |
+| ⬜ | A-01d | Podział workspace: reszta widoku Studio (canvas, lista źródeł, top bar) | P1 | M | A-01d1 |
 | ⬜ | A-01e | Motyw z tokenów (jeden QSS), koniec inline kolorów | P2 | M | A-01d |
 
 ## M8 — Pętla „graj → zapisz → udostępnij” (UX)
