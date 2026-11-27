@@ -180,6 +180,9 @@ void CaptureStateManager::unwatch_capture_source()
 
 void CaptureStateManager::start_frame_timer()
 {
+	if (!qApp) {
+		return;
+	}
 	if (!frame_timer_) {
 		frame_timer_ = new QTimer(qApp);
 		frame_timer_->setInterval(1000);
@@ -457,7 +460,9 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 		}
 
 		// C-04: frame-size polling only while the game is in front.
-		start_frame_timer();
+		if (!test_mode_) {
+			start_frame_timer();
+		}
 
 		tick();
 		break;

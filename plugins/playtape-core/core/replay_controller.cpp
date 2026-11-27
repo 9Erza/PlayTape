@@ -825,6 +825,9 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 		case OBS_FRONTEND_EVENT_EXIT:
 			cancel_scheduled_stop();
 			ownership_ = ReplayOwnership::None;
+			restart_pending_ = false;
+			restart_apply_ = nullptr;
+			restart_ownership_ = ReplayOwnership::None;
 			set_state(ReplayState::Disabled);
 			break;
 
