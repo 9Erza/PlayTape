@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · T-06 · PR #35 (+ docs PR #36) · `PlayTape.exe --portable --multi --ui-tour <folder>`: przełącza Gry,
+  Klipy, 6 stron Ustawień i edytor w 1280×720 i 1920×1080, zapisuje 18 PNG okna (`QWidget::grab`) i zamyka aplikację
+  przez `TrayManager::request_exit` (czyste wyjście). Opis w `DEVELOPMENT.md` §4a i `AGENTS.md` · skompilowane: **tak**,
+  testy 0 FAIL; uruchomione: 18 plików, kod wyjścia 0 · test właściciela: nie wymaga
+
 - 2026-11-28 · ED-01a · PR #34 · edytor klipów: J/K/L (−5 s / pauza / odtwórz), `,` `.` = klatka wstecz/naprzód (długość
   klatki z FPS klipu), przyciski edytora nie przejmują fokusu (wcześniej po kliknięciu przycisku Spacja „klikała” go
   ponownie zamiast pauzować), legenda skrótów pod osią czasu (EN/PL) · skompilowane: **tak**, testy 0 FAIL ·

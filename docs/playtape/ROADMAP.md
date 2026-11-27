@@ -148,7 +148,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| ⬜ | T-06 | `--ui-tour`: automatyczne zrzuty wszystkich widoków dla agentów | P1 | M | — |
+| ✅ | T-06 | `--ui-tour`: automatyczne zrzuty wszystkich widoków dla agentów (PR #35, docs PR #36; 18 PNG, czyste wyjście, kod 0) | P1 | M | — |
 | 🧪 | L-10 | Szybkie akcje na klipie: kopiuj plik do schowka, przeciąganie, dwuklik = odtwórz, prawy przycisk = menu (PR #32; kopiowanie sprawdzone, przeciąganie do Discorda NOT TESTED) | P1 | S | — |
 | ✅ | T-05b | (PR #33) `check-locale.py` wykrywa zduplikowane klucze (np. `PlayTape.Clips.Delete` dwa razy w obu plikach) i je usuwa | P2 | S | — |
 | 🧪 | ED-01a | Edytor: J/K/L, klatka po klatce (`,` `.`), przyciski nie zabierają fokusu, legenda skrótów (PR #34; zbudowane, w aplikacji NOT TESTED) | P1 | S | — |

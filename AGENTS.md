@@ -58,6 +58,8 @@ $env:PATH = "$PWD\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
 .\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
 # run (ALWAYS portable, never touch the user's real OBS profile in %APPDATA%)
 cd build_x64\rundir\RelWithDebInfo\bin\64bit; .\PlayTape.exe --portable --multi
+# screenshots of every view without mouse/keyboard, then a clean exit (T-06)
+.\PlayTape.exe --portable --multi --ui-tour C:\temp\ui-tour
 # packaging
 .\scripts\package-portable.ps1; .\scripts\build-installer.ps1; .\scripts\verify-package.ps1
 ```
@@ -144,6 +146,8 @@ library will build and test on Linux too — the command will be documented here
   pages to it; create a new file (see task A-01) and keep the workspace as glue.
 - **Polling.** No new periodic timers that run while the window is hidden or no
   game is running. Prefer OBS signals (`hooked`/`unhooked`, frontend events).
+- **Never drive the app with SendKeys/mouse events** on the owner's PC: input can land in the owner's
+  active window. Use `--ui-tour` (T-06) for screenshots.
 - **Tests run headless with `set_test_mode(true)`** on the services; OBS frontend
   calls are skipped in test mode. Keep new OBS calls behind the same guard.
 
