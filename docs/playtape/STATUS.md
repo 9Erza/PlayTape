@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · T-04 · PR #20 · Linux CI (`.github/workflows/playtape-logic.yml`): build i testy
+  `playtape-logic` + `scripts/check-locale.py` na `ubuntu-latest`, tylko dla zmian w logice/locale;
+  AGENTS rule 10 zaktualizowana. Pełny build OBS/Windows nadal po stronie właściciela ·
+  CI: **NOT TESTED** (pierwszy przebieg po pushu)
+
 - 2026-11-27 · E-01 + DEC-2 · PR #19 · domyślny kodek **H.264** (DEC-1): zmieniona kolejność
   `best_recommended_encoder`, `get_recommended_settings`, domyślne `RecordingSettings`, etykiety i
   combo w Ustawieniach; AV1/HEVC nadal dostępne. Domyślny skrót zapisu **F8** (DEC-2) zamiast F10,

@@ -1,0 +1,36 @@
+name: PlayTape logic (Linux)
+
+# T-04: cheap Linux CI for the platform-independent logic + locale check.
+# It does NOT build OBS/PlayTape.exe (Windows only); the full build/test is done by the owner.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/playtape-core/logic/**"
+      - "plugins/playtape-core/data/locale/**"
+      - "scripts/check-locale.py"
+      - ".github/workflows/playtape-logic.yml"
+  pull_request:
+    paths:
+      - "plugins/playtape-core/logic/**"
+      - "plugins/playtape-core/data/locale/**"
+      - "scripts/check-locale.py"
+      - ".github/workflows/playtape-logic.yml"
+
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S plugins/playtape-core/logic -B build-logic -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build-logic --parallel 4
+
+      - name: Test
+        run: ctest --test-dir build-logic --output-on-failure
+
+      - name: Locale consistency
+        run: python3 scripts/check-locale.py

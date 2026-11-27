@@ -252,9 +252,8 @@
 - Minimum (bez kosztów): GitHub Actions `ubuntu-latest` — build + testy `playtape-logic` +
   `scripts/check-locale.py`. Plik `.github/workflows/playtape-logic.yml`, tylko na PR i push do `main`,
   `paths: plugins/playtape-core/**, scripts/check-locale.py`.
-  Uwaga: `AGENTS.md` zabrania przywracania workflowów **OBS** — ten workflow jest własny i lekki
-  (minuty Linux są tanie); zaktualizuj regułę 10 w `AGENTS.md`.
-- Opcjonalnie: self-hosted runner na PC właściciela dla pełnego `test-playtape-core` (decyzja).
+  **Zrobione (PR #20):** workflow dodany; AGENTS zaktualizowany (dozwolony tylko ten workflow).
+  Self-hosted Windows runner: opcjonalny, później (właściciel).
 
 ### U-03 · Kod demo za opcją CMake (U-3)
 `P2` · `S` · zależności: brak
