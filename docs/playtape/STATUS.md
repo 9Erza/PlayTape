@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-12 · PR #40 · `frontend/overlay_toast.*`: po zapisie klipu mały komunikat „✓ Klip zapisany · 120 s · gra”
+  w prawym górnym rogu monitora z aktywnym oknem (gra), 2,5 s + wygaszenie; okno `Tool | StaysOnTop |
+  WindowDoesNotAcceptFocus | WindowTransparentForInput`, `WA_ShowWithoutActivating` — nie zabiera fokusu ani kliknięć.
+  W grach exclusive fullscreen Windows go nie pokaże (zostaje dźwięk UX-01). Przełącznik `ingame_toast_enabled`
+  (domyślnie wł.) w Ustawienia → Aplikacja; `--ui-tour` zapisuje też `toast.png` · skompilowane: **tak**, testy 0 FAIL ·
+  test właściciela: widoczność w grze bez-ramkowej i brak utraty fokusu **NOT TESTED**
+
 - 2026-11-28 · S-01 · PR #39 · podsumowanie sesji: `NotificationManager` liczy klipy (ręczne i Smart Clips) i ich rozmiar w
   trakcie sesji gry; po `GameExited`, gdy był co najmniej jeden klip, powiadomienie „PlayTape — koniec sesji: CS2 /
   1 h 12 min · 4 klipy (180 MB)”, kliknięcie otwiera Klipy. Polskie formy liczby (`logic::polish_plural`), długość i

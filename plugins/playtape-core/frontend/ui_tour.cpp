@@ -3,6 +3,7 @@
 #include "core/clip_index_manager.hpp"
 #include "core/logger.hpp"
 #include "frontend/clip_editor_widget.hpp"
+#include "frontend/overlay_toast.hpp"
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
 
@@ -43,6 +44,13 @@ constexpr int kSettleMs = 900; // layout, thumbnails and timers settle before th
 
 void finish(const std::shared_ptr<TourState> &state)
 {
+	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
+	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2");
+	if (QWidget *toast = OverlayToast::current()) {
+		if (toast->grab().save(QDir(state->out_dir).filePath("toast.png"), "PNG")) {
+			++state->saved;
+		}
+	}
 	Logger::info("UI tour: saved " + std::to_string(state->saved) + " screenshots to " +
 			   state->out_dir.toStdString() + ", exiting.");
 	TrayManager::instance().request_exit();

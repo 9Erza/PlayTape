@@ -108,6 +108,25 @@ void NotificationManager::count_session_clip(const std::string &file_path)
 	}
 }
 
+void NotificationManager::request_saved_toast(const std::string &game_title, int duration_sec)
+{
+	if (m_test_mode || !Config::instance().data().ingame_toast_enabled) {
+		return;
+	}
+	const char *saved = obs_module_text("PlayTape.Toast.Saved");
+	const QChar check(0x2713);
+	const QChar dot(0x00B7);
+	QString text = QString(check) + "  " +
+		       QString::fromUtf8((saved && std::string(saved) != "PlayTape.Toast.Saved") ? saved : "Klip zapisany");
+	if (duration_sec > 0) {
+		text += QString(" %1 %2 s").arg(dot).arg(duration_sec);
+	}
+	if (!game_title.empty() && game_title != "Brak gry") {
+		text += QString(" %1 ").arg(dot) + QString::fromStdString(game_title);
+	}
+	emit toast_requested(text);
+}
+
 void NotificationManager::session_started(const std::string &game_name)
 {
 	if (game_name == m_session_game) {
@@ -171,6 +190,7 @@ void NotificationManager::notify_replay_saved(const std::string &game_title, int
 {
 	play_saved_sound();
 	count_session_clip(file_path);
+	request_saved_toast(game_title, duration_sec);
 
 	auto &cfg = Config::instance().data();
 	if (!cfg.notifications_enabled || !cfg.notify_on_replay_saved) {

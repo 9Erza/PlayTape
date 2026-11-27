@@ -44,6 +44,8 @@ public:
 
 signals:
 	void notification_clicked(const QString &action_type, const QString &target_path);
+	// UX-12: text for the in-game "clip saved" toast (shown by the frontend).
+	void toast_requested(const QString &text);
 
 private slots:
 	void on_tray_message_clicked();
@@ -62,6 +64,7 @@ private:
 	int m_session_clips = 0;
 	uint64_t m_session_bytes = 0;
 	void count_session_clip(const std::string &file_path);
+	void request_saved_toast(const std::string &game_title, int duration_sec);
 	bool m_test_mode = false;
 	QSoundEffect *m_saved_sound = nullptr;
 	QSoundEffect *m_error_sound = nullptr;

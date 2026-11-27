@@ -48,6 +48,7 @@ struct ConfigData {
 	bool notify_on_errors = true;                // Balloon notification on errors
 	bool notify_on_low_disk = true;              // Warning when recording drive is low on space
 	uint32_t low_disk_warning_mb = 2048;         // Threshold in MB (default 2 GB)
+	bool ingame_toast_enabled = true;            // UX-12: "clip saved" toast over the game (no focus)
 	bool sound_on_save = true;                   // UX-01: play confirmation sound after a clip is saved
 	bool sound_on_error = true;                  // UX-01: play error sound when saving fails
 	int sound_volume = 70;                       // UX-01: 0-100

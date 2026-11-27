@@ -154,6 +154,8 @@ target_sources(
     frontend/playtape_workspace.cpp
     frontend/ui_tour.hpp
     frontend/ui_tour.cpp
+    frontend/overlay_toast.hpp
+    frontend/overlay_toast.cpp
 )
 
 if(PLAYTAPE_DEV_TOOLS)

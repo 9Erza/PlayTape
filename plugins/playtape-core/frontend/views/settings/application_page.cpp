@@ -156,6 +156,14 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	sound_hdr->setStyleSheet("font-weight: 700; color: #cbd5e1; font-size: 12px;");
 	bg_layout->addWidget(sound_hdr);
 
+	m_ingame_toast_checkbox = new QCheckBox(
+		tr_text("PlayTape.Settings.IngameToast",
+			"Pokazuj krótki komunikat „Klip zapisany” nad grą (nie zabiera fokusu)"),
+		bg_card);
+	m_ingame_toast_checkbox->setChecked(Config::instance().data().ingame_toast_enabled);
+	connect(m_ingame_toast_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_ingame_toast_toggled);
+	bg_layout->addWidget(m_ingame_toast_checkbox);
+
 	m_sound_save_checkbox = new QCheckBox(
 		tr_text("PlayTape.Settings.SoundOnSave", "Odtwarzaj dźwięk po zapisaniu klipu"), bg_card);
 	m_sound_save_checkbox->setChecked(Config::instance().data().sound_on_save);
@@ -283,6 +291,11 @@ void ApplicationSettingsPage::on_notify_saved_toggled(bool checked)
 void ApplicationSettingsPage::on_notify_errors_toggled(bool checked)
 {
 	Config::instance().update([&](ConfigData &d) { d.notify_on_low_disk = checked; });
+}
+
+void ApplicationSettingsPage::on_ingame_toast_toggled(bool checked)
+{
+	Config::instance().update([&](ConfigData &d) { d.ingame_toast_enabled = checked; });
 }
 
 void ApplicationSettingsPage::on_sound_save_toggled(bool checked)
