@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · S-01 · PR #39 · podsumowanie sesji: `NotificationManager` liczy klipy (ręczne i Smart Clips) i ich rozmiar w
+  trakcie sesji gry; po `GameExited`, gdy był co najmniej jeden klip, powiadomienie „PlayTape — koniec sesji: CS2 /
+  1 h 12 min · 4 klipy (180 MB)”, kliknięcie otwiera Klipy. Polskie formy liczby (`logic::polish_plural`), długość i
+  rozmiar w `logic/session_summary.hpp` (testy) · skompilowane: **tak**, testy 0 FAIL, logic PASS · test właściciela:
+  powiadomienie po wyjściu z gry z zapisanymi klipami **NOT TESTED**
+
 - 2026-11-28 · UX-16 · PR #38 · dokończenie UX-10: 9 kolejnych niezawężonych arkuszy kontenerów (panel sterowania i eksportu
   w edytorze, „O programie”, okno usuwania klipu, pasek Studio, karta ostatniego klipu) dostało selektor `#objectName`;
   przyciski edytora o stałym rozmiarze mają `padding: 0`, żeby „-5s”/„[<” się mieściły · skompilowane: **tak**, testy 0

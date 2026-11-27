@@ -160,7 +160,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | UX-12 | Toast w grze po zapisie (bez kradzieży fokusu) | P1 | M | — |
 | ⬜ | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze | P1 | M | L-06 |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
-| ⬜ | S-01 | Podsumowanie sesji po wyjściu z gry | P2 | S | — |
+| 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | ⬜ | UX-13 | Znacznik momentu (bookmark) widoczny w edytorze | P2 | M | L-02 |
 | ⬜ | L-09 | Podgląd po najechaniu na kartę klipu | P2 | M | L-07 |
 | ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |

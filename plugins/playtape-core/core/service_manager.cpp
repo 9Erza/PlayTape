@@ -1,4 +1,5 @@
 #include "service_manager.hpp"
+#include "notification_manager.hpp"
 #include "logger.hpp"
 #include "config.hpp"
 #include "game_discovery_service.hpp"
@@ -118,6 +119,7 @@ bool ServiceManager::initialize()
 			core::SmartClipManager::instance().handle_game_session_changed(session);
 
 			if (session.has_active_game()) {
+				core::NotificationManager::instance().session_started(session.identity.game_name);
 				core::DiagnosticsService::instance().info("GameDiscovery", "GameActive",
 									  session.identity.game_name + " (PID " + std::to_string(session.identity.pid) + ")");
 				auto prof = core::GameProfileManager::instance().find_profile_for_game(session.identity);
@@ -130,6 +132,10 @@ bool ServiceManager::initialize()
 			} else if (session.state == GameSessionState::GameExited || session.state == GameSessionState::NotRunning) {
 				core::DiagnosticsService::instance().info("GameDiscovery", "GameExited",
 									  session.identity.game_name);
+				if (session.state == GameSessionState::GameExited) {
+					core::NotificationManager::instance().session_ended(session.identity.game_name,
+											    session.duration_seconds());
+				}
 				core::AudioManager::instance().clear_game_audio();
 			}
 		});

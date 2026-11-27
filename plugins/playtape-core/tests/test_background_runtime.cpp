@@ -146,6 +146,23 @@ void run_background_runtime_tests()
 		// Test disk space check without crash
 		nm.check_disk_space("C:\\");
 
+		// S-01: clips are counted per game session, also with notifications off, and reset at the end.
+		nm.session_ended("", 0); // clean state
+		nm.notify_replay_saved("CS2", 60, "C:\\test\\outside_session.mp4");
+		PT_CHECK(nm.session_clip_count() == 0); // no game session -> not counted
+		nm.session_started("Counter-Strike 2");
+		nm.notify_replay_saved("Counter-Strike 2", 60, "C:\\test\\a.mp4");
+		nm.notify_smart_clip_saved("Ace", "C:\\test\\b.mp4");
+		PT_CHECK(nm.session_clip_count() == 2);
+		nm.session_started("Counter-Strike 2"); // foreground/background flip keeps the count
+		PT_CHECK(nm.session_clip_count() == 2);
+		Config::instance().data().notifications_enabled = false;
+		nm.notify_replay_saved("Counter-Strike 2", 60, "C:\\test\\c.mp4");
+		PT_CHECK(nm.session_clip_count() == 3);
+		Config::instance().data().notifications_enabled = true;
+		nm.session_ended("Counter-Strike 2", 4320);
+		PT_CHECK(nm.session_clip_count() == 0);
+
 		std::cout << "PASS" << std::endl;
 	}
 
