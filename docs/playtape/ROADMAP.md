@@ -165,6 +165,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | L-09 | Podgląd po najechaniu na kartę klipu | P2 | M | L-07 |
 | ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
 | ⬜ | P-03 | Skrypt pomiaru startu i RAM w idle | P2 | S | T-06 |
+| ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |
 
 ## M11 — Premium (później)
 

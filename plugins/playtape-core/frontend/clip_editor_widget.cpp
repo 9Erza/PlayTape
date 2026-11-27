@@ -82,7 +82,9 @@ void ClipEditorWidget::setup_ui()
 
 	// 3. Playback Controls Bar
 	auto *controls_card = new QWidget(this);
-	controls_card->setStyleSheet("background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 4px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	controls_card->setObjectName("PlayTapeScoped_controls_card");
+	controls_card->setStyleSheet("#PlayTapeScoped_controls_card { background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 4px; }");
 	auto *controls_layout = new QHBoxLayout(controls_card);
 	controls_layout->setContentsMargins(10, 4, 10, 4);
 	controls_layout->setSpacing(10);
@@ -90,14 +92,14 @@ void ClipEditorWidget::setup_ui()
 	m_jump_in_btn = new QPushButton("[<", controls_card);
 	m_jump_in_btn->setToolTip(tr("Skocz do punktu początkowego (IN)"));
 	m_jump_in_btn->setFixedSize(36, 32);
-	m_jump_in_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
+	m_jump_in_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
 	connect(m_jump_in_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_jump_to_in);
 	controls_layout->addWidget(m_jump_in_btn);
 
 	m_seek_back_btn = new QPushButton("-5s", controls_card);
 	m_seek_back_btn->setToolTip(tr("Przewiń o 5 sekund wstecz (Shift+Strzałka w lewo)"));
 	m_seek_back_btn->setFixedSize(38, 32);
-	m_seek_back_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
+	m_seek_back_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
 	connect(m_seek_back_btn, &QPushButton::clicked, [this]() { on_seek_step(-5000); });
 	controls_layout->addWidget(m_seek_back_btn);
 
@@ -105,7 +107,7 @@ void ClipEditorWidget::setup_ui()
 	m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#FFFFFF")));
 	m_play_pause_btn->setToolTip(tr("Odtwórz / Wstrzymaj (Spacja)"));
 	m_play_pause_btn->setFixedSize(44, 32);
-	m_play_pause_btn->setStyleSheet("background-color: #8178FF; border: none; border-radius: 6px;");
+	m_play_pause_btn->setStyleSheet("padding: 0px; background-color: #8178FF; border: none; border-radius: 6px;");
 	connect(m_play_pause_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_play_pause_clicked);
 	controls_layout->addWidget(m_play_pause_btn);
 
@@ -113,21 +115,21 @@ void ClipEditorWidget::setup_ui()
 	m_stop_btn->setIcon(IconHelper::stop_icon(12, QColor("#cbd5e1")));
 	m_stop_btn->setToolTip(tr("Zatrzymaj"));
 	m_stop_btn->setFixedSize(36, 32);
-	m_stop_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
+	m_stop_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
 	connect(m_stop_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_stop_clicked);
 	controls_layout->addWidget(m_stop_btn);
 
 	m_seek_fwd_btn = new QPushButton("+5s", controls_card);
 	m_seek_fwd_btn->setToolTip(tr("Przewiń o 5 sekund w przód (Shift+Strzałka w prawo)"));
 	m_seek_fwd_btn->setFixedSize(38, 32);
-	m_seek_fwd_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
+	m_seek_fwd_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
 	connect(m_seek_fwd_btn, &QPushButton::clicked, [this]() { on_seek_step(5000); });
 	controls_layout->addWidget(m_seek_fwd_btn);
 
 	m_jump_out_btn = new QPushButton(">]", controls_card);
 	m_jump_out_btn->setToolTip(tr("Skocz do punktu końcowego (OUT)"));
 	m_jump_out_btn->setFixedSize(36, 32);
-	m_jump_out_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
+	m_jump_out_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
 	connect(m_jump_out_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_jump_to_out);
 	controls_layout->addWidget(m_jump_out_btn);
 
@@ -142,7 +144,7 @@ void ClipEditorWidget::setup_ui()
 	m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
 	m_mute_btn->setToolTip(tr("Wycisz"));
 	m_mute_btn->setFixedSize(32, 32);
-	m_mute_btn->setStyleSheet("background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
+	m_mute_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
 	connect(m_mute_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mute_toggled);
 	controls_layout->addWidget(m_mute_btn);
 
@@ -195,7 +197,9 @@ void ClipEditorWidget::setup_ui()
 
 	// 6. Export Options Panel
 	auto *export_card = new QWidget(this);
-	export_card->setStyleSheet("background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 6px 10px;");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	export_card->setObjectName("PlayTapeScoped_export_card");
+	export_card->setStyleSheet("#PlayTapeScoped_export_card { background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 6px 10px; }");
 	auto *export_layout = new QHBoxLayout(export_card);
 	export_layout->setContentsMargins(10, 6, 10, 6);
 	export_layout->setSpacing(12);
