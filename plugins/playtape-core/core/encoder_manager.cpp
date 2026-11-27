@@ -467,7 +467,7 @@ std::string EncoderManager::get_primary_gpu_name() const
 		factory->Release();
 	}
 #endif
-	return "GPU Hardware";
+	return {}; // UX-08: unknown GPU -> empty, the UI hides the badge
 }
 
 } // namespace playtape

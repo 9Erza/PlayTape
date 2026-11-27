@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · UX-08 · PR #24 · usunięte „AMD RX 9070 XT” wpisane na sztywno (badge w widoku Gier, przycisk i
+  komunikat „Przywróć zalecane”); nazwa GPU z DXGI skracana przez `logic::short_gpu_name` (test), nieznany GPU
+  → badge ukryty zamiast „GPU Hardware”; komunikat po „Przywróć zalecane” mówi, że trzeba kliknąć „Zastosuj” ·
+  skompilowane: **tak**, testy 0 FAIL, logic ctest PASS, `check-locale` OK; zrzut: badge „Radeon RX 9070 XT”
+  (wykryty na Eryk-PC) · test właściciela: nie wymaga
+
 - 2026-11-27 · E-04 · PR #23 · `EncoderManager` wykrywa enkodery leniwie przy każdym zapytaniu (wcześniej
   tylko w jednej funkcji → „Zastosuj” zapisywało x264 na GPU AMD); wykrycie nie jest cache'owane, gdy OBS
   nie zarejestrował jeszcze enkoderów. Nowe `logic/encoder_selection` (który enkoder OBS faktycznie

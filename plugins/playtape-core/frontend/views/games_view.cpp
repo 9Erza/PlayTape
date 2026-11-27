@@ -11,6 +11,7 @@
 #include "frontend/icon_helper.hpp"
 #include "frontend/tr_text.hpp"
 #include "frontend/views/recent_clip_card.hpp"
+#include "playtape/logic/encoder_selection.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/config-file.h>
@@ -258,7 +259,10 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	hw_header_row->addWidget(dash_replay_hdr);
 	hw_header_row->addStretch(1);
 
-	auto *hw_badge = new QLabel("AMD RX 9070 XT", dash_replay_card);
+	const QString gpu_short = QString::fromStdString(
+		logic::short_gpu_name(EncoderManager::instance().get_primary_gpu_name()));
+	auto *hw_badge = new QLabel(gpu_short, dash_replay_card);
+	hw_badge->setVisible(!gpu_short.isEmpty());
 	hw_badge->setStyleSheet(
 		"background-color: rgba(139, 123, 255, 0.15); border: 1px solid #8B7BFF; border-radius: 6px; color: #8B7BFF; font-size: 10px; font-weight: 700; padding: 2px 8px;");
 	hw_header_row->addWidget(hw_badge);
@@ -277,7 +281,6 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	m_game_replay_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_replay_status_lbl);
 
-	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
 	m_game_encoder_lbl = new QLabel(QString("Enkoder wideo: %1").arg(recording_encoder_label()), hw_box);
 	m_game_encoder_lbl->setStyleSheet("color: #B9C2D1; font-size: 12px;");
 	m_game_encoder_lbl->setWordWrap(true);

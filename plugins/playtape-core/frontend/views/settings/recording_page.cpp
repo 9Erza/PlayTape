@@ -54,6 +54,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
 
 	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), recording_card);
+	m_hardware_gpu_label->setVisible(!gpu_name.empty());
 	m_hardware_gpu_label->setStyleSheet(
 		"background-color: #161922; border: 1px solid #232838; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px; font-weight: 600;");
 	hw_badges_row->addWidget(m_hardware_gpu_label);
@@ -285,7 +286,8 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	auto *action_btn_row = new QHBoxLayout();
 	action_btn_row->setSpacing(10);
 
-	m_reset_btn = new QPushButton("Przywróć zalecane (AMD RX 9070 XT)", recording_card);
+	m_reset_btn = new QPushButton(tr_text("PlayTape.Settings.RestoreRecommended", "Przywróć zalecane"),
+				      recording_card);
 	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_reset_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_reset_clicked);
 	action_btn_row->addWidget(m_reset_btn);
@@ -608,7 +610,8 @@ void RecordingSettingsPage::on_reset_clicked()
 	update_summary();
 
 	if (m_status_msg) {
-		m_status_msg->setText("Przywrócono zalecane parametry dla AMD Radeon RX 9070 XT.");
+		m_status_msg->setText(tr_text("PlayTape.Settings.RestoredRecommended",
+					      "Przywrócono zalecane parametry. Kliknij „Zastosuj”, aby je zapisać."));
 		QTimer::singleShot(3000, this, [this]() {
 			if (m_status_msg) m_status_msg->clear();
 		});

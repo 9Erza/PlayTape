@@ -302,6 +302,13 @@ static void test_encoder_selection()
 	PT_CHECK(codec_of_encoder_id("").empty());
 	PT_CHECK(codec_of_encoder_id("ffmpeg_aac").empty());
 	std::cout << "[PASS] logic: recording encoder resolution (E-04)" << std::endl;
+
+	PT_CHECK(short_gpu_name("AMD Radeon RX 9070 XT") == "Radeon RX 9070 XT");
+	PT_CHECK(short_gpu_name("NVIDIA GeForce RTX 4070 SUPER") == "GeForce RTX 4070 SUPER");
+	PT_CHECK(short_gpu_name("Intel(R) Arc(TM) A770 Graphics") == "Intel Arc A770 Graphics");
+	PT_CHECK(short_gpu_name("  Intel(R) UHD Graphics 770 ") == "Intel UHD Graphics 770");
+	PT_CHECK(short_gpu_name("").empty());
+	std::cout << "[PASS] logic: short GPU name (UX-08)" << std::endl;
 }
 
 int main()
