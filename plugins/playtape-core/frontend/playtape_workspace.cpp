@@ -1,5 +1,6 @@
 #include "playtape_workspace.hpp"
 #include "frontend/replay_status_text.hpp"
+#include "frontend/ui_tour.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -601,6 +602,19 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 				} else {
 					s_instance->switch_to_tab(4);
 				}
+			}
+		});
+	}
+
+	if (args.contains("--ui-tour")) {
+		// T-06: automatic screenshots of every view, then a clean exit.
+		const int idx = args.indexOf("--ui-tour");
+		const QString out_dir = (idx + 1 < args.size() && !args.at(idx + 1).startsWith("--"))
+						? args.at(idx + 1)
+						: QDir::currentPath() + "/ui-tour";
+		QTimer::singleShot(1500, [out_dir]() {
+			if (s_instance && s_main_window) {
+				run_ui_tour(s_instance, s_main_window, out_dir);
 			}
 		});
 	}
