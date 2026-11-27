@@ -40,7 +40,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | 🧪 | R-03 | Zatrzymanie bufora po wyjściu z gry przy `Saving`/`Starting` (PR #2, zbudowane, testy PASS; test tylko dla `Saving`; czeka na test w grze) | P1 | S | R-02 |
 | 🧪 | R-05 | `ensure_replay_buffer_output` nie nadpisuje ustawień użytkownika (PR #2, zbudowane, testy PASS) | P1 | S | — |
 | 🧪 | C-01 | Fallback Game→Window Capture działa przy aktywnym buforze (PR #2, zbudowane, testy PASS) | P1 | S | — |
-| ⬜ | C-02 | Escape ciągu okna `title:class:exe` | P1 | S | — |
+| ✅ | C-02 | Escape ciągu okna `title:class:exe` (PR #2, zbudowane, testy PASS) | P1 | S | — |
 | ⬜ | SC-01 | Token CS2 GSI generowany i spójny | P1 | S | — |
 | ⬜ | SC-02 | Buforowanie żądań HTTP w GSI | P1 | S | — |
 | ⬜ | L-05 | Ścieżki Unicode (manifest UTF-8 + helper ścieżek) | P1 | S+M | — |

@@ -5,6 +5,7 @@
 #include "config.hpp"
 #include "logger.hpp"
 #include "notification_manager.hpp"
+#include "window_string.hpp"
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -34,17 +35,9 @@ int64_t steady_now_ms()
 
 std::string format_window_string(const GameIdentity &identity)
 {
-	// OBS window string format: [title]:[class]:[exe]
-	std::string title = identity.window_title;
-	std::string win_class = identity.window_class;
-	std::string exe = identity.exe_name;
-
-	// In OBS, colons and backslashes in title/class/exe are escaped or handled
-	// If class is unknown, standard matching on [exe] works with priority=WINDOW_PRIORITY_EXE
-	if (title.empty() && win_class.empty()) {
-		return "::" + exe;
-	}
-	return title + ":" + win_class + ":" + exe;
+	// OBS window string "title:class:exe" with OBS field encoding (C-02). With an empty
+	// title/class OBS matches on the exe (priority = WINDOW_PRIORITY_EXE).
+	return format_obs_window_string(identity.window_title, identity.window_class, identity.exe_name);
 }
 
 } // namespace

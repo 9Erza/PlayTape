@@ -1,4 +1,5 @@
 #include "core/capture_state_manager.hpp"
+#include "core/window_string.hpp"
 #include "core/game_profile_manager.hpp"
 #include "core/game_discovery_service.hpp"
 #include "core/service_manager.hpp"
@@ -335,6 +336,18 @@ void run_capture_state_tests()
 		PT_CHECK(reloaded.has_value() && reloaded->active_capture_method == CaptureMethod::WindowCapture &&
 			 !reloaded->manual_override);
 		std::cout << "[PASS] C-01: Window Capture fallback decision (buffer active, saving, manual override)" << std::endl;
+	}
+
+	// C-02: OBS window string field encoding
+	{
+		PT_CHECK(format_obs_window_string("Call of Duty®: HQ", "Class", "cod.exe") ==
+			 "Call of Duty®#3A HQ:Class:cod.exe");
+		PT_CHECK(format_obs_window_string("Game #1: Rise", "Cls:A", "a#b.exe") ==
+			 "Game #221#3A Rise:Cls#3AA:a#22b.exe");
+		PT_CHECK(format_obs_window_string("", "", "cs2.exe") == "::cs2.exe");
+		// '#' is encoded before ':' so "#3A" in a title round-trips as text, not as a colon
+		PT_CHECK(encode_obs_window_field("#3A") == "#223A");
+		std::cout << "[PASS] C-02: OBS window string encoding (#, :)" << std::endl;
 	}
 
 	std::cout << "All M2-C Capture State & Real-Game Reliability tests PASSED!" << std::endl;

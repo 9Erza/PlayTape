@@ -1,4 +1,5 @@
 #include "audio_manager.hpp"
+#include "window_string.hpp"
 #include "logger.hpp"
 #include "config.hpp"
 
@@ -12,10 +13,7 @@ namespace {
 
 std::string format_audio_window_string(const GameIdentity &identity)
 {
-	if (identity.window_title.empty() && identity.window_class.empty()) {
-		return "::" + identity.exe_name;
-	}
-	return identity.window_title + ":" + identity.window_class + ":" + identity.exe_name;
+	return format_obs_window_string(identity.window_title, identity.window_class, identity.exe_name); // C-02
 }
 
 void hotkey_toggle_mute_callback(void *data, obs_hotkey_id, obs_hotkey_t *, bool pressed)
