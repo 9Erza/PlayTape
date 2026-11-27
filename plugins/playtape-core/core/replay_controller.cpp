@@ -659,15 +659,16 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 				}
 			}
 
+			// Leave Saving first: stop_replay() re-queues the stop while state_ is Saving,
+			// so a deferred stop would otherwise never run.
+			set_state(ownership_ == ReplayOwnership::ExternalOrUser
+				? ReplayState::ExternallyControlled
+				: ReplayState::Buffering);
 			if (deferred_stop_queued_) {
 				deferred_stop_queued_ = false;
 				perform_stop_forced = deferred_stop_user_forced_;
 				perform_stop = true;
 				Logger::info("Processing deferred stop command after save completed.");
-			} else {
-				set_state(ownership_ == ReplayOwnership::ExternalOrUser
-					? ReplayState::ExternallyControlled
-					: ReplayState::Buffering);
 			}
 			notify = true;
 			break;
@@ -896,13 +897,12 @@ void ReplayController::on_save_timeout(uint64_t generation)
 		diagnostics_.last_error = "Zapis powtórki nie został potwierdzony przez OBS (przekroczono czas). Spróbuj ponownie.";
 		core::DiagnosticsService::instance().warning("replay", "save_timeout", diagnostics_.last_error);
 
+		set_state(ownership_ == ReplayOwnership::ExternalOrUser ? ReplayState::ExternallyControlled
+									  : ReplayState::Buffering);
 		if (deferred_stop_queued_) {
 			deferred_stop_queued_ = false;
 			perform_stop_forced = deferred_stop_user_forced_;
 			perform_stop = true;
-		} else {
-			set_state(ownership_ == ReplayOwnership::ExternalOrUser ? ReplayState::ExternallyControlled
-										  : ReplayState::Buffering);
 		}
 	}
 	notify_listeners();
