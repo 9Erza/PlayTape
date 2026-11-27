@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-09 · PR #26 · jeden stan bufora dla nagłówka i widoku Gier (`logic/replay_status.hpp` z testem,
+  `frontend/replay_status_text.hpp`): „Czeka na grę”, „Nagrywa w tle — ostatnie N s”, „Zapisywanie…”,
+  „Bufor wyłączony — włącz: <skrót przełącznika>”. Usunięte błędne „Uruchom klawiszem F8” (F8 to zapis),
+  literały „F8”/„60s”, nawiasy w odznace skrótu; odznaka „Auto-replay włączony/wyłączony” zamiast stałego
+  tekstu; brak skrótu → bez pustych nawiasów · skompilowane: **tak**, testy 0 FAIL, logic PASS, `check-locale`
+  OK; zrzut: wszystkie trzy miejsca pokazują ten sam stan · test właściciela: stany w trakcie gry **NOT TESTED**
+
 - 2026-11-27 · A-04b · PR #25 · widok Gier ukrywa „Edytuj kompozycję w Studio” i „Konfiguruj scenę w Studio”,
   gdy Studio jest wyłączone (przełącznik w Ustawieniach działa bez restartu); „Mikser audio” → „Ustawienia
   dźwięku” (otwiera stronę Dźwięk zamiast Studio); `on_nav_studio_clicked` ignorowane przy ukrytym Studio;

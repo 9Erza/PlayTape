@@ -1,4 +1,5 @@
 #include "playtape_workspace.hpp"
+#include "frontend/replay_status_text.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -1069,7 +1070,7 @@ void PlayTapeWorkspace::setup_header()
 	layout->addWidget(m_replay_status_pill);
 
 	// Hotkey Badge
-	m_header_hotkey_badge = new QLabel("[ F8 ]", m_header_frame);
+	m_header_hotkey_badge = new QLabel(m_header_frame);
 	m_header_hotkey_badge->setProperty("class", "PlayTapeHotkeyBadge");
 	m_header_hotkey_badge->setToolTip("Globalny skrót klawiszowy zapisu powtórki");
 	layout->addWidget(m_header_hotkey_badge);
@@ -2058,7 +2059,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 
 	switch (state) {
 	case ReplayState::Buffering:
-		m_replay_status_pill->setText("●  " + tr_text("PlayTape.Header.StatusBuffering", "Replay: Aktywny"));
+		m_replay_status_pill->setText("●  " + replay_status_short(current_replay_status_kind(state)));
 		m_replay_status_pill->setStyleSheet(
 			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
 		m_save_replay_btn->setEnabled(true);
@@ -2071,7 +2072,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 		}
 		break;
 	case ReplayState::Saving:
-		m_replay_status_pill->setText("●  " + tr_text("PlayTape.Header.StatusSaving", "Zapisywanie klipu..."));
+		m_replay_status_pill->setText("●  " + replay_status_short(current_replay_status_kind(state)));
 		m_replay_status_pill->setStyleSheet(
 			"background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
 		m_save_replay_btn->setEnabled(false);
@@ -2080,7 +2081,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 	case ReplayState::Idle:
 	case ReplayState::Disabled:
 	default:
-		m_replay_status_pill->setText("○  " + tr_text("PlayTape.Header.StatusReady", "Replay: Gotowy"));
+		m_replay_status_pill->setText("○  " + replay_status_short(current_replay_status_kind(state)));
 		m_replay_status_pill->setStyleSheet(
 			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
 		m_save_replay_btn->setEnabled(false);
@@ -3242,7 +3243,8 @@ void PlayTapeWorkspace::update_hotkey_labels()
 	}
 
 	if (m_header_hotkey_badge) {
-		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(key_text.isEmpty() ? "Brak" : key_text));
+		m_header_hotkey_badge->setText(key_text);
+		m_header_hotkey_badge->setVisible(!key_text.isEmpty());
 	}
 
 	if (m_games_view_page) {
@@ -3300,7 +3302,7 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 	playtape::ReplayState replay_state)
 {
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString hk_str = hk.empty() ? "F8" : QString::fromStdString(hk);
+	QString hk_str = QString::fromStdString(hk);
 
 	if (active_game) {
 		m_game_status_pill->setText("●  " + game_title);
@@ -3347,10 +3349,12 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 	}
 
 	if (m_header_hotkey_badge) {
-		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(hk_str));
+		m_header_hotkey_badge->setText(hk_str);
+		m_header_hotkey_badge->setVisible(!hk_str.isEmpty());
 	}
 	if (m_save_replay_btn) {
-		m_save_replay_btn->setText(QString("Zapisz powtórkę (%1)").arg(hk_str));
+		m_save_replay_btn->setText(hk_str.isEmpty() ? QString("Zapisz powtórkę")
+							    : QString("Zapisz powtórkę (%1)").arg(hk_str));
 	}
 
 	update_window_title();
