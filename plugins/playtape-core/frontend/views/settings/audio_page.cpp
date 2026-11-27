@@ -115,6 +115,17 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	m_system_audio_box->setChecked(core::AudioManager::instance().is_system_audio_enabled());
 	connect(m_system_audio_box, &QCheckBox::toggled, this, &AudioSettingsPage::on_system_audio_toggled);
 	layout->addWidget(m_system_audio_box);
+
+	// AU-02: system audio also contains game audio when the game is captured separately.
+	m_double_audio_warning = new QLabel(
+		tr_text("PlayTape.Settings.DoubleAudioWarning",
+			"Uwaga: dźwięk systemu zawiera też dźwięk gry, więc gra może być nagrana dwa razy "
+			"(głośniej / efekt phasingu). Zostaw tylko dźwięk gry albo wyłącz dźwięk systemu."),
+		this);
+	m_double_audio_warning->setStyleSheet("color: #facc15; font-size: 11px; font-weight: 600; padding-left: 24px;");
+	m_double_audio_warning->setWordWrap(true);
+	m_double_audio_warning->setVisible(m_system_audio_box->isChecked());
+	layout->addWidget(m_double_audio_warning);
 }
 
 void AudioSettingsPage::on_mic_device_changed(int index)
@@ -141,6 +152,9 @@ void AudioSettingsPage::on_audio_track_changed(int index)
 void AudioSettingsPage::on_system_audio_toggled(bool checked)
 {
 	core::AudioManager::instance().set_system_audio_enabled(checked);
+	if (m_double_audio_warning) {
+		m_double_audio_warning->setVisible(checked);
+	}
 	emit mixer_changed();
 }
 

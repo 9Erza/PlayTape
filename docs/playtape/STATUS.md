@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · AU-02 · PR #15 · ostrzeżenie o podwójnym dźwięku: przy włączonym dźwięku systemu
+  strona Dźwięk pokazuje żółty komunikat (gra + system = głośniej/phasing); klucze EN/PL.
+  Opcja „tylko gra + komunikator” (Discord przez `wasapi_process_output_capture`) pozostaje do
+  weryfikacji · skompilowane: **tak**, `check-locale` exit 0 · test właściciela: **NOT TESTED**
+
 - 2026-11-27 · P-01a · PR #14 · `scripts/measure-fps.ps1`: uruchamia PresentMon dla procesu gry
   przez N sekund, liczy avg FPS, 1% low, średni i p99 frametime, zapisuje surowy CSV + podsumowanie
   Markdown; brak danych = błąd, bez interpretacji. Składnia PowerShell sprawdzona parserem ·

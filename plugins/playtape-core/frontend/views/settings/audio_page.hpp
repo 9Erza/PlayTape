@@ -32,6 +32,7 @@ private:
 	QComboBox *m_audio_track_combo = nullptr;
 	QCheckBox *m_system_audio_box = nullptr;
 	QCheckBox *m_voice_preset_box = nullptr;
+	QLabel *m_double_audio_warning = nullptr;
 };
 
 } // namespace playtape::frontend

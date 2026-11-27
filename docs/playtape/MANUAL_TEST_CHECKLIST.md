@@ -157,3 +157,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## P-01a / P-01 — pomiar FPS (dopisane przez agenta)
 - [ ] Uruchom `scripts/measure-fps.ps1 -PresentMonPath <ścieżka> -ProcessName cs2.exe -Seconds 60 -Label "..."`; dostajesz CSV i Markdown z avg FPS, 1% low, p99 frametime.
 - [ ] Wykonaj 3 przebiegi wg `M5B_REAL_WORLD_STABILITY.md` i wpisz wyniki do `STATUS.md`.
+
+## AU-02 — podwójny dźwięk (dopisane przez agenta)
+- [ ] Włącz dźwięk systemu w Ustawieniach → Dźwięk: widoczne ostrzeżenie o podwójnym dźwięku; po wyłączeniu znika.
+- [ ] Nagraj klip z włączonym dźwiękiem systemu i gry — potwierdź, czy słychać podwójnie; wynik wpisz do STATUS.md.
