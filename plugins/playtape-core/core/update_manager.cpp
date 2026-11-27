@@ -441,7 +441,7 @@ UpdateCheckStatus PlayTapeUpdateManager::check_for_updates(const std::string &cu
 	}
 
 	// Check version against current
-	uint32_t curr_build = 110;
+	const uint32_t curr_build = playtape::build_number(); // E-03
 	if (!is_newer_version(out_manifest.version, out_manifest.build_number, playtape::version(), curr_build)) {
 		status_msg = "Posiadasz aktualną wersję PlayTape (" + std::string(playtape::version()) + ").";
 		return UpdateCheckStatus::UpToDate;

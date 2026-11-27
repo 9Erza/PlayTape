@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.28...3.30)
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/playtape-version.cmake")
+
 find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network)
 find_package(FFmpeg 8.0 REQUIRED avcodec avformat avutil swscale swresample)
 
@@ -166,7 +168,8 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.18.2-m5f"
+    PLAYTAPE_VERSION_STRING="${PLAYTAPE_VERSION_FULL}"
+    PLAYTAPE_BUILD_NUMBER=${PLAYTAPE_BUILD_NUMBER}
 )
 
 target_include_directories(
@@ -275,7 +278,8 @@ target_compile_definitions(
     PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
     PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
-    PLAYTAPE_VERSION_STRING="0.18.2-m5f"
+    PLAYTAPE_VERSION_STRING="${PLAYTAPE_VERSION_FULL}"
+    PLAYTAPE_BUILD_NUMBER=${PLAYTAPE_BUILD_NUMBER}
 )
 
 target_include_directories(
