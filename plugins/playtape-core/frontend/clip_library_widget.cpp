@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QGuiApplication>
 #include <QClipboard>
+#include <QMimeData>
 #include <QMessageBox>
 #include <QInputDialog>
 #include <QResizeEvent>
@@ -516,6 +517,12 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 		connect(card, &ClipCardWidget::delete_requested, this, &ClipLibraryWidget::handle_delete_requested);
 		connect(card, &ClipCardWidget::show_in_folder_requested, this, &ClipLibraryWidget::handle_show_folder_requested);
 		connect(card, &ClipCardWidget::copy_path_requested, this, &ClipLibraryWidget::handle_copy_path_requested);
+		connect(card, &ClipCardWidget::copy_file_requested, this, [](const QString &file_path) {
+			// L-10: a file (not text) on the clipboard: Ctrl+V in Discord uploads it, in Explorer copies it.
+			auto *mime = new QMimeData();
+			mime->setUrls({QUrl::fromLocalFile(file_path)});
+			QGuiApplication::clipboard()->setMimeData(mime);
+		});
 
 		// If thumbnail not yet ready (or its cached file was removed), request generation
 		if (meta.thumbnail_path.empty() || !QFile::exists(QString::fromStdString(meta.thumbnail_path))) {

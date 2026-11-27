@@ -667,6 +667,12 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   starcie). Działa z `--portable`.
 - **Akceptacja:** [ ] jedno polecenie daje komplet PNG; [ ] `DEVELOPMENT.md` opisuje użycie.
 
+### T-05b · Duplikaty kluczy lokalizacji
+`P2` · `S` · zależności: T-05
+- `PlayTape.Clips.Delete` występuje dwa razy w `en-US.ini` i `pl-PL.ini` z różnymi wartościami („Delete” i „Move to
+  Recycle Bin”); OBS bierze jedną z nich. `check-locale.py` ma zgłaszać duplikaty (exit ≠ 0) i trzeba je usunąć.
+- **Akceptacja:** [ ] skrypt wykrywa duplikat w pliku testowym; [ ] 0 duplikatów w repo.
+
 ### UX-11 · Nowy nagłówek i jeden wskaźnik stanu
 `P1` · `M` · zależności: UX-09, A-01e
 - Nagłówek: logo, jeden „pill” stanu (kolor + tekst z UX-09), nazwa gry z ikoną, po prawej główny

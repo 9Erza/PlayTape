@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-10 · PR #32 · karta klipu: „Kopiuj plik” (plik w schowku jako CF_HDROP → Ctrl+V w Discordzie wysyła klip,
+  w Eksploratorze kopiuje), przeciąganie karty do innej aplikacji, dwuklik = odtwórz, prawy przycisk = menu; menu
+  przetłumaczone (klucze EN/PL) i w kolorach motywu · skompilowane: **tak**, testy 0 FAIL; sprawdzone w aplikacji:
+  menu otwiera się prawym przyciskiem, po „Kopiuj plik” schowek zawiera plik klipu · test właściciela: wklejenie w
+  Discordzie i przeciąganie **NOT TESTED**. Nowa karta T-05b (zduplikowane klucze lokalizacji)
+
 - 2026-11-28 · L-08a · PR #31 · siatka klipów: liczba kolumn i odstęp liczone z szerokości (`logic::fit_grid`, test),
   siatka wyśrodkowana — koniec pustego pasa po prawej · skompilowane: **tak**, testy 0 FAIL, logic PASS; zrzut OK ·
   test właściciela: nie wymaga. Reszta L-08 (grupy, ikony gier) jako L-08b
