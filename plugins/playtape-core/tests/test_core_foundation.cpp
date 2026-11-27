@@ -87,6 +87,7 @@ int main(int argc, char *argv[])
 	PT_CHECK(cfg.game_discovery_enabled == true);
 	PT_CHECK(cfg.classic_ui == false);
 	PT_CHECK(cfg.preview_enabled == false);
+	PT_CHECK(cfg.studio_advanced_visible == false); // A-04/A-04b: Studio hidden by default
 	PT_CHECK(cfg.recordings_path.empty());
 	PT_CHECK(cfg.minimize_to_tray_on_close == true);
 	PT_CHECK(cfg.start_minimized_to_tray == false);

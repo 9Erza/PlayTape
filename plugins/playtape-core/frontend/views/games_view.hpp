@@ -31,6 +31,8 @@ public:
 	void set_aspect_index(int index);
 	void set_smart_status(const QString &text, const QString &style);
 	void refresh_recent_clip();
+	// A-04b: hide every entry point into Studio while it is an advanced, hidden mode.
+	void set_studio_available(bool available);
 	void apply_snapshot(bool active_game, const QString &game_title, const QString &game_exe, uint32_t pid,
 			    const QString &duration_str, const QString &profile_name, core::CaptureState capture_state,
 			    const QString &capture_details, ReplayState replay_state);
@@ -39,6 +41,7 @@ signals:
 	void save_replay_requested();
 	void toggle_replay_requested();
 	void open_studio_requested();
+	void open_audio_settings_requested();
 	void open_clips_requested();
 	void open_settings_requested();
 	void recent_play_requested(const QString &file_path);
@@ -64,6 +67,8 @@ private:
 	QLabel *m_game_capture_banner_text = nullptr;
 	QPushButton *m_game_toggle_replay_btn = nullptr;
 	QPushButton *m_save_clip_card_btn = nullptr;
+	QPushButton *m_studio_btn = nullptr;
+	QPushButton *m_empty_studio_btn = nullptr;
 
 	QFrame *m_game_empty_card = nullptr;
 	QLabel *m_game_empty_subtitle = nullptr;

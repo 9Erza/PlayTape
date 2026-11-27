@@ -1245,6 +1245,9 @@ void PlayTapeWorkspace::apply_studio_visibility()
 	if (m_nav_studio_btn) {
 		m_nav_studio_btn->setVisible(visible);
 	}
+	if (m_games_view_page) {
+		m_games_view_page->set_studio_available(visible);
+	}
 	if (!visible && m_view_stack &&
 	    m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
 		switch_tab(WorkspaceTab::Games);
@@ -1260,6 +1263,13 @@ void PlayTapeWorkspace::setup_games_view()
 	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
 	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
 	connect(m_games_view_page, &GamesView::open_settings_requested, this, &PlayTapeWorkspace::on_nav_settings_clicked);
+	connect(m_games_view_page, &GamesView::open_audio_settings_requested, this, [this]() {
+		switch_tab(WorkspaceTab::Settings);
+		if (m_settings_nav_list) {
+			m_settings_nav_list->setCurrentRow(1); // Audio page
+		}
+	});
+	m_games_view_page->set_studio_available(Config::instance().data().studio_advanced_visible);
 	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
 	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
 }
@@ -2445,6 +2455,9 @@ void PlayTapeWorkspace::on_nav_clips_clicked()
 
 void PlayTapeWorkspace::on_nav_studio_clicked()
 {
+	if (!Config::instance().data().studio_advanced_visible) {
+		return; // A-04b: Studio is hidden (advanced mode off)
+	}
 	switch_tab(WorkspaceTab::Studio);
 }
 

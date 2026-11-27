@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-04b · PR #25 · widok Gier ukrywa „Edytuj kompozycję w Studio” i „Konfiguruj scenę w Studio”,
+  gdy Studio jest wyłączone (przełącznik w Ustawieniach działa bez restartu); „Mikser audio” → „Ustawienia
+  dźwięku” (otwiera stronę Dźwięk zamiast Studio); `on_nav_studio_clicked` ignorowane przy ukrytym Studio;
+  naprawione ucinanie podtytułu pustego stanu (wyrównanie całego layoutu psuło height-for-width) ·
+  skompilowane: **tak**, testy 0 FAIL (nowy check domyślnej wartości), `check-locale` OK; zrzut: brak
+  przycisków Studio · test właściciela: przełącznik „Pokaż Studio” w Ustawieniach → Aplikacja **NOT TESTED**
+
 - 2026-11-27 · UX-08 · PR #24 · usunięte „AMD RX 9070 XT” wpisane na sztywno (badge w widoku Gier, przycisk i
   komunikat „Przywróć zalecane”); nazwa GPU z DXGI skracana przez `logic::short_gpu_name` (test), nieznany GPU
   → badge ukryty zamiast „GPU Hardware”; komunikat po „Przywróć zalecane” mówi, że trzeba kliknąć „Zastosuj” ·
