@@ -165,7 +165,8 @@ private:
 
 	void apply_voice_preset_locked(bool enable);
 	void apply_audio_mixers_routing_locked();
-	void migrate_legacy_channels_locked();
+	// Returns how many legacy sources were removed.
+	int migrate_legacy_channels_locked();
 
 	mutable std::recursive_mutex mutex_;
 	bool initialized_ = false;

@@ -59,7 +59,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | ✅ | UX-08 | Usunąć zahardkodowany GPU „AMD RX 9070 XT” z UI (PR #24; nazwa z DXGI, brak → ukryty badge) | P0 | S | E-04 |
 | ✅ | UX-09 | Prawdziwe skróty i jeden spójny stan bufora w UI (PR #26; zbudowane, testy PASS, zrzut OK) | P1 | S | — |
 | 🧪 | A-04b | Studio naprawdę ukryte (przyciski w widoku Gier) (PR #25; zbudowane, testy PASS, zrzut OK) | P1 | S | A-04 |
-| ⬜ | AU-03 | Migracja kanałów audio przy każdym starcie + „Device '' failed” | P1 | S | AU-01 |
+| 🧪 | AU-03 | Migracja kanałów audio przy każdym starcie (PR #29: zapis kolekcji po migracji, źródła audio PlayTape prywatne; log z 2 startów OK) | P1 | S | AU-01 |
 | ✅ | UX-10 | Motyw naprawdę działa (przyciski i karty), kompaktowy banner awarii (PR #28; zrzuty przed/po w `screenshots/`) | P1 | S | — |
 | ⬜ | L-07 | Klipy: właściwa gra zamiast „Inne nagrania”, miniatury bez czarnych pasów | P2 | M | — |
 
