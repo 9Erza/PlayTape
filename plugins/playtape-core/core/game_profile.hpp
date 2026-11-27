@@ -3,6 +3,8 @@
 #include <string>
 #include <cstdint>
 
+#include "playtape/logic/aspect_fit.hpp"
+
 namespace playtape::core {
 
 enum class CaptureMethod {
@@ -50,12 +52,8 @@ inline const char *capture_method_to_locale_key(CaptureMethod method)
 	}
 }
 
-enum class AspectRatioMode {
-	Fit = 0,     // Preserve aspect ratio with letterbox/pillarbox
-	Fill = 1,    // Uniform scale to fill 16:9 canvas (crop)
-	Stretch = 2, // Stretch to canvas (independent X/Y, e.g. 1920x1440/1280x960 4:3 stretched to 16:9)
-	Manual = 3   // Manual transform set by user (never automatically overridden)
-};
+// T-02b: the fit math and enum live in playtape-logic.
+using logic::AspectRatioMode;
 
 inline const char *aspect_ratio_mode_to_string(AspectRatioMode mode)
 {

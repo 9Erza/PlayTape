@@ -1,11 +1,17 @@
 // T-02: unit tests for playtape-logic. Pure C++, runs on Windows and Linux.
 #include "pt_check.hpp"
+#include "playtape/logic/aspect_fit.hpp"
+#include "playtape/logic/game_identity.hpp"
+#include "playtape/logic/game_session.hpp"
+#include "playtape/logic/highlight_rules.hpp"
+#include "playtape/logic/recording_math.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
 
 #include <iostream>
 
+using namespace playtape;
 using namespace playtape::logic;
 
 static void test_vdf_parser()
@@ -72,11 +78,145 @@ static void test_window_string()
 	std::cout << "[PASS] logic: OBS window string encoding" << std::endl;
 }
 
+static void test_recording_math()
+{
+	// Canonical points come straight from the reference table.
+	PT_CHECK(calculate_cbr_bitrate_kbps(1920, 1080, 60, VideoCodec::AV1) == 12000);
+	PT_CHECK(calculate_cbr_bitrate_kbps(1920, 1080, 60, VideoCodec::HEVC) == 15000);
+	PT_CHECK(calculate_cbr_bitrate_kbps(1920, 1080, 60, VideoCodec::H264) == 18000);
+	PT_CHECK(calculate_cbr_bitrate_kbps(1280, 720, 30, VideoCodec::AV1) == 4000);
+	PT_CHECK(calculate_cbr_bitrate_kbps(0, 0, 0, VideoCodec::AV1) == 12000); // defaults to 1080p60
+
+	// Non-canonical resolution stays between the neighbouring tiers and is rounded to 250 kbps.
+	const uint32_t mid = calculate_cbr_bitrate_kbps(1600, 900, 60, VideoCodec::AV1);
+	PT_CHECK(mid > 6000 && mid < 12000);
+	PT_CHECK(mid % 250 == 0);
+
+	// Replay memory: 300 s at 12 Mbps CBR = 300 * (12000 + 320) / 8192 * 1.25 = 563.96 MB.
+	PT_CHECK(calculate_recommended_replay_memory_mb(300, 12000, RateControlMode::CBR, 1920, 1080, 60,
+						       VideoCodec::AV1) == 564);
+	PT_CHECK(calculate_recommended_replay_memory_mb(0, 0, RateControlMode::CQP) == 256);
+
+	// Resolution helpers.
+	const auto scaled = downscale_preserving_aspect(2560, 1440, 1080);
+	PT_CHECK(scaled.first == 1920 && scaled.second == 1080);
+	PT_CHECK(downscale_preserving_aspect(1920, 1080, 2160).first == 1920); // never upscale
+	const auto resolutions = get_standard_resolutions(2560, 1440);
+	PT_CHECK(resolutions.size() == 3);
+	PT_CHECK(resolutions.front().first == 2560 && resolutions.front().second == 1440);
+	PT_CHECK(is_ultrawide(3440, 1440));
+	PT_CHECK(!is_ultrawide(1920, 1080));
+	std::cout << "[PASS] logic: recording math" << std::endl;
+}
+
+static void test_aspect_fit()
+{
+	// 4:3 source in a 16:9 canvas.
+	const auto fit = compute_fit_transform(AspectRatioMode::Fit, 1920.0f, 1080.0f, 1280, 960);
+	PT_CHECK(fit.apply);
+	PT_CHECK(fit.scale_x == 1.125f && fit.scale_y == 1.125f);
+	PT_CHECK(fit.pos_x == 240.0f && fit.pos_y == 0.0f);
+
+	const auto fill = compute_fit_transform(AspectRatioMode::Fill, 1920.0f, 1080.0f, 1280, 960);
+	PT_CHECK(fill.apply);
+	PT_CHECK(fill.scale_x == 1.5f && fill.scale_y == 1.5f);
+	PT_CHECK(fill.pos_y < 0.0f);
+
+	const auto stretch = compute_fit_transform(AspectRatioMode::Stretch, 1920.0f, 1080.0f, 1280, 960);
+	PT_CHECK(stretch.apply);
+	PT_CHECK(stretch.scale_x == 1.5f && stretch.scale_y == 1.125f);
+	PT_CHECK(stretch.pos_x == 0.0f && stretch.pos_y == 0.0f);
+
+	const auto manual = compute_fit_transform(AspectRatioMode::Manual, 1920.0f, 1080.0f, 1280, 960);
+	PT_CHECK(!manual.apply);
+
+	// Zero source size means "same as canvas".
+	const auto same = compute_fit_transform(AspectRatioMode::Fit, 1920.0f, 1080.0f, 0, 0);
+	PT_CHECK(same.apply && same.scale_x == 1.0f && same.pos_x == 0.0f);
+	std::cout << "[PASS] logic: aspect fit" << std::endl;
+}
+
+static void test_game_identity_and_session()
+{
+	GameIdentity id;
+	PT_CHECK(!id.is_valid());
+	id.pid = 42;
+	id.creation_time = 1234;
+	id.exe_name = "cs2.exe";
+	id.game_name = "Counter-Strike 2";
+	PT_CHECK(id.is_valid());
+	PT_CHECK(id.matches_process(42, 1234));
+	PT_CHECK(id.matches_process(42, 0)); // zero creation time means "unknown"
+	PT_CHECK(!id.matches_process(42, 9999));
+	PT_CHECK(!id.matches_process(7, 1234));
+	PT_CHECK(id.to_string().find("cs2.exe") != std::string::npos);
+
+	GameIdentity other = id;
+	PT_CHECK(other == id);
+	other.game_name = "Other";
+	PT_CHECK(other != id);
+
+	GameSessionInfo session;
+	PT_CHECK(session.state == GameSessionState::NotRunning);
+	PT_CHECK(!session.has_active_game());
+	session.start(id);
+	PT_CHECK(session.state == GameSessionState::GameRunningForeground);
+	PT_CHECK(session.has_active_game());
+	PT_CHECK(session.duration_seconds() >= 0);
+	PT_CHECK(session.duration_formatted().size() == 8);
+	session.set_state(GameSessionState::GameExited);
+	PT_CHECK(!session.has_active_game());
+	session.reset();
+	PT_CHECK(session.state == GameSessionState::NotRunning);
+	PT_CHECK(!session.identity.is_valid());
+	std::cout << "[PASS] logic: game identity and session state machine" << std::endl;
+}
+
+static void test_highlight_rules()
+{
+	HighlightRulesEngine engine;
+	PT_CHECK(engine.get_all_rules().size() == 8);
+
+	GameEvent cs2;
+	cs2.game_name = "Counter-Strike 2";
+	cs2.type = GameEventType::MultiKill;
+	cs2.subtype = "DoubleKill";
+	cs2.streak_count = 2;
+
+	auto match = engine.evaluate_event(cs2, 100000);
+	PT_CHECK(match.has_value());
+	PT_CHECK(match->id == "cs2_multikill");
+	PT_CHECK(match->priority == 8);
+
+	// Cooldown blocks the same rule for 20 s.
+	PT_CHECK(!engine.evaluate_event(cs2, 102000).has_value());
+	PT_CHECK(engine.evaluate_event(cs2, 125000).has_value());
+
+	GameEvent lol;
+	lol.game_name = "League of Legends";
+	lol.type = GameEventType::Objective;
+	lol.subtype = "Baron";
+	auto baron = engine.evaluate_event(lol, 130000);
+	PT_CHECK(baron.has_value());
+	PT_CHECK(baron->id == "lol_objective");
+
+	// A disabled rule never matches.
+	GameEvent kill;
+	kill.game_name = "Counter-Strike 2";
+	kill.type = GameEventType::Kill;
+	PT_CHECK(!engine.evaluate_event(kill, 200000).has_value());
+	std::cout << "[PASS] logic: highlight rules" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
 	test_version_compare();
 	test_window_string();
+	test_recording_math();
+	test_aspect_fit();
+	test_game_identity_and_session();
+	test_highlight_rules();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

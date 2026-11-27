@@ -18,9 +18,18 @@ endif()
 add_library(
   playtape-logic
   STATIC
+  include/playtape/logic/aspect_fit.hpp
+  include/playtape/logic/game_identity.hpp
+  include/playtape/logic/game_session.hpp
+  include/playtape/logic/highlight_rules.hpp
+  include/playtape/logic/recording_math.hpp
   include/playtape/logic/vdf_parser.hpp
   include/playtape/logic/version_compare.hpp
   include/playtape/logic/window_string.hpp
+  src/aspect_fit.cpp
+  src/game_identity.cpp
+  src/highlight_rules.cpp
+  src/recording_math.cpp
   src/vdf_parser.cpp
   src/version_compare.cpp
 )

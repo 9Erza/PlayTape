@@ -29,7 +29,6 @@ target_sources(
     core/config.hpp
     core/config.cpp
     core/game_identity.hpp
-    core/game_identity.cpp
     core/game_session.hpp
     core/game_catalog.hpp
     core/game_catalog.cpp
@@ -234,7 +233,6 @@ add_executable(
   tests/test_recording_profiles.cpp
   core/logger.cpp
   core/config.cpp
-  core/game_identity.cpp
   core/game_catalog.cpp
   core/game_discovery_service.cpp
   core/replay_controller.cpp

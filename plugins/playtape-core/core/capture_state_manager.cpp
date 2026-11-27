@@ -478,9 +478,6 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 	if (src_w == 0) src_w = static_cast<uint32_t>(canvas_w);
 	if (src_h == 0) src_h = static_cast<uint32_t>(canvas_h);
 
-	vec2 pos = {0.0f, 0.0f};
-	vec2 scale = {1.0f, 1.0f};
-
 	// Apply crop if configured
 	if (current_profile_.crop_left > 0 || current_profile_.crop_top > 0 ||
 	    current_profile_.crop_right > 0 || current_profile_.crop_bottom > 0) {
@@ -500,40 +497,13 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 		obs_sceneitem_set_crop(item, &crop);
 	}
 
-	switch (mode) {
-	case AspectRatioMode::Fit: {
-		// Keep aspect ratio with pillarbox/letterbox
-		float s = std::min(canvas_w / static_cast<float>(src_w), canvas_h / static_cast<float>(src_h));
-		scale.x = s;
-		scale.y = s;
-		float scaled_w = static_cast<float>(src_w) * s;
-		float scaled_h = static_cast<float>(src_h) * s;
-		pos.x = (canvas_w - scaled_w) * 0.5f;
-		pos.y = (canvas_h - scaled_h) * 0.5f;
-		break;
-	}
-	case AspectRatioMode::Fill: {
-		// Uniform scale to fill canvas completely (crop excess)
-		float s = std::max(canvas_w / static_cast<float>(src_w), canvas_h / static_cast<float>(src_h));
-		scale.x = s;
-		scale.y = s;
-		float scaled_w = static_cast<float>(src_w) * s;
-		float scaled_h = static_cast<float>(src_h) * s;
-		pos.x = (canvas_w - scaled_w) * 0.5f;
-		pos.y = (canvas_h - scaled_h) * 0.5f;
-		break;
-	}
-	case AspectRatioMode::Stretch: {
-		// Stretch to full canvas dimensions (independent X/Y, perfect for 4:3 stretched)
-		scale.x = canvas_w / static_cast<float>(src_w);
-		scale.y = canvas_h / static_cast<float>(src_h);
-		pos.x = 0.0f;
-		pos.y = 0.0f;
-		break;
-	}
-	case AspectRatioMode::Manual:
+	const logic::FitTransform fit = logic::compute_fit_transform(mode, canvas_w, canvas_h, src_w, src_h);
+	if (!fit.apply) {
 		return;
 	}
+
+	vec2 pos = {fit.pos_x, fit.pos_y};
+	vec2 scale = {fit.scale_x, fit.scale_y};
 
 	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
 	obs_sceneitem_set_pos(item, &pos);
