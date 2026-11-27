@@ -367,10 +367,13 @@ void run_clip_library_tests()
 		c_old.created_at = now_sec - (86400 * 45); // 45 days ago
 		{ QFile f(QString::fromStdString(c_old.file_path)); if (f.open(QIODevice::WriteOnly)) { f.write("1"); f.close(); } }
 
-		GameIdentity gi;
-		std::string id_today = mgr.register_new_replay(c_today.file_path, gi).id;
-		std::string id_yest = mgr.register_new_replay(c_yesterday.file_path, gi).id;
-		std::string id_old = mgr.register_new_replay(c_old.file_path, gi).id;
+		// register_new_replay() stamps created_at = now, so insert the back-dated metadata directly.
+		PT_CHECK(mgr.add_or_update_clip(c_today));
+		PT_CHECK(mgr.add_or_update_clip(c_yesterday));
+		PT_CHECK(mgr.add_or_update_clip(c_old));
+		const std::string id_today = c_today.id;
+		const std::string id_yest = c_yesterday.id;
+		const std::string id_old = c_old.id;
 
 		// Date filter Today
 		ClipFilterOptions opt;
@@ -560,16 +563,21 @@ void run_clip_library_tests()
 	// Test 12: ReplayController Non-Blocking Save Concurrency Safety
 	{
 		auto &rc = ReplayController::instance();
-		// State is Inactive, requesting save returns false without locking forever
-		bool ok = rc.RequestSaveReplay("unit_test");
-		PT_CHECK(!ok); // Expected false when buffer is not active
-
-		// Set state to Buffering manually via injection
+		// The controller is a singleton shared with earlier suites: start from a stopped buffer.
+		// (In test mode the controller treats the OBS buffer as active, so the "inactive"
+		// rejection path cannot be exercised here; see replay controller cases instead.)
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering || rc.state() == ReplayState::ExternallyControlled);
 
-		// Now RequestSaveReplay can be called safely
-		// In unit test without real OBS output, RequestSaveReplay handles fallback gracefully
+		// A save is accepted, a concurrent one is rejected without blocking
+		PT_CHECK(rc.RequestSaveReplay("unit_test"));
+		PT_CHECK(!rc.RequestSaveReplay("unit_test_second"));
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		PT_CHECK(rc.state() == ReplayState::Buffering || rc.state() == ReplayState::ExternallyControlled);
+
+		// Leave the shared controller stopped for later suites
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
 		std::cout << "[PASS] Test 12: ReplayController concurrency safety verified" << std::endl;
 	}
 

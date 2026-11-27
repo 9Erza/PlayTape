@@ -100,9 +100,9 @@ void run_recording_profiles_tests()
 	uint32_t ram_1080p = RecordingProfileService::calculate_recommended_replay_memory_mb(60, 12000, RateControlMode::CBR);
 	PT_CHECK(ram_1080p == 256);
 
-	// Test 4K120 H.264 @ 120s: 108000 kbps @ 120s -> 108000 * 120 / (8192 * 0.7) = 12960000 / 5734.4 = ~2260 MB
+	// Test 4K120 H.264 @ 120s: (108000 + 320 audio) kbps * 120s / 8192 * 1.25 headroom = ~1983 MB
 	uint32_t ram_4k = RecordingProfileService::calculate_recommended_replay_memory_mb(120, 108000, RateControlMode::CBR);
-	PT_CHECK(ram_4k >= 2200 && ram_4k <= 2300);
+	PT_CHECK(ram_4k >= 1950 && ram_4k <= 2020);
 
 	// Test clamping upper bound: 500,000 kbps @ 600s -> clamped to 8192 MB
 	uint32_t ram_high = RecordingProfileService::calculate_recommended_replay_memory_mb(600, 500000, RateControlMode::CBR);

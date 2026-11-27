@@ -30,7 +30,7 @@ void test_diagnostics_service()
 	std::string token_str = "Authorization: Bearer secret_token_1234567890abcdef";
 	std::string sanitized_token = core::DiagnosticsService::sanitize_text(token_str);
 	PT_CHECK(sanitized_token.find("secret_token") == std::string::npos);
-	PT_CHECK(sanitized_token.find("***MASKED***") != std::string::npos);
+	PT_CHECK(sanitized_token.find("<masked_token>") != std::string::npos);
 
 	// Test 2: Logging and Correlation IDs
 	std::string test_op = "TEST_OP_001";
@@ -190,7 +190,7 @@ void test_update_manager()
 
 	um.set_test_active_replay(true);
 	PT_CHECK(!um.can_apply_update(reason)); // Blocked by active replay!
-	PT_CHECK(reason.find("bufor powtórek") != std::string::npos || reason.find("Replay") != std::string::npos);
+	PT_CHECK(reason.find("powtórek") != std::string::npos);
 
 	um.set_test_active_replay(false);
 	PT_CHECK(um.can_apply_update(reason));

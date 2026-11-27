@@ -487,6 +487,9 @@ void test_smart_clips_manager_end_to_end()
 	cfg.smart_cs2_enabled = true;
 	cfg.smart_lol_enabled = true;
 
+	// Earlier scheduler tests force-flushed tasks in test mode that never got a file.
+	core::SmartClipScheduler::instance().clear_awaiting_saves();
+
 	// Telemetry query check
 	std::string status = mgr.combined_telemetry_status();
 	PT_CHECK(!status.empty());

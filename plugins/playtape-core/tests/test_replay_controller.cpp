@@ -390,6 +390,11 @@ void run_replay_controller_tests()
 	{
 		rc.set_auto_replay_enabled(true);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		// Earlier cases stopped the buffer by hand (manual override); a game exit ends that
+		// session so the next game can auto-start again.
+		GameSessionInfo previous;
+		previous.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(previous);
 		GameSessionInfo session;
 		session.state = GameSessionState::GameRunningForeground;
 		session.identity.pid = 8888;

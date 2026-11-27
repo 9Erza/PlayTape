@@ -39,7 +39,7 @@ void run_background_runtime_tests()
 		PT_CHECK(dirty_suffix == "" || dirty_suffix == "-dirty");
 
 		std::string license = playtape::license_info();
-		PT_CHECK(license.find("GPLv2+") != std::string::npos);
+		PT_CHECK(license.find("GPL-2.0+") != std::string::npos);
 
 		std::cout << "PASS (v" << ver << ", " << commit << dirty_suffix << ")" << std::endl;
 	}
