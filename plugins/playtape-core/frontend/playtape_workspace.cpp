@@ -35,6 +35,7 @@
 #include "views/settings/recording_page.hpp"
 #include "views/clips_view.hpp"
 #include "views/recent_clip_card.hpp"
+#include "views/games_view.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -665,9 +666,10 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		QTimer::singleShot(250, []() {
 			if (s_instance) {
 				s_instance->switch_tab(WorkspaceTab::Games);
-				if (s_instance->m_game_smart_status_lbl) {
-					s_instance->m_game_smart_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 700;");
-					s_instance->m_game_smart_status_lbl->setText("⚡ Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia");
+				if (s_instance->m_games_view_page) {
+					s_instance->m_games_view_page->set_smart_status(
+						"⚡ Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia",
+						"color: #4ade80; font-size: 12px; font-weight: 700;");
 				}
 			}
 		});
@@ -677,9 +679,10 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		QTimer::singleShot(250, []() {
 			if (s_instance) {
 				s_instance->switch_tab(WorkspaceTab::Games);
-				if (s_instance->m_game_smart_status_lbl) {
-					s_instance->m_game_smart_status_lbl->setStyleSheet("color: #8178FF; font-size: 12px; font-weight: 700;");
-					s_instance->m_game_smart_status_lbl->setText("⚡ Smart Clips: Połączono z Riot Live Client API (Eryk) • Oczekiwanie na zdarzenia");
+				if (s_instance->m_games_view_page) {
+					s_instance->m_games_view_page->set_smart_status(
+						"⚡ Smart Clips: Połączono z Riot Live Client API (Eryk) • Oczekiwanie na zdarzenia",
+						"color: #8178FF; font-size: 12px; font-weight: 700;");
 				}
 			}
 		});
@@ -702,9 +705,10 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		QTimer::singleShot(250, []() {
 			if (s_instance) {
 				s_instance->switch_tab(WorkspaceTab::Games);
-				if (s_instance->m_game_smart_status_lbl) {
-					s_instance->m_game_smart_status_lbl->setStyleSheet("color: #facc15; font-size: 12px; font-weight: 700;");
-					s_instance->m_game_smart_status_lbl->setText("⚡ Smart Clips: Zdarzenie zarejestrowane! Trwa zbieranie materiału post-roll (5s)...");
+				if (s_instance->m_games_view_page) {
+					s_instance->m_games_view_page->set_smart_status(
+						"⚡ Smart Clips: Zdarzenie zarejestrowane! Trwa zbieranie materiału post-roll (5s)...",
+						"color: #facc15; font-size: 12px; font-weight: 700;");
 				}
 			}
 		});
@@ -1231,337 +1235,16 @@ void PlayTapeWorkspace::setup_nav_rail()
 
 void PlayTapeWorkspace::setup_games_view()
 {
-	m_games_view = new QWidget(this);
-	m_games_view->setStyleSheet("background-color: #0D1017;");
-	auto *outer_layout = new QVBoxLayout(m_games_view);
-	outer_layout->setContentsMargins(20, 16, 20, 16);
-
-	auto *scroll = new QScrollArea(m_games_view);
-	scroll->setWidgetResizable(true);
-	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	scroll->setFrameShape(QFrame::NoFrame);
-	scroll->setStyleSheet("background: transparent; border: none;");
-
-	auto *content = new QWidget();
-	auto *layout = new QVBoxLayout(content);
-	layout->setContentsMargins(0, 0, 8, 0);
-	layout->setSpacing(16);
-
-	// Active Game Card (Hidden when no game)
-	m_game_active_card = new QFrame(content);
-	m_game_active_card->setProperty("class", "PlayTapeCard");
-	m_game_active_card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-	auto *active_layout = new QVBoxLayout(m_game_active_card);
-	active_layout->setSpacing(12);
-
-	auto *active_badge = new QLabel("● " + tr_text("PlayTape.GameCard.Title", "Aktywna Gra"), m_game_active_card);
-	active_badge->setStyleSheet("color: #22c55e; font-weight: 700; font-size: 12px;");
-	active_layout->addWidget(active_badge);
-
-	m_game_title_label = new QLabel("Game Title", m_game_active_card);
-	m_game_title_label->setStyleSheet("font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;");
-	m_game_title_label->setWordWrap(true);
-	active_layout->addWidget(m_game_title_label);
-
-	m_game_details_label = new QLabel("PID: 1234 • steam_app • C:\\Games\\...", m_game_active_card);
-	m_game_details_label->setStyleSheet("color: #94a3b8; font-size: 13px;");
-	m_game_details_label->setWordWrap(true);
-	active_layout->addWidget(m_game_details_label);
-
-	auto *meta_row = new QHBoxLayout();
-	m_game_duration_label = new QLabel("Czas sesji: 00:00:00", m_game_active_card);
-	m_game_duration_label->setStyleSheet("color: #38D6A2; font-size: 13px; font-weight: 600;");
-	m_game_duration_label->setWordWrap(true);
-	meta_row->addWidget(m_game_duration_label);
-
-	meta_row->addSpacing(24);
-
-	m_game_profile_label = new QLabel("Przypisany profil: --", m_game_active_card);
-	m_game_profile_label->setStyleSheet("color: #8178FF; font-size: 13px; font-weight: 600;");
-	m_game_profile_label->setWordWrap(true);
-	meta_row->addWidget(m_game_profile_label);
-	meta_row->addStretch(1);
-	active_layout->addLayout(meta_row);
-
-	// Real-time Capture Diagnostic Banner
-	m_game_capture_banner = new QFrame(m_game_active_card);
-	m_game_capture_banner->setStyleSheet("background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
-	auto *banner_layout = new QHBoxLayout(m_game_capture_banner);
-	banner_layout->setContentsMargins(12, 8, 12, 8);
-	m_game_capture_banner_text = new QLabel(tr_text("PlayTape.CaptureState.Preparing", "Nawiązywanie połączenia z grą..."), m_game_capture_banner);
-	m_game_capture_banner_text->setStyleSheet("font-size: 13px; font-weight: 600; color: #facc15;");
-	m_game_capture_banner_text->setWordWrap(true);
-	banner_layout->addWidget(m_game_capture_banner_text);
-	banner_layout->addStretch(1);
-	active_layout->addWidget(m_game_capture_banner);
-
-	// Capture Method & Aspect Ratio Controls Row
-	auto *controls_row = new QHBoxLayout();
-	controls_row->setSpacing(12);
-
-	auto *method_label = new QLabel(tr_text("PlayTape.GameCard.CaptureMethod", "Metoda:"), m_game_active_card);
-	method_label->setStyleSheet("color: #cbd5e1; font-size: 12px; font-weight: 600;");
-	controls_row->addWidget(method_label);
-
-	m_game_method_combo = new QComboBox(m_game_active_card);
-	m_game_method_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	m_game_method_combo->setMinimumContentsLength(8);
-	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.GameCapture", "Game Capture (Hook)"));
-	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.WindowCapture", "Window Capture (WGC / Antycheat)"));
-	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.DisplayCapture", "Display Capture (Ekran)"));
-	connect(m_game_method_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_game_method_changed);
-	controls_row->addWidget(m_game_method_combo, 1);
-
-	controls_row->addSpacing(8);
-
-	auto *aspect_label = new QLabel(tr_text("PlayTape.GameCard.AspectRatio", "Proporcje:"), m_game_active_card);
-	aspect_label->setStyleSheet("color: #cbd5e1; font-size: 12px; font-weight: 600;");
-	controls_row->addWidget(aspect_label);
-
-	m_game_aspect_combo = new QComboBox(m_game_active_card);
-	m_game_aspect_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	m_game_aspect_combo->setMinimumContentsLength(8);
-	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Fit", "Dopasuj proporcje (Paski)"));
-	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Fill", "Wypełnij (Kadrowanie)"));
-	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Stretch", "Rozciągnij (Stretched 4:3)"));
-	m_game_aspect_combo->addItem(tr_text("PlayTape.AspectRatio.Manual", "Ręczny (Custom / Studio)"));
-	connect(m_game_aspect_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_game_aspect_changed);
-	controls_row->addWidget(m_game_aspect_combo, 1);
-
-	controls_row->addSpacing(8);
-
-	m_game_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "Przypnij profil"), m_game_active_card);
-	m_game_pin_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#cbd5e1")));
-	m_game_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_game_pin_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-	m_game_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
-	connect(m_game_pin_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_game_pin_clicked);
-	controls_row->addWidget(m_game_pin_btn);
-
-	active_layout->addLayout(controls_row);
-
-	auto *btn_row = new QHBoxLayout();
-	btn_row->setSpacing(12);
-
-	m_save_clip_card_btn = new QPushButton(tr_text("PlayTape.GameCard.SaveClip", "Zapisz klip teraz (Alt+0)"), m_game_active_card);
-	m_save_clip_card_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
-	m_save_clip_card_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_save_clip_card_btn->setStyleSheet("padding: 8px 20px; font-weight: 700; font-size: 13px;");
-	connect(m_save_clip_card_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_save_replay_clicked);
-	btn_row->addWidget(m_save_clip_card_btn);
-
-	m_game_toggle_replay_btn = new QPushButton("▶ Uruchom Replay", m_game_active_card);
-	m_game_toggle_replay_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_game_toggle_replay_btn->setStyleSheet("padding: 8px 16px; font-weight: 600; font-size: 12px;");
-	connect(m_game_toggle_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
-	btn_row->addWidget(m_game_toggle_replay_btn);
-
-	auto *studio_btn = new QPushButton(tr_text("PlayTape.Profile.EditInStudio", "Edytuj kompozycję w Studio"), m_game_active_card);
-	studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#cbd5e1")));
-	studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px;");
-	connect(studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
-	btn_row->addWidget(studio_btn);
-
-	btn_row->addStretch(1);
-	active_layout->addLayout(btn_row);
-
-	layout->addWidget(m_game_active_card);
-
-	// Hero Empty State Card (Visible when waiting for game)
-	m_game_empty_card = new QFrame(content);
-	m_game_empty_card->setProperty("class", "PlayTapeCard");
-	auto *empty_layout = new QVBoxLayout(m_game_empty_card);
-	empty_layout->setContentsMargins(32, 28, 32, 28);
-	empty_layout->setSpacing(14);
-	empty_layout->setAlignment(Qt::AlignCenter);
-
-	auto *badge_row = new QHBoxLayout();
-	badge_row->setAlignment(Qt::AlignCenter);
-	auto *hero_badge = new QLabel("●  " + tr_text("PlayTape.EmptyState.Badge", "Gotowy do nagrywania • Auto-Replay Aktywny"), m_game_empty_card);
-	hero_badge->setStyleSheet("background-color: rgba(129, 120, 255, 0.15); border: 1px solid #8178FF; border-radius: 12px; color: #A5B4FC; font-size: 11px; font-weight: 700; padding: 4px 14px;");
-	badge_row->addWidget(hero_badge);
-	empty_layout->addLayout(badge_row);
-
-	auto *empty_title = new QLabel(tr_text("PlayTape.EmptyState.Title", "Oczekiwanie na uruchomienie gry"), m_game_empty_card);
-	empty_title->setStyleSheet("font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;");
-	empty_title->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(empty_title);
-
-	m_game_empty_subtitle = new QLabel(tr_text("PlayTape.EmptyState.Subtitle",
-		"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
-		"W dowolnym momencie naciśnij skrót klawiszowy, aby zapisać powtórkę z bufora."), m_game_empty_card);
-	m_game_empty_subtitle->setStyleSheet("color: #94a3b8; font-size: 13px; max-width: 600px; line-height: 1.4;");
-	m_game_empty_subtitle->setWordWrap(true);
-	m_game_empty_subtitle->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(m_game_empty_subtitle);
-
-	auto *empty_btn_row = new QHBoxLayout();
-	empty_btn_row->setAlignment(Qt::AlignCenter);
-	empty_btn_row->setSpacing(12);
-
-	auto *start_manual_btn = new QPushButton(tr_text("PlayTape.EmptyState.StartManual", "Uruchom bufor ręcznie"), m_game_empty_card);
-	start_manual_btn->setIcon(IconHelper::play_icon(12, QColor("#FFFFFF")));
-	start_manual_btn->setProperty("class", "PlayTapePrimaryBtn");
-	start_manual_btn->setStyleSheet("padding: 8px 18px; font-size: 12px; font-weight: 700;");
-	connect(start_manual_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
-	empty_btn_row->addWidget(start_manual_btn);
-
-	auto *open_studio_btn = new QPushButton(tr_text("PlayTape.EmptyState.OpenStudio", "Konfiguruj scenę w Studio"), m_game_empty_card);
-	open_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
-	open_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	open_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
-	connect(open_studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
-	empty_btn_row->addWidget(open_studio_btn);
-
-	auto *open_clips_btn = new QPushButton(tr_text("PlayTape.EmptyState.OpenClips", "Biblioteka klipów"), m_game_empty_card);
-	open_clips_btn->setIcon(IconHelper::film_icon(14, QColor("#B0BACC")));
-	open_clips_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	open_clips_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
-	connect(open_clips_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_clips_clicked);
-	empty_btn_row->addWidget(open_clips_btn);
-
-	empty_layout->addLayout(empty_btn_row);
-
-	layout->addWidget(m_game_empty_card);
-
-	// Dashboard 2-Column Row (Balanced 50% / 50% Grid)
-	auto *dash_row = new QHBoxLayout();
-	dash_row->setSpacing(16);
-
-	// Column 1: Hardware & Recording Status Card
-	auto *dash_replay_card = new QFrame(content);
-	dash_replay_card->setProperty("class", "PlayTapeCard");
-	dash_replay_card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-	dash_replay_card->setMinimumWidth(0);
-	auto *dash_replay_layout = new QVBoxLayout(dash_replay_card);
-	dash_replay_layout->setContentsMargins(18, 16, 18, 16);
-	dash_replay_layout->setSpacing(12);
-
-	auto *hw_header_row = new QHBoxLayout();
-	auto *hw_icon = new QLabel(dash_replay_card);
-	hw_icon->setPixmap(IconHelper::settings_icon(16, QColor("#8B7BFF")).pixmap(16, 16));
-	hw_header_row->addWidget(hw_icon);
-
-	auto *dash_replay_hdr = new QLabel("Stan Nagrywania & Sprzęt", dash_replay_card);
-	dash_replay_hdr->setStyleSheet("font-weight: 800; color: #F5F6FC; font-size: 14px;");
-	hw_header_row->addWidget(dash_replay_hdr);
-	hw_header_row->addStretch(1);
-
-	auto *hw_badge = new QLabel("AMD RX 9070 XT", dash_replay_card);
-	hw_badge->setStyleSheet("background-color: rgba(139, 123, 255, 0.15); border: 1px solid #8B7BFF; border-radius: 6px; color: #8B7BFF; font-size: 10px; font-weight: 700; padding: 2px 8px;");
-	hw_header_row->addWidget(hw_badge);
-	dash_replay_layout->addLayout(hw_header_row);
-
-	// Status Items inside elevated box
-	auto *hw_box = new QFrame(dash_replay_card);
-	hw_box->setStyleSheet("background-color: #1D2431; border: 1px solid #303847; border-radius: 10px; padding: 10px;");
-	auto *hw_box_layout = new QVBoxLayout(hw_box);
-	hw_box_layout->setContentsMargins(8, 8, 8, 8);
-	hw_box_layout->setSpacing(8);
-
-	m_game_replay_status_lbl = new QLabel("● Bufor RAM: Aktywny • 60 sekund w pamięci", hw_box);
-	m_game_replay_status_lbl->setStyleSheet("color: #35D5A1; font-size: 12px; font-weight: 700;");
-	m_game_replay_status_lbl->setWordWrap(true);
-	hw_box_layout->addWidget(m_game_replay_status_lbl);
-
-	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
-	auto best_enc = EncoderManager::instance().best_recommended_encoder();
-	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
-
-	m_game_encoder_lbl = new QLabel(QString("Enkoder wideo: %1 • 1080p60")
-		.arg(QString::fromStdString(enc_name)), hw_box);
-	m_game_encoder_lbl->setStyleSheet("color: #B9C2D1; font-size: 12px;");
-	m_game_encoder_lbl->setWordWrap(true);
-	hw_box_layout->addWidget(m_game_encoder_lbl);
-
-	m_game_audio_status_lbl = new QLabel("Dźwięk: Gra (WASAPI) • Mikrofon: Wyciszony (Prywatność)", hw_box);
-	m_game_audio_status_lbl->setStyleSheet("color: #8995A9; font-size: 11px;");
-	m_game_audio_status_lbl->setWordWrap(true);
-	hw_box_layout->addWidget(m_game_audio_status_lbl);
-
-	m_game_hotkey_lbl = new QLabel("Skrót zapisu:  [ Alt + 0 ] (Ostatnie 60s)", hw_box);
-	m_game_hotkey_lbl->setStyleSheet("color: #8B7BFF; font-weight: 700; font-size: 12px;");
-	m_game_hotkey_lbl->setWordWrap(true);
-	hw_box_layout->addWidget(m_game_hotkey_lbl);
-
-	m_game_smart_status_lbl = new QLabel("⚡ Smart Clips: Wyłączone (Opt-in)", hw_box);
-	m_game_smart_status_lbl->setStyleSheet("color: #8995A9; font-size: 11px; font-weight: 600;");
-	m_game_smart_status_lbl->setWordWrap(true);
-	hw_box_layout->addWidget(m_game_smart_status_lbl);
-
-	dash_replay_layout->addWidget(hw_box);
-
-	auto *hw_btn_row = new QHBoxLayout();
-	hw_btn_row->setSpacing(8);
-
-	auto *goto_rec_btn = new QPushButton("⚙ Ustawienia nagrywania", dash_replay_card);
-	goto_rec_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	goto_rec_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
-	connect(goto_rec_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_settings_clicked);
-	hw_btn_row->addWidget(goto_rec_btn);
-
-	auto *open_mixer_btn = new QPushButton("Mikser audio", dash_replay_card);
-	open_mixer_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	open_mixer_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
-	connect(open_mixer_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
-	hw_btn_row->addWidget(open_mixer_btn);
-
-	hw_btn_row->addStretch(1);
-	dash_replay_layout->addLayout(hw_btn_row);
-
-	dash_row->addWidget(dash_replay_card, 1);
-
-		// Column 2: Recent Saved Clip (A-01c1 widget)
-	m_recent_clip_widget = new RecentClipCard(content);
-	connect(m_recent_clip_widget, &RecentClipCard::play_requested, this, &PlayTapeWorkspace::open_clip_player);
-	connect(m_recent_clip_widget, &RecentClipCard::edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
-	dash_row->addWidget(m_recent_clip_widget, 1);
-	layout->addLayout(dash_row);
-
-	// Bottom Shelf Row (3 Modern Feature / Tip Cards)
-	m_recent_shelf_row = new QFrame(content);
-	m_recent_shelf_row->setStyleSheet("background: transparent; border: none;");
-	auto *shelf_layout = new QHBoxLayout(m_recent_shelf_row);
-	shelf_layout->setContentsMargins(0, 0, 0, 0);
-	shelf_layout->setSpacing(14);
-
-	auto make_tip_card = [](QWidget *parent, const QString &icon_text, const QString &title, const QString &desc) {
-		auto *card = new QFrame(parent);
-		card->setProperty("class", "PlayTapeCard");
-		card->setStyleSheet("background-color: #161B26; border: 1px solid #303847; border-radius: 12px; padding: 12px 14px;");
-		auto *cl = new QVBoxLayout(card);
-		cl->setContentsMargins(4, 4, 4, 4);
-		cl->setSpacing(4);
-
-		auto *hrow = new QHBoxLayout();
-		auto *ico = new QLabel(icon_text, card);
-		ico->setStyleSheet("font-size: 14px;");
-		hrow->addWidget(ico);
-		auto *tl = new QLabel(title, card);
-		tl->setStyleSheet("font-size: 12px; font-weight: 700; color: #F5F6FC;");
-		hrow->addWidget(tl);
-		hrow->addStretch(1);
-		cl->addLayout(hrow);
-
-		auto *dl = new QLabel(desc, card);
-		dl->setStyleSheet("font-size: 11px; color: #8995A9; line-height: 1.3;");
-		dl->setWordWrap(true);
-		cl->addWidget(dl);
-		return card;
-	};
-
-	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "⚡", "Zapis Powtórki", "Naciśnij skrót klawiszowy podczas gry, aby natychmiast zapisać bufor powtórki do pliku MP4."), 1);
-	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "🚀", "Akceleracja Sprzętowa", "Sprzętowe kodowanie wideo minimalizuje obciążenie procesora podczas intensywnej rozgrywki."), 1);
-	shelf_layout->addWidget(make_tip_card(m_recent_shelf_row, "🔒", "Prywatność i Audio", "Domyślnie nagrywany jest dźwięk gry. Wyciszenie mikrofonu i wielościeżkowe audio można skonfigurować w Ustawieniach."), 1);
-
-	layout->addWidget(m_recent_shelf_row);
-
-	layout->addStretch(1);
-	scroll->setWidget(content);
-	outer_layout->addWidget(scroll);
+	m_games_view_page = new GamesView(this);
+	m_games_view = m_games_view_page;
+	connect(m_games_view_page, &GamesView::save_replay_requested, this, &PlayTapeWorkspace::on_save_replay_clicked);
+	connect(m_games_view_page, &GamesView::toggle_replay_requested, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
+	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
+	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
+	connect(m_games_view_page, &GamesView::open_settings_requested, this, &PlayTapeWorkspace::on_nav_settings_clicked);
+	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
+	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
 }
-
 void PlayTapeWorkspace::setup_clips_view()
 {
 	auto *clips_view = new ClipsView(this);
@@ -2135,9 +1818,10 @@ void PlayTapeWorkspace::setup_settings_view()
 	m_smart_clips_page = new SmartClipsSettingsPage(content);
 	connect(m_smart_clips_page, &SmartClipsSettingsPage::status_changed, this,
 		[this](const QString &status, bool enabled) {
-			if (m_game_smart_status_lbl) {
-				m_game_smart_status_lbl->setText(enabled ? QString("⚡ %1").arg(status)
-									 : "⚡ Smart Clips: Wyłączone");
+			if (m_games_view_page) {
+				m_games_view_page->set_smart_status(
+					enabled ? QString("⚡ %1").arg(status) : "⚡ Smart Clips: Wyłączone",
+					"color: #8995A9; font-size: 11px; font-weight: 600;");
 			}
 		});
 
@@ -2303,120 +1987,24 @@ void PlayTapeWorkspace::update_game_status_ui()
 	const auto session = discovery.current_session();
 
 	if (session.has_active_game()) {
-		QString title = QString::fromStdString(session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
-		QString details = QString("Wykryto proces %1 • Gotowy do zapisu powtórek").arg(QString::fromStdString(session.identity.exe_name));
-		QString duration = QString::fromStdString(session.duration_formatted());
-
+		QString title = QString::fromStdString(
+			session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
 		m_game_status_pill->setText("●  " + title);
-		m_game_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
-
-		m_game_title_label->setText(title);
-		m_game_details_label->setText(details);
-		m_game_duration_label->setText(tr_text("PlayTape.GameCard.Duration", "Czas sesji:") + "  " + duration);
-
-		auto active_p = ServiceManager::instance().profile_manager().active_profile();
-		m_game_profile_label->setText(tr_text("PlayTape.Profile.AssignedTo", "Przypisany profil: %1").arg(QString::fromStdString(active_p.game_name)));
-
-		if (m_game_audio_status_lbl) {
-			m_game_audio_status_lbl->setText(QString("Dźwięk gry: Przechwytywanie z procesu (%1)").arg(QString::fromStdString(session.identity.exe_name)));
-			m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
-		}
-
-		m_game_active_card->setVisible(true);
-		m_game_empty_card->setVisible(false);
+		m_game_status_pill->setStyleSheet(
+			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
 	} else {
 		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
-		m_game_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
-
-		if (m_game_audio_status_lbl) {
-			m_game_audio_status_lbl->setText("Dźwięk gry: Oczekiwanie na uruchomienie gry...");
-			m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
-		}
-
-		m_game_active_card->setVisible(false);
-		m_game_empty_card->setVisible(true);
+		m_game_status_pill->setStyleSheet(
+			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
 	}
 
-	if (m_game_mic_status_lbl) {
-		bool mic_enabled = core::AudioManager::instance().is_mic_enabled();
-		bool mic_muted = core::AudioManager::instance().is_mic_muted();
-		if (!mic_enabled) {
-			m_game_mic_status_lbl->setText("Mikrofon: Wyłączony (brak urządzenia)");
-			m_game_mic_status_lbl->setStyleSheet("color: #64748b; font-size: 12px;");
-		} else if (mic_muted) {
-			m_game_mic_status_lbl->setText("Mikrofon: Wyciszony (Prywatność)");
-			m_game_mic_status_lbl->setStyleSheet("color: #facc15; font-size: 12px;");
-		} else {
-			m_game_mic_status_lbl->setText("Mikrofon: Aktywny (Nagrywanie w toku)");
-			m_game_mic_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
-		}
-	}
-
-	uint32_t dur = Config::instance().data().replay_buffer_seconds;
-	bool is_buffering = (ServiceManager::instance().replay_controller().state() == ReplayState::Buffering) ||
-	                    obs_frontend_replay_buffer_active();
-	if (m_game_replay_status_lbl) {
-		if (is_buffering) {
-			m_game_replay_status_lbl->setText(QString("● Bufor RAM: Aktywny • %1 sekund w pamięci").arg(dur));
-			m_game_replay_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
-		} else {
-			m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F10");
-			m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
-		}
-	}
-
-	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
-
-	if (m_game_hotkey_lbl) {
-		if (is_buffering) {
-			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Zapisze bufor %2s)").arg(hk_str).arg(dur));
-		} else {
-			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Bufor zatrzymany — uruchom F10)").arg(hk_str));
-		}
-	}
-
-	if (m_game_empty_subtitle) {
-		m_game_empty_subtitle->setText(QString(
-			"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
-			"W dowolnym momencie naciśnij %1, aby zapisać klip z ostatnich %2 sekund.")
-			.arg(hk_str)
-			.arg(dur));
-	}
-
-	auto best_enc = EncoderManager::instance().best_recommended_encoder();
-	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
-	uint32_t out_w = 1920;
-	uint32_t out_h = 1080;
-	uint32_t out_fps = 60;
-	config_t *pcfg = obs_frontend_get_profile_config();
-	if (pcfg) {
-		uint32_t cw = static_cast<uint32_t>(config_get_uint(pcfg, "Video", "OutputCX"));
-		uint32_t ch = static_cast<uint32_t>(config_get_uint(pcfg, "Video", "OutputCY"));
-		uint32_t cf = static_cast<uint32_t>(config_get_uint(pcfg, "Video", "FPSCommon"));
-		if (cw > 0) out_w = cw;
-		if (ch > 0) out_h = ch;
-		if (cf > 0) out_fps = cf;
-	}
-
-	if (m_game_encoder_lbl) {
-		auto &cap = ServiceManager::instance().capture_manager();
-		auto cap_status = cap.status();
-		QString scale_info = "";
-		if (cap_status.width > 0 && cap_status.height > 0 &&
-		    (cap_status.width != out_w || cap_status.height != out_h)) {
-			float scale_factor = static_cast<float>(out_w) / static_cast<float>(cap_status.width);
-			scale_info = QString(" (Skalowanie ze źródła %1x%2: %3x)")
-				.arg(cap_status.width).arg(cap_status.height).arg(QString::number(scale_factor, 'f', 2));
-		}
-		m_game_encoder_lbl->setText(QString("Enkoder wideo: %1 • %2x%3 @ %4 FPS%5")
-			.arg(QString::fromStdString(enc_name))
-			.arg(out_w).arg(out_h).arg(out_fps).arg(scale_info));
+	auto active_p = ServiceManager::instance().profile_manager().active_profile();
+	if (m_games_view_page) {
+		m_games_view_page->set_session(session, active_p);
 	}
 
 	update_window_title();
 }
-
 void PlayTapeWorkspace::update_capture_status_ui()
 {
 	auto &cap = ServiceManager::instance().capture_manager();
@@ -2459,21 +2047,10 @@ void PlayTapeWorkspace::update_capture_status_ui()
 		m_capture_status_pill->setToolTip(QString::fromStdString(cap_status.diagnostic_message));
 	}
 
-	// Update Games View banner & controls
-	if (m_game_capture_banner_text) {
-		QString banner_msg = QString::fromStdString(cap_status.diagnostic_message);
-		if (banner_msg.isEmpty()) {
-			banner_msg = cap_text;
-		}
-		m_game_capture_banner_text->setText(banner_msg);
-		if (m_game_capture_banner) {
-			m_game_capture_banner->setStyleSheet(
-				(cap_status.state == core::CaptureState::Capturing)
-					? "background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px;"
-					: (cap_status.state == core::CaptureState::CaptureFailed)
-						? "background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px;"
-						: "background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
-		}
+	// Update Games View banner & controls (A-01c page)
+	auto active_p = ServiceManager::instance().profile_manager().active_profile();
+	if (m_games_view_page) {
+		m_games_view_page->set_capture_status(cap_status, active_p);
 	}
 
 	// P1: Hide canvas waiting hint if frames are actively acquired or visible sources exist
@@ -2494,18 +2071,6 @@ void PlayTapeWorkspace::update_capture_status_ui()
 		}
 		m_studio_canvas_hint->setVisible(!has_active_video);
 	}
-	auto active_p = ServiceManager::instance().profile_manager().active_profile();
-	if (m_game_method_combo) {
-		m_game_method_combo->blockSignals(true);
-		m_game_method_combo->setCurrentIndex(static_cast<int>(active_p.capture_method));
-		m_game_method_combo->blockSignals(false);
-	}
-	if (m_game_aspect_combo) {
-		m_game_aspect_combo->blockSignals(true);
-		m_game_aspect_combo->setCurrentIndex(static_cast<int>(active_p.aspect_ratio_mode));
-		m_game_aspect_combo->blockSignals(false);
-	}
-
 	// Pin buttons
 	bool pinned = active_p.is_pinned;
 	QString pin_text = pinned ? tr_text("PlayTape.Profile.Pinned", "Przypięty") : tr_text("PlayTape.Profile.Pin", "Przypnij profil");
@@ -2513,11 +2078,6 @@ void PlayTapeWorkspace::update_capture_status_ui()
 		? "background-color: rgba(234, 179, 8, 0.2); border: 1px solid #eab308; color: #facc15; font-weight: 700;"
 		: "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
 
-	if (m_game_pin_btn) {
-		m_game_pin_btn->setText(pin_text);
-		m_game_pin_btn->setIcon(IconHelper::pin_icon(pinned, 13, pinned ? QColor("#facc15") : QColor("#94a3b8")));
-		m_game_pin_btn->setStyleSheet(pin_style);
-	}
 	if (m_profile_pin_btn) {
 		m_profile_pin_btn->setText(pin_text);
 		m_profile_pin_btn->setIcon(IconHelper::pin_icon(pinned, 13, pinned ? QColor("#facc15") : QColor("#94a3b8")));
@@ -2539,62 +2099,42 @@ void PlayTapeWorkspace::update_replay_status_ui()
 	switch (state) {
 	case ReplayState::Buffering:
 		m_replay_status_pill->setText("●  " + tr_text("PlayTape.Header.StatusBuffering", "Replay: Aktywny"));
-		m_replay_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+		m_replay_status_pill->setStyleSheet(
+			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
 		m_save_replay_btn->setEnabled(true);
-		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(true);
 		if (m_toggle_replay_btn) {
 			m_toggle_replay_btn->setEnabled(true);
 			m_toggle_replay_btn->setText("Zatrzymaj Replay");
 			m_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
-			m_toggle_replay_btn->setStyleSheet("background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
-		}
-		if (m_game_toggle_replay_btn) {
-			m_game_toggle_replay_btn->setEnabled(true);
-			m_game_toggle_replay_btn->setText("Zatrzymaj Replay");
-			m_game_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
-			m_game_toggle_replay_btn->setStyleSheet("background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
-		}
-		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText(QString("Stan bufora: Aktywny • %1s").arg(dur));
-			m_game_replay_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
+			m_toggle_replay_btn->setStyleSheet(
+				"background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
 		}
 		break;
 	case ReplayState::Saving:
 		m_replay_status_pill->setText("●  " + tr_text("PlayTape.Header.StatusSaving", "Zapisywanie klipu..."));
-		m_replay_status_pill->setStyleSheet("background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
+		m_replay_status_pill->setStyleSheet(
+			"background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
 		m_save_replay_btn->setEnabled(false);
-		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(false);
 		if (m_toggle_replay_btn) m_toggle_replay_btn->setEnabled(false);
-		if (m_game_toggle_replay_btn) m_game_toggle_replay_btn->setEnabled(false);
-		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText("Stan bufora: Zapisywanie klipu MP4...");
-			m_game_replay_status_lbl->setStyleSheet("color: #facc15; font-size: 12px; font-weight: 600;");
-		}
 		break;
 	case ReplayState::Idle:
 	case ReplayState::Disabled:
 	default:
 		m_replay_status_pill->setText("○  " + tr_text("PlayTape.Header.StatusReady", "Replay: Gotowy"));
-		m_replay_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+		m_replay_status_pill->setStyleSheet(
+			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
 		m_save_replay_btn->setEnabled(false);
-		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(false);
 		if (m_toggle_replay_btn) {
 			m_toggle_replay_btn->setEnabled(true);
 			m_toggle_replay_btn->setText("Uruchom Replay");
 			m_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
 			m_toggle_replay_btn->setStyleSheet("");
 		}
-		if (m_game_toggle_replay_btn) {
-			m_game_toggle_replay_btn->setEnabled(true);
-			m_game_toggle_replay_btn->setText("Uruchom Replay");
-			m_game_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
-			m_game_toggle_replay_btn->setStyleSheet("");
-		}
-		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText(QString("Stan bufora: Oczekuje • %1s").arg(dur));
-			m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
-		}
 		break;
+	}
+
+	if (m_games_view_page) {
+		m_games_view_page->set_replay_state(state, dur);
 	}
 
 	m_auto_replay_toggle_btn->setChecked(replay.is_auto_replay_enabled());
@@ -2602,7 +2142,6 @@ void PlayTapeWorkspace::update_replay_status_ui()
 
 	update_window_title();
 }
-
 void PlayTapeWorkspace::refresh_profiles_list()
 {
 	if (m_syncing_profiles || !m_profile_combo) {
@@ -3261,27 +2800,6 @@ void PlayTapeWorkspace::on_profile_pin_clicked()
 	update_capture_status_ui();
 }
 
-void PlayTapeWorkspace::on_game_pin_clicked()
-{
-	on_profile_pin_clicked();
-}
-
-void PlayTapeWorkspace::on_game_method_changed(int index)
-{
-	if (index < 0) return;
-	auto method = static_cast<core::CaptureMethod>(index);
-	ServiceManager::instance().capture_manager().set_preferred_method(method);
-	update_capture_status_ui();
-}
-
-void PlayTapeWorkspace::on_game_aspect_changed(int index)
-{
-	if (index < 0) return;
-	auto aspect = static_cast<core::AspectRatioMode>(index);
-	ServiceManager::instance().capture_manager().set_aspect_ratio_mode(aspect);
-	update_capture_status_ui();
-}
-
 // Source Item Slots
 void PlayTapeWorkspace::on_source_item_selected(int row)
 {
@@ -3631,11 +3149,7 @@ void PlayTapeWorkspace::on_transform_fit_clicked()
 			prof.manual_override = true;
 			pm.save_or_update_profile(prof);
 
-			if (m_game_aspect_combo) {
-				m_game_aspect_combo->blockSignals(true);
-				m_game_aspect_combo->setCurrentIndex(0); // Fit
-				m_game_aspect_combo->blockSignals(false);
-			}
+			if (m_games_view_page) { m_games_view_page->set_aspect_index(0); }
 
 			Logger::info(QString("PlayTapeWorkspace: FitToScreen successfully applied: scale=(%1, %2), pos=(%3, %4) on canvas %5x%6")
 			             .arg(s).arg(s).arg(pos.x).arg(pos.y).arg(ovi.base_width).arg(ovi.base_height).toStdString());
@@ -3672,11 +3186,7 @@ void PlayTapeWorkspace::on_transform_center_clicked()
 		prof.manual_override = true;
 		pm.save_or_update_profile(prof);
 
-		if (m_game_aspect_combo) {
-			m_game_aspect_combo->blockSignals(true);
-			m_game_aspect_combo->setCurrentIndex(3); // Manual
-			m_game_aspect_combo->blockSignals(false);
-		}
+		if (m_games_view_page) { m_games_view_page->set_aspect_index(3); }
 
 		Logger::info(QString("PlayTapeWorkspace: CenterToScreen successfully applied: pos=(%1, %2)").arg(pos.x).arg(pos.y).toStdString());
 	}
@@ -3713,11 +3223,7 @@ void PlayTapeWorkspace::on_transform_stretch_clicked()
 			prof.manual_override = true;
 			pm.save_or_update_profile(prof);
 
-			if (m_game_aspect_combo) {
-				m_game_aspect_combo->blockSignals(true);
-				m_game_aspect_combo->setCurrentIndex(2); // Stretch
-				m_game_aspect_combo->blockSignals(false);
-			}
+			if (m_games_view_page) { m_games_view_page->set_aspect_index(2); }
 
 			Logger::info(QString("PlayTapeWorkspace: StretchToScreen successfully applied: scale=(%1, %2), pos=(0, 0)")
 			             .arg(scale.x).arg(scale.y).toStdString());
@@ -3749,11 +3255,7 @@ void PlayTapeWorkspace::on_transform_reset_clicked()
 	prof.manual_override = true;
 	pm.save_or_update_profile(prof);
 
-	if (m_game_aspect_combo) {
-		m_game_aspect_combo->blockSignals(true);
-		m_game_aspect_combo->setCurrentIndex(3); // Manual
-		m_game_aspect_combo->blockSignals(false);
-	}
+	if (m_games_view_page) { m_games_view_page->set_aspect_index(3); }
 
 	Logger::info("PlayTapeWorkspace: ResetTransform successfully applied: scale=(1, 1), pos=(0, 0)");
 }
@@ -3804,28 +3306,12 @@ void PlayTapeWorkspace::update_hotkey_labels()
 		}
 	}
 
-	if (m_save_clip_card_btn) {
-		if (!key_text.isEmpty()) {
-			m_save_clip_card_btn->setText(QString("Zapisz klip teraz (%1)").arg(key_text));
-		} else {
-			m_save_clip_card_btn->setText("Zapisz klip teraz");
-		}
-	}
-
-	if (m_game_hotkey_lbl) {
-		m_game_hotkey_lbl->setText(QString("Skrót zapisu klipu:  [ %1 ] (Ostatnie %2s)").arg(key_text.isEmpty() ? "Brak" : key_text).arg(dur));
-	}
-
 	if (m_header_hotkey_badge) {
 		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(key_text.isEmpty() ? "Brak" : key_text));
 	}
 
-	if (m_game_empty_subtitle) {
-		m_game_empty_subtitle->setText(QString(
-			"PlayTape automatycznie wykryje rozgrywkę i rozpocznie buforowanie powtórek w tle.\n"
-			"W dowolnym momencie naciśnij %1, aby zapisać klip z ostatnich %2 sekund.")
-			.arg(key_text.isEmpty() ? "skrót klawiszowy" : key_text)
-			.arg(dur));
+	if (m_games_view_page) {
+		m_games_view_page->set_hotkey(dur, key_text.isEmpty() ? QString() : key_text);
 	}
 }
 
@@ -3837,8 +3323,8 @@ void PlayTapeWorkspace::update_window_title()
 
 void PlayTapeWorkspace::update_recent_clip_display()
 {
-	if (m_recent_clip_widget) {
-		m_recent_clip_widget->refresh();
+	if (m_games_view_page) {
+		m_games_view_page->refresh_recent_clip();
 	}
 }
 
@@ -3881,40 +3367,16 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
 	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
 
-	// 1. Game Status (Header pill + Card)
 	if (active_game) {
 		m_game_status_pill->setText("●  " + game_title);
-		m_game_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
-
-		if (m_game_active_card) m_game_active_card->setVisible(true);
-		if (m_game_empty_card) m_game_empty_card->setVisible(false);
-
-		if (m_game_title_label) m_game_title_label->setText(game_title);
-		if (m_game_details_label) {
-			m_game_details_label->setText(QString("Proces: %1 (PID %2) • 64-bit Direct3D 11/12").arg(game_exe).arg(pid));
-			m_game_details_label->setToolTip(QString("Plik wykonywalny: %1 (PID: %2)").arg(game_exe).arg(pid));
-		}
-		if (m_game_duration_label) m_game_duration_label->setText("Czas sesji: " + duration_str);
-		if (m_game_profile_label) m_game_profile_label->setText("Przypisany profil: " + profile_name);
-
-		if (m_game_audio_status_lbl) {
-			m_game_audio_status_lbl->setText(QString("Dźwięk gry: Przechwytywanie z procesu (%1)").arg(game_exe));
-			m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
-		}
+		m_game_status_pill->setStyleSheet(
+			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
 	} else {
 		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
-		m_game_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
-
-		if (m_game_active_card) m_game_active_card->setVisible(false);
-		if (m_game_empty_card) m_game_empty_card->setVisible(true);
-
-		if (m_game_audio_status_lbl) {
-			m_game_audio_status_lbl->setText("Dźwięk gry: Oczekiwanie na uruchomienie gry...");
-			m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
-		}
+		m_game_status_pill->setStyleSheet(
+			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
 	}
 
-	// 2. Capture Status (Header pill + Banner)
 	QString cap_text;
 	QString cap_style;
 	switch (capture_state) {
@@ -3939,136 +3401,25 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 		cap_style = "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
 		break;
 	}
-
 	if (m_capture_status_pill) {
 		m_capture_status_pill->setText(cap_text);
 		m_capture_status_pill->setStyleSheet(cap_style);
 	}
-	if (m_game_capture_banner_text) {
-		m_game_capture_banner_text->setText(capture_details.isEmpty() ? cap_text : capture_details);
-		m_game_capture_banner_text->setStyleSheet(
-			(capture_state == core::CaptureState::Capturing)
-				? "font-size: 13px; font-weight: 600; color: #35D5A1;"
-				: (capture_state == core::CaptureState::CaptureFailed)
-					? "font-size: 13px; font-weight: 600; color: #f87171;"
-					: "font-size: 13px; font-weight: 600; color: #facc15;"
-		);
-	}
-	if (m_game_capture_banner) {
-		m_game_capture_banner->setStyleSheet(
-			(capture_state == core::CaptureState::Capturing)
-				? "background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px;"
-				: (capture_state == core::CaptureState::CaptureFailed)
-					? "background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px;"
-					: "background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;"
-		);
+
+	if (m_games_view_page) {
+		m_games_view_page->apply_snapshot(active_game, game_title, game_exe, pid, duration_str, profile_name,
+						  capture_state, capture_details, replay_state);
 	}
 
-	// P1-05: Synchronize capture method combo with capture state details to eliminate contradictions
-	if (m_game_method_combo) {
-		m_game_method_combo->blockSignals(true);
-		if (capture_details.contains("Window") || capture_details.contains("WGC")) {
-			m_game_method_combo->setCurrentIndex(1); // Window Capture (WGC / Antycheat)
-		} else if (capture_details.contains("Display") || capture_details.contains("Ekran")) {
-			m_game_method_combo->setCurrentIndex(2); // Display Capture
-		} else {
-			m_game_method_combo->setCurrentIndex(0); // Game Capture (Hook)
-		}
-		m_game_method_combo->blockSignals(false);
-	}
-
-	// 3. Replay Status & Controls
-	uint32_t dur = Config::instance().data().replay_buffer_seconds;
-	QString replay_part;
-	switch (replay_state) {
-	case ReplayState::Buffering:
-		replay_part = "Replay: Aktywny";
-		m_replay_status_pill->setText("●  " + replay_part);
-		m_replay_status_pill->setStyleSheet("background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
-		m_save_replay_btn->setEnabled(true);
-		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(true);
-		if (m_toggle_replay_btn) {
-			m_toggle_replay_btn->setEnabled(true);
-			m_toggle_replay_btn->setText("Zatrzymaj Replay");
-			m_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
-			m_toggle_replay_btn->setStyleSheet("background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
-		}
-		if (m_game_toggle_replay_btn) {
-			m_game_toggle_replay_btn->setEnabled(true);
-			m_game_toggle_replay_btn->setText("Zatrzymaj Replay");
-			m_game_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
-			m_game_toggle_replay_btn->setStyleSheet("background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
-		}
-		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText(QString("Stan bufora: Aktywny • %1s").arg(dur));
-			m_game_replay_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
-		}
-		break;
-	case ReplayState::Saving:
-		replay_part = "Zapisywanie klipu...";
-		m_replay_status_pill->setText("●  " + replay_part);
-		m_replay_status_pill->setStyleSheet("background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
-		m_save_replay_btn->setEnabled(false);
-		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(false);
-		if (m_toggle_replay_btn) m_toggle_replay_btn->setEnabled(false);
-		if (m_game_toggle_replay_btn) m_game_toggle_replay_btn->setEnabled(false);
-		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText("Stan bufora: Zapisywanie klipu MP4...");
-			m_game_replay_status_lbl->setStyleSheet("color: #facc15; font-size: 12px; font-weight: 600;");
-		}
-		break;
-	default:
-		replay_part = "Replay: Gotowy";
-		m_replay_status_pill->setText("○  " + replay_part);
-		m_replay_status_pill->setStyleSheet("background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
-		m_save_replay_btn->setEnabled(false);
-		if (m_save_clip_card_btn) m_save_clip_card_btn->setEnabled(false);
-		if (m_toggle_replay_btn) {
-			m_toggle_replay_btn->setEnabled(true);
-			m_toggle_replay_btn->setText("Uruchom Replay");
-			m_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
-			m_toggle_replay_btn->setStyleSheet("");
-		}
-		if (m_game_toggle_replay_btn) {
-			m_game_toggle_replay_btn->setEnabled(true);
-			m_game_toggle_replay_btn->setText("Uruchom Replay");
-			m_game_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
-			m_game_toggle_replay_btn->setStyleSheet("");
-		}
-		if (m_game_replay_status_lbl) {
-			m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F10");
-			m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
-		}
-		break;
-	}
-
-	// 4. Hotkey & Encoder Labels
-	if (m_game_hotkey_lbl) {
-		if (replay_state == ReplayState::Buffering) {
-			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Zapisze bufor %2s)").arg(hk_str).arg(dur));
-		} else if (replay_state == ReplayState::Saving) {
-			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Zapisywanie klipu...)").arg(hk_str));
-		} else {
-			m_game_hotkey_lbl->setText(QString("Skrót zapisu:  [ %1 ] (Bufor zatrzymany — uruchom F10)").arg(hk_str));
-		}
-	}
 	if (m_header_hotkey_badge) {
 		m_header_hotkey_badge->setText(QString("[ %1 ]").arg(hk_str));
 	}
 	if (m_save_replay_btn) {
 		m_save_replay_btn->setText(QString("Zapisz powtórkę (%1)").arg(hk_str));
 	}
-	if (m_save_clip_card_btn) {
-		m_save_clip_card_btn->setText(QString("Zapisz klip teraz (%1)").arg(hk_str));
-	}
 
-	// 5. Window Title Synchronization
-	if (s_main_window) {
-		s_main_window->setWindowTitle("PlayTape");
-	}
+	update_window_title();
 }
-
-
 void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, const QString &action_text, std::function<void()> action)
 {
 	if (!m_notification_banner || !m_notification_label) return;

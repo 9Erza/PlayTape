@@ -129,3 +129,9 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ## A-01c1 — karta ostatniego klipu (dopisane przez agenta)
 - [ ] Zakładka Gry → „Ostatnio Zapisana Powtórka”: miniatura, badge gry/czasu/jakości, przyciski Odtwórz/Edytuj/Folder działają; po braku klipów widoczny pusty stan.
+
+## A-01c — widok Gier (dopisane przez agenta)
+- [ ] Zakładka Gry bez gry: pusty stan + przyciski „Uruchom bufor ręcznie”, „Studio”, „Biblioteka klipów”.
+- [ ] W grze: tytuł/PID/czas/profil, banner przechwytywania, zmiana metody/proporcji i pin działają; dashboard pokazuje bufor, enkoder, hotkey i status Smart Clips.
+- [ ] Przyciski „Zapisz klip teraz” i „Uruchom/Zatrzymaj Replay” działają z karty gry.
+- [ ] (build dev) flagi `--demo-smart-cs2`, `--demo-smart-lol`, `--demo-smart-scheduled` ustawiają status na karcie gry.
