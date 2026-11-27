@@ -72,6 +72,7 @@ public:
 	void open_clip_player(const QString &file_path);
 	ClipEditorWidget *clip_editor() const { return m_clip_editor_widget; }
 	ClipLibraryWidget *clip_library() const { return m_clip_library; }
+	QListWidget *settings_nav() const { return m_settings_nav_list; }
 
 	QSize minimumSizeHint() const override { return QSize(960, 540); }
 	QSize sizeHint() const override { return QSize(1280, 800); }

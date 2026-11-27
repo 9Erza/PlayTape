@@ -1,0 +1,138 @@
+#include "frontend/ui_tour.hpp"
+
+#include "core/clip_index_manager.hpp"
+#include "core/logger.hpp"
+#include "frontend/clip_editor_widget.hpp"
+#include "frontend/playtape_workspace.hpp"
+#include "frontend/tray_manager.hpp"
+
+#include <QDir>
+#include <QFile>
+#include <QListWidget>
+#include <QMainWindow>
+#include <QPixmap>
+#include <QPointer>
+#include <QSize>
+#include <QTimer>
+
+#include <functional>
+#include <memory>
+#include <vector>
+
+namespace playtape::frontend {
+
+namespace {
+
+struct TourStep {
+	QString name;
+	std::function<void()> enter;
+};
+
+struct TourState {
+	QPointer<PlayTapeWorkspace> workspace;
+	QPointer<QMainWindow> window;
+	QString out_dir;
+	std::vector<QSize> sizes;
+	std::vector<TourStep> steps;
+	size_t size_index = 0;
+	size_t step_index = 0;
+	int saved = 0;
+};
+
+constexpr int kSettleMs = 900; // layout, thumbnails and timers settle before the grab
+
+void finish(const std::shared_ptr<TourState> &state)
+{
+	Logger::info("UI tour: saved " + std::to_string(state->saved) + " screenshots to " +
+			   state->out_dir.toStdString() + ", exiting.");
+	TrayManager::instance().request_exit();
+}
+
+void next_step(const std::shared_ptr<TourState> &state)
+{
+	if (!state->workspace || !state->window) {
+		return;
+	}
+	if (state->step_index >= state->steps.size()) {
+		state->step_index = 0;
+		++state->size_index;
+	}
+	if (state->size_index >= state->sizes.size()) {
+		finish(state);
+		return;
+	}
+	if (state->step_index == 0) {
+		state->window->showNormal();
+		state->window->resize(state->sizes[state->size_index]);
+	}
+
+	const TourStep &step = state->steps[state->step_index];
+	step.enter();
+
+	QTimer::singleShot(kSettleMs, state->window, [state]() {
+		if (!state->window) {
+			return;
+		}
+		const QSize sz = state->sizes[state->size_index];
+		const TourStep &current = state->steps[state->step_index];
+		const QString file = QDir(state->out_dir)
+					     .filePath(QString("%1x%2_%3_%4.png")
+							       .arg(sz.width())
+							       .arg(sz.height())
+							       .arg(state->step_index + 1, 2, 10, QChar('0'))
+							       .arg(current.name));
+		if (state->window->grab().save(file, "PNG")) {
+			++state->saved;
+		} else {
+			Logger::warning("UI tour: could not save " + file.toStdString());
+		}
+		++state->step_index;
+		next_step(state);
+	});
+}
+
+} // namespace
+
+void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const QString &out_dir)
+{
+	if (!workspace || !main_window) {
+		return;
+	}
+	QDir().mkpath(out_dir);
+
+	auto state = std::make_shared<TourState>();
+	state->workspace = workspace;
+	state->window = main_window;
+	state->out_dir = QDir(out_dir).absolutePath();
+	state->sizes = {QSize(1280, 720), QSize(1920, 1080)};
+
+	QPointer<PlayTapeWorkspace> ws = workspace;
+	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
+	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }});
+	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
+			       "settings-smartclips", "settings-application", "settings-diagnostics"};
+	for (int i = 0; i < 6; ++i) {
+		state->steps.push_back({pages[i], [ws, i]() {
+						if (!ws) return;
+						ws->switch_tab(WorkspaceTab::Settings);
+						if (auto *nav = ws->settings_nav()) nav->setCurrentRow(i);
+					}});
+	}
+	state->steps.push_back({"editor", [ws]() {
+					if (!ws) return;
+					auto clips = core::ClipIndexManager::instance().get_all_clips();
+					for (const auto &clip : clips) {
+						const QString path = QString::fromStdString(clip.file_path);
+						if (QFile::exists(path)) {
+							ws->open_clip_editor(path);
+							return;
+						}
+					}
+					ws->switch_tab(WorkspaceTab::ClipEditor);
+				}});
+
+	Logger::info("UI tour: starting, output " + state->out_dir.toStdString());
+	next_step(state);
+}
+
+} // namespace playtape::frontend

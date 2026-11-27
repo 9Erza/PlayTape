@@ -152,6 +152,8 @@ target_sources(
     frontend/views/selected_source_card.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
+    frontend/ui_tour.hpp
+    frontend/ui_tour.cpp
 )
 
 if(PLAYTAPE_DEV_TOOLS)
