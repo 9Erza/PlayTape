@@ -60,7 +60,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ⬜ | T-02 | Biblioteka `playtape-logic` + testy budowane na Linuksie | P1 | L | T-01 |
 | ⬜ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów | P2 | M | T-02 |
 | ⬜ ❓ | T-04 | CI: Linux (logika + lokalizacja), opcjonalnie self-hosted Windows | P2 | M | T-02, DEC-4 |
-| ⬜ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` | P2 | S | — |
+| ✅ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` (zbudowane; DLL bez flag demo) | P2 | S | — |
 | ⬜ | E-03 | Jedno źródło wersji + `scripts/bump-version.ps1` | P2 | S | — |
 | ⬜ | C-03 | Zarządzanie wyłącznie własnymi źródłami przechwytywania | P1 | M | R-04 |
 | ⬜ | AU-01 | Kanały audio poza zakresem OBS (po weryfikacji) | P1 | M | R-04 |

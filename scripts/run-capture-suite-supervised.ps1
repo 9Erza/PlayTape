@@ -1,3 +1,5 @@
+# Requires a build configured with -DPLAYTAPE_DEV_TOOLS=ON (U-03); release builds ignore --capture-suite.
+#   cmake --preset windows-x64 -DPLAYTAPE_DEV_TOOLS=ON
 param(
     [string]$OutputDir = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\docs\images",
     [int]$TimeoutSeconds = 90

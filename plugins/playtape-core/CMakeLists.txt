@@ -8,6 +8,13 @@ add_library(OBS::playtape-core ALIAS playtape-core)
 
 target_compile_features(playtape-core PRIVATE cxx_std_20)
 
+# U-03: screenshot capture suite and --demo-* / --simulate-* flags are developer tools only.
+option(PLAYTAPE_DEV_TOOLS "Build PlayTape capture suite and demo flags" OFF)
+if(PLAYTAPE_DEV_TOOLS)
+  target_sources(playtape-core PRIVATE frontend/capture_suite_m4f3.cpp)
+  target_compile_definitions(playtape-core PRIVATE PLAYTAPE_DEV_TOOLS=1)
+endif()
+
 target_sources(
   playtape-core
   PRIVATE
@@ -123,7 +130,6 @@ target_sources(
     frontend/no_sources_dialog.hpp
     frontend/no_sources_dialog.cpp
     frontend/studio_test_pattern_canvas.hpp
-    frontend/capture_suite_m4f3.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )

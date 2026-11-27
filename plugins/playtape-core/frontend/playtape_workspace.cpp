@@ -637,6 +637,8 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
+#ifdef PLAYTAPE_DEV_TOOLS
+	// U-03: demo / screenshot flags exist only in builds with -DPLAYTAPE_DEV_TOOLS=ON
 	if (args.contains("--simulate-update-available")) {
 		QTimer::singleShot(250, []() {
 			if (s_instance) s_instance->simulate_update_found_for_demo();
@@ -743,6 +745,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 			run_capture_suite(out_dir);
 		});
 	}
+#endif
 
 	return true;
 }
