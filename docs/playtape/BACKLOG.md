@@ -238,8 +238,9 @@
      `cmake -S plugins/playtape-core/logic -B build-logic && cmake --build build-logic && ctest --test-dir build-logic`.
   3. Testy logiki w `plugins/playtape-core/logic/tests/` z `PT_CHECK`.
   4. Główny plugin linkuje `playtape-logic`.
-- **Akceptacja:** [ ] na czystym Ubuntu z `g++-13`/`cmake` powyższe 3 komendy przechodzą;
-  [ ] `AGENTS.md` opisuje komendę; [ ] build Windows nadal działa (właściciel).
+- **Akceptacja:** [ ] na czystym Ubuntu z `g++-13`/`cmake` powyższe 3 komendy przechodzą (**NOT TESTED**);
+  [x] `AGENTS.md` opisuje komendę; [x] build Windows nadal działa (właściciel: pełny build 2026-11-27).
+  Zrobione jako T-02a (parsery/semver/ciąg okna) i T-02b (matematyka, sesja, highlight rules, plan źródeł).
 
 ### T-03 · Wspólna biblioteka statyczna dla pluginu i testów (T-3)
 `P2` · `M` · zależności: T-02
@@ -294,7 +295,8 @@
   sygnaturę w `OBSBasic`) → `ResetOutputs` → start z tym samym ownership i tylko jeśli gra nadal działa
   (dla `PlayTapeAuto`).
 - **Akceptacja:** [ ] zmiana FPS/rozdzielczości działa bez restartu aplikacji (test właściciela);
-  [ ] bez gry restart nie zostawia bufora na pulpicie.
+  [x] bez gry restart nie zostawia bufora na pulpicie (test case 25: po `STOPPED` start tylko gdy gra
+  nadal działa dla `PlayTapeAuto`).
 
 ### C-03 · Zarządzanie wyłącznie własnymi źródłami (C-3, C-5)
 `P1` · `M` · zależności: R-04
@@ -303,16 +305,17 @@
   `playtape_managed=true`. `ensure_capture_source_in_scene` szuka tylko takich; cudze źródła
   zostawia (najwyżej loguje ostrzeżenie „w scenie jest też inne źródło przechwytywania”).
   `tick()` patrzy na scenę profilu, nie „bieżącą”.
-- **Akceptacja:** [ ] test (test mode z mockiem albo logika wydzielona): scena z ręcznym
-  `monitor_capture` + profil GameCapture → ręczne źródło zostaje.
+- **Akceptacja:** [x] test (logika wydzielona do `playtape-logic`, `plan_capture_source`): scena z ręcznym
+  `monitor_capture` + profil GameCapture → ręczne źródło zostaje (indeks nie jest wybierany do usunięcia).
 
 ### C-04 · Stan przechwytywania zdarzeniowo (C-4, P-2)
 `P2` · `M` · zależności: R-04, C-03
 - Podłącz `signal_handler` źródła `game_capture` (`hooked`, `unhooked`) i `window_capture`
   (zmiana rozmiaru przez `obs_source_get_width` w timerze **tylko** gdy gra aktywna, np. 1 Hz
   w `CaptureStateManager`, nie w UI). Gdy brak gry → zero timerów.
-- **Akceptacja:** [ ] `CaptureStateManager` nie zależy od `PlayTapeWorkspace::refresh_status`;
-  [ ] w zasobniku bez gry brak cyklicznych timerów PlayTape (log/licznik w diagnostyce).
+- **Akceptacja:** [x] `CaptureStateManager` nie zależy od `PlayTapeWorkspace::refresh_status` (usunięte
+  wywołanie `tick()`; stan napędzają sygnały źródła + timer 1 Hz uruchamiany tylko dla aktywnej gry);
+  [ ] w zasobniku bez gry brak cyklicznych timerów PlayTape (log/licznik w diagnostyce; test właściciela).
 
 ### AU-01 · Kanały audio poza zakresem OBS (AU-1)
 `P1` · `M` · zależności: R-04 · `[WERYFIKACJA]` przed implementacją
@@ -323,6 +326,9 @@
   źródła „PlayTape …”.
 - **Akceptacja:** [ ] po otwarciu i zapisaniu ustawień audio w trybie Klasyczny OBS klipy nadal mają
   właściwe ścieżki, mikrofon nie włącza się sam (test właściciela).
+  Zaimplementowano: kanały 10/11/12 (`logic/audio_channels.hpp`), migracja źródeł „PlayTape …” z kanałów
+  1–3 przy `ensure_sources()`; urządzenia OBS (Desktop/Aux) **nie** są automatycznie wyłączane, żeby nie
+  nadpisywać ustawień użytkownika — do decyzji przy teście.
 
 ---
 

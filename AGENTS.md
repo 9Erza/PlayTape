@@ -68,8 +68,14 @@ Agents on Linux/macOS cloud machines **cannot build or run** the full project. T
 ```bash
 cmake -S plugins/playtape-core/logic -B build-logic
 cmake --build build-logic
-ctest --test-dir build-logic --output-on-failure
+ctest --test-dir build-logic --output-on-failure     # MSVC: add -C Debug
 ```
+
+The plugin and `test-playtape-core` link one static library (`playtape-core-static`),
+so add new shared sources to `plugins/playtape-core/CMakeLists.txt` once only.
+`playtape-logic` currently covers VDF/ACF/Epic parsing, semver, OBS window strings,
+recording math, aspect-fit, game session state, highlight rules, capture-source
+planning and audio channel constants.
 
 Put pure logic (parsers, math, state machines without OBS/Qt/Win32) into
 `plugins/playtape-core/logic/` so it can be tested there. For everything else: make the
