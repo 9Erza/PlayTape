@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · R-09 · PR #27 · strona Nagrywanie wczytuje bieżące ustawienia OBS (`load_from_obs()`):
+  rozdzielczość wyjściowa (dodaje pozycję „bieżąca”, gdy nie jest standardowa), FPS (`logic::obs_fps_from_config`
+  dla FPSType 0/1/2, z testem), tryb jakości (Simple „Stream” = CBR) i długość bufora `RecRBTime`. Wcześniej
+  pola zawsze startowały od 1080p/60/CQP i „Zastosuj” po cichu nadpisywało ustawienia. Bitrate CBR nadal
+  liczony automatycznie (osobna sprawa) · skompilowane: **tak**, testy 0 FAIL, logic PASS, `check-locale` OK;
+  zrzut: profil portable pokazuje 2560×1440 (bieżąca), AV1, 120 s · test właściciela: „Zastosuj” bez zmian nie
+  zmienia `basic.ini` **NOT TESTED**
+
 - 2026-11-28 · UX-09 · PR #26 · jeden stan bufora dla nagłówka i widoku Gier (`logic/replay_status.hpp` z testem,
   `frontend/replay_status_text.hpp`): „Czeka na grę”, „Nagrywa w tle — ostatnie N s”, „Zapisywanie…”,
   „Bufor wyłączony — włącz: <skrót przełącznika>”. Usunięte błędne „Uruchom klawiszem F8” (F8 to zapis),
