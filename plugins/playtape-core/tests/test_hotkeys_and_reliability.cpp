@@ -34,7 +34,7 @@ void run_hotkeys_and_reliability_tests()
 	hkm.set_test_mode(true);
 	PT_CHECK(hkm.initialize());
 	{
-		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
+		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::SaveReplay) == "F8");
 		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleReplay) == "Ctrl+Shift+S");
 		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::TogglePreview) == "Ctrl+Shift+P");
 		PT_CHECK(hkm.get_default_combo(core::PlayTapeHotkeyId::ToggleMicMute) == "Ctrl+Shift+M");
@@ -49,12 +49,12 @@ void run_hotkeys_and_reliability_tests()
 
 	// Case 3: Key Combination Parser and Formatter Roundtrip
 	{
-		// Test F10
-		auto combo1 = core::HotkeyManager::parse_combo("F10");
-		PT_CHECK(combo1.key == OBS_KEY_F10);
+		// Test F8
+		auto combo1 = core::HotkeyManager::parse_combo("F8");
+		PT_CHECK(combo1.key == OBS_KEY_F8);
 		PT_CHECK(combo1.modifiers == 0);
 		std::string fmt1 = core::HotkeyManager::format_combo(combo1);
-		PT_CHECK(fmt1 == "F10");
+		PT_CHECK(fmt1 == "F8");
 
 		// Test Ctrl+Shift+R
 		auto combo2 = core::HotkeyManager::parse_combo("Ctrl+Shift+R");
@@ -107,13 +107,13 @@ void run_hotkeys_and_reliability_tests()
 	// Case 4: Conflict Detection
 	{
 		core::PlayTapeHotkeyId conflict_id;
-		// F10 is already assigned to SaveReplay. Trying to assign F10 to ToggleReplay should conflict!
-		bool conflict = hkm.check_conflict(core::PlayTapeHotkeyId::ToggleReplay, "F10", conflict_id);
+		// F8 is already assigned to SaveReplay. Trying to assign F8 to ToggleReplay should conflict!
+		bool conflict = hkm.check_conflict(core::PlayTapeHotkeyId::ToggleReplay, "F8", conflict_id);
 		PT_CHECK(conflict == true);
 		PT_CHECK(conflict_id == core::PlayTapeHotkeyId::SaveReplay);
 
 		// Same action with same key should NOT report conflict with itself
-		conflict = hkm.check_conflict(core::PlayTapeHotkeyId::SaveReplay, "F10", conflict_id);
+		conflict = hkm.check_conflict(core::PlayTapeHotkeyId::SaveReplay, "F8", conflict_id);
 		PT_CHECK(conflict == false);
 
 		// An unused key (e.g. F9) should NOT conflict
@@ -151,8 +151,8 @@ void run_hotkeys_and_reliability_tests()
 
 		// Reset to default
 		PT_CHECK(hkm.reset_to_default(core::PlayTapeHotkeyId::SaveReplay));
-		PT_CHECK(hkm.get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay) == "F10");
-		PT_CHECK(Config::instance().data().hotkeys["SaveReplay"] == "F10");
+		PT_CHECK(hkm.get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay) == "F8");
+		PT_CHECK(Config::instance().data().hotkeys["SaveReplay"] == "F8");
 
 		hkm.remove_listener(&notified);
 		std::cout << "[PASS] Case 5: Hotkey modification, listener notification, and config persistence" << std::endl;

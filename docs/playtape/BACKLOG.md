@@ -581,3 +581,16 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 | DEC-6 | Sprawdzanie aktualizacji (sieć) | Opt-in, tylko powiadomienie |
 | DEC-7 | Model Premium | Usługi sieciowe/osobny proces, po M10 |
 | DEC-8 | Studio ukryte domyślnie (tryb zaawansowany) | Tak |
+
+### Podjęte decyzje
+
+- **DEC-1 (2026-11-27):** domyślny kodek **H.264 sprzętowo**; AV1/HEVC jako opcja w Ustawieniach.
+- **DEC-2 (2026-11-27):** domyślny skrót zapisu **F8** (nie F10; unikać Alt+F9/F10 od NVIDIA).
+- **DEC-3 (2026-11-27):** slim jako domyślna paczka, ale **źródło „Przeglądarka” (CEF) zostaje**;
+  usuwać tylko integracje streamingowe/websocket/VLC/NDI/DeckLink/AJA.
+- **DEC-4 (2026-11-27):** Linux CI tylko dla `playtape-logic` + `check-locale.py`; self-hosted
+  Windows później, opcjonalnie.
+- **DEC-5 (2026-11-27):** repo publiczne przed pierwszą publiczną binarką (GPL).
+- **DEC-6 (2026-11-27):** aktualizacje tylko opt-in i tylko powiadomienie, bez auto-instalacji.
+- **DEC-7 (2026-11-27):** model Premium — **dużo później**, po M10; bez zmian w kodzie teraz.
+- **DEC-8 (2026-11-27):** Studio ukryte domyślnie, włączane w Ustawieniach → Zaawansowane.

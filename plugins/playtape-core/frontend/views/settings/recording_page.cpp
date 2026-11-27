@@ -51,7 +51,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 
 	std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
 	auto best_enc = EncoderManager::instance().best_recommended_encoder();
-	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
+	std::string enc_name = best_enc ? best_enc->display_name : "H.264 (x264)";
 
 	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), recording_card);
 	m_hardware_gpu_label->setStyleSheet(
@@ -110,9 +110,9 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	param_grid->addWidget(codec_lbl, 3, 0);
 
 	m_codec_combo = new QComboBox(recording_card);
-	m_codec_combo->addItem("AV1 (Zalecany, najlepsza jakość / rozmiar)", "av1");
+	m_codec_combo->addItem("H.264 / AVC (Zalecany, maksymalna kompatybilność)", "h264");
+	m_codec_combo->addItem("AV1 (Najlepsza jakość / rozmiar, nowszy sprzęt)", "av1");
 	m_codec_combo->addItem("HEVC / H.265 (Wysoka wydajność sprzętowa)", "hevc");
-	m_codec_combo->addItem("H.264 / AVC (Maksymalna kompatybilność)", "h264");
 	connect(m_codec_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
 		&RecordingSettingsPage::on_codec_changed);
 	param_grid->addWidget(m_codec_combo, 3, 1);
@@ -520,7 +520,7 @@ void RecordingSettingsPage::update_summary()
 		fps = m_fps_combo->currentData().toUInt();
 	}
 
-	std::string codec_str = "av1";
+	std::string codec_str = "h264";
 	if (m_codec_combo) {
 		codec_str = m_codec_combo->currentData().toString().toStdString();
 	}
@@ -555,7 +555,7 @@ void RecordingSettingsPage::update_summary()
 	// Update Encoder badge
 	auto best_enc = EncoderManager::instance().find_best_for_codec(codec_str);
 	if (m_hardware_encoder_label) {
-		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name) : "AMD AMF AV1";
+		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name) : "H.264 (x264)";
 		m_hardware_encoder_label->setText("Enkoder: " + enc_disp + " • Format: Hybrid MP4");
 	}
 
@@ -571,7 +571,7 @@ void RecordingSettingsPage::on_reset_clicked()
 	on_display_changed(0);
 
 	if (m_fps_combo) m_fps_combo->setCurrentIndex(0);     // 60 FPS
-	if (m_codec_combo) m_codec_combo->setCurrentIndex(0); // AV1
+	if (m_codec_combo) m_codec_combo->setCurrentIndex(0); // H.264 (DEC-1)
 	if (m_rc_combo) {
 		m_rc_combo->setCurrentIndex(0); // CQP
 		if (m_cbr_lbl) m_cbr_lbl->setVisible(false);
@@ -638,7 +638,7 @@ void RecordingSettingsPage::on_apply_clicked()
 		s.advanced_mode_enabled = false;
 	}
 
-	std::string codec_str = m_codec_combo ? m_codec_combo->currentData().toString().toStdString() : "av1";
+	std::string codec_str = m_codec_combo ? m_codec_combo->currentData().toString().toStdString() : "h264";
 	s.codec = core::video_codec_from_string(codec_str);
 	s.rate_control = (m_rc_combo && m_rc_combo->currentIndex() == 1) ? core::RateControlMode::CBR
 									  : core::RateControlMode::CQP;
@@ -649,7 +649,7 @@ void RecordingSettingsPage::on_apply_clicked()
 		s.codec);
 
 	auto enc = EncoderManager::instance().find_best_for_codec(codec_str);
-	s.encoder_id = enc ? enc->simple_name : "amd_av1";
+	s.encoder_id = enc ? enc->simple_name : "x264";
 
 	if (m_output_folder_label) {
 		s.output_path = m_output_folder_label->text().toStdString();

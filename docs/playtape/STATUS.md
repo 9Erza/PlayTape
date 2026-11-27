@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · E-01 + DEC-2 · PR #19 · domyślny kodek **H.264** (DEC-1): zmieniona kolejność
+  `best_recommended_encoder`, `get_recommended_settings`, domyślne `RecordingSettings`, etykiety i
+  combo w Ustawieniach; AV1/HEVC nadal dostępne. Domyślny skrót zapisu **F8** (DEC-2) zamiast F10,
+  łącznie z etykietami/locale. Decyzje DEC-3..6/8 zapisane w `BACKLOG.md` · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: klip H.264 na telefonie
+  **NOT TESTED**
+
 - 2026-11-27 · REL-05/06/07 · PR #18 · `docs/playtape/PRIVACY.md` (co wysyła aplikacja:
   domyślnie nic; lokalne wyjątki GSI/LoL), README linkuje Privacy/Architecture;
   `ARCHITECTURE.md` ma sekcję „Stan po M7” (wątki, config, replay, capture, audio, smart

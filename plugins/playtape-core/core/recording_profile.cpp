@@ -171,7 +171,7 @@ RecordingSettings RecordingProfileService::get_recommended_settings()
 	s.output_height = primary.height;
 
 	s.fps = 60;
-	s.codec = VideoCodec::AV1;
+	s.codec = VideoCodec::H264; // DEC-1: default H.264 for maximum player compatibility
 	s.rate_control = RateControlMode::CQP;
 	s.quality_cqp = 22;
 	s.target_bitrate_kbps = calculate_cbr_bitrate_kbps(s.output_width, s.output_height, s.fps, s.codec);
@@ -187,7 +187,7 @@ RecordingSettings RecordingProfileService::get_recommended_settings()
 	if (best) {
 		s.encoder_id = best->simple_name;
 	} else {
-		s.encoder_id = "amd_av1";
+		s.encoder_id = "x264";
 	}
 
 	return s;
