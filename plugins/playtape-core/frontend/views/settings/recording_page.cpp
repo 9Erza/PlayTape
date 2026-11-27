@@ -301,7 +301,6 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 
 	m_apply_btn = new QPushButton("Zastosuj parametry nagrywania", recording_card);
 	m_apply_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_apply_btn->setStyleSheet("padding: 8px 18px; font-weight: 700;");
 	connect(m_apply_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_apply_clicked);
 	action_btn_row->addWidget(m_apply_btn);
 

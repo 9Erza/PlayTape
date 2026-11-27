@@ -116,7 +116,6 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	m_play_btn = new QPushButton("▶ Odtwórz", this);
 	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_play_btn->setStyleSheet("padding: 7px 14px; font-size: 11px; font-weight: 700;");
 	m_play_btn->setVisible(false);
 	connect(m_play_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();
@@ -128,7 +127,6 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	m_edit_btn = new QPushButton("✂ Edytuj", this);
 	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_edit_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
 	m_edit_btn->setVisible(false);
 	connect(m_edit_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();
@@ -140,7 +138,6 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	m_folder_btn = new QPushButton("📁 Folder", this);
 	m_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_folder_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
 	m_folder_btn->setVisible(false);
 	connect(m_folder_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();

@@ -23,7 +23,8 @@ ClipLibraryWidget::ClipLibraryWidget(QWidget *parent)
 	: QWidget(parent)
 {
 	setObjectName("PlayTapeClipLibrary");
-	setStyleSheet("background-color: #0D1017;");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet("QWidget#PlayTapeClipLibrary { background-color: #0D1017; }");
 
 	setup_ui();
 
@@ -315,10 +316,9 @@ void ClipLibraryWidget::setup_ui()
 	m_scroll_area = new QScrollArea(this);
 	m_scroll_area->setWidgetResizable(true);
 	m_scroll_area->setFrameShape(QFrame::NoFrame);
-	m_scroll_area->setStyleSheet("background: transparent; border: none;");
+	m_scroll_area->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
 
 	m_grid_container = new QWidget();
-	m_grid_container->setStyleSheet("background: transparent;");
 
 	auto *container_layout = new QVBoxLayout(m_grid_container);
 	container_layout->setContentsMargins(0, 0, 8, 0);
@@ -378,7 +378,6 @@ void ClipLibraryWidget::setup_ui()
 	// Load More Button
 	m_load_more_btn = new QPushButton("Pokaż więcej nagrań...", m_grid_container);
 	m_load_more_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_load_more_btn->setStyleSheet("padding: 8px 20px; font-size: 12px; font-weight: 700; margin: 10px auto;");
 	m_load_more_btn->setVisible(false);
 	connect(m_load_more_btn, &QPushButton::clicked, [this]() {
 		m_visible_limit += 60;

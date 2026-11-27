@@ -28,7 +28,10 @@ namespace playtape::frontend {
 
 GamesView::GamesView(QWidget *parent) : QWidget(parent)
 {
-	setStyleSheet("background-color: #0D1017;");
+	// Scoped: an unscoped sheet here cascades to every child and overrides the theme button classes.
+	setObjectName("PlayTapeGamesView");
+	setAttribute(Qt::WA_StyledBackground, true);
+	setStyleSheet("QWidget#PlayTapeGamesView { background-color: #0D1017; }");
 	auto *outer_layout = new QVBoxLayout(this);
 	outer_layout->setContentsMargins(20, 16, 20, 16);
 
@@ -36,7 +39,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	scroll->setWidgetResizable(true);
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	scroll->setFrameShape(QFrame::NoFrame);
-	scroll->setStyleSheet("background: transparent; border: none;");
+	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
 
 	auto *content = new QWidget();
 	auto *layout = new QVBoxLayout(content);
@@ -149,13 +152,11 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 		tr_text("PlayTape.GameCard.SaveClip", "Zapisz klip teraz (F8)"), m_game_active_card);
 	m_save_clip_card_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
 	m_save_clip_card_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_save_clip_card_btn->setStyleSheet("padding: 8px 20px; font-weight: 700; font-size: 13px;");
 	connect(m_save_clip_card_btn, &QPushButton::clicked, this, &GamesView::save_replay_requested);
 	btn_row->addWidget(m_save_clip_card_btn);
 
 	m_game_toggle_replay_btn = new QPushButton("▶ Uruchom Replay", m_game_active_card);
 	m_game_toggle_replay_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_game_toggle_replay_btn->setStyleSheet("padding: 8px 16px; font-weight: 600; font-size: 12px;");
 	connect(m_game_toggle_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
 	btn_row->addWidget(m_game_toggle_replay_btn);
 
@@ -163,7 +164,6 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 		tr_text("PlayTape.Profile.EditInStudio", "Edytuj kompozycję w Studio"), m_game_active_card);
 	m_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#cbd5e1")));
 	m_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px;");
 	connect(m_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
 	btn_row->addWidget(m_studio_btn);
 
@@ -214,7 +214,6 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 		new QPushButton(tr_text("PlayTape.EmptyState.StartManual", "Uruchom bufor ręcznie"), m_game_empty_card);
 	start_manual_btn->setIcon(IconHelper::play_icon(12, QColor("#FFFFFF")));
 	start_manual_btn->setProperty("class", "PlayTapePrimaryBtn");
-	start_manual_btn->setStyleSheet("padding: 8px 18px; font-size: 12px; font-weight: 700;");
 	connect(start_manual_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
 	empty_btn_row->addWidget(start_manual_btn);
 
@@ -222,7 +221,6 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 		new QPushButton(tr_text("PlayTape.EmptyState.OpenStudio", "Konfiguruj scenę w Studio"), m_game_empty_card);
 	m_empty_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
 	m_empty_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_empty_studio_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
 	connect(m_empty_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
 	empty_btn_row->addWidget(m_empty_studio_btn);
 
@@ -230,7 +228,6 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 		new QPushButton(tr_text("PlayTape.EmptyState.OpenClips", "Biblioteka klipów"), m_game_empty_card);
 	open_clips_btn->setIcon(IconHelper::film_icon(14, QColor("#B0BACC")));
 	open_clips_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	open_clips_btn->setStyleSheet("padding: 8px 16px; font-size: 12px; font-weight: 600;");
 	connect(open_clips_btn, &QPushButton::clicked, this, &GamesView::open_clips_requested);
 	empty_btn_row->addWidget(open_clips_btn);
 
@@ -310,13 +307,11 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 
 	auto *goto_rec_btn = new QPushButton("⚙ Ustawienia nagrywania", dash_replay_card);
 	goto_rec_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	goto_rec_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
 	connect(goto_rec_btn, &QPushButton::clicked, this, &GamesView::open_settings_requested);
 	hw_btn_row->addWidget(goto_rec_btn);
 
 	auto *open_mixer_btn = new QPushButton(tr_text("PlayTape.GameCard.AudioSettings", "Ustawienia dźwięku"), dash_replay_card);
 	open_mixer_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	open_mixer_btn->setStyleSheet("padding: 7px 12px; font-size: 11px;");
 	connect(open_mixer_btn, &QPushButton::clicked, this, &GamesView::open_audio_settings_requested);
 	hw_btn_row->addWidget(open_mixer_btn);
 
@@ -333,7 +328,8 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 
 	// Bottom Shelf Row (3 Modern Feature / Tip Cards)
 	auto *shelf_row = new QFrame(content);
-	shelf_row->setStyleSheet("background: transparent; border: none;");
+	shelf_row->setObjectName("PlayTapeShelfRow");
+	shelf_row->setStyleSheet("QFrame#PlayTapeShelfRow { background: transparent; border: none; }");
 	auto *shelf_layout = new QHBoxLayout(shelf_row);
 	shelf_layout->setContentsMargins(0, 0, 0, 0);
 	shelf_layout->setSpacing(14);

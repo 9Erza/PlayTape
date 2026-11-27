@@ -60,7 +60,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | ✅ | UX-09 | Prawdziwe skróty i jeden spójny stan bufora w UI (PR #26; zbudowane, testy PASS, zrzut OK) | P1 | S | — |
 | 🧪 | A-04b | Studio naprawdę ukryte (przyciski w widoku Gier) (PR #25; zbudowane, testy PASS, zrzut OK) | P1 | S | A-04 |
 | ⬜ | AU-03 | Migracja kanałów audio przy każdym starcie + „Device '' failed” | P1 | S | AU-01 |
-| ⬜ | UX-10 | Przycisk „Zastosuj” bez stylu, kompaktowy banner awarii | P2 | S | — |
+| ✅ | UX-10 | Motyw naprawdę działa (przyciski i karty), kompaktowy banner awarii (PR #28; zrzuty przed/po w `screenshots/`) | P1 | S | — |
 | ⬜ | L-07 | Klipy: właściwa gra zamiast „Inne nagrania”, miniatury bez czarnych pasów | P2 | M | — |
 
 ## M7 — Architektura pod autonomiczny rozwój
