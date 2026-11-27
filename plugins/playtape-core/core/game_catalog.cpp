@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <set>
 #include <cctype>
 #include <cwctype>
 
@@ -116,6 +117,28 @@ void GameCatalog::load_built_in_exclusions()
 		"searchhost.exe",
 		"startmenuexperiencehost.exe",
 		"shellexperiencehost.exe",
+		// Steam / launcher helpers (D-02)
+		"steam.exe",
+		"steamwebhelper.exe",
+		"steamservice.exe",
+		"gameoverlayui.exe",
+		"steamerrorreporter.exe",
+		"steamerrorreporter64.exe",
+		// Tools that are not games
+		"wallpaper32.exe",
+		"wallpaper64.exe",
+		"webwallpaper32.exe",
+		"webwallpaper64.exe",
+		"vrmonitor.exe",
+		"vrserver.exe",
+		"vrdashboard.exe",
+		"unitycrashhandler32.exe",
+		"unitycrashhandler64.exe",
+		"crashreportclient.exe",
+		"crashpad_handler.exe",
+		// LoL client (the match runs as League of Legends.exe)
+		"leagueclient.exe",
+		"leagueclientux.exe",
 		"textinputhost.exe",
 		"lockapp.exe",
 		"applicationframehost.exe",
@@ -178,7 +201,6 @@ void GameCatalog::load_built_in_known_games()
 {
 	// Known standalone / free-to-play games frequently installed outside Steam/Epic
 	known_games_ = {
-		{"League of Legends", "leagueclientux.exe", L"", GameSource::KnownList, "lol"},
 		{"League of Legends", "league of legends.exe", L"", GameSource::KnownList, "lol"},
 		{"Valorant", "valorant.exe", L"", GameSource::KnownList, "valorant"},
 		{"Valorant", "valorant-win64-shipping.exe", L"", GameSource::KnownList, "valorant"},
@@ -325,8 +347,10 @@ bool GameCatalog::refresh_steam_games()
 				}
 			}
 
-			// Filter out Steamworks Common Redistributables or empty manifests
-			if (!app_id.empty() && !name.empty() && !install_dir.empty() && app_id != "228980") {
+			// Filter out Steamworks Common Redistributables, SteamVR, Wallpaper Engine and empty manifests
+			static const std::set<std::string> non_game_app_ids = {"228980", "250820", "431960"};
+			if (!app_id.empty() && !name.empty() && !install_dir.empty() &&
+			    non_game_app_ids.find(app_id) == non_game_app_ids.end()) {
 				fs::path full_install_path = apps_dir / "common" / install_dir;
 				CatalogGameEntry game;
 				game.name = name;
@@ -473,6 +497,11 @@ bool GameCatalog::match_game(const std::wstring &exe_path,
 	// 4. Check known games list
 	for (const auto &g : known_games_) {
 		if (g.exe_name == lower_exe) {
+			// D-02: javaw.exe is used by many Java tools; only Minecraft windows count.
+			if (lower_exe == "javaw.exe" &&
+			    to_lower_utf8(window_title).rfind("minecraft", 0) != 0) {
+				return false;
+			}
 			out_identity.game_name = g.name;
 			out_identity.source = GameSource::KnownList;
 			out_identity.extra_id = g.extra_id;

@@ -90,7 +90,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ ❓ | UX-02 | Kreator pierwszego uruchomienia | P1 | M | DEC-1, DEC-2, R-01, R-05 |
 | ⬜ | D-01a | Wykrywanie nieznanych gier (pełny ekran) + „To gra / Nigdy” w UI | P1 | M | R-04 |
 | ⬜ | D-01b | Dostawcy GOG / EA / Ubisoft / Battle.net / Xbox | P1 | L | T-02 |
-| ⬜ | D-02 | Mniej fałszywych trafień (narzędzia Steam, javaw, klient LoL) | P2 | S | — |
+| ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
 | ⬜ | L-01 | Skan biblioteki w tle | P1 | M | R-04 |
 | ⬜ | L-02 | Nazwy plików z grą/datą, foldery per gra, `QSaveFile` | P2 | M | R-04 |
 | ⬜ | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) | P2 | M | E-01 |

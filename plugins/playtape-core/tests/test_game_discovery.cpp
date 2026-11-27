@@ -76,14 +76,25 @@ void run_game_discovery_tests()
 		// Match built-in known game
 		GameIdentity matched_known;
 		bool ok = catalog.match_game(
-			L"C:\\Riot Games\\League of Legends\\LeagueClientUx.exe",
-			"LeagueClientUx.exe",
-			"League of Legends Client",
+			L"C:\\Riot Games\\League of Legends\\Game\\League of Legends.exe",
+			"League of Legends.exe",
+			"League of Legends (TM) Client",
 			matched_known
 		);
 		PT_CHECK(ok);
 		PT_CHECK(matched_known.source == GameSource::KnownList);
 		PT_CHECK(matched_known.game_name == "League of Legends");
+
+		// D-02: the LoL client is not a game session
+		GameIdentity matched_client;
+		PT_CHECK(!catalog.match_game(L"C:\\Riot Games\\League of Legends\\LeagueClientUx.exe",
+					     "LeagueClientUx.exe", "League of Legends Client", matched_client));
+
+		// D-02: javaw.exe only counts as Minecraft when the window title says so
+		GameIdentity matched_java;
+		PT_CHECK(!catalog.match_game(L"C:\\Java\\bin\\javaw.exe", "javaw.exe", "Some Java Tool", matched_java));
+		PT_CHECK(catalog.match_game(L"C:\\Java\\bin\\javaw.exe", "javaw.exe", "Minecraft 1.21", matched_java));
+		PT_CHECK(matched_java.game_name == "Minecraft");
 
 		// Register and match manual custom game
 		catalog.add_manual_game("Hollow Knight", L"C:/Games/Hollow Knight", "hollow_knight.exe");

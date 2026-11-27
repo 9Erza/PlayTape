@@ -148,3 +148,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Aplikacja: „Testuj dźwięk” odtwarza krótki dźwięk; suwak głośności zmienia poziom.
 - [ ] W grze pełnoekranowej: zapis klipu → słyszalny dźwięk; wyłączenie przełącznika → cisza.
 - [ ] Błąd zapisu (np. brak miejsca) → dźwięk błędu; wyłączenie przełącznika błędu → cisza.
+
+## D-02 — fałszywe trafienia (dopisane przez agenta)
+- [ ] Steam uruchomiony, Wallpaper Engine/SteamVR w bibliotece → PlayTape nie pokazuje ich jako gry.
+- [ ] Sam klient LoL (bez meczu) → brak sesji gry; wejście w mecz → wykryta „League of Legends”.
+- [ ] Inny program Java (`javaw.exe`) → nie jest wykrywany; Minecraft z tytułem okna „Minecraft…” → jest.

@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · D-02 · PR #13 · mniej fałszywych trafień: wykluczenia `steam.exe`,
+  `steamwebhelper.exe`, `gameoverlayui.exe`, Wallpaper Engine, SteamVR, crash handlery,
+  `leagueclient(.ux).exe`; `javaw.exe` liczy się jako Minecraft tylko gdy tytuł okna zaczyna się
+  od „Minecraft”; Steam pomija appid 228980/250820/431960. Testy w `test_game_discovery.cpp` ·
+  skompilowane: **tak**, `test-playtape-core` 0 FAIL · test właściciela: wykrywanie w praktyce
+  **NOT TESTED**
+
 - 2026-11-27 · UX-01 · PR #12 · dźwięki potwierdzenia zapisu i błędu: `Config` ma
   `sound_on_save` / `sound_on_error` / `sound_volume`; `NotificationManager` odtwarza
   `data/sounds/{saved,error}.wav` przez `QSoundEffect` (ścieżka z `obs_module_file`, tryb testowy
