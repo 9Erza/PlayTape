@@ -3515,6 +3515,8 @@ void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, cons
 		if (!target_path.isEmpty() && m_clip_editor_widget) {
 			open_clip_editor(target_path);
 		}
+	} else if (action_type == "session_summary") {
+		switch_tab(WorkspaceTab::Clips); // S-01: newest clips are first in the library
 	} else if (action_type == "low_disk") {
 		if (!target_path.isEmpty()) {
 			QDesktopServices::openUrl(QUrl::fromLocalFile(target_path));

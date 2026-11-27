@@ -5,6 +5,8 @@
 #include <util/bmem.h>
 #include <QSoundEffect>
 #include <QUrl>
+#include "playtape/logic/session_summary.hpp"
+#include <QFileInfo>
 #include <windows.h>
 #include <algorithm>
 #include <filesystem>
@@ -94,9 +96,81 @@ void NotificationManager::play_error_sound(bool force)
 	m_error_sound->play();
 }
 
+void NotificationManager::count_session_clip(const std::string &file_path)
+{
+	if (m_session_game.empty()) {
+		return;
+	}
+	++m_session_clips;
+	const QFileInfo fi(QString::fromStdString(file_path));
+	if (fi.exists()) {
+		m_session_bytes += static_cast<uint64_t>(fi.size());
+	}
+}
+
+void NotificationManager::session_started(const std::string &game_name)
+{
+	if (game_name == m_session_game) {
+		return; // same game (foreground/background switch), keep counting
+	}
+	m_session_game = game_name;
+	m_session_clips = 0;
+	m_session_bytes = 0;
+}
+
+void NotificationManager::session_ended(const std::string &game_name, int64_t duration_sec)
+{
+	const int clips = m_session_clips;
+	const uint64_t bytes = m_session_bytes;
+	const std::string game = game_name.empty() ? m_session_game : game_name;
+	m_session_game.clear();
+	m_session_clips = 0;
+	m_session_bytes = 0;
+
+	if (clips <= 0 || m_test_mode) {
+		return; // nothing worth a notification
+	}
+	const auto &cfg = Config::instance().data();
+	if (!cfg.notifications_enabled || !cfg.notify_on_replay_saved) {
+		return;
+	}
+	m_last_notification_type = "session_summary";
+
+	if (m_tray_icon && m_tray_icon->isVisible()) {
+		const char *key = "PlayTape.Session.ClipsMany";
+		const char *fallback = "%1 klipów";
+		switch (logic::polish_plural(clips)) {
+		case logic::PluralForm::One:
+			key = "PlayTape.Session.ClipsOne";
+			fallback = "%1 klip";
+			break;
+		case logic::PluralForm::Few:
+			key = "PlayTape.Session.ClipsFew";
+			fallback = "%1 klipy";
+			break;
+		default:
+			break;
+		}
+		const char *clips_text = obs_module_text(key);
+		QString clips_str = QString::fromUtf8((clips_text && std::string(clips_text) != key) ? clips_text : fallback)
+					    .arg(clips);
+		const char *title_text = obs_module_text("PlayTape.Session.Title");
+		QString title = QString::fromUtf8((title_text && std::string(title_text) != "PlayTape.Session.Title")
+							  ? title_text
+							  : "PlayTape — koniec sesji: %1")
+					.arg(QString::fromStdString(game));
+		QString msg = QString("%1 · %2 (%3)")
+				      .arg(QString::fromStdString(logic::format_session_length(duration_sec)), clips_str,
+					   QString::fromStdString(logic::format_size_short(bytes)));
+		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Information, 6000);
+		Logger::info("NotificationManager: session summary for " + game + ": " + std::to_string(clips) + " clips.");
+	}
+}
+
 void NotificationManager::notify_replay_saved(const std::string &game_title, int duration_sec, const std::string &file_path)
 {
 	play_saved_sound();
+	count_session_clip(file_path);
 
 	auto &cfg = Config::instance().data();
 	if (!cfg.notifications_enabled || !cfg.notify_on_replay_saved) {
@@ -126,6 +200,7 @@ void NotificationManager::notify_replay_saved(const std::string &game_title, int
 void NotificationManager::notify_smart_clip_saved(const std::string &description, const std::string &file_path)
 {
 	play_saved_sound();
+	count_session_clip(file_path);
 
 	auto &cfg = Config::instance().data();
 	if (!cfg.notifications_enabled || !cfg.smart_clip_notifications) {

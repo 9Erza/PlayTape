@@ -11,6 +11,7 @@
 #include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/recording_math.hpp"
 #include "playtape/logic/replay_status.hpp"
+#include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
@@ -354,6 +355,25 @@ static void test_grid_layout()
 	std::cout << "[PASS] logic: clip grid fit (L-08a)" << std::endl;
 }
 
+static void test_session_summary()
+{
+	PT_CHECK(polish_plural(1) == PluralForm::One);
+	PT_CHECK(polish_plural(2) == PluralForm::Few);
+	PT_CHECK(polish_plural(4) == PluralForm::Few);
+	PT_CHECK(polish_plural(5) == PluralForm::Many);
+	PT_CHECK(polish_plural(12) == PluralForm::Many);
+	PT_CHECK(polish_plural(14) == PluralForm::Many);
+	PT_CHECK(polish_plural(22) == PluralForm::Few);
+	PT_CHECK(polish_plural(25) == PluralForm::Many);
+	PT_CHECK(polish_plural(0) == PluralForm::Many);
+	PT_CHECK(format_session_length(45) == "45 s");
+	PT_CHECK(format_session_length(12 * 60 + 30) == "12 min");
+	PT_CHECK(format_session_length(3600 + 12 * 60) == "1 h 12 min");
+	PT_CHECK(format_size_short(180ULL * 1024 * 1024) == "180 MB");
+	PT_CHECK(format_size_short(1536ULL * 1024 * 1024) == "1.5 GB");
+	std::cout << "[PASS] logic: session summary formatting (S-01)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -369,6 +389,7 @@ int main()
 	test_replay_status();
 	test_obs_video_settings();
 	test_grid_layout();
+	test_session_summary();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

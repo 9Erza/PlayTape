@@ -5,6 +5,7 @@
 #include <QSystemTrayIcon>
 #include <string>
 #include <chrono>
+#include <cstdint>
 
 class QSoundEffect;
 
@@ -31,6 +32,11 @@ public:
 	void notify_capture_lost(const std::string &game_title);
 	void notify_capture_fallback(const std::string &game_title);
 
+	// S-01: game session bookkeeping for the end-of-session summary notification.
+	void session_started(const std::string &game_name);
+	void session_ended(const std::string &game_name, int64_t duration_sec);
+	int session_clip_count() const { return m_session_clips; }
+
 	// Periodic check for recording drive capacity
 	void check_disk_space(const std::string &recordings_path);
 
@@ -52,6 +58,10 @@ private:
 	QSystemTrayIcon *m_tray_icon = nullptr;
 	std::string m_last_saved_clip_path;
 	std::string m_last_notification_type;
+	std::string m_session_game;
+	int m_session_clips = 0;
+	uint64_t m_session_bytes = 0;
+	void count_session_clip(const std::string &file_path);
 	bool m_test_mode = false;
 	QSoundEffect *m_saved_sound = nullptr;
 	QSoundEffect *m_error_sound = nullptr;
