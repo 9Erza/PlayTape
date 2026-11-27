@@ -27,7 +27,9 @@ Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (po T-01, T-05, U-01, R
 
 | Obszar | Stan |
 |---|---|
-| Testy jednostkowe `test-playtape-core` (14–15 pakietów) | Raportowane PASS (M5-F), ale **niewiarygodne**: `assert()` wyłączone w `RelWithDebInfo` (audyt T-1). T-01 wykonane w kodzie (`PT_CHECK`, kod wyjścia ≠ 0), **nie skompilowane** — właściciel musi zbudować i uruchomić; mogą wyjść realne porażki (do opisania jako nowe zadania) |
+| Testy jednostkowe `test-playtape-core` (14 pakietów) | **PASS, 0 porażek** (2026-11-27, Eryk-PC, MSVC RelWithDebInfo, 2 przebiegi). Po T-01 (`PT_CHECK`) testy naprawdę sprawdzają warunki: pierwszy przebieg dał ~25 porażek + crash; naprawiono 8 realnych błędów i nieaktualne oczekiwania testów (szczegóły w dzienniku). Testy uruchamiają się bezgłowo (`QT_QPA_PLATFORM=minimal`), bez okien |
+| Pełny build (`cmake --build --preset windows-x64`) | PASS (2026-11-27, z T-01, T-05, U-01, R-01..R-03 i poprawkami) |
+| `scripts/check-locale.py` (T-05) | PASS (0 brakujących kluczy EN/PL) |
 | Paczka portable + instalator (`verify-package.ps1`) | PASS (M5-F) |
 | Nagrywanie/replay w CS2 przez właściciela | Testowane ręcznie; M5-F naprawił błędy z tych testów (4:3 stretched, układ zakładki Gry). Ponowny test po M5-F: **NIE ZROBIONY** |
 | Wpływ na FPS / frametime w grze (1% low) | **NOT TESTED** (M5-B) |
@@ -52,6 +54,16 @@ Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (po T-01, T-05, U-01, R
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-27 · T-01/T-05/U-01/R-01..R-03 weryfikacja · PR #2 · build + testy na Windows (Eryk-PC).
+  Błąd kompilacji R-01 (brak `util/config-file.h`). PT_CHECK ujawnił realne błędy, naprawione:
+  odroczony stop podczas zapisu nigdy się nie wykonywał; dwie gry z tym samym `game.exe` dzieliły
+  profil; głośność gry z profilu ignorowana bez źródła OBS; seek w edytorze lądował na poprzedniej
+  klatce kluczowej; klipy po wyjściu z gry trafiały do „Inne nagrania”; manifest aktualizacji nie
+  czytał zagnieżdżonych paczek (url/size_bytes); aktualizacja nie była blokowana przy zewnętrznym
+  buforze; odrzucony zapis smart clipu oznaczał następny ręczny klip. Plus nieaktualne oczekiwania
+  testów i współdzielony stan singletonów między pakietami · skompilowane: **tak**, testy 0 FAIL ·
+  test właściciela w grze: **NOT TESTED** (lista w `MANUAL_TEST_CHECKLIST.md`)
 
 - 2026-11-27 · audyt · (ten PR) · audyt kodu/UX, `AUDIT_2026-11-27.md`, `BACKLOG.md`,
   `MANUAL_TEST_CHECKLIST.md`, nowa `ROADMAP.md`, zasady pracy autonomicznej w `AGENTS.md` ·

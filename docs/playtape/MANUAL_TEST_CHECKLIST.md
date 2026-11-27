@@ -55,3 +55,12 @@
 ## R-02 — watchdog zapisu (dopisane przez agenta)
 - [ ] Normalny zapis klipu nadal działa i nie pokazuje błędu po 20 s.
 - [ ] (opcjonalnie) Zasymuluj brak SAVED (np. zablokuj dysk docelowy) → po 20 s stan wraca do bufora, a kolejny zapis jest możliwy.
+
+## Poprawki znalezione przez PT_CHECK (2026-11-27, dopisane przez agenta)
+Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdziwej grze / UI:
+- [ ] R-03 + deferred stop: zapisz klip i od razu wyjdź z gry (grace 0 s) → klip się zapisuje, potem bufor się zatrzymuje (wcześniej stop odroczony w trakcie zapisu nigdy się nie wykonywał).
+- [ ] Edytor klipów: przewiń (seek) w środek klipu nagranego przez OBS → podgląd i pozycja odpowiadają klikniętemu miejscu, nie wcześniejszej klatce kluczowej; scrubbing nie jest odczuwalnie wolniejszy.
+- [ ] Klip zapisany tuż po wyjściu z gry trafia pod nazwę gry, nie pod „Inne nagrania”.
+- [ ] Dwie różne gry z tym samym plikiem exe (np. `game.exe`) w różnych folderach dostają osobne profile.
+- [ ] Smart Clips: gdy zapis smart clipu zostanie odrzucony (np. trwa ręczny zapis), następny ręczny klip nie jest oznaczony jako smart clip.
+- [ ] Głośność gry z profilu (np. 85%) jest widoczna w mikserze po wykryciu gry.
