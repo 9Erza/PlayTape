@@ -48,7 +48,7 @@
   `plugins/playtape-core/**/*.cpp|hpp`, porównuje z `en-US.ini` i `pl-PL.ini`, raportuje:
   brakujące w EN, brakujące w PL, nieużywane, różne zestawy EN≠PL. Kod wyjścia ≠0 przy
   brakach. Dodaj 21 brakujących kluczy (lista: uruchom skrypt).
-- **Akceptacja:** [ ] `python scripts/check-locale.py` → 0 brakujących; [ ] opis w `AGENTS.md` (sekcja Build/test).
+- **Akceptacja:** [x] `python scripts/check-locale.py` → 0 brakujących; [x] opis w `AGENTS.md` (sekcja Build/test).
 - **Test właściciela:** brak.
 
 ### U-01 · Wyłączyć auto-aktualizator OBS i „What's New” (U-1)

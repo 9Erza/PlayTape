@@ -69,7 +69,8 @@ for compile errors (includes, signatures, Qt/OBS API names) — nobody else will
 catch them before the owner builds.
 
 What *does* run on Linux today: Python scripts in `scripts/` (e.g.
-`scripts/check-locale.py` once task T-05 lands). After task T-02 the pure-logic
+`python scripts/check-locale.py` — must exit 0: every key used in code exists in both
+`en-US.ini` and `pl-PL.ini`). After task T-02 the pure-logic
 library will build and test on Linux too — the command will be documented here.
 
 > **Test warning (until task T-01 is merged):** all tests use `assert()`, which
