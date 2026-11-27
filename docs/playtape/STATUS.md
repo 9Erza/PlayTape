@@ -22,14 +22,17 @@ ustawienie długości bufora nie działa (R-1), auto-aktualizator OBS nadal moż
 się z siecią (U-1), fallback przechwytywania nie działa przy aktywnym buforze (C-1).
 Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BACKLOG.md).
 M6 jest zakodowane, zbudowane i przetestowane jednostkowo (PR #2); zostaje test właściciela w grze
-(`MANUAL_TEST_CHECKLIST.md`) i drobne L-05b. Następne zadanie dla agenta: L-05b, potem M7 (R-04).
+(`MANUAL_TEST_CHECKLIST.md`). M7 (architektura) trwa na PR #3: R-04, A-02, U-03, E-03, T-02a/T-02b,
+T-03, C-03, AU-01, R-06, C-04 są zakodowane i zbudowane; `playtape-logic` ma własny build i testy
+(Windows: PASS, Linux: **NOT TESTED**). Następne zadanie: A-01a (podział workspace).
 
 ## Co jest zweryfikowane, a co nie
 
 | Obszar | Stan |
 |---|---|
 | Testy jednostkowe `test-playtape-core` (14 pakietów) | **PASS, 0 porażek** (2026-11-27, Eryk-PC, MSVC RelWithDebInfo, 2 przebiegi). Po T-01 (`PT_CHECK`) testy naprawdę sprawdzają warunki: pierwszy przebieg dał ~25 porażek + crash; naprawiono 8 realnych błędów i nieaktualne oczekiwania testów (szczegóły w dzienniku). Testy uruchamiają się bezgłowo (`QT_QPA_PLATFORM=minimal`), bez okien |
-| Pełny build (`cmake --build --preset windows-x64`) | PASS (2026-11-27, cały M6: T-01, T-05, U-01, R-01..R-03, R-05, C-01, C-02, SC-01, SC-02, L-05, R-07) |
+| `playtape-logic`: samodzielny build + ctest | **PASS na Windows** (MSVC Debug, `ctest -C Debug`; 2026-11-27). Obejmuje VDF/ACF/Epic, semver, ciąg okna, matematykę nagrywania, aspect-fit, sesję gry, highlight rules, plan źródeł przechwytywania i kanały audio. Ubuntu/g++: **NOT TESTED** |
+| Pełny build (`cmake --build --preset windows-x64`) | PASS (2026-11-27, cały M6 + M7: T-01, T-05, U-01, R-01..R-03, R-05, C-01, C-02, SC-01, SC-02, L-05, R-07, R-04, A-02, U-03, E-03, T-02a/b, T-03, C-03, AU-01, R-06, C-04) |
 | `scripts/check-locale.py` (T-05) | PASS (0 brakujących kluczy EN/PL) |
 | Paczka portable + instalator (`verify-package.ps1`) | PASS (M5-F) |
 | Nagrywanie/replay w CS2 przez właściciela | Testowane ręcznie; M5-F naprawił błędy z tych testów (4:3 stretched, układ zakładki Gry). Ponowny test po M5-F: **NIE ZROBIONY** |
@@ -55,6 +58,18 @@ M6 jest zakodowane, zbudowane i przetestowane jednostkowo (PR #2); zostaje test 
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-27 · T-02b, T-03, C-03, AU-01, R-06, C-04 · PR #3 · T-02b: do `playtape-logic` przeniesiono
+  `calculate_*` i rozdzielczości, aspect-fit, `GameIdentity`/`GameSessionInfo`, silnik highlightów
+  (JSON został w pluginie); T-03: plugin i testy linkują jedną `playtape-core-static`; C-03: źródła
+  PlayTape dostają flagę `playtape_managed`, cudze źródła przechwytywania są tylko logowane, a `tick()`
+  patrzy na scenę profilu; AU-01: kanały audio 10/11/12 + migracja starych źródeł z kanałów 1–3
+  (urządzenia OBS zostawione bez zmian); R-06: `ReplayController::restart_with()` czeka na
+  `REPLAY_BUFFER_STOPPED`, robi `ResetVideo`/`ResetOutputs` i wznawia bufor z tym samym ownership;
+  C-04: sygnały `hooked`/`unhooked` + timer 1 Hz tylko przy aktywnej grze, UI nie steruje już stanem
+  przechwytywania · skompilowane: **tak** (pełny build), `test-playtape-core` 0 FAIL,
+  `playtape-logic` ctest PASS na Windows · test właściciela: **NOT TESTED** dla AU-01/R-06/C-04
+  (`MANUAL_TEST_CHECKLIST.md`); Linux **NOT TESTED**
 
 - 2026-11-27 · R-05, C-01, C-02, SC-01, SC-02, L-05, R-07 · PR #2 · R-05: `ensure_replay_buffer_output`
   tylko włącza RecRB, normalizacja starych profili raz (`migrated_obs_defaults_v1`); C-01: fallback na

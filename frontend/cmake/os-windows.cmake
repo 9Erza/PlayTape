@@ -10,6 +10,7 @@ find_package(MbedTLS 3...<4 REQUIRED)
 find_package(Detours REQUIRED)
 find_package(nlohmann_json 3.11 REQUIRED)
 
+include("${CMAKE_SOURCE_DIR}/plugins/playtape-core/playtape-version.cmake") # PlayTape E-03
 configure_file(cmake/windows/obs.rc.in obs.rc)
 
 target_sources(

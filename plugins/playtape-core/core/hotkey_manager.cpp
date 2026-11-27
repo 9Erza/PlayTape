@@ -4,6 +4,7 @@
 #include "replay_controller.hpp"
 #include "audio_manager.hpp"
 #include "diagnostics_service.hpp"
+#include "main_thread.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <obs-interaction.h>
@@ -339,7 +340,8 @@ void HotkeyManager::notify_listeners(PlayTapeHotkeyId id, const std::string &com
 void HotkeyManager::on_obs_hotkey(void *data, obs_hotkey_id /*id*/, obs_hotkey_t * /*hotkey*/, bool pressed)
 {
 	auto id = static_cast<PlayTapeHotkeyId>(reinterpret_cast<uintptr_t>(data));
-	instance().trigger_hotkey(id, pressed);
+	// R-04: OBS calls hotkeys on its hotkey thread; core services run on the main thread.
+	core::post_to_main([id, pressed]() { instance().trigger_hotkey(id, pressed); });
 }
 
 void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)

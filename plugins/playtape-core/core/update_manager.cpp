@@ -4,6 +4,7 @@
 #include "replay_controller.hpp"
 #include "playtape_version.hpp"
 #include "config.hpp"
+#include "playtape/logic/version_compare.hpp"
 
 #include <QByteArray>
 #include <QJsonDocument>
@@ -27,36 +28,6 @@
 namespace playtape::core {
 
 namespace {
-
-// Simple semver triplet parser: "0.11.0" or "0.11.0-m4a" -> {0, 11, 0}
-struct SemVer {
-	int major = 0;
-	int minor = 0;
-	int patch = 0;
-};
-
-SemVer parse_semver(const std::string &v)
-{
-	SemVer sv;
-	if (v.empty()) return sv;
-
-	// Extract leading digits and dots
-	std::string num_part;
-	for (char c : v) {
-		if (std::isdigit(static_cast<unsigned char>(c)) || c == '.') {
-			num_part += c;
-		} else {
-			break;
-		}
-	}
-
-	std::stringstream ss(num_part);
-	std::string item;
-	if (std::getline(ss, item, '.')) sv.major = std::atoi(item.c_str());
-	if (std::getline(ss, item, '.')) sv.minor = std::atoi(item.c_str());
-	if (std::getline(ss, item, '.')) sv.patch = std::atoi(item.c_str());
-	return sv;
-}
 
 std::string extract_json_field(const std::string &json, const std::string &key)
 {
@@ -118,20 +89,7 @@ void PlayTapeUpdateManager::set_channel(UpdateChannel channel)
 bool PlayTapeUpdateManager::is_newer_version(const std::string &candidate_ver, uint32_t candidate_build,
 					     const std::string &current_ver, uint32_t current_build)
 {
-	SemVer cand = parse_semver(candidate_ver);
-	SemVer curr = parse_semver(current_ver);
-
-	if (cand.major > curr.major) return true;
-	if (cand.major < curr.major) return false;
-
-	if (cand.minor > curr.minor) return true;
-	if (cand.minor < curr.minor) return false;
-
-	if (cand.patch > curr.patch) return true;
-	if (cand.patch < curr.patch) return false;
-
-	// If semver is identical, compare build number
-	return (candidate_build > current_build);
+	return logic::is_newer_version(candidate_ver, candidate_build, current_ver, current_build); // T-02
 }
 
 bool PlayTapeUpdateManager::can_apply_update(std::string &reason) const
@@ -441,7 +399,7 @@ UpdateCheckStatus PlayTapeUpdateManager::check_for_updates(const std::string &cu
 	}
 
 	// Check version against current
-	uint32_t curr_build = 110;
+	const uint32_t curr_build = playtape::build_number(); // E-03
 	if (!is_newer_version(out_manifest.version, out_manifest.build_number, playtape::version(), curr_build)) {
 		status_msg = "Posiadasz aktualną wersję PlayTape (" + std::string(playtape::version()) + ").";
 		return UpdateCheckStatus::UpToDate;

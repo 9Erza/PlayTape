@@ -13,6 +13,8 @@
 #include <atomic>
 #include <cstdint>
 
+class QTimer;
+
 namespace playtape::core {
 
 enum class CaptureState {
@@ -88,6 +90,7 @@ struct CaptureStatus {
 
 using CaptureStateCallback = std::function<void(const CaptureStatus &status)>;
 
+// Threading (R-04): call public methods from the Qt main thread only; see core/main_thread.hpp.
 class CaptureStateManager {
 public:
 	static CaptureStateManager &instance();
@@ -147,6 +150,16 @@ private:
 	void apply_automatic_fallback();
 	void notify_listeners(const CaptureStatus &status);
 
+	// C-04: react to game_capture/window_capture "hooked"/"unhooked" signals and poll the
+	// frame size at 1 Hz only while a game is being captured (no game -> no timer).
+	void watch_capture_source(obs_source_t *source);
+	void unwatch_capture_source();
+	void start_frame_timer();
+	void stop_frame_timer();
+	static void on_capture_source_hooked(void *data, calldata_t *cd);
+	static void on_capture_source_unhooked(void *data, calldata_t *cd);
+	void handle_capture_source_signal(bool hooked);
+
 	std::atomic<bool> initialized_{false};
 	bool test_mode_ = false;
 
@@ -163,6 +176,9 @@ private:
 	uint32_t last_scaled_h_ = 0;
 	bool last_was_hooked_ = false;
 	int64_t no_frames_since_ms_ = 0; // steady-clock ms of the first frameless tick, 0 = frames OK
+
+	QTimer *frame_timer_ = nullptr;       // created lazily on the main thread
+	obs_source_t *watched_source_ = nullptr; // owns one reference while signals are connected
 };
 
 } // namespace playtape::core

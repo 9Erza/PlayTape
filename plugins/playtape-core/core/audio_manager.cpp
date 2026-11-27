@@ -3,6 +3,8 @@
 #include "logger.hpp"
 #include "config.hpp"
 
+#include "playtape/logic/audio_channels.hpp"
+
 #include <cmath>
 #include <algorithm>
 #include <cstring>
@@ -92,16 +94,19 @@ void AudioManager::ensure_sources()
 	if (test_mode_ || !obs_initialized()) {
 		return;
 	}
+
+	migrate_legacy_channels_locked();
+
 	if (sources_created_) {
 		return;
 	}
 
 	Logger::info("AudioManager: Ensuring native audio sources are created...");
 
-	// --- Channel 1: Desktop / System Audio (Default DISABLED for privacy) ---
+	// --- Channel 10: Desktop / System Audio (Default DISABLED for privacy) ---
 	if (!system_audio_enabled_) {
-		obs_set_output_source(1, nullptr);
-		Logger::info("Desktop audio capture (Channel 1) disabled by default for user privacy.");
+		obs_set_output_source(logic::kAudioChannelSystem, nullptr);
+		Logger::info("Desktop audio capture (channel 10) disabled by default for user privacy.");
 	} else if (!system_source_) {
 		obs_data_t *sys_settings = obs_data_create();
 		obs_data_set_string(sys_settings, "device_id", "default");
@@ -109,7 +114,7 @@ void AudioManager::ensure_sources()
 		obs_data_release(sys_settings);
 		if (system_source_) {
 			obs_source_set_volume(system_source_, system_audio_volume_);
-			obs_set_output_source(1, system_source_);
+			obs_set_output_source(logic::kAudioChannelSystem, system_source_);
 			if (!system_volmeter_) {
 				system_volmeter_ = obs_volmeter_create(OBS_FADER_LOG);
 				if (system_volmeter_) {
@@ -120,7 +125,7 @@ void AudioManager::ensure_sources()
 		}
 	}
 
-	// --- Channel 2: Game Audio (wasapi_process_output_capture) ---
+	// --- Channel 11: Game Audio (wasapi_process_output_capture) ---
 	if (!game_audio_source_) {
 		obs_data_t *game_settings = obs_data_create();
 		obs_data_set_string(game_settings, "window", "");
@@ -130,7 +135,7 @@ void AudioManager::ensure_sources()
 
 		if (game_audio_source_) {
 			obs_source_set_volume(game_audio_source_, 1.0f);
-			obs_set_output_source(2, game_audio_source_);
+			obs_set_output_source(logic::kAudioChannelGame, game_audio_source_);
 			if (!game_volmeter_) {
 				game_volmeter_ = obs_volmeter_create(OBS_FADER_LOG);
 				if (game_volmeter_) {
@@ -138,13 +143,13 @@ void AudioManager::ensure_sources()
 					obs_volmeter_add_callback(game_volmeter_, game_volmeter_cb, this);
 				}
 			}
-			Logger::info("Configured dedicated Game Audio on Channel 2 (wasapi_process_output_capture).");
+			Logger::info("Configured dedicated Game Audio on channel 11 (wasapi_process_output_capture).");
 		} else {
 			Logger::warning("Could not create wasapi_process_output_capture for Game Audio.");
 		}
 	}
 
-	// --- Channel 3: Microphone (wasapi_input_capture, Default MUTED) ---
+	// --- Channel 12: Microphone (wasapi_input_capture, Default MUTED) ---
 	if (!mic_source_) {
 		obs_data_t *mic_settings = obs_data_create();
 		obs_data_set_string(mic_settings, "device_id", current_mic_device_id_.c_str());
@@ -154,7 +159,7 @@ void AudioManager::ensure_sources()
 		if (mic_source_) {
 			obs_source_set_volume(mic_source_, mic_volume_);
 			obs_source_set_muted(mic_source_, !mic_enabled_);
-			obs_set_output_source(3, mic_source_);
+			obs_set_output_source(logic::kAudioChannelMic, mic_source_);
 			if (!mic_volmeter_) {
 				mic_volmeter_ = obs_volmeter_create(OBS_FADER_LOG);
 				if (mic_volmeter_) {
@@ -165,7 +170,7 @@ void AudioManager::ensure_sources()
 			if (voice_preset_enabled_) {
 				apply_voice_preset_locked(true);
 			}
-			Logger::info("Configured Microphone on Channel 3 (Muted=" + std::string(mic_enabled_ ? "false" : "true") + ").");
+			Logger::info("Configured Microphone on channel 12 (Muted=" + std::string(mic_enabled_ ? "false" : "true") + ").");
 		} else {
 			Logger::warning("Could not create wasapi_input_capture for Microphone.");
 		}
@@ -173,6 +178,27 @@ void AudioManager::ensure_sources()
 
 	apply_audio_mixers_routing_locked();
 	sources_created_ = true;
+}
+
+// AU-01: older PlayTape builds used OBS channels 1-3. OBS saves channels 1-6 as
+// Desktop/Aux devices, so after a restart those sources come back and can enable the
+// desktop/microphone capture without PlayTape knowing. Clear only sources PlayTape
+// created (name prefix); user audio devices are left untouched.
+void AudioManager::migrate_legacy_channels_locked()
+{
+	for (uint32_t channel : logic::kLegacyAudioChannels) {
+		obs_source_t *source = obs_get_output_source(channel);
+		if (!source) {
+			continue;
+		}
+		const char *name = obs_source_get_name(source);
+		if (name && logic::is_playtape_audio_source_name(name)) {
+			Logger::info("AudioManager: removing legacy PlayTape audio source '" + std::string(name) +
+				     "' from OBS channel " + std::to_string(channel) + " (AU-01).");
+			obs_set_output_source(channel, nullptr);
+		}
+		obs_source_release(source);
+	}
 }
 
 void AudioManager::release_sources()
@@ -200,9 +226,9 @@ void AudioManager::release_sources()
 		system_volmeter_ = nullptr;
 	}
 
-	obs_set_output_source(1, nullptr);
-	obs_set_output_source(2, nullptr);
-	obs_set_output_source(3, nullptr);
+	obs_set_output_source(logic::kAudioChannelSystem, nullptr);
+	obs_set_output_source(logic::kAudioChannelGame, nullptr);
+	obs_set_output_source(logic::kAudioChannelMic, nullptr);
 
 	if (game_audio_source_) {
 		obs_source_release(game_audio_source_);
@@ -256,17 +282,17 @@ void AudioManager::shutdown()
 	}
 
 	if (game_audio_source_) {
-		obs_set_output_source(2, nullptr);
+		obs_set_output_source(logic::kAudioChannelGame, nullptr);
 		obs_source_release(game_audio_source_);
 		game_audio_source_ = nullptr;
 	}
 	if (mic_source_) {
-		obs_set_output_source(3, nullptr);
+		obs_set_output_source(logic::kAudioChannelMic, nullptr);
 		obs_source_release(mic_source_);
 		mic_source_ = nullptr;
 	}
 	if (system_source_) {
-		obs_set_output_source(1, nullptr);
+		obs_set_output_source(logic::kAudioChannelSystem, nullptr);
 		obs_source_release(system_source_);
 		system_source_ = nullptr;
 	}
@@ -296,7 +322,7 @@ bool AudioManager::update_game_audio(const GameIdentity &identity, const GamePro
 		game_audio_source_ = obs_source_create("wasapi_process_output_capture", "PlayTape Game Audio", settings, nullptr);
 		obs_data_release(settings);
 		if (game_audio_source_) {
-			obs_set_output_source(2, game_audio_source_);
+			obs_set_output_source(logic::kAudioChannelGame, game_audio_source_);
 			if (!game_volmeter_) {
 				game_volmeter_ = obs_volmeter_create(OBS_FADER_LOG);
 				obs_volmeter_attach_source(game_volmeter_, game_audio_source_);
@@ -452,7 +478,7 @@ bool AudioManager::set_mic_device(const std::string &device_id)
 		if (mic_source_) {
 			obs_source_set_muted(mic_source_, !mic_enabled_);
 			obs_source_set_volume(mic_source_, mic_volume_);
-			obs_set_output_source(3, mic_source_);
+			obs_set_output_source(logic::kAudioChannelMic, mic_source_);
 		}
 		return mic_source_ != nullptr;
 	}
@@ -511,7 +537,7 @@ void AudioManager::set_mic_enabled(bool enabled)
 		mic_source_ = obs_source_create("wasapi_input_capture", "PlayTape Microphone", settings, nullptr);
 		obs_data_release(settings);
 		if (mic_source_) {
-			obs_set_output_source(3, mic_source_);
+			obs_set_output_source(logic::kAudioChannelMic, mic_source_);
 			if (!mic_volmeter_) {
 				mic_volmeter_ = obs_volmeter_create(OBS_FADER_LOG);
 				obs_volmeter_attach_source(mic_volmeter_, mic_source_);
@@ -794,20 +820,20 @@ void AudioManager::set_system_audio_enabled(bool enabled)
 		}
 		if (system_source_) {
 			obs_source_set_volume(system_source_, system_audio_volume_);
-			obs_set_output_source(1, system_source_);
+			obs_set_output_source(logic::kAudioChannelSystem, system_source_);
 			if (!system_volmeter_) {
 				system_volmeter_ = obs_volmeter_create(OBS_FADER_LOG);
 				obs_volmeter_attach_source(system_volmeter_, system_source_);
 				obs_volmeter_add_callback(system_volmeter_, system_volmeter_cb, this);
 			}
 		}
-		Logger::info("System audio capture (Channel 1) ENABLED by user request.");
+		Logger::info("System audio capture (channel 10) ENABLED by user request.");
 	} else {
-		obs_set_output_source(1, nullptr);
+		obs_set_output_source(logic::kAudioChannelSystem, nullptr);
 		if (system_volmeter_) {
 			obs_volmeter_detach_source(system_volmeter_);
 		}
-		Logger::info("System audio capture (Channel 1) DISABLED (Privacy Protection).");
+		Logger::info("System audio capture (channel 10) DISABLED (Privacy Protection).");
 	}
 	apply_audio_mixers_routing_locked();
 }

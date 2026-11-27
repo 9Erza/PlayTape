@@ -1,0 +1,52 @@
+# T-02: playtape-logic, pure C++20 (no OBS, Qt or Win32), buildable on its own on Linux:
+#   cmake -S plugins/playtape-core/logic -B build-logic
+#   cmake --build build-logic
+#   ctest --test-dir build-logic --output-on-failure
+# Inside the PlayTape/OBS build it is added by plugins/playtape-core/CMakeLists.txt.
+cmake_minimum_required(VERSION 3.20)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  project(playtape-logic LANGUAGES CXX)
+  set(PLAYTAPE_LOGIC_STANDALONE ON)
+  set(CMAKE_CXX_STANDARD 20)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  enable_testing()
+else()
+  set(PLAYTAPE_LOGIC_STANDALONE OFF)
+endif()
+
+add_library(
+  playtape-logic
+  STATIC
+  include/playtape/logic/aspect_fit.hpp
+  include/playtape/logic/audio_channels.hpp
+  include/playtape/logic/capture_source_plan.hpp
+  include/playtape/logic/game_identity.hpp
+  include/playtape/logic/game_session.hpp
+  include/playtape/logic/highlight_rules.hpp
+  include/playtape/logic/recording_math.hpp
+  include/playtape/logic/vdf_parser.hpp
+  include/playtape/logic/version_compare.hpp
+  include/playtape/logic/window_string.hpp
+  src/aspect_fit.cpp
+  src/capture_source_plan.cpp
+  src/game_identity.cpp
+  src/highlight_rules.cpp
+  src/recording_math.cpp
+  src/vdf_parser.cpp
+  src/version_compare.cpp
+)
+target_include_directories(playtape-logic PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(playtape-logic PUBLIC cxx_std_20)
+set_target_properties(playtape-logic PROPERTIES FOLDER plugins/playtape-core)
+
+option(PLAYTAPE_LOGIC_TESTS "Build playtape-logic unit tests" ${PLAYTAPE_LOGIC_STANDALONE})
+if(PLAYTAPE_LOGIC_TESTS)
+  add_executable(test-playtape-logic tests/test_logic.cpp)
+  target_link_libraries(test-playtape-logic PRIVATE playtape-logic)
+  target_include_directories(test-playtape-logic PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../tests")
+  set_target_properties(test-playtape-logic PROPERTIES FOLDER test)
+  if(PLAYTAPE_LOGIC_STANDALONE)
+    add_test(NAME playtape-logic COMMAND test-playtape-logic)
+  endif()
+endif()

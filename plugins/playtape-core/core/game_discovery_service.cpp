@@ -1,5 +1,6 @@
 #include "game_discovery_service.hpp"
 #include "logger.hpp"
+#include "main_thread.hpp"
 
 namespace playtape {
 
@@ -105,6 +106,12 @@ void GameDiscoveryService::remove_session_listener(void *subscriber)
 }
 
 void GameDiscoveryService::notify_listeners(const GameSessionInfo &session)
+{
+	// R-04: listeners always run on the main thread; the session is copied into the task.
+	core::post_to_main([this, session]() { deliver_to_listeners(session); });
+}
+
+void GameDiscoveryService::deliver_to_listeners(const GameSessionInfo &session)
 {
 	std::unordered_map<void *, SessionStateCallback> callbacks;
 	{
@@ -261,19 +268,28 @@ void GameDiscoveryService::reconciliation_thread_proc()
 
 				notify_listeners(exit_info);
 
-				// Keep GameExited state for UI visibility before transitioning to NotRunning
-				std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+				// Keep GameExited visible for 1 s before NotRunning (R-04: timer on the main
+				// thread instead of sleeping the reconciliation thread).
+				core::post_to_main_delayed(1000, [this, pid]() { finish_exit_transition(pid); });
 
 				lock.lock();
-				if (active_session_.state == GameSessionState::GameExited) {
-					active_session_.reset();
-					GameSessionInfo reset_info = active_session_;
-					lock.unlock();
-					notify_listeners(reset_info);
-				}
 			}
 		}
 	}
+}
+
+void GameDiscoveryService::finish_exit_transition(uint32_t pid)
+{
+	GameSessionInfo reset_info;
+	{
+		std::lock_guard<std::mutex> lock(state_mutex_);
+		if (active_session_.state != GameSessionState::GameExited || active_session_.identity.pid != pid) {
+			return; // a new game started meanwhile
+		}
+		active_session_.reset();
+		reset_info = active_session_;
+	}
+	deliver_to_listeners(reset_info);
 }
 
 } // namespace playtape

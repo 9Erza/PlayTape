@@ -62,9 +62,25 @@ cd build_x64\rundir\RelWithDebInfo\bin\64bit; .\PlayTape.exe --portable --multi
 .\scripts\package-portable.ps1; .\scripts\build-installer.ps1; .\scripts\verify-package.ps1
 ```
 
-Agents on Linux/macOS cloud machines **cannot build or run** this project. In that
-case: make the change, keep it small, say clearly in the PR that it was not
-compiled, and list what the owner must build/test on Windows. Re-read your diff
+Agents on Linux/macOS cloud machines **cannot build or run** the full project. They
+*can* build and test the platform-independent logic library (T-02):
+
+```bash
+cmake -S plugins/playtape-core/logic -B build-logic
+cmake --build build-logic
+ctest --test-dir build-logic --output-on-failure     # MSVC: add -C Debug
+```
+
+The plugin and `test-playtape-core` link one static library (`playtape-core-static`),
+so add new shared sources to `plugins/playtape-core/CMakeLists.txt` once only.
+`playtape-logic` currently covers VDF/ACF/Epic parsing, semver, OBS window strings,
+recording math, aspect-fit, game session state, highlight rules, capture-source
+planning and audio channel constants.
+
+Put pure logic (parsers, math, state machines without OBS/Qt/Win32) into
+`plugins/playtape-core/logic/` so it can be tested there. For everything else: make the
+change, keep it small, say clearly in the PR that it was not compiled, and list what
+the owner must build/test on Windows. Re-read your diff
 for compile errors (includes, signatures, Qt/OBS API names) — nobody else will
 catch them before the owner builds.
 
@@ -147,10 +163,11 @@ library will build and test on Linux too — the command will be documented here
    encoders by default. Measure, don't assume (method: M5-B report).
 7. **Licensing:** this is GPL-2.0-or-later software. Keep `COPYING`, `AUTHORS`,
    copyright headers and OBS attribution intact. Don't use OBS logos/branding.
-8. **Versioning:** a release bump touches `plugins/playtape-core/CMakeLists.txt`,
-   `core/playtape_version.hpp`, `frontend/cmake/windows/obs.rc.in`,
-   `installer/playtape_setup.iss` and the defaults in `scripts/*.ps1`
-   (see M5F report §3). Add the version to the history table in `docs/playtape/STATUS.md`.
+8. **Versioning:** the version lives only in `plugins/playtape-core/playtape-version.cmake`
+   (plugin, tests and `obs.rc` are generated from it). Bump with
+   `.\scripts\bump-version.ps1 -Version x.y.z -Suffix tag`, which also updates
+   `installer/playtape_setup.iss` and the defaults in `scripts/*.ps1` (E-03).
+   Add the version to the history table in `docs/playtape/STATUS.md`.
 9. **Git:** work on a branch, small focused commits (`feat(playtape): …`,
    `fix(playtape): …`, `docs(playtape): …`), open a PR to `main`. Never
    force-push `main`. Don't commit `build_x64/`, `dist/`, `scratch/`, `.deps/`

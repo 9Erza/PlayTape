@@ -21,7 +21,7 @@ void run_hotkeys_and_reliability_tests()
 	// Case 1: Versioning and Branding checks
 	{
 		std::string ver = playtape::version();
-		PT_CHECK(ver == "0.18.2-m5f" || ver == "0.18.1-m5e" || ver == "0.18.0-m5d" || ver.rfind("0.1", 0) == 0);
+		PT_CHECK(!ver.empty() && ver == std::string(PLAYTAPE_VERSION_STRING)); // E-03: single source
 		std::string full_ver = playtape::full_version_string();
 		PT_CHECK(full_ver.find("PlayTape") != std::string::npos);
 		PT_CHECK(std::string(playtape::commit_hash()).length() > 0);

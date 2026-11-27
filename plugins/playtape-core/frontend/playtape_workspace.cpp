@@ -637,6 +637,8 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
+#ifdef PLAYTAPE_DEV_TOOLS
+	// U-03: demo / screenshot flags exist only in builds with -DPLAYTAPE_DEV_TOOLS=ON
 	if (args.contains("--simulate-update-available")) {
 		QTimer::singleShot(250, []() {
 			if (s_instance) s_instance->simulate_update_found_for_demo();
@@ -743,6 +745,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 			run_capture_suite(out_dir);
 		});
 	}
+#endif
 
 	return true;
 }
@@ -836,8 +839,7 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 			s_view_menu_action->setChecked(true);
 		}
 
-		Config::instance().data().classic_ui = false;
-		Config::instance().save();
+		Config::instance().update([&](ConfigData &d) { d.classic_ui = false; });
 
 		s_instance->refresh_status();
 		s_instance->refresh_profiles_list();
@@ -887,8 +889,7 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 			s_view_menu_action->setChecked(false);
 		}
 
-		Config::instance().data().classic_ui = true;
-		Config::instance().save();
+		Config::instance().update([&](ConfigData &d) { d.classic_ui = true; });
 	}
 }
 
@@ -3125,8 +3126,7 @@ void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 	if (m_preview_placeholder) {
 		m_preview_placeholder->setVisible(!enable);
 	}
-	Config::instance().data().preview_enabled = enable;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.preview_enabled = enable; });
 	if (m_preview_toggle_btn) {
 		m_preview_toggle_btn->setChecked(enable);
 		m_preview_toggle_btn->setText(enable ? tr_text("PlayTape.Header.PreviewEnabled", "Podgląd wideo: Wł")
@@ -3150,7 +3150,8 @@ void PlayTapeWorkspace::refresh_status()
 	if (m_is_fixture_mode) {
 		return;
 	}
-	ServiceManager::instance().capture_manager().tick();
+	// C-04: CaptureStateManager drives itself (source signals + 1 Hz timer only while a
+	// game runs); the UI timer must not advance the capture state machine.
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
@@ -4939,10 +4940,6 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 			config_save(cfg);
 		}
 
-		if (s_main_window) {
-			QMetaObject::invokeMethod(s_main_window, "ResetOutputs");
-		}
-
 		if (m_recording_status_msg) {
 			m_recording_status_msg->setText("Zastosowano parametry nagrywania!");
 			QTimer::singleShot(3500, this, [this]() {
@@ -4965,21 +4962,25 @@ void PlayTapeWorkspace::on_recording_apply_clicked()
 			return;
 		}
 
-		replay.stop_replay();
-		apply_routine();
-		QTimer::singleShot(600, this, [&replay]() {
-			replay.start_replay(ReplayOwnership::PlayTapeAuto);
-		});
+		// R-06: stop -> wait for REPLAY_BUFFER_STOPPED -> apply -> ResetVideo/ResetOutputs
+		// -> start again with the same ownership. Never a fixed sleep.
+		if (!replay.restart_with(apply_routine)) {
+			// Buffer is controlled outside PlayTape: save settings, but do not touch it.
+			apply_routine();
+			if (m_recording_status_msg) {
+				m_recording_status_msg->setText(
+					"Zapisano ustawienia. Bufor powtórek jest kontrolowany poza PlayTape — zrestartuj go ręcznie.");
+			}
+		}
 	} else {
-		apply_routine();
+		replay.restart_with(apply_routine);
 	}
 }
 
 // Settings Slots
 void PlayTapeWorkspace::on_settings_duration_changed(int value)
 {
-	Config::instance().data().replay_buffer_seconds = static_cast<uint32_t>(value);
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.replay_buffer_seconds = static_cast<uint32_t>(value); });
 	update_hotkey_descriptions(static_cast<uint32_t>(value));
 
 	// Debounce: the slider fires on every step; apply to OBS 500 ms after the last change.
@@ -5015,14 +5016,12 @@ void PlayTapeWorkspace::on_settings_auto_replay_toggled(bool checked)
 
 void PlayTapeWorkspace::on_settings_auto_save_toggled(bool checked)
 {
-	Config::instance().data().auto_save_on_game_exit = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.auto_save_on_game_exit = checked; });
 }
 
 void PlayTapeWorkspace::on_settings_preview_startup_toggled(bool checked)
 {
-	Config::instance().data().preview_enabled = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.preview_enabled = checked; });
 }
 
 void PlayTapeWorkspace::on_settings_ui_mode_changed(int index)
@@ -5046,8 +5045,7 @@ void PlayTapeWorkspace::on_settings_browse_folder_clicked()
 			config_save_safe(profile_cfg, "tmp", "bak");
 		}
 
-		Config::instance().data().recordings_path = dir.toStdString();
-		Config::instance().save();
+		Config::instance().update([&](ConfigData &d) { d.recordings_path = dir.toStdString(); });
 
 		bool is_test = dir.contains("test-output", Qt::CaseInsensitive) || dir.contains("RelWithDebInfo", Qt::CaseInsensitive);
 		if (m_folder_warning_badge) {
@@ -5069,8 +5067,7 @@ void PlayTapeWorkspace::on_settings_reset_folder_clicked()
 		config_save_safe(profile_cfg, "tmp", "bak");
 	}
 
-	Config::instance().data().recordings_path = default_path.toStdString();
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.recordings_path = default_path.toStdString(); });
 
 	if (m_folder_warning_badge) {
 		m_folder_warning_badge->setVisible(false);
@@ -5679,16 +5676,14 @@ void PlayTapeWorkspace::on_settings_autostart_toggled(bool checked)
 	}
 
 	platform::AutostartManager::instance().set_enabled(checked, Config::instance().data().start_minimized_to_tray);
-	Config::instance().data().autostart_with_windows = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.autostart_with_windows = checked; });
 
 	show_notification(checked ? "Włączono autostart z systemem Windows." : "Wyłączono autostart z systemem Windows.");
 }
 
 void PlayTapeWorkspace::on_settings_start_minimized_toggled(bool checked)
 {
-	Config::instance().data().start_minimized_to_tray = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.start_minimized_to_tray = checked; });
 
 	if (Config::instance().data().autostart_with_windows) {
 		platform::AutostartManager::instance().set_enabled(true, checked);
@@ -5699,16 +5694,14 @@ void PlayTapeWorkspace::on_settings_start_minimized_toggled(bool checked)
 void PlayTapeWorkspace::on_settings_close_action_changed(int index)
 {
 	bool min_to_tray = (index == 0);
-	Config::instance().data().minimize_to_tray_on_close = min_to_tray;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.minimize_to_tray_on_close = min_to_tray; });
 
 	show_notification(min_to_tray ? "Przycisk X zminimalizuje aplikację do zasobnika systemowego." : "Przycisk X zamknie aplikację PlayTape.");
 }
 
 void PlayTapeWorkspace::on_settings_notifications_toggled(bool checked)
 {
-	Config::instance().data().notifications_enabled = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.notifications_enabled = checked; });
 
 	if (m_notify_saved_checkbox) m_notify_saved_checkbox->setEnabled(checked);
 	if (m_notify_errors_checkbox) m_notify_errors_checkbox->setEnabled(checked);
@@ -5718,15 +5711,13 @@ void PlayTapeWorkspace::on_settings_notifications_toggled(bool checked)
 
 void PlayTapeWorkspace::on_settings_notify_saved_toggled(bool checked)
 {
-	Config::instance().data().notify_on_replay_saved = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.notify_on_replay_saved = checked; });
 }
 
 void PlayTapeWorkspace::on_settings_notify_errors_toggled(bool checked)
 {
 	Config::instance().data().notify_on_errors = checked;
-	Config::instance().data().notify_on_low_disk = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.notify_on_low_disk = checked; });
 }
 
 void PlayTapeWorkspace::on_about_playtape_clicked()
@@ -5915,56 +5906,48 @@ void PlayTapeWorkspace::simulate_update_found_for_demo()
 
 void PlayTapeWorkspace::on_settings_smart_master_toggled(bool checked)
 {
-	Config::instance().data().smart_clips_enabled = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_clips_enabled = checked; });
 	ServiceManager::instance().smart_clip_manager().refresh_configuration();
 	update_smart_clips_ui();
 }
 
 void PlayTapeWorkspace::on_settings_smart_cs2_toggled(bool checked)
 {
-	Config::instance().data().smart_cs2_enabled = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_cs2_enabled = checked; });
 	ServiceManager::instance().smart_clip_manager().refresh_configuration();
 	update_smart_clips_ui();
 }
 
 void PlayTapeWorkspace::on_settings_smart_lol_toggled(bool checked)
 {
-	Config::instance().data().smart_lol_enabled = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_lol_enabled = checked; });
 	ServiceManager::instance().smart_clip_manager().refresh_configuration();
 	update_smart_clips_ui();
 }
 
 void PlayTapeWorkspace::on_settings_smart_pre_roll_changed(int value)
 {
-	Config::instance().data().smart_clip_pre_roll_seconds = value;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_clip_pre_roll_seconds = value; });
 }
 
 void PlayTapeWorkspace::on_settings_smart_post_roll_changed(int value)
 {
-	Config::instance().data().smart_clip_post_roll_seconds = value;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_clip_post_roll_seconds = value; });
 }
 
 void PlayTapeWorkspace::on_settings_smart_cooldown_changed(int value)
 {
-	Config::instance().data().smart_clip_cooldown_seconds = value;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_clip_cooldown_seconds = value; });
 }
 
 void PlayTapeWorkspace::on_settings_smart_max_session_changed(int value)
 {
-	Config::instance().data().smart_clip_max_per_session = value;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_clip_max_per_session = value; });
 }
 
 void PlayTapeWorkspace::on_settings_smart_notifications_toggled(bool checked)
 {
-	Config::instance().data().smart_clip_notifications = checked;
-	Config::instance().save();
+	Config::instance().update([&](ConfigData &d) { d.smart_clip_notifications = checked; });
 }
 
 void PlayTapeWorkspace::on_install_cs2_gsi_clicked()

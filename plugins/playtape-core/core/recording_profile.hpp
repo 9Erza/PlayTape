@@ -5,13 +5,11 @@
 #include <cstdint>
 #include <utility>
 
+#include "playtape/logic/recording_math.hpp"
+
 namespace playtape::core {
 
-enum class VideoCodec {
-	AV1 = 0,
-	HEVC = 1,
-	H264 = 2
-};
+using logic::VideoCodec;
 
 inline const char *video_codec_to_string(VideoCodec codec)
 {
@@ -44,10 +42,7 @@ inline VideoCodec video_codec_from_string(const std::string &str)
 	return VideoCodec::AV1;
 }
 
-enum class RateControlMode {
-	CQP = 0, // Constant Quality (Stała jakość, zalecana)
-	CBR = 1  // Constant Bitrate (Stały bitrate)
-};
+using logic::RateControlMode;
 
 inline const char *rate_control_to_string(RateControlMode rc)
 {

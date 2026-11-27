@@ -6,6 +6,7 @@
 #include "recording_diagnostics.hpp"
 #include "recording_profile.hpp"
 #include "obs_profile_migration.hpp"
+#include "main_thread.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <QCoreApplication>
@@ -32,6 +33,26 @@ struct SceneInspectContext {
 	CaptureSourceStatus status = CaptureSourceStatus::Missing;
 	bool has_visible_sources = false;
 };
+
+// R-06: ResetVideo recreates the video thread with the new resolution/FPS. It must only
+// run when no output is active; ResetOutputs is safe after the replay buffer stopped.
+void reset_video_and_outputs_from_controller()
+{
+	if (!obs_initialized()) {
+		return;
+	}
+	QWidget *main_window = static_cast<QWidget *>(obs_frontend_get_main_window());
+	if (!main_window) {
+		return;
+	}
+	const bool outputs_active = obs_frontend_streaming_active() || obs_frontend_recording_active();
+	if (!outputs_active) {
+		QMetaObject::invokeMethod(main_window, "ResetVideo");
+	} else {
+		Logger::warning("ReplayController: recording/streaming active, skipping ResetVideo after settings change.");
+	}
+	QMetaObject::invokeMethod(main_window, "ResetOutputs");
+}
 
 bool inspect_scene_item_cb(obs_scene_t *, obs_sceneitem_t *item, void *param)
 {
@@ -226,6 +247,7 @@ CaptureSourceStatus ReplayController::check_current_scene_capture_source()
 
 bool ReplayController::start_replay(ReplayOwnership initiator)
 {
+	PT_ASSERT_MAIN_THREAD();
 	bool should_start_obs = false;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -309,6 +331,7 @@ output_fail:
 
 bool ReplayController::stop_replay(bool user_forced)
 {
+	PT_ASSERT_MAIN_THREAD();
 	bool should_stop = false;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -364,6 +387,49 @@ bool ReplayController::stop_replay(bool user_forced)
 		}
 	}
 	return true;
+}
+
+bool ReplayController::restart_with(std::function<void()> apply)
+{
+	PT_ASSERT_MAIN_THREAD();
+	if (!apply) {
+		return false;
+	}
+
+	bool apply_immediately = false;
+	bool stop_now = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+
+		if (state_ == ReplayState::Idle || state_ == ReplayState::Disabled || state_ == ReplayState::Error) {
+			apply_immediately = true;
+		} else if (ownership_ == ReplayOwnership::ExternalOrUser) {
+			Logger::warning("ReplayController: refusing to restart a Replay Buffer controlled outside PlayTape.");
+			return false;
+		} else if (restart_pending_) {
+			Logger::debug("ReplayController: settings restart already pending.");
+			return false;
+		} else {
+			restart_pending_ = true;
+			restart_apply_ = std::move(apply);
+			restart_ownership_ = ownership_;
+			stop_now = true;
+		}
+	}
+
+	if (apply_immediately) {
+		apply();
+		if (!test_mode_) {
+			reset_video_and_outputs_from_controller();
+		}
+		return true;
+	}
+
+	Logger::info("ReplayController: restarting Replay Buffer to apply recording settings...");
+	if (!stop_now) {
+		return false;
+	}
+	return stop_replay(false);
 }
 
 // Canonical thread-safe, non-crashing save entry point
@@ -596,6 +662,10 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 	bool perform_stop = false;
 	bool perform_stop_forced = false;
 	bool check_game_session = false;
+	bool perform_restart = false;
+	bool restart_start_after = false;
+	ReplayOwnership restart_owner = ReplayOwnership::None;
+	std::function<void()> restart_apply;
 
 	{
 		std::unique_lock<std::recursive_mutex> lock(mutex_);
@@ -708,6 +778,20 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 				deferred_buffer_length_ = 0;
 				write_buffer_length_to_obs(pending);
 			}
+			if (restart_pending_) {
+				restart_pending_ = false;
+				restart_apply = std::move(restart_apply_);
+				restart_apply_ = nullptr;
+				restart_owner = restart_ownership_;
+				restart_ownership_ = ReplayOwnership::None;
+				const bool game_running = last_session_state_ == GameSessionState::GameRunningForeground ||
+							  last_session_state_ == GameSessionState::GameRunningBackground;
+				restart_start_after = restart_owner == ReplayOwnership::PlayTapeAuto ? game_running
+						    : restart_owner == ReplayOwnership::PlayTapeManual;
+				perform_restart = true;
+				Logger::info("Replay buffer stopped for settings restart; applying settings" +
+					     std::string(restart_start_after ? " and restarting the buffer." : " without restarting."));
+			}
 			notify = true;
 			break;
 
@@ -741,6 +825,9 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 		case OBS_FRONTEND_EVENT_EXIT:
 			cancel_scheduled_stop();
 			ownership_ = ReplayOwnership::None;
+			restart_pending_ = false;
+			restart_apply_ = nullptr;
+			restart_ownership_ = ReplayOwnership::None;
 			set_state(ReplayState::Disabled);
 			break;
 
@@ -751,6 +838,18 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 
 	if (perform_stop) {
 		stop_replay(perform_stop_forced);
+	}
+
+	if (perform_restart) {
+		if (restart_apply) {
+			restart_apply();
+		}
+		if (!test_mode_) {
+			reset_video_and_outputs_from_controller();
+		}
+		if (restart_start_after) {
+			start_replay(restart_owner);
+		}
 	}
 
 	if (check_game_session) {
@@ -767,6 +866,11 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 
 void ReplayController::handle_game_session_changed(const GameSessionInfo &session)
 {
+	PT_ASSERT_MAIN_THREAD();
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		last_session_state_ = session.state;
+	}
 	switch (session.state) {
 	case GameSessionState::GameRunningForeground: {
 		cancel_scheduled_stop();
@@ -848,11 +952,9 @@ void ReplayController::schedule_stop_grace_period(uint32_t seconds)
 
 	Logger::info("Scheduling Replay Buffer stop in " + std::to_string(seconds) + " seconds (grace period)...");
 
-	if (grace_period_thread_.joinable()) {
-		grace_period_thread_.join();
-	}
-
-	grace_period_thread_ = std::thread(&ReplayController::grace_period_worker, this, seconds, current_session);
+	// R-04: main-thread timer instead of a sleeping worker thread
+	core::post_to_main_delayed(static_cast<int>(seconds) * 1000,
+				   [this, current_session]() { on_grace_period_expired(current_session); });
 }
 
 void ReplayController::cancel_scheduled_stop()
@@ -862,21 +964,10 @@ void ReplayController::cancel_scheduled_stop()
 		++stop_session_counter_;
 		Logger::info("Cancelling scheduled Replay Buffer stop (game refocused or new game started).");
 	}
-
-	if (grace_period_thread_.joinable()) {
-		grace_period_thread_.join();
-	}
 }
 
-void ReplayController::grace_period_worker(uint32_t seconds, uint64_t session_id)
+void ReplayController::on_grace_period_expired(uint64_t session_id)
 {
-	for (uint32_t i = 0; i < seconds * 10; ++i) {
-		if (!scheduled_stop_active_.load() || stop_session_counter_.load() != session_id) {
-			return; // Cancelled
-		}
-		std::this_thread::sleep_for(std::chrono::milliseconds(100));
-	}
-
 	if (scheduled_stop_active_.load() && stop_session_counter_.load() == session_id) {
 		scheduled_stop_active_.store(false);
 		Logger::info("Grace period expired. Stopping auto Replay Buffer.");

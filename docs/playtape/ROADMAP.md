@@ -55,17 +55,18 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| ⬜ | R-04 | Serwisy rdzenia tylko na wątku głównym (`post_to_main`) | P1 | M | T-01 |
-| ⬜ | A-02 | Bezpieczny `Config` (mutex, debounce zapisu) | P1 | S | R-04 |
-| ⬜ | T-02 | Biblioteka `playtape-logic` + testy budowane na Linuksie | P1 | L | T-01 |
-| ⬜ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów | P2 | M | T-02 |
+| 🧪 | R-04 | Serwisy rdzenia tylko na wątku głównym (`post_to_main`) (zbudowane, testy PASS) | P1 | M | T-01 |
+| ✅ | A-02 | Bezpieczny `Config` (mutex, debounce zapisu) (zbudowane, testy PASS; 22 ustawienia w UI przez `update()`) | P1 | S | R-04 |
+| 🧪 | T-02a | Biblioteka `playtape-logic` (VDF/ACF/Epic, semver, ciąg okna) + testy, samodzielny CMake/ctest (zbudowane i przetestowane samodzielnie MSVC; **Linux NOT TESTED**) | P1 | M | T-01 |
+| ✅ | T-02b | Przenieść resztę do `logic/`: `calculate_*` z `recording_profile`, matematyka aspect-fit, maszyna stanów sesji, `highlight_rules` (bez `QJsonObject`) (PR #3; zbudowane, testy PASS) | P1 | M | T-02a |
+| ✅ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów (`playtape-core-static`) (PR #3) | P2 | M | T-02 |
 | ⬜ ❓ | T-04 | CI: Linux (logika + lokalizacja), opcjonalnie self-hosted Windows | P2 | M | T-02, DEC-4 |
-| ⬜ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` | P2 | S | — |
-| ⬜ | E-03 | Jedno źródło wersji + `scripts/bump-version.ps1` | P2 | S | — |
-| ⬜ | C-03 | Zarządzanie wyłącznie własnymi źródłami przechwytywania | P1 | M | R-04 |
-| ⬜ | AU-01 | Kanały audio poza zakresem OBS (po weryfikacji) | P1 | M | R-04 |
-| ⬜ | R-06 | Poprawne stosowanie ustawień nagrywania (bez wyścigu, z `ResetVideo`) | P2 | M | R-04, R-05 |
-| ⬜ | C-04 | Stan przechwytywania zdarzeniowo (sygnały `hooked/unhooked`) | P2 | M | R-04, C-03 |
+| ✅ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` (zbudowane; DLL bez flag demo) | P2 | S | — |
+| ✅ | E-03 | Jedno źródło wersji + `scripts/bump-version.ps1` (zbudowane; PlayTape.exe 0.18.2-m5f z `playtape-version.cmake`) | P2 | S | — |
+| ✅ | C-03 | Zarządzanie wyłącznie własnymi źródłami przechwytywania (PR #3; test logiki planu źródeł) | P1 | M | R-04 |
+| 🧪 | AU-01 | Kanały audio poza zakresem OBS (PR #3: kanały 10–12 + migracja; czeka na test właściciela) | P1 | M | R-04 |
+| 🧪 | R-06 | Poprawne stosowanie ustawień nagrywania (bez wyścigu, z `ResetVideo`) (PR #3; test case 25; czeka na test właściciela) | P2 | M | R-04, R-05 |
+| 🧪 | C-04 | Stan przechwytywania zdarzeniowo (sygnały `hooked/unhooked`, timer 1 Hz tylko w grze) (PR #3; czeka na test właściciela) | P2 | M | R-04, C-03 |
 | ⬜ | A-01a | Podział workspace: strony Ustawień | P1 | M | T-01 |
 | ⬜ | A-01b | Podział workspace: widok Klipów | P1 | M | A-01a |
 | ⬜ | A-01c | Podział workspace: widok Gier | P1 | M | A-01b |

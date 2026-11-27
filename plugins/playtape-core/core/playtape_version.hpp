@@ -7,9 +7,18 @@ namespace playtape {
 inline const char *version()
 {
 #ifdef PLAYTAPE_VERSION_STRING
-	return PLAYTAPE_VERSION_STRING;
+	return PLAYTAPE_VERSION_STRING; // E-03: from playtape-version.cmake
 #else
-	return "0.18.2-m5f";
+	return "0.0.0-dev";
+#endif
+}
+
+inline unsigned build_number()
+{
+#ifdef PLAYTAPE_BUILD_NUMBER
+	return PLAYTAPE_BUILD_NUMBER;
+#else
+	return 0;
 #endif
 }
 

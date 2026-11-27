@@ -77,3 +77,32 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## R-07 — auto-zapis po wyjściu z gry (dopisane przez agenta)
 - [ ] Włącz „Automatycznie zapisz klip po zakończeniu gry”, zagraj chwilę, wyjdź z gry → w bibliotece pojawia się klip z końcówki gry, potem bufor się zatrzymuje (po okresie grace).
 - [ ] Z wyłączoną opcją wyjście z gry nie tworzy klipu.
+
+## R-04 — jeden wątek dla serwisów (dopisane przez agenta)
+- [ ] Start i wyjście z gry 5× z rzędu, Alt+Tab, przełączenie między dwiema grami: brak zawieszeń, bufor startuje i zatrzymuje się poprawnie (także po okresie grace).
+- [ ] Skrót zapisu klipu (hotkey) działa w grze.
+- [ ] GSI CS2 odbiera zdarzenia, gdy CS2 uruchomiono po PlayTape.
+
+## C-03 — tylko własne źródła przechwytywania (dopisane przez agenta)
+- [ ] W scenie PlayTape dodaj ręcznie własne źródło „Przechwytywanie ekranu” (monitor_capture), ustaw profil gry na Game Capture, uruchom grę → PlayTape dodaje swoje źródło, a ręczne zostaje nietknięte (widoczne na liście).
+- [ ] Przełącz metodę przechwytywania w Studio kilka razy → usuwane jest tylko źródło PlayTape, ręczne nadal jest.
+- [ ] Po restarcie aplikacji PlayTape nadal rozpoznaje swoje źródło (nie tworzy duplikatu).
+
+## AU-01 — kanały audio poza OBS (dopisane przez agenta)
+- [ ] Tryb Klasyczny OBS → Ustawienia → Dźwięk → zmień urządzenie pulpitu/mikrofonu → OK → wróć do PlayTape, nagraj klip: dźwięk gry jest, mikrofon nie włącza się sam.
+- [ ] Zapis i ponowne otwarcie aplikacji: w mikserze PlayTape nadal widać grę/mikrofon, a w OBS nie pojawiły się stare „PlayTape …” na kanałach 1–3.
+- [ ] Włączony dźwięk systemu w PlayTape nadal trafia do klipu (kanał 10).
+
+## R-06 — restart po zmianie ustawień nagrywania (dopisane przez agenta)
+- [ ] W trakcie gry (bufor aktywny) zmień rozdzielczość/FPS i kliknij „Zastosuj” → bufor zatrzymuje się, ustawienia się zapisują, bufor wraca i działa; brak zawieszenia w stanie „Stopping”.
+- [ ] Zrób to bez gry → ustawienia się zapisują, bufor nie startuje sam na pulpicie.
+- [ ] Bufor uruchomiony poza PlayTape (np. ręcznie w OBS) → PlayTape zapisuje ustawienia, ale nie restartuje cudzego bufora.
+
+## C-04 — stan przechwytywania zdarzeniowo (dopisane przez agenta)
+- [ ] Uruchom grę i Alt+Tab → stan przechwytywania zmienia się bez czekania na odświeżenie UI.
+- [ ] Zminimalizuj PlayTape do zasobnika bez gry na 1 min → CPU ≈ 0%, w logu brak cyklicznego `tick()`.
+- [ ] Podczas gry zmień rozmiar okna (windowed) → obraz w podglądzie/klipie dopasowuje się w ciągu ~1 s.
+
+## T-02b / T-03 — biblioteka logiki i wspólny build (dopisane przez agenta)
+- [ ] (deweloper) `cmake -S plugins/playtape-core/logic -B build-logic && cmake --build build-logic && ctest --test-dir build-logic -C Debug` → 0 błędów.
+- [ ] (deweloper) pełny build po zmianie w `plugins/playtape-core/core/` kompiluje plugin i testy z tej samej listy plików.

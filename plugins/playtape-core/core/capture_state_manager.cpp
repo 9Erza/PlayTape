@@ -6,6 +6,9 @@
 #include "logger.hpp"
 #include "notification_manager.hpp"
 #include "window_string.hpp"
+#include "main_thread.hpp"
+
+#include "playtape/logic/capture_source_plan.hpp"
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -13,8 +16,14 @@
 #include <util/platform.h>
 #include <util/dstr.h>
 
+#include <QCoreApplication>
+#include <QTimer>
+
 #include <algorithm>
 #include <chrono>
+#include <cstring>
+#include <utility>
+#include <vector>
 
 namespace playtape::core {
 
@@ -40,12 +49,156 @@ std::string format_window_string(const GameIdentity &identity)
 	return format_obs_window_string(identity.window_title, identity.window_class, identity.exe_name);
 }
 
+// C-03: PlayTape may only modify sources it created. The private settings flag covers
+// the current session; the name prefixes are the persisted marker (OBS does not save
+// private settings in the scene collection) and also adopt sources from older versions.
+constexpr const char *kManagedPrivateKey = "playtape_managed";
+
+bool is_playtape_managed_source(obs_source_t *source)
+{
+	if (!source) {
+		return false;
+	}
+
+	obs_data_t *priv = obs_source_get_private_settings(source);
+	if (priv) {
+		const bool managed = obs_data_get_bool(priv, kManagedPrivateKey);
+		obs_data_release(priv);
+		if (managed) {
+			return true;
+		}
+	}
+
+	const char *name = obs_source_get_name(source);
+	if (!name) {
+		return false;
+	}
+	return strncmp(name, "Gra: ", 5) == 0 || strncmp(name, "Okno: ", 6) == 0 || strncmp(name, "Ekran: ", 7) == 0;
+}
+
+void mark_playtape_managed(obs_source_t *source)
+{
+	if (!source) {
+		return;
+	}
+	obs_data_t *priv = obs_source_get_private_settings(source);
+	if (priv) {
+		obs_data_set_bool(priv, kManagedPrivateKey, true);
+		obs_data_release(priv);
+	}
+}
+
+// Returns a new reference (release with obs_source_release). Prefers the profile scene;
+// the current scene is only a fallback for callers without a profile.
+obs_source_t *get_profile_scene_source(const std::string &scene_name)
+{
+	if (!scene_name.empty()) {
+		obs_source_t *source = obs_get_source_by_name(scene_name.c_str());
+		if (source) {
+			return source;
+		}
+	}
+	return obs_frontend_get_current_scene();
+}
+
 } // namespace
 
 CaptureStateManager &CaptureStateManager::instance()
 {
 	static CaptureStateManager s_instance;
 	return s_instance;
+}
+
+// C-04: hook capture source signals. They may arrive from the capture thread, so the
+// state machine is always ticked on the Qt main thread.
+void CaptureStateManager::on_capture_source_hooked(void *data, calldata_t *)
+{
+	auto *mgr = static_cast<CaptureStateManager *>(data);
+	if (!mgr) {
+		return;
+	}
+	core::post_to_main([mgr]() { mgr->handle_capture_source_signal(true); });
+}
+
+void CaptureStateManager::on_capture_source_unhooked(void *data, calldata_t *)
+{
+	auto *mgr = static_cast<CaptureStateManager *>(data);
+	if (!mgr) {
+		return;
+	}
+	core::post_to_main([mgr]() { mgr->handle_capture_source_signal(false); });
+}
+
+void CaptureStateManager::handle_capture_source_signal(bool hooked)
+{
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		status_.is_hooked = hooked;
+		last_was_hooked_ = false;
+		if (!hooked) {
+			no_frames_since_ms_ = 0;
+		}
+	}
+	Logger::debug(std::string("CaptureStateManager: OBS capture signal '") +
+		      (hooked ? "hooked" : "unhooked") + "'.");
+	tick();
+}
+
+void CaptureStateManager::watch_capture_source(obs_source_t *source)
+{
+	if (source == watched_source_) {
+		return;
+	}
+	unwatch_capture_source();
+	if (!source) {
+		return;
+	}
+
+	watched_source_ = obs_source_get_ref(source);
+	if (!watched_source_) {
+		return;
+	}
+
+	if (signal_handler_t *sh = obs_source_get_signal_handler(source)) {
+		signal_handler_connect(sh, "hooked", on_capture_source_hooked, this);
+		signal_handler_connect(sh, "unhooked", on_capture_source_unhooked, this);
+	}
+}
+
+void CaptureStateManager::unwatch_capture_source()
+{
+	if (!watched_source_) {
+		return;
+	}
+	if (signal_handler_t *sh = obs_source_get_signal_handler(watched_source_)) {
+		signal_handler_disconnect(sh, "hooked", on_capture_source_hooked, this);
+		signal_handler_disconnect(sh, "unhooked", on_capture_source_unhooked, this);
+	}
+	obs_source_release(watched_source_);
+	watched_source_ = nullptr;
+}
+
+void CaptureStateManager::start_frame_timer()
+{
+	if (!qApp) {
+		return;
+	}
+	if (!frame_timer_) {
+		frame_timer_ = new QTimer(qApp);
+		frame_timer_->setInterval(1000);
+		frame_timer_->setTimerType(Qt::CoarseTimer);
+		QObject::connect(frame_timer_, &QTimer::timeout, qApp, [this]() { tick(); });
+	}
+	if (!frame_timer_->isActive()) {
+		frame_timer_->start();
+	}
+}
+
+void CaptureStateManager::stop_frame_timer()
+{
+	if (frame_timer_ && frame_timer_->isActive()) {
+		frame_timer_->stop();
+	}
 }
 
 bool CaptureStateManager::initialize()
@@ -69,6 +222,8 @@ bool CaptureStateManager::initialize()
 
 void CaptureStateManager::shutdown()
 {
+	stop_frame_timer();
+	unwatch_capture_source();
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		if (!initialized_) {
@@ -138,7 +293,7 @@ void CaptureStateManager::apply_automatic_fallback()
 	}
 
 	if (!test_mode_ && obs_initialized() && current_session_state_ == GameSessionState::GameRunningForeground) {
-		obs_source_t *scene_source = obs_frontend_get_current_scene();
+		obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
 		if (scene_source) {
 			if (obs_scene_t *scene = obs_scene_from_source(scene_source)) {
 				ensure_capture_source_in_scene(scene, current_profile_, current_identity_);
@@ -167,7 +322,7 @@ void CaptureStateManager::set_preferred_method(CaptureMethod method)
 
 	if (current_session_state_ == GameSessionState::GameRunningForeground) {
 		if (obs_initialized()) {
-			obs_source_t *scene_source = obs_frontend_get_current_scene();
+			obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
 			if (scene_source) {
 				obs_scene_t *scene = obs_scene_from_source(scene_source);
 				if (scene) {
@@ -195,19 +350,17 @@ void CaptureStateManager::set_aspect_ratio_mode(AspectRatioMode mode)
 	}
 
 	if (obs_initialized()) {
-		obs_source_t *scene_source = obs_frontend_get_current_scene();
+		obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
 		if (scene_source) {
 			obs_scene_t *scene = obs_scene_from_source(scene_source);
 			if (scene) {
 				obs_sceneitem_t *item = nullptr;
-				// Search capture source item
+				// Search our own capture source item (C-03: never touch user sources)
 				obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
 					obs_source_t *s = obs_sceneitem_get_source(i);
 					if (s) {
 						const char *id = obs_source_get_id(s);
-						if (id && (strcmp(id, "game_capture") == 0 ||
-						           strcmp(id, "window_capture") == 0 ||
-						           strcmp(id, "monitor_capture") == 0)) {
+						if (id && logic::is_capture_source_id(id) && is_playtape_managed_source(s)) {
 							*reinterpret_cast<obs_sceneitem_t **>(param) = i;
 							return false;
 						}
@@ -306,11 +459,17 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			}
 		}
 
+		// C-04: frame-size polling only while the game is in front.
+		if (!test_mode_) {
+			start_frame_timer();
+		}
+
 		tick();
 		break;
 	}
 
 	case GameSessionState::GameRunningBackground: {
+		stop_frame_timer();
 		CaptureStatus notify_status;
 		bool should_notify = false;
 		{
@@ -325,6 +484,8 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 
 	case GameSessionState::GameExited:
 	case GameSessionState::NotRunning: {
+		stop_frame_timer();
+		unwatch_capture_source();
 		CaptureStatus notify_status;
 		bool should_notify = false;
 		{
@@ -374,21 +535,35 @@ bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
 	std::string window_str = format_window_string(identity);
 	std::string source_name = source_name_prefix + (profile.game_name.empty() ? identity.exe_name : profile.game_name);
 
-	// Find existing capture item in this scene
-	obs_sceneitem_t *existing_item = nullptr;
+	// Find the capture item PlayTape may manage. Foreign capture sources in this scene
+	// are reported but never modified or removed (C-03).
+	std::vector<std::pair<obs_sceneitem_t *, logic::CaptureSourceEntry>> capture_items;
 	obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
+		auto *items = static_cast<std::vector<std::pair<obs_sceneitem_t *, logic::CaptureSourceEntry>> *>(param);
 		obs_source_t *s = obs_sceneitem_get_source(i);
 		if (s) {
 			const char *id = obs_source_get_id(s);
-			if (id && (strcmp(id, "game_capture") == 0 ||
-			           strcmp(id, "window_capture") == 0 ||
-			           strcmp(id, "monitor_capture") == 0)) {
-				*reinterpret_cast<obs_sceneitem_t **>(param) = i;
-				return false;
+			if (id && logic::is_capture_source_id(id)) {
+				items->push_back({i, {id, is_playtape_managed_source(s)}});
 			}
 		}
 		return true;
-	}, &existing_item);
+	}, &capture_items);
+
+	std::vector<logic::CaptureSourceEntry> entries;
+	entries.reserve(capture_items.size());
+	for (const auto &item : capture_items) {
+		entries.push_back(item.second);
+	}
+
+	const logic::CaptureSourcePlan plan = logic::plan_capture_source(entries, target_id);
+	if (plan.foreign_capture_sources > 0) {
+		Logger::info("Scene '" + profile.scene_name + "' also contains " +
+			     std::to_string(plan.foreign_capture_sources) +
+			     " capture source(s) not managed by PlayTape; leaving them untouched.");
+	}
+
+	obs_sceneitem_t *existing_item = plan.managed_index >= 0 ? capture_items[static_cast<size_t>(plan.managed_index)].first : nullptr;
 
 	obs_data_t *settings = obs_data_create();
 
@@ -411,14 +586,15 @@ bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
 	if (existing_item) {
 		obs_source_t *existing_src = obs_sceneitem_get_source(existing_item);
 		if (existing_src) {
-			const char *cur_id = obs_source_get_id(existing_src);
-			if (cur_id && strcmp(cur_id, target_id) == 0) {
+			if (plan.action == logic::CaptureSourcePlan::Action::Reuse) {
 				// Same kind: just update settings
+				mark_playtape_managed(existing_src);
+				watch_capture_source(existing_src);
 				obs_source_update(existing_src, settings);
 				obs_data_release(settings);
 				return true;
 			}
-			// Different kind: remove old item and add new
+			// Different kind: remove only our own item and add the new one
 			obs_sceneitem_remove(existing_item);
 		}
 	}
@@ -431,6 +607,9 @@ bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
 		Logger::error("Failed to create OBS source '" + std::string(target_id) + "' for '" + source_name + "'");
 		return false;
 	}
+
+	mark_playtape_managed(new_source);
+	watch_capture_source(new_source);
 
 	obs_sceneitem_t *new_item = obs_scene_add(scene, new_source);
 	if (new_item) {
@@ -478,9 +657,6 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 	if (src_w == 0) src_w = static_cast<uint32_t>(canvas_w);
 	if (src_h == 0) src_h = static_cast<uint32_t>(canvas_h);
 
-	vec2 pos = {0.0f, 0.0f};
-	vec2 scale = {1.0f, 1.0f};
-
 	// Apply crop if configured
 	if (current_profile_.crop_left > 0 || current_profile_.crop_top > 0 ||
 	    current_profile_.crop_right > 0 || current_profile_.crop_bottom > 0) {
@@ -500,40 +676,13 @@ void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
 		obs_sceneitem_set_crop(item, &crop);
 	}
 
-	switch (mode) {
-	case AspectRatioMode::Fit: {
-		// Keep aspect ratio with pillarbox/letterbox
-		float s = std::min(canvas_w / static_cast<float>(src_w), canvas_h / static_cast<float>(src_h));
-		scale.x = s;
-		scale.y = s;
-		float scaled_w = static_cast<float>(src_w) * s;
-		float scaled_h = static_cast<float>(src_h) * s;
-		pos.x = (canvas_w - scaled_w) * 0.5f;
-		pos.y = (canvas_h - scaled_h) * 0.5f;
-		break;
-	}
-	case AspectRatioMode::Fill: {
-		// Uniform scale to fill canvas completely (crop excess)
-		float s = std::max(canvas_w / static_cast<float>(src_w), canvas_h / static_cast<float>(src_h));
-		scale.x = s;
-		scale.y = s;
-		float scaled_w = static_cast<float>(src_w) * s;
-		float scaled_h = static_cast<float>(src_h) * s;
-		pos.x = (canvas_w - scaled_w) * 0.5f;
-		pos.y = (canvas_h - scaled_h) * 0.5f;
-		break;
-	}
-	case AspectRatioMode::Stretch: {
-		// Stretch to full canvas dimensions (independent X/Y, perfect for 4:3 stretched)
-		scale.x = canvas_w / static_cast<float>(src_w);
-		scale.y = canvas_h / static_cast<float>(src_h);
-		pos.x = 0.0f;
-		pos.y = 0.0f;
-		break;
-	}
-	case AspectRatioMode::Manual:
+	const logic::FitTransform fit = logic::compute_fit_transform(mode, canvas_w, canvas_h, src_w, src_h);
+	if (!fit.apply) {
 		return;
 	}
+
+	vec2 pos = {fit.pos_x, fit.pos_y};
+	vec2 scale = {fit.scale_x, fit.scale_y};
 
 	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
 	obs_sceneitem_set_pos(item, &pos);
@@ -563,7 +712,7 @@ void CaptureStateManager::tick()
 		} else if (current_session_state_ == GameSessionState::GameRunningBackground) {
 			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)", notify_status);
 		} else if (obs_initialized()) {
-			obs_source_t *scene_source = obs_frontend_get_current_scene();
+			obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
 			if (scene_source) {
 				obs_scene_t *scene = obs_scene_from_source(scene_source);
 				if (scene) {
@@ -572,9 +721,8 @@ void CaptureStateManager::tick()
 						obs_source_t *s = obs_sceneitem_get_source(i);
 						if (s) {
 							const char *id = obs_source_get_id(s);
-							if (id && (strcmp(id, "game_capture") == 0 ||
-							           strcmp(id, "window_capture") == 0 ||
-							           strcmp(id, "monitor_capture") == 0)) {
+							if (id && logic::is_capture_source_id(id) &&
+							    is_playtape_managed_source(s)) {
 								*reinterpret_cast<obs_sceneitem_t **>(param) = i;
 								return false;
 							}
@@ -586,6 +734,7 @@ void CaptureStateManager::tick()
 						should_notify = update_state_internal(CaptureState::Preparing, "Przygotowywanie źródła przechwytywania...", notify_status);
 					} else {
 						obs_source_t *src = obs_sceneitem_get_source(capture_item);
+						watch_capture_source(src);
 						uint32_t w = obs_source_get_width(src);
 						uint32_t h = obs_source_get_height(src);
 
