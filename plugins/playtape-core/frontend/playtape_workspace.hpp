@@ -36,6 +36,7 @@ class AudioSettingsPage;
 class ApplicationSettingsPage;
 class HotkeysSettingsPage;
 class SmartClipsSettingsPage;
+class RecordingSettingsPage;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -163,11 +164,6 @@ private slots:
 	void handle_replay_saved_feedback();
 	void on_notification_close_clicked();
 
-	void on_settings_duration_changed(int value);
-	void on_settings_auto_replay_toggled(bool checked);
-	void on_settings_auto_save_toggled(bool checked);
-	void on_settings_browse_folder_clicked();
-	void on_settings_reset_folder_clicked();
 	void on_composition_doctor_clicked();
 
 	// M3-E Background Runtime & System Tray
@@ -182,16 +178,6 @@ private slots:
 	void on_crash_open_folder_clicked();
 
 	// M4-E Recording Engine & Profiles Slots
-	void on_settings_display_changed(int index);
-	void on_settings_res_changed(int index);
-	void on_settings_fps_changed(int index);
-	void on_settings_codec_changed(int index);
-	void on_settings_rc_changed(int index);
-	void on_settings_cbr_changed(int value);
-	void on_settings_advanced_toggled(bool checked);
-	void on_recording_apply_clicked();
-	void on_recording_reset_clicked();
-	void update_recording_summary_ui();
 
 	// M4-B Smart Clips Slots
 
@@ -361,16 +347,9 @@ private:
 	QWidget *m_settings_view = nullptr;
 	QListWidget *m_settings_nav_list = nullptr;
 	QStackedWidget *m_settings_stack = nullptr;
-	QSlider *m_duration_slider = nullptr;
-	QSpinBox *m_duration_spin = nullptr;
-	QTimer *m_duration_apply_timer = nullptr;
-	QCheckBox *m_auto_replay_check = nullptr;
-	QCheckBox *m_auto_save_check = nullptr;
-	QLabel *m_hardware_gpu_label = nullptr;
-	QLabel *m_hardware_encoder_label = nullptr;
-	QLabel *m_output_folder_label = nullptr;
-	QLabel *m_folder_warning_badge = nullptr;
-	QPushButton *m_reset_folder_btn = nullptr;
+
+	// Recording page (A-01a: page extracted to frontend/views/settings/)
+	RecordingSettingsPage *m_recording_page = nullptr;
 
 	// M4-E Studio Preview GPU Optimization Placeholder
 	QWidget *m_preview_placeholder = nullptr;
@@ -379,29 +358,7 @@ private:
 	QFrame *m_preview_dynamic_overlay = nullptr;
 	QLabel *m_preview_dynamic_label = nullptr;
 
-	// M4-E Recording Engine & Profiles View
-	QComboBox *m_settings_display_combo = nullptr;
-	QComboBox *m_settings_res_combo = nullptr;
-	QComboBox *m_settings_fps_combo = nullptr;
-	QComboBox *m_settings_codec_combo = nullptr;
-	QComboBox *m_settings_rc_combo = nullptr;
-	QLabel *m_settings_cbr_lbl = nullptr;
-	QSpinBox *m_settings_cbr_spin = nullptr;
-	QLabel *m_settings_ram_calc_lbl = nullptr;
-	QCheckBox *m_settings_advanced_toggle = nullptr;
-	QWidget *m_settings_advanced_container = nullptr;
-	QSpinBox *m_adv_width_spin = nullptr;
-	QSpinBox *m_adv_height_spin = nullptr;
-	QSpinBox *m_adv_fps_spin = nullptr;
-	QSlider *m_adv_cqp_slider = nullptr;
-	QSpinBox *m_adv_cqp_spin = nullptr;
-	QSpinBox *m_adv_keyint_spin = nullptr;
-	QComboBox *m_adv_preset_combo = nullptr;
-	QComboBox *m_adv_scale_combo = nullptr;
-	QPushButton *m_recording_apply_btn = nullptr;
-	QPushButton *m_recording_reset_btn = nullptr;
-	QLabel *m_recording_status_msg = nullptr;
-	bool m_updating_recording_ui = false;
+	// M4-E Recording Engine & Profiles View (A-01a: moved to RecordingSettingsPage)
 
 	// Audio Settings View (A-01a: page extracted to frontend/views/settings/)
 	AudioSettingsPage *m_audio_settings_page = nullptr;

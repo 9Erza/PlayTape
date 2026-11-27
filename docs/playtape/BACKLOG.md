@@ -279,7 +279,8 @@
   Aplikacja, Aktualizacje i diagnostyka (każda klasa `QWidget` z własnymi slotami).
   **A-01a1 (zrobione):** `diagnostics_page.{hpp,cpp}` i `audio_page.{hpp,cpp}` + wspólny
   `frontend/tr_text.hpp`. **A-01a2 (zrobione):** `application_page`, `hotkeys_page`,
-  `smart_clips_page`. Pozostała strona „Nagrywanie” + karta folderu.
+  `smart_clips_page`. **A-01a3 (zrobione):** `recording_page` (parametry + folder).
+  `playtape_workspace.cpp`: 6 100 → 4 574 linii.
 - **A-01b** `frontend/views/clips_view.cpp` (opakowanie `ClipLibraryWidget` + edytor).
 - **A-01c** `frontend/views/games_view.cpp`.
 - **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).

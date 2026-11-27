@@ -117,3 +117,9 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Skróty: zmiana skrótu odświeża etykietę w nagłówku i na karcie gry; „Przywróć domyślne” działa.
 - [ ] Ustawienia → Smart Clips: master wyłącza/włącza kontrolki, zmianę widać od razu na karcie gry, „Instaluj cfg CS2 GSI” tworzy plik i pokazuje komunikat.
 - [ ] (build dev) `--demo-smart-settings` nadal ustawia stronę w stan „aktywne nasłuchiwanie”.
+
+## A-01a3 — strona Nagrywanie + folder (dopisane przez agenta)
+- [ ] Ustawienia → Nagrywanie: zmiana ekranu przelicza rozdzielczości; FPS/kodek/rate control aktualizują badge RAM i enkodera.
+- [ ] Suwak długości bufora: po 0,5 s wartość trafia do OBS (lub komunikat o odroczeniu przy aktywnym buforze); opisy skrótów się aktualizują.
+- [ ] „Zastosuj parametry nagrywania” przy aktywnym buforze: pytanie → restart przez R-06 → status „Zastosowano…”.
+- [ ] Folder nagrań: „Przeglądaj…” i „Ustaw domyślny” zmieniają `FilePath`/`RecFilePath`; ostrzeżenie o folderze deweloperskim znika po resecie.

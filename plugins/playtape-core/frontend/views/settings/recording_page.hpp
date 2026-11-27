@@ -1,0 +1,83 @@
+#pragma once
+
+// A-01a: "Nagrywanie" settings page + output folder card, extracted from PlayTapeWorkspace.
+
+#include <QWidget>
+
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QPushButton;
+class QSlider;
+class QSpinBox;
+class QTimer;
+
+namespace playtape::frontend {
+
+class RecordingSettingsPage : public QWidget {
+	Q_OBJECT
+
+public:
+	explicit RecordingSettingsPage(QWidget *parent = nullptr);
+
+	void refresh_displays();
+
+signals:
+	void notification_requested(const QString &text);
+	void replay_duration_changed(int seconds);
+	void auto_replay_changed(bool enabled);
+
+private slots:
+	void on_display_changed(int index);
+	void on_res_changed(int index);
+	void on_fps_changed(int index);
+	void on_codec_changed(int index);
+	void on_rc_changed(int index);
+	void on_cbr_changed(int value);
+	void on_advanced_toggled(bool checked);
+	void on_duration_changed(int value);
+	void on_auto_replay_toggled(bool checked);
+	void on_auto_save_toggled(bool checked);
+	void on_browse_folder_clicked();
+	void on_reset_folder_clicked();
+	void on_apply_clicked();
+	void on_reset_clicked();
+	void update_summary();
+
+private:
+	QComboBox *m_display_combo = nullptr;
+	QComboBox *m_res_combo = nullptr;
+	QComboBox *m_fps_combo = nullptr;
+	QComboBox *m_codec_combo = nullptr;
+	QComboBox *m_rc_combo = nullptr;
+	QLabel *m_cbr_lbl = nullptr;
+	QSpinBox *m_cbr_spin = nullptr;
+	QLabel *m_ram_calc_lbl = nullptr;
+	QLabel *m_hardware_gpu_label = nullptr;
+	QLabel *m_hardware_encoder_label = nullptr;
+	QCheckBox *m_advanced_toggle = nullptr;
+	QWidget *m_advanced_container = nullptr;
+	QSpinBox *m_adv_width_spin = nullptr;
+	QSpinBox *m_adv_height_spin = nullptr;
+	QSpinBox *m_adv_fps_spin = nullptr;
+	QSlider *m_adv_cqp_slider = nullptr;
+	QSpinBox *m_adv_cqp_spin = nullptr;
+	QSpinBox *m_adv_keyint_spin = nullptr;
+	QComboBox *m_adv_preset_combo = nullptr;
+	QComboBox *m_adv_scale_combo = nullptr;
+	QPushButton *m_apply_btn = nullptr;
+	QPushButton *m_reset_btn = nullptr;
+	QLabel *m_status_msg = nullptr;
+
+	QSlider *m_duration_slider = nullptr;
+	QSpinBox *m_duration_spin = nullptr;
+	QTimer *m_duration_apply_timer = nullptr;
+	QCheckBox *m_auto_replay_check = nullptr;
+	QCheckBox *m_auto_save_check = nullptr;
+
+	QLabel *m_output_folder_label = nullptr;
+	QLabel *m_folder_warning_badge = nullptr;
+	bool m_updating = false;
+};
+
+} // namespace playtape::frontend

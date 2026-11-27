@@ -24,7 +24,8 @@ Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BAC
 M6 jest zakodowane, zbudowane i przetestowane jednostkowo (PR #2); zostaje test właściciela w grze
 (`MANUAL_TEST_CHECKLIST.md`). M7 (architektura) trwa na PR #3: R-04, A-02, U-03, E-03, T-02a/T-02b,
 T-03, C-03, AU-01, R-06, C-04 są zakodowane i zbudowane; `playtape-logic` ma własny build i testy
-(Windows: PASS, Linux: **NOT TESTED**). Następne zadanie: A-01a (podział workspace).
+(Windows: PASS, Linux: **NOT TESTED**). A-01a (podział Ustawień na strony) jest zrobione;
+następne zadanie: A-01b (widok Klipów).
 
 ## Co jest zweryfikowane, a co nie
 
@@ -58,6 +59,15 @@ T-03, C-03, AU-01, R-06, C-04 są zakodowane i zbudowane; `playtape-logic` ma w�
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-27 · A-01a3 · PR #6 · ostatnia strona Ustawień wyciągnięta: `recording_page.*`
+  (ekran/rozdzielczość/FPS/kodek/rate control/CBR, długość bufora z debounce, parametry
+  zaawansowane, auto-replay/auto-save, „Zastosuj” z R-06, karta folderu nagrań). Workspace
+  deleguje `refresh_display_settings()` i sygnały `notification_requested`,
+  `replay_duration_changed`, `auto_replay_changed`. **A-01a kompletne**:
+  `playtape_workspace.cpp` 6 100 → 4 574 linii · skompilowane: **tak**, `test-playtape-core`
+  0 FAIL, `check-locale` exit 0 · test właściciela: wygląd i działanie **NOT TESTED**
+  (`MANUAL_TEST_CHECKLIST.md`)
 
 - 2026-11-27 · A-01a2 · PR #5 · wyciągnięte kolejne strony Ustawień: `application_page.*`
   (interfejs, autostart, zasobnik, powiadomienia, „O programie”), `hotkeys_page.*` (wszystkie
