@@ -1,5 +1,6 @@
 #include "playtape_workspace.hpp"
 #include "workspace_theme.hpp"
+#include "tr_text.hpp"
 
 #include "../core/logger.hpp"
 #include "../core/config.hpp"
@@ -24,9 +25,10 @@
 #include "composition_doctor.hpp"
 #include "about_dialog.hpp"
 #include "tray_manager.hpp"
-#include "diagnostic_export_dialog.hpp"
 #include "crash_details_dialog.hpp"
 #include "delete_clip_dialog.hpp"
+#include "views/settings/diagnostics_page.hpp"
+#include "views/settings/audio_page.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -41,10 +43,7 @@
 #include "../core/clip_index_manager.hpp"
 #include "../core/clip_export_service.hpp"
 #include "../core/notification_manager.hpp"
-#include "../core/diagnostics_service.hpp"
-#include "../core/recording_diagnostics.hpp"
 #include "../core/crash_recovery_manager.hpp"
-#include "../core/update_manager.hpp"
 #include "../core/smart_clip_manager.hpp"
 #include "../core/path_utils.hpp"
 #include "../core/smart_clip_scheduler.hpp"
@@ -106,15 +105,6 @@
 namespace playtape::frontend {
 
 namespace {
-
-QString tr_text(const char *key, const char *fallback = nullptr)
-{
-	const char *text = obs_module_text(key);
-	if (text && *text && std::string(text) != key) {
-		return QString::fromUtf8(text);
-	}
-	return fallback ? QString::fromUtf8(fallback) : QString::fromUtf8(key);
-}
 
 std::string get_unique_source_name(const std::string &base_name)
 {
@@ -618,7 +608,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 
 	if (args.contains("--open-export-dialog")) {
 		QTimer::singleShot(350, []() {
-			if (s_instance) s_instance->on_export_diagnostics_clicked();
+			if (s_instance && s_instance->m_diagnostics_page) {
+				s_instance->m_diagnostics_page->export_diagnostics_dialog();
+			}
 		});
 	}
 
@@ -641,7 +633,10 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	// U-03: demo / screenshot flags exist only in builds with -DPLAYTAPE_DEV_TOOLS=ON
 	if (args.contains("--simulate-update-available")) {
 		QTimer::singleShot(250, []() {
-			if (s_instance) s_instance->simulate_update_found_for_demo();
+			if (s_instance && s_instance->m_diagnostics_page) {
+				s_instance->switch_tab(WorkspaceTab::Settings);
+				s_instance->m_diagnostics_page->simulate_update_found();
+			}
 		});
 	}
 
@@ -2474,85 +2469,18 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	rec_layout->addLayout(action_btn_row);
 
-	// Card 3: Audio & Microphone Settings (M2-D)
-	auto *audio_card = new QFrame(content);
-	audio_card->setProperty("class", "PlayTapeCard");
-	auto *audio_layout = new QVBoxLayout(audio_card);
-	audio_layout->setSpacing(12);
-
-	auto *audio_hdr = new QLabel(tr_text("PlayTape.Settings.AudioGroup", "Dźwięk, Mikrofon i Miksowanie"), audio_card);
-	audio_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	audio_layout->addWidget(audio_hdr);
-
-	// Mic Device Row
-	auto *mic_dev_row = new QHBoxLayout();
-	auto *mic_dev_lbl = new QLabel(tr_text("PlayTape.Settings.MicDevice", "Urządzenie mikrofonu:"), audio_card);
-	mic_dev_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
-	mic_dev_row->addWidget(mic_dev_lbl);
-
-	m_settings_mic_device_combo = new QComboBox(audio_card);
-	m_settings_mic_device_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-	auto mic_devs = core::AudioManager::instance().get_available_microphones();
-	for (const auto &dev : mic_devs) {
-		m_settings_mic_device_combo->addItem(QString::fromStdString(dev.name), QString::fromStdString(dev.id));
-	}
-	int cur_dev_idx = m_settings_mic_device_combo->findData(QString::fromStdString(core::AudioManager::instance().get_mic_device_id()));
-	if (cur_dev_idx >= 0) m_settings_mic_device_combo->setCurrentIndex(cur_dev_idx);
-	connect(m_settings_mic_device_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_mic_device_changed);
-	mic_dev_row->addWidget(m_settings_mic_device_combo, 1);
-	audio_layout->addLayout(mic_dev_row);
-
-	// Mic Hotkey Mode Row
-	auto *mic_hotkey_row = new QHBoxLayout();
-	auto *mic_hotkey_lbl = new QLabel(tr_text("PlayTape.Settings.MicHotkeyMode", "Tryb skrótu mikrofonu:"), audio_card);
-	mic_hotkey_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
-	mic_hotkey_row->addWidget(mic_hotkey_lbl);
-
-	m_settings_mic_hotkey_combo = new QComboBox(audio_card);
-	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyToggle", "Przełącznik wyciszenia (Toggle Mute)"), "toggle");
-	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyPTT", "Naciśnij, aby mówić (Push-to-Talk)"), "ptt");
-	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyPTM", "Naciśnij, aby wyciszyć (Push-to-Mute)"), "ptm");
-	m_settings_mic_hotkey_combo->addItem(tr_text("PlayTape.Settings.HotkeyNone", "Brak (tylko przełącznik w mikserze)"), "none");
-	int cur_hotkey_idx = m_settings_mic_hotkey_combo->findData(QString::fromStdString(core::mic_hotkey_mode_to_string(core::AudioManager::instance().get_mic_hotkey_mode())));
-	if (cur_hotkey_idx >= 0) m_settings_mic_hotkey_combo->setCurrentIndex(cur_hotkey_idx);
-	connect(m_settings_mic_hotkey_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_mic_hotkey_changed);
-	mic_hotkey_row->addWidget(m_settings_mic_hotkey_combo, 1);
-	audio_layout->addLayout(mic_hotkey_row);
-
-	// Audio Track Mode Row
-	auto *track_row = new QHBoxLayout();
-	auto *track_lbl = new QLabel(tr_text("PlayTape.Settings.AudioTrackMode", "Tryb ścieżek audio:"), audio_card);
-	track_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
-	track_row->addWidget(track_lbl);
-
-	m_settings_audio_track_combo = new QComboBox(audio_card);
-	m_settings_audio_track_combo->addItem(tr_text("PlayTape.Settings.TrackStandard", "Standardowy miks Stereo AAC 48 kHz (Track 1)"), "standard");
-	m_settings_audio_track_combo->addItem(tr_text("PlayTape.Settings.TrackMulti", "Wielościeżkowy (Track 1 Miks • Track 2 Gra • Track 3 Mikrofon)"), "multitrack");
-	int cur_track_idx = (core::AudioManager::instance().get_audio_track_mode() == core::AudioTrackMode::MultiTrack) ? 1 : 0;
-	m_settings_audio_track_combo->setCurrentIndex(cur_track_idx);
-	connect(m_settings_audio_track_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_settings_audio_track_changed);
-	track_row->addWidget(m_settings_audio_track_combo, 1);
-	audio_layout->addLayout(track_row);
-
-	// Voice Preset Checkbox & Advanced Filters Button
-	auto *preset_row = new QHBoxLayout();
-	m_settings_voice_preset_box = new QCheckBox(tr_text("PlayTape.Settings.VoicePreset", "Preset „Czysty Głos” (RNNoise + Kompresor + Limiter)"), audio_card);
-	m_settings_voice_preset_box->setChecked(core::AudioManager::instance().is_voice_preset_enabled());
-	connect(m_settings_voice_preset_box, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_voice_preset_toggled);
-	preset_row->addWidget(m_settings_voice_preset_box);
-	preset_row->addStretch(1);
-
-	auto *filter_btn = new QPushButton(tr_text("PlayTape.Settings.FiltersBtn", "Zaawansowane filtry mikrofonu..."), audio_card);
-	filter_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(filter_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_settings_advanced_filters_clicked);
-	preset_row->addWidget(filter_btn);
-	audio_layout->addLayout(preset_row);
-
-	// System Audio Privacy Checkbox
-	m_settings_system_audio_box = new QCheckBox(tr_text("PlayTape.Settings.SystemAudioEnable", "Rejestruj wszystkie dźwięki systemu (pulpit, przeglądarka, Discord) — domyślnie wyłączone dla prywatności"), audio_card);
-	m_settings_system_audio_box->setChecked(core::AudioManager::instance().is_system_audio_enabled());
-	connect(m_settings_system_audio_box, &QCheckBox::toggled, this, &PlayTapeWorkspace::on_settings_system_audio_toggled);
-	audio_layout->addWidget(m_settings_system_audio_box);
+	// Card 3: Audio & Microphone Settings (M2-D) — A-01a page
+	m_audio_settings_page = new AudioSettingsPage(content);
+	connect(m_audio_settings_page, &AudioSettingsPage::mixer_changed, this, [this]() {
+		if (m_audio_mixer) {
+			m_audio_mixer->refresh_mixer_state();
+		}
+	});
+	connect(m_audio_settings_page, &AudioSettingsPage::advanced_filters_requested, this, [this]() {
+		if (m_audio_mixer) {
+			m_audio_mixer->on_mic_filters_clicked();
+		}
+	});
 
 	// Card 4: Global Hotkeys (M3-B)
 	auto *hotkey_card = new QFrame(content);
@@ -2781,115 +2709,10 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	bg_layout->addLayout(about_row);
 
-	// Card 6: Updates & Production Diagnostics (M4-A)
-	auto *diag_card = new QFrame(content);
-	diag_card->setProperty("class", "PlayTapeCard");
-	auto *diag_layout = new QVBoxLayout(diag_card);
-	diag_layout->setSpacing(12);
-
-	auto *diag_hdr = new QLabel(tr_text("PlayTape.Settings.DiagGroup", "Aktualizacje i Diagnostyka"), diag_card);
-	diag_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	diag_layout->addWidget(diag_hdr);
-
-	auto *diag_desc = new QLabel(tr_text("PlayTape.Settings.DiagDesc", "Zarządzanie wersją PlayTape, kanałami aktualizacji, diagnostyką 5 domen przechwytywania oraz bezpiecznym eksportem logów."), diag_card);
-	diag_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
-	diag_layout->addWidget(diag_desc);
-
-	// Update row: channel combo, check button, apply button
-	auto *upd_row = new QHBoxLayout();
-	auto *channel_lbl = new QLabel(tr_text("PlayTape.Settings.ChannelLabel", "Kanał aktualizacji:"), diag_card);
-	channel_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 130px;");
-	upd_row->addWidget(channel_lbl);
-
-	m_update_channel_combo = new QComboBox(diag_card);
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelStable", "Stable (Zalecany - Oficjalne wydania)"), "stable");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelBeta", "Beta (Wczesny dostęp do nowości)"), "beta");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelDev", "Development (Najnowsze kompilacje)"), "dev");
-	m_update_channel_combo->setCurrentIndex(0);
-	connect(m_update_channel_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PlayTapeWorkspace::on_update_channel_changed);
-	upd_row->addWidget(m_update_channel_combo, 1);
-
-	m_check_updates_btn = new QPushButton(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"), diag_card);
-	m_check_updates_btn->setProperty("class", "PlayTapePrimaryBtn");
-	connect(m_check_updates_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_check_updates_clicked);
-	upd_row->addWidget(m_check_updates_btn);
-
-	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Settings.ApplyUpdate", "Aktualizuj teraz"), diag_card);
-	m_apply_update_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_apply_update_btn->setEnabled(false);
-	m_apply_update_btn->setVisible(false);
-	m_apply_update_btn->setStyleSheet("background-color: #22c55e; border-color: #16a34a;");
-	connect(m_apply_update_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_apply_update_clicked);
-	upd_row->addWidget(m_apply_update_btn);
-
-	diag_layout->addLayout(upd_row);
-
-	// Update status label
-	m_update_status_lbl = new QLabel(QString("Aktualna wersja: PlayTape %1 (%2) • Aplikacja jest aktualna").arg(playtape::version(), playtape::commit_hash()), diag_card);
-	m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-	m_update_status_lbl->setWordWrap(true);
-	diag_layout->addWidget(m_update_status_lbl);
-
-	// Separator
-	auto *sep_diag = new QFrame(diag_card);
-	sep_diag->setFrameShape(QFrame::HLine);
-	sep_diag->setStyleSheet("color: #232838; margin: 4px 0;");
-	diag_layout->addWidget(sep_diag);
-
-	// 5-domain diagnostics status
-	auto *diag_domains_hdr = new QLabel(tr_text("PlayTape.Settings.DomainsHdr", "Diagnostyka Przechwytywania i Stan Systemu (5 Domen):"), diag_card);
-	diag_domains_hdr->setStyleSheet("font-weight: 600; color: #cbd5e1; font-size: 12px;");
-	diag_layout->addWidget(diag_domains_hdr);
-
-	auto *domains_grid = new QGridLayout();
-	domains_grid->setSpacing(8);
-
-	m_diag_game_lbl = new QLabel("Proces gry: Czeka na uruchomienie gry", diag_card);
-	m_diag_game_lbl->setWordWrap(true);
-	m_diag_game_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
-	domains_grid->addWidget(m_diag_game_lbl, 0, 0);
-
-	m_diag_source_lbl = new QLabel("Źródło wideo: OBS Game Capture gotowe", diag_card);
-	m_diag_source_lbl->setWordWrap(true);
-	m_diag_source_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
-	domains_grid->addWidget(m_diag_source_lbl, 0, 1);
-
-	m_diag_comp_lbl = new QLabel("Kompozycja: 1920x1080 @ 60 FPS (Scena poprawna)", diag_card);
-	m_diag_comp_lbl->setWordWrap(true);
-	m_diag_comp_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
-	domains_grid->addWidget(m_diag_comp_lbl, 1, 0);
-
-	m_diag_replay_lbl = new QLabel("Replay Buffer: Gotowy (60s bufor)", diag_card);
-	m_diag_replay_lbl->setWordWrap(true);
-	m_diag_replay_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
-	domains_grid->addWidget(m_diag_replay_lbl, 1, 1);
-
-	m_diag_disk_lbl = new QLabel("Zapis i dysk: Dostępne miejsce > 2 GB", diag_card);
-	m_diag_disk_lbl->setWordWrap(true);
-	m_diag_disk_lbl->setStyleSheet("background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
-	domains_grid->addWidget(m_diag_disk_lbl, 2, 0, 1, 2);
-
-	diag_layout->addLayout(domains_grid);
-
-	// Action buttons: Export report, Open logs directory, Refresh
-	auto *diag_btn_row = new QHBoxLayout();
-	m_export_diagnostics_btn = new QPushButton(tr_text("PlayTape.Settings.ExportDiag", "Eksportuj raport diagnostyczny..."), diag_card);
-	m_export_diagnostics_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_export_diagnostics_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_export_diagnostics_clicked);
-	diag_btn_row->addWidget(m_export_diagnostics_btn);
-
-	m_open_logs_btn = new QPushButton(tr_text("PlayTape.Settings.OpenLogs", "Otwórz katalog logów"), diag_card);
-	m_open_logs_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_open_logs_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_open_logs_clicked);
-	diag_btn_row->addWidget(m_open_logs_btn);
-
-	auto *refresh_diag_btn = new QPushButton(tr_text("PlayTape.Settings.RefreshDiag", "Odśwież stan"), diag_card);
-	refresh_diag_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(refresh_diag_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::update_diagnostics_ui);
-	diag_btn_row->addWidget(refresh_diag_btn);
-
-	diag_btn_row->addStretch(1);
-	diag_layout->addLayout(diag_btn_row);
+	// Card 6: Updates & Production Diagnostics (M4-A) — A-01a page
+	m_diagnostics_page = new DiagnosticsSettingsPage(content);
+	connect(m_diagnostics_page, &DiagnosticsSettingsPage::notification_requested, this,
+		[this](const QString &text) { show_notification(text); });
 
 	// Card 7: Smart Clips — Automatyczne powtórki (M4-B)
 	auto *smart_card = new QFrame(content);
@@ -3011,11 +2834,11 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	// Add category pages to stacked widget
 	m_settings_stack->addWidget(make_scroll_page("Ustawienia Nagrywania i Akceleracji GPU", {recording_card, folder_card}));
-	m_settings_stack->addWidget(make_scroll_page("Dźwięk, Mikrofon i Miksowanie", {audio_card}));
+	m_settings_stack->addWidget(make_scroll_page("Dźwięk, Mikrofon i Miksowanie", {m_audio_settings_page}));
 	m_settings_stack->addWidget(make_scroll_page("Globalne Skróty Klawiszowe", {hotkey_card}));
 	m_settings_stack->addWidget(make_scroll_page("Smart Clips — Automatyczne Zdarzenia z Gier", {smart_card}));
 	m_settings_stack->addWidget(make_scroll_page("Ustawienia Aplikacji i Działanie w Tle", {bg_card, ui_card}));
-	m_settings_stack->addWidget(make_scroll_page("Aktualizacje, Diagnostyka i Stan Systemu", {diag_card}));
+	m_settings_stack->addWidget(make_scroll_page("Aktualizacje, Diagnostyka i Stan Systemu", {m_diagnostics_page}));
 
 	outer_layout->addWidget(m_settings_stack, 1);
 	m_settings_nav_list->setCurrentRow(0);
@@ -3155,7 +2978,9 @@ void PlayTapeWorkspace::refresh_status()
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
-	update_diagnostics_ui();
+	if (m_diagnostics_page) {
+		m_diagnostics_page->refresh();
+	}
 	update_smart_clips_ui();
 	if (m_audio_mixer) {
 		m_audio_mixer->refresh_mixer_state();
@@ -5091,49 +4916,6 @@ void PlayTapeWorkspace::on_open_audio_settings_requested()
 	switch_tab(WorkspaceTab::Settings);
 }
 
-void PlayTapeWorkspace::on_settings_mic_device_changed(int index)
-{
-	if (!m_settings_mic_device_combo) return;
-	QString dev_id = m_settings_mic_device_combo->itemData(index).toString();
-	core::AudioManager::instance().set_mic_device(dev_id.toStdString());
-	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
-}
-
-void PlayTapeWorkspace::on_settings_mic_hotkey_changed(int index)
-{
-	if (!m_settings_mic_hotkey_combo) return;
-	QString mode_str = m_settings_mic_hotkey_combo->itemData(index).toString();
-	core::AudioManager::instance().set_mic_hotkey_mode(core::mic_hotkey_mode_from_string(mode_str.toStdString()));
-	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
-}
-
-void PlayTapeWorkspace::on_settings_audio_track_changed(int index)
-{
-	if (!m_settings_audio_track_combo) return;
-	QString mode_str = m_settings_audio_track_combo->itemData(index).toString();
-	core::AudioManager::instance().set_audio_track_mode(core::audio_track_mode_from_string(mode_str.toStdString()));
-	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
-}
-
-void PlayTapeWorkspace::on_settings_system_audio_toggled(bool checked)
-{
-	core::AudioManager::instance().set_system_audio_enabled(checked);
-	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
-}
-
-void PlayTapeWorkspace::on_settings_voice_preset_toggled(bool checked)
-{
-	core::AudioManager::instance().apply_voice_preset(checked);
-	if (m_audio_mixer) m_audio_mixer->refresh_mixer_state();
-}
-
-void PlayTapeWorkspace::on_settings_advanced_filters_clicked()
-{
-	if (m_audio_mixer) {
-		m_audio_mixer->on_mic_filters_clicked();
-	}
-}
-
 void PlayTapeWorkspace::on_hotkey_setting_changed(int id, const QString &combo)
 {
 	Q_UNUSED(id);
@@ -5726,94 +5508,6 @@ void PlayTapeWorkspace::on_about_playtape_clicked()
 	dlg.exec();
 }
 
-void PlayTapeWorkspace::on_update_channel_changed(int index)
-{
-	auto channel = static_cast<core::UpdateChannel>(index);
-	core::PlayTapeUpdateManager::instance().set_channel(channel);
-	if (m_update_status_lbl) {
-		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-		m_update_status_lbl->setText(QString("Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.").arg(m_update_channel_combo->currentText()));
-	}
-	if (m_apply_update_btn) {
-		m_apply_update_btn->setEnabled(false);
-	}
-}
-
-void PlayTapeWorkspace::on_check_updates_clicked()
-{
-	if (!m_check_updates_btn) return;
-	m_check_updates_btn->setEnabled(false);
-	m_check_updates_btn->setText("Sprawdzanie...");
-
-	core::UpdateManifest manifest;
-	std::string status_msg;
-	auto status = core::PlayTapeUpdateManager::instance().check_for_updates("", manifest, status_msg);
-
-	m_check_updates_btn->setEnabled(true);
-	m_check_updates_btn->setText(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"));
-
-	if (status == core::UpdateCheckStatus::UpdateAvailable) {
-		m_update_status_lbl->setStyleSheet("background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
-		m_update_status_lbl->setText(QString("Dostępna nowa wersja: PlayTape %1 (%2 MB)! %3")
-			.arg(QString::fromStdString(manifest.version),
-			     QString::number(manifest.portable_package.size_bytes / (1024 * 1024)),
-			     QString::fromStdString(manifest.changelog_pl)));
-		if (m_apply_update_btn) {
-			m_apply_update_btn->setVisible(true);
-			m_apply_update_btn->setEnabled(true);
-		}
-	} else if (status == core::UpdateCheckStatus::UpToDate) {
-		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-		m_update_status_lbl->setText(QString("PlayTape %1 jest aktualny. Brak nowszych wersji w wybranym kanale (%2).")
-			.arg(playtape::version(), m_update_channel_combo ? m_update_channel_combo->currentText() : "Stable"));
-		if (m_apply_update_btn) {
-			m_apply_update_btn->setVisible(false);
-			m_apply_update_btn->setEnabled(false);
-		}
-	} else {
-		m_update_status_lbl->setStyleSheet("background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #cbd5e1; font-size: 11px;");
-		m_update_status_lbl->setText(QString::fromStdString(status_msg.empty() ? "System jest aktualny (PlayTape " + std::string(playtape::version()) + ")" : status_msg));
-		if (m_apply_update_btn) {
-			m_apply_update_btn->setVisible(false);
-			m_apply_update_btn->setEnabled(false);
-		}
-	}
-}
-
-void PlayTapeWorkspace::on_apply_update_clicked()
-{
-	std::string reason;
-	if (!core::PlayTapeUpdateManager::instance().can_apply_update(reason)) {
-		QMessageBox::warning(this, "Aktualizacja zablokowana",
-			QString("Nie można zaktualizować PlayTape w tej chwili:\n%1\n\nZakończ operacje i spróbuj ponownie.").arg(QString::fromStdString(reason)));
-		return;
-	}
-
-	auto reply = QMessageBox::question(this, "Instalacja aktualizacji",
-		"Aplikacja PlayTape zostanie zrestartowana w celu bezpiecznego zastosowania aktualizacji.\nWykonana zostanie kopia zapasowa obecnej instalacji.\n\nCzy chcesz kontynuować?",
-		QMessageBox::Yes | QMessageBox::No);
-	if (reply == QMessageBox::Yes) {
-		show_notification("Przygotowywanie bezpiecznej aktualizacji i kopii zapasowej...");
-	}
-}
-
-void PlayTapeWorkspace::on_export_diagnostics_clicked()
-{
-	DiagnosticExportDialog dlg(this);
-	dlg.exec();
-}
-
-void PlayTapeWorkspace::on_open_logs_clicked()
-{
-	auto &diag = core::DiagnosticsService::instance();
-	QString log_dir = QString::fromStdString(diag.log_directory());
-	if (log_dir.isEmpty() || !QDir(log_dir).exists()) {
-		log_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/PlayTape/diagnostics";
-		QDir().mkpath(log_dir);
-	}
-	QDesktopServices::openUrl(QUrl::fromLocalFile(log_dir));
-}
-
 void PlayTapeWorkspace::on_crash_details_clicked()
 {
 	CrashDetailsDialog dlg(this);
@@ -5836,72 +5530,6 @@ void PlayTapeWorkspace::on_crash_open_folder_clicked()
 		QDir().mkpath(crash_dir);
 	}
 	QDesktopServices::openUrl(QUrl::fromLocalFile(crash_dir));
-}
-
-void PlayTapeWorkspace::update_diagnostics_ui()
-{
-	if (!m_diag_game_lbl) return;
-
-	auto diag = core::RecordingDiagnosticsService::instance().query_current_status();
-
-	auto format_badge = [](const QString &domain, core::HealthLevel level, const QString &text) -> QString {
-		QString color = "#94a3b8"; // idle/gray
-		QString tag = "IDLE";
-		if (level == core::HealthLevel::Healthy) {
-			color = "#4ade80"; // green
-			tag = "OK";
-		} else if (level == core::HealthLevel::Warning) {
-			color = "#facc15"; // yellow
-			tag = "OSTRZEŻENIE";
-		} else if (level == core::HealthLevel::Error) {
-			color = "#f87171"; // red
-			tag = "BŁĄD";
-		}
-		return QString("<b>%1</b>: <span style='color:%2; font-weight:600;'>[%3]</span> %4")
-			.arg(domain, color, tag, text);
-	};
-
-	// 1. Game process
-	QString game_text = diag.game.is_running
-		? QString("%1 (PID: %2)").arg(QString::fromStdString(diag.game.game_name), QString::number(diag.game.pid))
-		: "Czeka na uruchomienie gry";
-	auto game_level = diag.game.is_running ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
-	m_diag_game_lbl->setText(format_badge("Proces gry", game_level, game_text));
-
-	// 2. Video source
-	QString source_text = diag.source.has_active_frames
-		? QString("%1x%2 @ %3 FPS (%4)").arg(QString::number(diag.source.width), QString::number(diag.source.height), QString::number(diag.source.fps), QString::fromStdString(diag.source.source_name))
-		: (diag.game.is_running ? "Brak klatek wideo z procesu gry!" : "OBS Game Capture gotowe");
-	auto source_level = diag.source.has_active_frames
-		? core::HealthLevel::Healthy
-		: (diag.game.is_running ? core::HealthLevel::Error : core::HealthLevel::Idle);
-	m_diag_source_lbl->setText(format_badge("Źródło wideo", source_level, source_text));
-
-	// 3. Composition
-	QString comp_text = QString("%1x%2 @ 60 FPS (%3)").arg(QString::number(diag.composition.canvas_width), QString::number(diag.composition.canvas_height), QString::fromStdString(diag.composition.scene_name));
-	m_diag_comp_lbl->setText(format_badge("Kompozycja", core::HealthLevel::Healthy, comp_text));
-
-	// 4. Replay buffer
-	QString replay_text = (diag.replay.state == playtape::ReplayState::Buffering)
-		? QString("Aktywny (%1s bufor, szacowane: %2 MB)").arg(QString::number(diag.replay.buffer_seconds), QString::number(diag.replay.memory_usage_mb))
-		: "Gotowy do uruchomienia";
-	auto replay_level = (diag.replay.state == playtape::ReplayState::Buffering) ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
-	m_diag_replay_lbl->setText(format_badge("Replay Buffer", replay_level, replay_text));
-
-	// 5. Disk and file save
-	QString disk_text = QString("Wolne miejsce: %1 GB (%2)").arg(QString::number(diag.save.free_disk_space_gb, 'f', 1), QString::fromStdString(diag.save.target_folder));
-	auto disk_level = (diag.save.free_disk_space_gb > 2.0) ? core::HealthLevel::Healthy : core::HealthLevel::Warning;
-	m_diag_disk_lbl->setText(format_badge("Zapis i dysk", disk_level, disk_text));
-}
-
-void PlayTapeWorkspace::simulate_update_found_for_demo()
-{
-	switch_tab(WorkspaceTab::Settings);
-	if (m_update_status_lbl && m_apply_update_btn) {
-		m_update_status_lbl->setStyleSheet("background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
-		m_update_status_lbl->setText("Dostępna nowa wersja: PlayTape 0.12.0 (132 MB) • Kanał: Stable • Nowości: Rozszerzona diagnostyka HDR, optymalizacja kodeka AV1");
-		m_apply_update_btn->setEnabled(true);
-	}
 }
 
 void PlayTapeWorkspace::on_settings_smart_master_toggled(bool checked)

@@ -106,3 +106,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## T-02b / T-03 — biblioteka logiki i wspólny build (dopisane przez agenta)
 - [ ] (deweloper) `cmake -S plugins/playtape-core/logic -B build-logic && cmake --build build-logic && ctest --test-dir build-logic -C Debug` → 0 błędów.
 - [ ] (deweloper) pełny build po zmianie w `plugins/playtape-core/core/` kompiluje plugin i testy z tej samej listy plików.
+
+## A-01a1 — wyciągnięte strony Ustawień (dopisane przez agenta)
+- [ ] Ustawienia → Dźwięk: zmiana mikrofonu, trybu hotkeya, ścieżek audio, presetu głosu i dźwięku systemu działa jak wcześniej; mikser w Studio odświeża się od razu.
+- [ ] Ustawienia → Aktualizacje i diagnostyka: kanał aktualizacji, „Sprawdź aktualizacje”, eksport raportu, otwarcie logów i odświeżenie 5 domen działają; wygląd identyczny (karta, odstępy).
+- [ ] `--open-export-dialog` i (build dev) `--simulate-update-available` nadal otwierają właściwe okna z nowej strony.

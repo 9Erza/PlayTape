@@ -59,6 +59,14 @@ T-03, C-03, AU-01, R-06, C-04 są zakodowane i zbudowane; `playtape-logic` ma w�
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-01a1 · PR #4 · wyciągnięte dwie strony Ustawień z `playtape_workspace.cpp`:
+  `frontend/views/settings/diagnostics_page.*` (aktualizacje + 5 domen diagnostyki) i
+  `audio_page.*` (mikrofon, tryb hotkeya, ścieżki, preset głosu, dźwięk systemu) + wspólny
+  `frontend/tr_text.hpp`; workspace tylko tworzy strony i przekazuje `mixer_changed` /
+  `notification_requested`. `playtape_workspace.cpp`: −430 linii · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: wygląd i działanie
+  obu stron **NOT TESTED** (`MANUAL_TEST_CHECKLIST.md`)
+
 - 2026-11-27 · T-02b, T-03, C-03, AU-01, R-06, C-04 · PR #3 · T-02b: do `playtape-logic` przeniesiono
   `calculate_*` i rozdzielczości, aspect-fit, `GameIdentity`/`GameSessionInfo`, silnik highlightów
   (JSON został w pluginie); T-03: plugin i testy linkują jedną `playtape-core-static`; C-03: źródła

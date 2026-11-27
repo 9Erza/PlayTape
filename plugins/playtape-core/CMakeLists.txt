@@ -129,6 +129,11 @@ target_sources(
     frontend/no_sources_dialog.hpp
     frontend/no_sources_dialog.cpp
     frontend/studio_test_pattern_canvas.hpp
+    frontend/tr_text.hpp
+    frontend/views/settings/diagnostics_page.hpp
+    frontend/views/settings/diagnostics_page.cpp
+    frontend/views/settings/audio_page.hpp
+    frontend/views/settings/audio_page.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )
