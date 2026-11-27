@@ -157,7 +157,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
 | ⬜ | L-08b | Biblioteka: grupy „Dziś / Wczoraj / Wcześniej” lub po grze, ikony gier | P1 | M | L-08a |
-| ⬜ | UX-12 | Toast w grze po zapisie (bez kradzieży fokusu) | P1 | M | — |
+| 🧪 | UX-12 | Toast „Klip zapisany” nad grą bez kradzieży fokusu, przełącznik w Ustawieniach (PR #40; zrzut toastu OK, w grze NOT TESTED) | P1 | M | — |
 | ⬜ | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze | P1 | M | L-06 |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |

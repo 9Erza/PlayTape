@@ -1,6 +1,7 @@
 #include "playtape_workspace.hpp"
 #include "frontend/replay_status_text.hpp"
 #include "frontend/ui_tour.hpp"
+#include "frontend/overlay_toast.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -559,6 +560,8 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		Logger::info("PlayTapeWorkspace: IPC quit requested, initiating clean exit via TrayManager.");
 		frontend::TrayManager::instance().request_exit();
 	});
+	QObject::connect(&core::NotificationManager::instance(), &core::NotificationManager::toast_requested,
+			 [](const QString &text) { OverlayToast::show_message(text); });
 	QObject::connect(&core::NotificationManager::instance(), &core::NotificationManager::notification_clicked, [](const QString &action_type, const QString &target_path) {
 		if (s_instance) {
 			s_instance->on_notification_clicked(action_type, target_path);
