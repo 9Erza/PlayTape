@@ -1,4 +1,5 @@
 #include "core/encoder_manager.hpp"
+#include "core/recording_profile.hpp"
 #include "pt_check.hpp"
 #include <iostream>
 #include <filesystem>
@@ -31,9 +32,15 @@ void run_encoder_defaults_tests()
 		  << ", quality=" << defaults.recording_quality
 		  << ", RB=" << defaults.replay_buffer_seconds << "s" << std::endl;
 
-	// Test 3: Best encoder selection logic
+	// Test 3: Best encoder selection logic (DEC-1: H.264 first)
 	auto best = em.best_recommended_encoder();
 	PT_CHECK(best.has_value());
+	if (best) {
+		PT_CHECK(!best->is_av1);
+		PT_CHECK(!best->is_hevc);
+	}
+	auto recommended = core::RecordingProfileService::get_recommended_settings();
+	PT_CHECK(recommended.codec == core::VideoCodec::H264);
 	std::cout << "[PASS] Best recommended encoder: " << best->display_name
 		  << " (simple_id: " << best->simple_name << ")" << std::endl;
 

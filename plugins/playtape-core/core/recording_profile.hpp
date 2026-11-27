@@ -24,10 +24,10 @@ inline const char *video_codec_to_string(VideoCodec codec)
 inline const char *video_codec_to_display_name(VideoCodec codec)
 {
 	switch (codec) {
-	case VideoCodec::AV1: return "AV1 (Zalecany, najlepsza jakość / rozmiar)";
+	case VideoCodec::AV1: return "AV1 (Najlepsza jakość / rozmiar, wymaga nowszego sprzętu)";
 	case VideoCodec::HEVC: return "HEVC / H.265 (Wysoka wydajność)";
-	case VideoCodec::H264: return "H.264 / AVC (Maksymalna kompatybilność)";
-	default: return "AV1";
+	case VideoCodec::H264: return "H.264 / AVC (Zalecany, maksymalna kompatybilność)";
+	default: return "H.264";
 	}
 }
 
@@ -39,7 +39,10 @@ inline VideoCodec video_codec_from_string(const std::string &str)
 	if (str == "h264" || str == "avc" || str == "h.264" || str == "amd" || str == "nvenc" || str == "qsv" || str == "x264") {
 		return VideoCodec::H264;
 	}
-	return VideoCodec::AV1;
+	if (str == "av1" || str == "amd_av1" || str == "nvenc_av1" || str == "qsv_av1") {
+		return VideoCodec::AV1;
+	}
+	return VideoCodec::H264;
 }
 
 using logic::RateControlMode;
@@ -97,8 +100,8 @@ struct RecordingSettings {
 	uint32_t output_height = 1080;
 	uint32_t fps = 60;
 
-	VideoCodec codec = VideoCodec::AV1;
-	std::string encoder_id = "amd_av1";
+	VideoCodec codec = VideoCodec::H264;
+	std::string encoder_id = "x264";
 	RateControlMode rate_control = RateControlMode::CQP;
 	int quality_cqp = 22;
 	uint32_t target_bitrate_kbps = 12000;

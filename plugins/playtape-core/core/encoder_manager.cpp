@@ -127,9 +127,9 @@ bool EncoderManager::probe_encoder_functional(const std::string &obs_encoder_id)
 
 std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 {
-	// 1. Try functional Hardware AV1
+	// 1. Try functional Hardware H.264 (DEC-1: default codec for compatibility)
 	for (const auto &enc : encoders_) {
-		if (enc.is_hardware && enc.is_av1 && enc.is_functional) {
+		if (enc.is_hardware && !enc.is_av1 && !enc.is_hevc && enc.is_functional) {
 			return enc;
 		}
 	}
@@ -139,9 +139,9 @@ std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 			return enc;
 		}
 	}
-	// 3. Try functional Hardware H.264
+	// 3. Try functional Hardware AV1
 	for (const auto &enc : encoders_) {
-		if (enc.is_hardware && !enc.is_av1 && !enc.is_hevc && enc.is_functional) {
+		if (enc.is_hardware && enc.is_av1 && enc.is_functional) {
 			return enc;
 		}
 	}

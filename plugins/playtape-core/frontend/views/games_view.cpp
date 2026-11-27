@@ -143,7 +143,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	btn_row->setSpacing(12);
 
 	m_save_clip_card_btn = new QPushButton(
-		tr_text("PlayTape.GameCard.SaveClip", "Zapisz klip teraz (Alt+0)"), m_game_active_card);
+		tr_text("PlayTape.GameCard.SaveClip", "Zapisz klip teraz (F8)"), m_game_active_card);
 	m_save_clip_card_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
 	m_save_clip_card_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_save_clip_card_btn->setStyleSheet("padding: 8px 20px; font-weight: 700; font-size: 13px;");
@@ -291,7 +291,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	m_game_audio_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_audio_status_lbl);
 
-	m_game_hotkey_lbl = new QLabel("Skrót zapisu:  [ Alt + 0 ] (Ostatnie 60s)", hw_box);
+	m_game_hotkey_lbl = new QLabel("Skrót zapisu:  [ F8 ] (Ostatnie 60s)", hw_box);
 	m_game_hotkey_lbl->setStyleSheet("color: #8B7BFF; font-weight: 700; font-size: 12px;");
 	m_game_hotkey_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_hotkey_lbl);
@@ -435,12 +435,12 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 		m_game_replay_status_lbl->setText(QString("● Bufor RAM: Aktywny • %1 sekund w pamięci").arg(dur));
 		m_game_replay_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
 	} else {
-		m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F10");
+		m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F8");
 		m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
 	}
 
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
+	QString hk_str = hk.empty() ? "F8" : QString::fromStdString(hk);
 	set_hotkey(dur, hk_str);
 	auto best_enc = EncoderManager::instance().best_recommended_encoder();
 	std::string enc_name = best_enc ? best_enc->display_name : "AMD AMF AV1";
@@ -476,7 +476,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 
 void GamesView::set_hotkey(uint32_t duration_sec, const QString &hotkey)
 {
-	QString hk = hotkey.isEmpty() ? "Alt+0" : hotkey;
+	QString hk = hotkey.isEmpty() ? "F8" : hotkey;
 	bool is_buffering = (ServiceManager::instance().replay_controller().state() == ReplayState::Buffering) ||
 			    obs_frontend_replay_buffer_active();
 	if (m_game_hotkey_lbl) {
@@ -540,7 +540,7 @@ void GamesView::set_capture_status(const core::CaptureStatus &cap_status, const 
 void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 {
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
+	QString hk_str = hk.empty() ? "F8" : QString::fromStdString(hk);
 	switch (state) {
 	case ReplayState::Buffering:
 		m_save_clip_card_btn->setEnabled(true);
@@ -567,10 +567,10 @@ void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 		m_game_toggle_replay_btn->setText("Uruchom Replay");
 		m_game_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
 		m_game_toggle_replay_btn->setStyleSheet("");
-		m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F10");
+		m_game_replay_status_lbl->setText("Stan bufora: Zatrzymany • Uruchom klawiszem F8");
 		m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
 		m_game_hotkey_lbl->setText(
-			QString("Skrót zapisu:  [ %1 ] (Bufor zatrzymany — uruchom F10)").arg(hk_str));
+			QString("Skrót zapisu:  [ %1 ] (Bufor zatrzymany — uruchom F8)").arg(hk_str));
 		break;
 	}
 }

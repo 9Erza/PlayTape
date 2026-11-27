@@ -1069,7 +1069,7 @@ void PlayTapeWorkspace::setup_header()
 	layout->addWidget(m_replay_status_pill);
 
 	// Hotkey Badge
-	m_header_hotkey_badge = new QLabel("[ Alt+0 ]", m_header_frame);
+	m_header_hotkey_badge = new QLabel("[ F8 ]", m_header_frame);
 	m_header_hotkey_badge->setProperty("class", "PlayTapeHotkeyBadge");
 	m_header_hotkey_badge->setToolTip("Globalny skrót klawiszowy zapisu powtórki");
 	layout->addWidget(m_header_hotkey_badge);
@@ -1077,7 +1077,7 @@ void PlayTapeWorkspace::setup_header()
 	layout->addStretch(1);
 
 	// Save Replay Button (Single Primary Iris CTA!)
-	m_save_replay_btn = new QPushButton(tr_text("PlayTape.Header.SaveReplay", "Zapisz klip (Alt+0)"), m_header_frame);
+	m_save_replay_btn = new QPushButton(tr_text("PlayTape.Header.SaveReplay", "Zapisz klip (F8)"), m_header_frame);
 	m_save_replay_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
 	m_save_replay_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_save_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_save_replay_clicked);
@@ -3265,7 +3265,7 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 	playtape::ReplayState replay_state)
 {
 	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString hk_str = hk.empty() ? "Alt+0" : QString::fromStdString(hk);
+	QString hk_str = hk.empty() ? "F8" : QString::fromStdString(hk);
 
 	if (active_game) {
 		m_game_status_pill->setText("●  " + game_title);

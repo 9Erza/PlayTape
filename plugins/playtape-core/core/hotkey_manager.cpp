@@ -57,8 +57,8 @@ void HotkeyManager::init_definitions()
 		"SaveReplay",
 		"PlayTape.SaveReplay",
 		"Zapisz powtórkę",
-		"F10",
-		"F10",
+		"F8",
+		"F8",
 		OBS_INVALID_HOTKEY_ID,
 		false
 	});
@@ -354,7 +354,7 @@ void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 	switch (id) {
 	case PlayTapeHotkeyId::SaveReplay:
 		if (pressed) {
-			Logger::info("[Hotkey] Triggered: SaveReplay (F10/configured)");
+			Logger::info("[Hotkey] Triggered: SaveReplay (F8/configured)");
 			ReplayController::instance().RequestSaveReplay("hotkey");
 		}
 		break;

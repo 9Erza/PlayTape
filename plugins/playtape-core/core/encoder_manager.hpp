@@ -35,7 +35,7 @@ struct EncoderProfileOptions {
 	uint32_t fps = 60;
 	std::string recording_format = "hybrid_mp4";
 	std::string recording_quality = "HQ";
-	std::string encoder_simple_id = "amd_av1";
+	std::string encoder_simple_id = "x264";
 	uint32_t video_bitrate_kbps = 12000;
 	int cqp_value = 22;
 	int keyframe_interval_sec = 2;
