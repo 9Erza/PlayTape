@@ -13,6 +13,7 @@
 #include <QWidget>
 
 #include <util/bmem.h>
+#include <util/config-file.h>
 #include <util/platform.h>
 #include <algorithm>
 #include <filesystem>
