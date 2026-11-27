@@ -165,3 +165,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## P-02 — zero wybudzeń w tray (dopisane przez agenta)
 - [ ] Zminimalizuj PlayTape do zasobnika bez gry na 2 min → CPU ≈ 0%, brak skoków co 1 s w Menedżerze zadań/Process Explorerze.
 - [ ] Przywróć okno → statusy odświeżają się od razu, timer wraca do 1 s.
+
+## REL-03 — wydanie (dopisane przez agenta)
+- [ ] `.\scripts\bump-version.ps1 -Version <x.y.z> -Suffix <...>` → `.\scripts\release.ps1 -Version <x.y.z>` buduje paczki i checksumy bez sieci.
+- [ ] `.\scripts\release.ps1 -Version <x.y.z> -SkipBuild -Publish` tworzy draft release z ZIP, installerem i SHA256SUMS.

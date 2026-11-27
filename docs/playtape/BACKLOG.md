@@ -537,6 +537,9 @@ sprawdzić, że powstaje crash log OBS i minidump; poprawić łańcuchowanie fil
 ### REL-01 · Repo publiczne / źródła GPL (B-2) — **DEC-5**
 ### REL-02 · Podpis kodu instalatora i exe (certyfikat OV/EV lub Azure Trusted Signing) — właściciel
 ### REL-03 · GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`)
+**Zrobione (PR #17):** weryfikacja wersji z `playtape-version.cmake`, build portable + instalator,
+`verify-package.ps1`, `SHA256SUMS-<wersja>.txt`, notatki z najnowszego wpisu `STATUS.md`
+(lub `-NotesFile`), `gh release create` tylko z `-Publish` (domyślnie draft).
 ### REL-04 · Aktualizacje „tylko powiadomienie” (U-2)
 `P0 przed wydaniem` · `M`
 - Usuń atrapę podpisów; `UpdateManager` pyta `https://api.github.com/repos/<owner>/<repo>/releases/latest`
