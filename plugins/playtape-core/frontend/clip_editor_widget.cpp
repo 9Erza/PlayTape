@@ -1,6 +1,7 @@
 #include "clip_editor_widget.hpp"
 #include "clip_timeline_widget.hpp"
 #include "icon_helper.hpp"
+#include "tr_text.hpp"
 #include "../core/clip_export_service.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "../core/logger.hpp"
@@ -251,6 +252,19 @@ void ClipEditorWidget::setup_ui()
 	export_layout->addStretch(1);
 	main_layout->addWidget(export_card);
 
+	// ED-01: shortcut legend, and buttons never take keyboard focus so Space/I/O/J/K/L keep working
+	// after a click (a focused QPushButton would swallow Space).
+	auto *keys_hint = new QLabel(tr_text("PlayTape.Editor.KeysHint",
+					     "Spacja: odtwórz/pauza • J / K / L: −5 s / pauza / odtwórz • ← →: 1 s (Shift: 5 s) • "
+					     ", .: klatka • I / O: początek / koniec • Home / End: skocz • Ctrl+E: eksport"),
+				     this);
+	keys_hint->setStyleSheet("color: #6B778C; font-size: 11px; padding: 2px 4px;");
+	keys_hint->setWordWrap(true);
+	main_layout->addWidget(keys_hint);
+	for (auto *btn : findChildren<QPushButton *>()) {
+		btn->setFocusPolicy(Qt::NoFocus);
+	}
+
 	// Connect Export Service
 	connect(&core::ClipExportService::instance(), &core::ClipExportService::export_progress,
 		this, &ClipEditorWidget::on_export_progress);
@@ -342,7 +356,12 @@ void ClipEditorWidget::probe_media_info(const QString &file_path)
 				QStringList parts = r_fps.split('/');
 				double n = parts[0].toDouble();
 				double d = parts[1].toDouble();
-				if (d > 0) fps = QString::number(std::round(n / d));
+				if (d > 0) {
+					fps = QString::number(std::round(n / d));
+					if (n > 0) {
+						m_frame_ms = std::max<qint64>(1, static_cast<qint64>(std::round(1000.0 * d / n)));
+					}
+				}
 			}
 		} else if (type == "audio") {
 			audio_tracks++;
@@ -732,6 +751,36 @@ void ClipEditorWidget::keyPressEvent(QKeyEvent *event)
 		} else {
 			on_seek_step(1000);
 		}
+		event->accept();
+		return;
+	case Qt::Key_J:
+		on_seek_step(-5000);
+		event->accept();
+		return;
+	case Qt::Key_K:
+		if (m_native_player->is_playing()) {
+			on_play_pause_clicked();
+		}
+		event->accept();
+		return;
+	case Qt::Key_L:
+		if (!m_native_player->is_playing()) {
+			on_play_pause_clicked();
+		}
+		event->accept();
+		return;
+	case Qt::Key_Comma:
+		if (m_native_player->is_playing()) {
+			on_play_pause_clicked(); // frame stepping only makes sense while paused
+		}
+		on_seek_step(-m_frame_ms);
+		event->accept();
+		return;
+	case Qt::Key_Period:
+		if (m_native_player->is_playing()) {
+			on_play_pause_clicked();
+		}
+		on_seek_step(m_frame_ms);
 		event->accept();
 		return;
 	case Qt::Key_Home:

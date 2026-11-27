@@ -69,6 +69,7 @@ private slots:
 	void on_export_completed(bool success, const QString &output_path, const QString &error_message);
 
 private:
+	qint64 m_frame_ms = 17; // ED-01: one frame at the clip's FPS (default 60 FPS)
 	void setup_ui();
 	void update_time_display();
 	void update_range_display();
