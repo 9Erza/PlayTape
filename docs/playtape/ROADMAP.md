@@ -106,7 +106,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| ⬜ | P-01a | Skrypt pomiaru FPS/frametime (`scripts/measure-fps.ps1`) | P2 | S | — |
+| ✅ | P-01a | Skrypt pomiaru FPS/frametime (`scripts/measure-fps.ps1`, PresentMon) (PR #14; składnia PowerShell OK) | P2 | S | — |
 | ⬜ 👤 | P-01 | Pomiar wpływu na FPS w CS2 (dziś **NOT TESTED**) | P1 | — | P-01a |
 | ⬜ ❓ | B-01 | Wariant „slim” (bez CEF/usług streamingowych) + pomiar RAM/dysku | P2 | M | DEC-3 |
 | ⬜ | P-02 | Zero wybudzeń w zasobniku | P3 | S | C-04 |

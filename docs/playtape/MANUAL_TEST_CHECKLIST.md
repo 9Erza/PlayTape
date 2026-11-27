@@ -153,3 +153,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Steam uruchomiony, Wallpaper Engine/SteamVR w bibliotece → PlayTape nie pokazuje ich jako gry.
 - [ ] Sam klient LoL (bez meczu) → brak sesji gry; wejście w mecz → wykryta „League of Legends”.
 - [ ] Inny program Java (`javaw.exe`) → nie jest wykrywany; Minecraft z tytułem okna „Minecraft…” → jest.
+
+## P-01a / P-01 — pomiar FPS (dopisane przez agenta)
+- [ ] Uruchom `scripts/measure-fps.ps1 -PresentMonPath <ścieżka> -ProcessName cs2.exe -Seconds 60 -Label "..."`; dostajesz CSV i Markdown z avg FPS, 1% low, p99 frametime.
+- [ ] Wykonaj 3 przebiegi wg `M5B_REAL_WORLD_STABILITY.md` i wpisz wyniki do `STATUS.md`.
