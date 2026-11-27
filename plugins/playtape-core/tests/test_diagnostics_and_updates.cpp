@@ -170,6 +170,22 @@ void test_unicode_paths()
 		idx.initialize(); // back to the default test index for later suites
 	}
 
+	// L-05b: update SHA-256 verification and diagnostic bundle export under a Unicode path
+	{
+		const fs::path file = root / fs::path(u8"aktualizacja_ść.bin");
+		{
+			std::ofstream f(file, std::ios::binary);
+			f << "abc";
+		}
+		PT_CHECK(core::PlayTapeUpdateManager::verify_file_sha256(
+			core::to_utf8(file), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+
+		const fs::path zip = root / fs::path(u8"paczka_łąka.zip");
+		std::string err;
+		PT_CHECK(core::DiagnosticBundleService::instance().export_bundle(core::to_utf8(zip), false, err));
+		PT_CHECK(fs::exists(zip) && fs::file_size(zip) > 0);
+	}
+
 	fs::remove_all(root, ec);
 	std::cout << "[PASS] L-05 Unicode paths (RecordingDiagnostics, CrashRecoveryManager, ClipIndexManager)" << std::endl;
 }

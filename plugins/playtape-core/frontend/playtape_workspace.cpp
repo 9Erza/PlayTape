@@ -46,6 +46,7 @@
 #include "../core/crash_recovery_manager.hpp"
 #include "../core/update_manager.hpp"
 #include "../core/smart_clip_manager.hpp"
+#include "../core/path_utils.hpp"
 #include "../core/smart_clip_scheduler.hpp"
 #include "../core/cs2_gsi_provider.hpp"
 #include "../platform/windows/autostart_manager.hpp"
@@ -5244,7 +5245,7 @@ void PlayTapeWorkspace::update_recent_clip_display()
 				thumb_cand = QString::fromStdString(existing_meta->thumbnail_path);
 			} else {
 				std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(clip_path.data(), static_cast<int>(clip_path.size())), QCryptographicHash::Md5).toHex().toStdString();
-				std::string cache_thumb = (std::filesystem::path(core::ClipIndexManager::instance().get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();
+				std::string cache_thumb = core::to_utf8(core::to_path(core::ClipIndexManager::instance().get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg"));
 				if (QFile::exists(QString::fromStdString(cache_thumb))) {
 					thumb_cand = QString::fromStdString(cache_thumb);
 				} else {

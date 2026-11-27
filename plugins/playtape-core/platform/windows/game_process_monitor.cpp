@@ -1,9 +1,13 @@
 #include "game_process_monitor.hpp"
+#include "../../core/path_utils.hpp"
 #include "core/logger.hpp"
 
 #include <util/windows/window-helpers.h>
 #include <filesystem>
 #include <algorithm>
+
+using playtape::core::to_path;
+using playtape::core::to_utf8;
 
 namespace fs = std::filesystem;
 
@@ -51,7 +55,7 @@ bool GameProcessMonitor::query_process_info(uint32_t pid,
 		out_path = std::wstring(path_buffer, path_len);
 		try {
 			fs::path p(out_path);
-			out_name = p.filename().string();
+			out_name = to_utf8(p.filename());
 		} catch (...) {
 			size_t last_slash = out_path.find_last_of(L"\\/");
 			if (last_slash != std::wstring::npos) {

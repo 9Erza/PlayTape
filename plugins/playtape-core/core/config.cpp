@@ -1,4 +1,5 @@
 #include "config.hpp"
+#include "path_utils.hpp"
 #include "logger.hpp"
 
 #include <obs-module.h>
@@ -6,6 +7,9 @@
 #include <util/bmem.h>
 #include <util/platform.h>
 #include <filesystem>
+
+using playtape::core::to_path;
+using playtape::core::to_utf8;
 
 namespace playtape {
 
@@ -19,7 +23,7 @@ bool Config::load()
 {
 	if (!obs_current_module()) {
 		if (config_path_.empty()) {
-			config_path_ = (std::filesystem::temp_directory_path() / "playtape_test_config.json").string();
+			config_path_ = to_utf8((std::filesystem::temp_directory_path() / "playtape_test_config.json"));
 		}
 	} else {
 		char *path = obs_module_config_path("config.json");
@@ -161,7 +165,7 @@ bool Config::save() const
 {
 	if (config_path_.empty()) {
 		if (!obs_current_module()) {
-			const_cast<Config *>(this)->config_path_ = (std::filesystem::temp_directory_path() / "playtape_test_config.json").string();
+			const_cast<Config *>(this)->config_path_ = to_utf8((std::filesystem::temp_directory_path() / "playtape_test_config.json"));
 		} else {
 			char *path = obs_module_config_path("config.json");
 			if (!path) {

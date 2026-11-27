@@ -1,4 +1,5 @@
 #include "update_manager.hpp"
+#include "path_utils.hpp"
 #include "diagnostics_service.hpp"
 #include "replay_controller.hpp"
 #include "playtape_version.hpp"
@@ -158,8 +159,8 @@ UpdateCheckStatus PlayTapeUpdateManager::parse_manifest(const std::string &manif
 	std::string json_content = manifest_json_or_path;
 
 	std::error_code ec;
-	if (std::filesystem::exists(std::filesystem::path(manifest_json_or_path), ec)) {
-		std::ifstream in(manifest_json_or_path);
+	if (std::filesystem::exists(to_path(manifest_json_or_path), ec)) {
+		std::ifstream in(to_path(manifest_json_or_path));
 		if (!in.is_open()) {
 			error_msg = "Nie można otworzyć pliku manifestu aktualizacji: " + manifest_json_or_path;
 			return UpdateCheckStatus::InvalidManifest;
@@ -261,7 +262,7 @@ bool PlayTapeUpdateManager::verify_file_sha256(const std::string &file_path, con
 	}
 
 #ifdef _WIN32
-	HANDLE hFile = CreateFileA(file_path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+	HANDLE hFile = CreateFileW(to_path(file_path).wstring().c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
 				   OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
 	if (hFile == INVALID_HANDLE_VALUE) {
 		return false;
@@ -316,7 +317,7 @@ bool PlayTapeUpdateManager::verify_package_authenticity(const std::string &file_
 						       std::string &error_msg)
 {
 	std::error_code ec;
-	if (!std::filesystem::exists(std::filesystem::path(file_path), ec)) {
+	if (!std::filesystem::exists(to_path(file_path), ec)) {
 		error_msg = "Plik pakietu aktualizacji nie istnieje: " + file_path;
 		return false;
 	}
@@ -335,7 +336,7 @@ bool PlayTapeUpdateManager::verify_package_authenticity(const std::string &file_
 
 #ifdef _WIN32
 	if (is_pe_installer) {
-		std::wstring wpath = std::filesystem::path(file_path).wstring();
+		std::wstring wpath = to_path(file_path).wstring();
 
 		WINTRUST_FILE_INFO FileData{};
 		FileData.cbStruct = sizeof(WINTRUST_FILE_INFO);
@@ -383,19 +384,19 @@ bool PlayTapeUpdateManager::verify_package_authenticity(const std::string &file_
 bool PlayTapeUpdateManager::validate_zip_structure(const std::string &zip_path, std::string &error_msg)
 {
 	std::error_code ec;
-	if (!std::filesystem::exists(std::filesystem::path(zip_path), ec)) {
+	if (!std::filesystem::exists(to_path(zip_path), ec)) {
 		error_msg = "Archiwum aktualizacji ZIP nie istnieje.";
 		return false;
 	}
 
-	auto sz = std::filesystem::file_size(std::filesystem::path(zip_path), ec);
+	auto sz = std::filesystem::file_size(to_path(zip_path), ec);
 	if (sz < 22) { // Minimum valid ZIP end record size
 		error_msg = "Uszkodzone lub niekompletne archiwum ZIP (rozmiar < 22 bajtów).";
 		return false;
 	}
 
 	// Read first 4 bytes to check ZIP signature (PK\x03\x04 or PK\x05\x06)
-	std::ifstream in(zip_path, std::ios::binary);
+	std::ifstream in(to_path(zip_path), std::ios::binary);
 	if (!in.is_open()) {
 		error_msg = "Nie można otworzyć archiwum ZIP.";
 		return false;
@@ -456,7 +457,7 @@ bool PlayTapeUpdateManager::prepare_portable_update(const std::string &portable_
 						   std::string &error_msg)
 {
 	std::error_code ec;
-	std::filesystem::path root = std::filesystem::path(app_root_dir);
+	std::filesystem::path root = to_path(app_root_dir);
 	if (!std::filesystem::exists(root, ec)) {
 		error_msg = "Katalog aplikacji PlayTape nie istnieje: " + app_root_dir;
 		return false;
@@ -484,7 +485,7 @@ bool PlayTapeUpdateManager::prepare_portable_update(const std::string &portable_
 
 	// 3. Write recovery & updater batch script
 	std::filesystem::path script_path = root / "update_portable.bat";
-	std::ofstream bat(script_path);
+	std::ofstream bat(to_path(script_path));
 	if (!bat.is_open()) {
 		error_msg = "Nie udało się utworzyć skryptu aktualizacyjnego update_portable.bat.";
 		return false;
@@ -498,7 +499,7 @@ bool PlayTapeUpdateManager::prepare_portable_update(const std::string &portable_
 	    << "powershell -NoProfile -Command \"Expand-Archive -Path '" << portable_zip_path << "' -DestinationPath '" << app_root_dir << "' -Force\"\n"
 	    << "if %errorlevel% neq 0 (\n"
 	    << "    echo BLAD: Rozpakowanie nie powiodlo sie! Przywracanie kopii zapasowej...\n"
-	    << "    xcopy /e /y \"" << backup_dir.string() << "\\*\" \"" << app_root_dir << "\\\"\n"
+	    << "    xcopy /e /y \"" << to_utf8(backup_dir) << "\\*\" \"" << app_root_dir << "\\\"\n"
 	    << "    pause\n"
 	    << "    exit /b 1\n"
 	    << ")\n"
@@ -508,7 +509,7 @@ bool PlayTapeUpdateManager::prepare_portable_update(const std::string &portable_
 	    << "exit /b 0\n";
 
 	bat.close();
-	out_script_path = script_path.string();
+	out_script_path = to_utf8(script_path);
 
 	DiagnosticsService::instance().info("UpdateManager", "PortableUpdatePrepared",
 					   "Prepared portable update script: " + out_script_path);
@@ -520,8 +521,8 @@ bool PlayTapeUpdateManager::rollback_portable_update(const std::string &backup_d
 						     std::string &error_msg)
 {
 	std::error_code ec;
-	std::filesystem::path backup = std::filesystem::path(backup_dir);
-	std::filesystem::path root = std::filesystem::path(app_root_dir);
+	std::filesystem::path backup = to_path(backup_dir);
+	std::filesystem::path root = to_path(app_root_dir);
 
 	if (!std::filesystem::exists(backup, ec)) {
 		error_msg = "Katalog kopii zapasowej nie istnieje: " + backup_dir;
