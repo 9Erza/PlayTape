@@ -8,6 +8,7 @@
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/highlight_rules.hpp"
 #include "playtape/logic/recording_math.hpp"
+#include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
@@ -311,6 +312,17 @@ static void test_encoder_selection()
 	std::cout << "[PASS] logic: short GPU name (UX-08)" << std::endl;
 }
 
+static void test_replay_status()
+{
+	PT_CHECK(replay_status_kind(false, false, true) == ReplayStatusKind::WaitingForGame);
+	PT_CHECK(replay_status_kind(false, false, false) == ReplayStatusKind::Off);
+	PT_CHECK(replay_status_kind(true, false, true) == ReplayStatusKind::Buffering);
+	PT_CHECK(replay_status_kind(true, false, false) == ReplayStatusKind::Buffering); // manual start
+	PT_CHECK(replay_status_kind(true, true, true) == ReplayStatusKind::Saving);
+	PT_CHECK(replay_status_kind(false, true, false) == ReplayStatusKind::Saving);
+	std::cout << "[PASS] logic: replay status kind (UX-09)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -323,6 +335,7 @@ int main()
 	test_capture_source_plan();
 	test_audio_channels();
 	test_encoder_selection();
+	test_replay_status();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

@@ -72,6 +72,7 @@ private:
 
 	QFrame *m_game_empty_card = nullptr;
 	QLabel *m_game_empty_subtitle = nullptr;
+	QLabel *m_hero_badge = nullptr;
 
 	QLabel *m_game_replay_status_lbl = nullptr;
 	QLabel *m_game_encoder_lbl = nullptr;
