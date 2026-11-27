@@ -31,6 +31,8 @@ class AudioMixerCard;
 class ClipEditorWidget;
 class HotkeyRowWidget;
 class ClipLibraryWidget;
+class DiagnosticsSettingsPage;
+class AudioSettingsPage;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -179,24 +181,11 @@ private slots:
 
 	// Audio Settings Slots (M2-D)
 	void on_open_audio_settings_requested();
-	void on_settings_mic_device_changed(int index);
-	void on_settings_mic_hotkey_changed(int index);
-	void on_settings_audio_track_changed(int index);
-	void on_settings_system_audio_toggled(bool checked);
-	void on_settings_voice_preset_toggled(bool checked);
-	void on_settings_advanced_filters_clicked();
 
 	// M4-A Diagnostics & Safe Updates Slots
-	void on_check_updates_clicked();
-	void on_apply_update_clicked();
-	void on_update_channel_changed(int index);
-	void on_export_diagnostics_clicked();
-	void on_open_logs_clicked();
 	void on_crash_details_clicked();
 	void on_crash_dismiss_clicked();
 	void on_crash_open_folder_clicked();
-	void update_diagnostics_ui();
-	void simulate_update_found_for_demo();
 
 	// M4-E Recording Engine & Profiles Slots
 	void on_settings_display_changed(int index);
@@ -432,12 +421,8 @@ private:
 	QLabel *m_recording_status_msg = nullptr;
 	bool m_updating_recording_ui = false;
 
-	// Audio Settings View Widgets (M2-D)
-	QComboBox *m_settings_mic_device_combo = nullptr;
-	QComboBox *m_settings_mic_hotkey_combo = nullptr;
-	QComboBox *m_settings_audio_track_combo = nullptr;
-	QCheckBox *m_settings_system_audio_box = nullptr;
-	QCheckBox *m_settings_voice_preset_box = nullptr;
+	// Audio Settings View (A-01a: page extracted to frontend/views/settings/)
+	AudioSettingsPage *m_audio_settings_page = nullptr;
 
 	// Background Runtime Widgets (M3-E)
 	QCheckBox *m_autostart_checkbox = nullptr;
@@ -448,18 +433,8 @@ private:
 	QCheckBox *m_notify_errors_checkbox = nullptr;
 	QPushButton *m_about_btn = nullptr;
 
-	// Diagnostics & Safe Updates Widgets (M4-A)
-	QComboBox *m_update_channel_combo = nullptr;
-	QPushButton *m_check_updates_btn = nullptr;
-	QPushButton *m_apply_update_btn = nullptr;
-	QLabel *m_update_status_lbl = nullptr;
-	QLabel *m_diag_game_lbl = nullptr;
-	QLabel *m_diag_source_lbl = nullptr;
-	QLabel *m_diag_comp_lbl = nullptr;
-	QLabel *m_diag_replay_lbl = nullptr;
-	QLabel *m_diag_disk_lbl = nullptr;
-	QPushButton *m_export_diagnostics_btn = nullptr;
-	QPushButton *m_open_logs_btn = nullptr;
+	// Diagnostics & Safe Updates (A-01a: page extracted to frontend/views/settings/)
+	DiagnosticsSettingsPage *m_diagnostics_page = nullptr;
 
 	// Smart Clips Widgets (M4-B)
 	QCheckBox *m_smart_master_check = nullptr;
