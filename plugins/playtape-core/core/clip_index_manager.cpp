@@ -484,7 +484,9 @@ ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path,
 	meta.created_at = now_sec;
 	meta.is_missing = false;
 
-	if (identity.is_valid() && !identity.game_name.empty()) {
+	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
+	// while the replay was being saved.
+	if (!identity.game_name.empty()) {
 		meta.game_id = identity.game_name;
 		meta.game_name = identity.game_name;
 	} else {
@@ -518,7 +520,9 @@ ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
 	meta.created_at = now_sec;
 	meta.is_missing = false;
 
-	if (identity.is_valid() && !identity.game_name.empty()) {
+	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
+	// while the replay was being saved.
+	if (!identity.game_name.empty()) {
 		meta.game_id = identity.game_name;
 		meta.game_name = identity.game_name;
 	} else {
