@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · REL-05/06/07 · PR #18 · `docs/playtape/PRIVACY.md` (co wysyła aplikacja:
+  domyślnie nic; lokalne wyjątki GSI/LoL), README linkuje Privacy/Architecture;
+  `ARCHITECTURE.md` ma sekcję „Stan po M7” (wątki, config, replay, capture, audio, smart
+  clips, wydania); `DEVELOPMENT.md` opisuje `playtape-logic`, `playtape-core-static`,
+  testy i `release.ps1`; `SAFE_MODE_PROPOSAL.md` opisuje tryb awaryjny po 2 crashach ·
+  tylko dokumentacja · test właściciela: zrzuty ekranu do README **NOT TESTED**
+
 - 2026-11-27 · REL-03 · PR #17 · `scripts/release.ps1`: sprawdza wersję w
   `playtape-version.cmake`, buduje portable + instalator, uruchamia `verify-package.ps1`,
   zapisuje `SHA256SUMS-<wersja>.txt` i notatki z najnowszego wpisu `STATUS.md` (lub `-NotesFile`);

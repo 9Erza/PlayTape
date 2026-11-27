@@ -11,6 +11,8 @@ the OBS Project.
 
 - **Status:** v0.18.2 (private development) — see [docs/playtape/STATUS.md](docs/playtape/STATUS.md)
 - **Roadmap:** [docs/playtape/ROADMAP.md](docs/playtape/ROADMAP.md)
+- **Privacy (PL):** [docs/playtape/PRIVACY.md](docs/playtape/PRIVACY.md) — no accounts, cloud or telemetry
+- **Architecture (PL):** [docs/playtape/ARCHITECTURE.md](docs/playtape/ARCHITECTURE.md)
 - **Product vision (PL):** [docs/playtape/PRODUCT_VISION.md](docs/playtape/PRODUCT_VISION.md)
 - **Build & run (PL):** [docs/playtape/DEVELOPMENT.md](docs/playtape/DEVELOPMENT.md)
 - **For AI agents / contributors:** [AGENTS.md](AGENTS.md)

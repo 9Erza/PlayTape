@@ -110,6 +110,32 @@ cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\
 
 ---
 
+## 4b. Logika bez OBS/Qt i testy
+
+Czysta logika jest w `plugins/playtape-core/logic/` i buduje się samodzielnie:
+
+```powershell
+cmake -S plugins/playtape-core/logic -B build-logic
+cmake --build build-logic
+ctest --test-dir build-logic -C Debug --output-on-failure
+```
+
+Plugin i `test-playtape-core` linkują jedną bibliotekę `playtape-core-static`;
+nowe wspólne źródła dopisujesz tylko w `plugins/playtape-core/CMakeLists.txt`.
+Testy główne: `build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe`
+(uruchamiają się bezgłowo, `QT_QPA_PLATFORM=minimal`).
+
+## 4c. Wydanie
+
+```powershell
+.\scripts\bump-version.ps1 -Version 0.19.0 -Suffix ""
+.\scripts\release.ps1 -Version 0.19.0                 # build + checksumy + notatki lokalnie
+.\scripts\release.ps1 -Version 0.19.0 -SkipBuild -Publish   # draft GitHub Release
+```
+
+`release.ps1` używa `gh` tylko z `-Publish`; bez tej flagi nic nie idzie do sieci.
+Dźwięki powiadomień można wygenerować ponownie: `python scripts/generate-sounds.py`.
+
 ## 5. Standardy Kodu i Narzędzia
 
 - **C / libobs**: C11, zachowanie stylu OBS Studio (8-spacyjne taby, formatowanie wg `.clang-format`).
