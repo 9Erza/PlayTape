@@ -30,6 +30,12 @@ extern "C" obs_module_t *obs_current_module(void)
 	return nullptr;
 }
 
+// Standalone stub for the plugin's locale lookup (OBS_MODULE_USE_DEFAULT_LOCALE in plugin_main.cpp)
+extern "C" const char *obs_module_text(const char *lookup_string)
+{
+	return lookup_string;
+}
+
 #ifdef _WIN32
 #include <windows.h>
 #endif

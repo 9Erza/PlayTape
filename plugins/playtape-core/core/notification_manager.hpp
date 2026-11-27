@@ -22,6 +22,7 @@ public:
 	void notify_replay_error(const std::string &error_msg);
 	void notify_low_disk(uint64_t free_mb, const std::string &folder_path);
 	void notify_capture_lost(const std::string &game_title);
+	void notify_capture_fallback(const std::string &game_title);
 
 	// Periodic check for recording drive capacity
 	void check_disk_space(const std::string &recordings_path);

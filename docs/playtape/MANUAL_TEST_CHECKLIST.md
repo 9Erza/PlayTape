@@ -64,3 +64,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Dwie różne gry z tym samym plikiem exe (np. `game.exe`) w różnych folderach dostają osobne profile.
 - [ ] Smart Clips: gdy zapis smart clipu zostanie odrzucony (np. trwa ręczny zapis), następny ręczny klip nie jest oznaczony jako smart clip.
 - [ ] Głośność gry z profilu (np. 85%) jest widoczna w mikserze po wykryciu gry.
+
+## C-01 — fallback do Window Capture (dopisane przez agenta)
+- [ ] Gra z zablokowanym hakiem (np. CS2 bez `-allow_third_party_software`) przy działającym buforze → po ok. 8 s obraz z WGC, powiadomienie w zasobniku, klip nie jest czarny.
+- [ ] Fallback nie następuje w trakcie zapisu klipu.
+- [ ] Po ponownym uruchomieniu tej gry od razu używany jest Window Capture; ręczny wybór metody w Studio nadal wygrywa.

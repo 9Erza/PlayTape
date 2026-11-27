@@ -663,6 +663,27 @@ bool GameProfileManager::update_capture_method(const std::string &profile_id, Ca
 	return true;
 }
 
+bool GameProfileManager::update_active_capture_method(const std::string &profile_id, CaptureMethod method)
+{
+	GameProfile to_notify;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = profiles_.find(profile_id);
+		if (it == profiles_.end()) {
+			return false;
+		}
+		it->second.capture_method = method;
+		it->second.active_capture_method = method;
+		it->second.updated_at = current_epoch_seconds();
+		to_notify = it->second;
+		save();
+	}
+	Logger::info("GameProfileManager: Profile '" + profile_id + "' automatic capture method: " +
+		     capture_method_to_string(method));
+	notify_listeners(to_notify);
+	return true;
+}
+
 bool GameProfileManager::update_aspect_ratio_mode(const std::string &profile_id, AspectRatioMode mode)
 {
 	GameProfile to_notify;

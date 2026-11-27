@@ -1,6 +1,7 @@
 #include "notification_manager.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include <obs-module.h>
 #include <windows.h>
 #include <filesystem>
 
@@ -139,6 +140,26 @@ void NotificationManager::notify_capture_lost(const std::string &game_title)
 		              .arg(QString::fromStdString(game_title));
 
 		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Warning, 5000);
+	}
+}
+
+void NotificationManager::notify_capture_fallback(const std::string &game_title)
+{
+	auto &cfg = Config::instance().data();
+	if (!cfg.notifications_enabled || !cfg.notify_on_errors) {
+		return;
+	}
+
+	m_last_notification_type = "capture_fallback";
+
+	if (m_tray_icon && m_tray_icon->isVisible()) {
+		const auto text = [](const char *key) {
+			const char *t = obs_module_text(key);
+			return QString::fromUtf8(t ? t : key);
+		};
+		QString title = text("PlayTape.Notif.CaptureFallbackTitle");
+		QString msg = text("PlayTape.Notif.CaptureFallbackBody").arg(QString::fromStdString(game_title));
+		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Information, 5000);
 	}
 }
 

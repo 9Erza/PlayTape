@@ -306,5 +306,36 @@ void run_capture_state_tests()
 		fs::remove(test_tmp);
 	}
 
+	// C-01: Game Capture -> Window Capture fallback decision
+	{
+		using CSM = CaptureStateManager;
+		const int64_t t = CSM::kFallbackNoFramesMs;
+		// Active buffer (Idle/Saved save state) + no frames long enough -> fallback
+		PT_CHECK(CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t, ReplaySaveOperationState::Idle));
+		PT_CHECK(CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t + 1, ReplaySaveOperationState::Saved));
+		// Not long enough yet
+		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t - 1, ReplaySaveOperationState::Idle));
+		// Save in progress -> never switch sources
+		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t * 2, ReplaySaveOperationState::Saving));
+		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t * 2, ReplaySaveOperationState::SaveRequested));
+		// Manual override -> user choice wins
+		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, true, t * 2, ReplaySaveOperationState::Idle));
+		// Already on Window/Display capture
+		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::WindowCapture, false, t * 2, ReplaySaveOperationState::Idle));
+		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::DisplayCapture, false, t * 2, ReplaySaveOperationState::Idle));
+
+		// Persisting the fallback must not set manual_override
+		GameIdentity fb;
+		fb.pid = 4242;
+		fb.exe_name = "fallback_test.exe";
+		fb.game_name = "Fallback Test";
+		auto prof = GameProfileManager::instance().get_or_create_profile_for_game(fb);
+		PT_CHECK(GameProfileManager::instance().update_active_capture_method(prof.profile_id, CaptureMethod::WindowCapture));
+		auto reloaded = GameProfileManager::instance().find_profile(prof.profile_id);
+		PT_CHECK(reloaded.has_value() && reloaded->active_capture_method == CaptureMethod::WindowCapture &&
+			 !reloaded->manual_override);
+		std::cout << "[PASS] C-01: Window Capture fallback decision (buffer active, saving, manual override)" << std::endl;
+	}
+
 	std::cout << "All M2-C Capture State & Real-Game Reliability tests PASSED!" << std::endl;
 }

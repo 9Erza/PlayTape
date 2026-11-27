@@ -31,6 +31,8 @@ public:
 
 	GameProfile get_or_create_profile_for_game(const GameIdentity &identity);
 	bool save_or_update_profile(const GameProfile &profile);
+	// C-01: remember an automatic capture fallback without marking it as a manual override
+	bool update_active_capture_method(const std::string &profile_id, CaptureMethod method);
 	bool delete_profile(const std::string &profile_id);
 
 	std::string active_profile_id() const;
