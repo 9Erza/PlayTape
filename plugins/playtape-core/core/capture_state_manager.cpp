@@ -6,6 +6,7 @@
 #include "logger.hpp"
 #include "notification_manager.hpp"
 #include "window_string.hpp"
+#include "main_thread.hpp"
 
 #include "playtape/logic/capture_source_plan.hpp"
 
@@ -14,6 +15,9 @@
 #include <obs.h>
 #include <util/platform.h>
 #include <util/dstr.h>
+
+#include <QCoreApplication>
+#include <QTimer>
 
 #include <algorithm>
 #include <chrono>
@@ -105,6 +109,95 @@ CaptureStateManager &CaptureStateManager::instance()
 	return s_instance;
 }
 
+// C-04: hook capture source signals. They may arrive from the capture thread, so the
+// state machine is always ticked on the Qt main thread.
+void CaptureStateManager::on_capture_source_hooked(void *data, calldata_t *)
+{
+	auto *mgr = static_cast<CaptureStateManager *>(data);
+	if (!mgr) {
+		return;
+	}
+	core::post_to_main([mgr]() { mgr->handle_capture_source_signal(true); });
+}
+
+void CaptureStateManager::on_capture_source_unhooked(void *data, calldata_t *)
+{
+	auto *mgr = static_cast<CaptureStateManager *>(data);
+	if (!mgr) {
+		return;
+	}
+	core::post_to_main([mgr]() { mgr->handle_capture_source_signal(false); });
+}
+
+void CaptureStateManager::handle_capture_source_signal(bool hooked)
+{
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		status_.is_hooked = hooked;
+		last_was_hooked_ = false;
+		if (!hooked) {
+			no_frames_since_ms_ = 0;
+		}
+	}
+	Logger::debug(std::string("CaptureStateManager: OBS capture signal '") +
+		      (hooked ? "hooked" : "unhooked") + "'.");
+	tick();
+}
+
+void CaptureStateManager::watch_capture_source(obs_source_t *source)
+{
+	if (source == watched_source_) {
+		return;
+	}
+	unwatch_capture_source();
+	if (!source) {
+		return;
+	}
+
+	watched_source_ = obs_source_get_ref(source);
+	if (!watched_source_) {
+		return;
+	}
+
+	if (signal_handler_t *sh = obs_source_get_signal_handler(source)) {
+		signal_handler_connect(sh, "hooked", on_capture_source_hooked, this);
+		signal_handler_connect(sh, "unhooked", on_capture_source_unhooked, this);
+	}
+}
+
+void CaptureStateManager::unwatch_capture_source()
+{
+	if (!watched_source_) {
+		return;
+	}
+	if (signal_handler_t *sh = obs_source_get_signal_handler(watched_source_)) {
+		signal_handler_disconnect(sh, "hooked", on_capture_source_hooked, this);
+		signal_handler_disconnect(sh, "unhooked", on_capture_source_unhooked, this);
+	}
+	obs_source_release(watched_source_);
+	watched_source_ = nullptr;
+}
+
+void CaptureStateManager::start_frame_timer()
+{
+	if (!frame_timer_) {
+		frame_timer_ = new QTimer(qApp);
+		frame_timer_->setInterval(1000);
+		frame_timer_->setTimerType(Qt::CoarseTimer);
+		QObject::connect(frame_timer_, &QTimer::timeout, qApp, [this]() { tick(); });
+	}
+	if (!frame_timer_->isActive()) {
+		frame_timer_->start();
+	}
+}
+
+void CaptureStateManager::stop_frame_timer()
+{
+	if (frame_timer_ && frame_timer_->isActive()) {
+		frame_timer_->stop();
+	}
+}
+
 bool CaptureStateManager::initialize()
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -126,6 +219,8 @@ bool CaptureStateManager::initialize()
 
 void CaptureStateManager::shutdown()
 {
+	stop_frame_timer();
+	unwatch_capture_source();
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		if (!initialized_) {
@@ -361,11 +456,15 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			}
 		}
 
+		// C-04: frame-size polling only while the game is in front.
+		start_frame_timer();
+
 		tick();
 		break;
 	}
 
 	case GameSessionState::GameRunningBackground: {
+		stop_frame_timer();
 		CaptureStatus notify_status;
 		bool should_notify = false;
 		{
@@ -380,6 +479,8 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 
 	case GameSessionState::GameExited:
 	case GameSessionState::NotRunning: {
+		stop_frame_timer();
+		unwatch_capture_source();
 		CaptureStatus notify_status;
 		bool should_notify = false;
 		{
@@ -483,6 +584,7 @@ bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
 			if (plan.action == logic::CaptureSourcePlan::Action::Reuse) {
 				// Same kind: just update settings
 				mark_playtape_managed(existing_src);
+				watch_capture_source(existing_src);
 				obs_source_update(existing_src, settings);
 				obs_data_release(settings);
 				return true;
@@ -502,6 +604,7 @@ bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
 	}
 
 	mark_playtape_managed(new_source);
+	watch_capture_source(new_source);
 
 	obs_sceneitem_t *new_item = obs_scene_add(scene, new_source);
 	if (new_item) {
@@ -626,6 +729,7 @@ void CaptureStateManager::tick()
 						should_notify = update_state_internal(CaptureState::Preparing, "Przygotowywanie źródła przechwytywania...", notify_status);
 					} else {
 						obs_source_t *src = obs_sceneitem_get_source(capture_item);
+						watch_capture_source(src);
 						uint32_t w = obs_source_get_width(src);
 						uint32_t h = obs_source_get_height(src);
 

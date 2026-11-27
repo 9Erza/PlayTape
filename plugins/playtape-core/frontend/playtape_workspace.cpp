@@ -3150,7 +3150,8 @@ void PlayTapeWorkspace::refresh_status()
 	if (m_is_fixture_mode) {
 		return;
 	}
-	ServiceManager::instance().capture_manager().tick();
+	// C-04: CaptureStateManager drives itself (source signals + 1 Hz timer only while a
+	// game runs); the UI timer must not advance the capture state machine.
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
