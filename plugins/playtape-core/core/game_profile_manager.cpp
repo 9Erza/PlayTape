@@ -432,8 +432,16 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 					}
 				}
 				save();
+				return existing;
 			}
-			return existing;
+
+			// Legacy profile without an install dir, or an identity without a path: we cannot
+			// tell installs apart, so reuse the existing profile.
+			if (existing.install_dir.empty() || identity.exe_path.empty()) {
+				return existing;
+			}
+			// Same exe name in a different, non-relocated directory: a different game. Fall
+			// through so a separate profile is created (e.g. two indie titles shipping game.exe).
 		}
 		// If multiple different games have the same exe_name (e.g. game.exe), DO NOT merge!
 	}
