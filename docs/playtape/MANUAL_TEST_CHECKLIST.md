@@ -139,3 +139,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## A-01d1 — karta zaznaczonego źródła (dopisane przez agenta)
 - [ ] Studio → zaznacz źródło: nazwa/typ/widoczność/blokada/pozycja/skala są poprawne; przyciski Dopasuj/Wyśrodkuj/Rozciągnij/Resetuj działają.
 - [ ] Właściwości… i Filtry… otwierają okna OBS dla wybranego źródła.
+
+## SC-04 — polling LoL tylko w meczu (dopisane przez agenta)
+- [ ] Smart Clips włączone, sam klient LoL (bez meczu) → brak zapytań do `127.0.0.1:2999` (Procmon / log).
+- [ ] Wejście w mecz LoL → polling startuje, zdarzenia (Baron/Dragon/Ace) pojawiają się w diagnostyce; wyjście z meczu → polling się zatrzymuje.

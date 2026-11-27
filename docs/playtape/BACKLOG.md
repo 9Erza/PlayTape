@@ -464,7 +464,8 @@
 `P2` · `S` · zależności: R-04
 - Start providera LoL, gdy wykryto `League of Legends.exe` (mecz), stop przy `GameExited`.
   Bez pollingu przy samym kliencie.
-- **Akceptacja:** [ ] test: brak sesji LoL → provider nie działa.
+- **Akceptacja:** [x] test: brak sesji LoL → provider nie działa (`has_lol_session()` false,
+  `is_lol_running()` false; start dopiero przy sesji `League of Legends.exe`, stop po `GameExited`).
 
 ### AU-02 · Podwójny dźwięk gry (AU-2)
 `P2` · `S` · zależności: AU-01

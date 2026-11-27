@@ -47,6 +47,8 @@ public:
 	bool is_lol_running() const;
 	bool is_lol_connected() const;
 	std::string lol_status() const;
+	// SC-04: true only while a League of Legends match is in an active session.
+	bool has_lol_session() const;
 
 	std::string combined_telemetry_status() const;
 
@@ -72,6 +74,7 @@ private:
 
 	bool initialized_ = false;
 	bool test_mode_ = false;
+	bool lol_session_active_ = false;
 
 	std::unique_ptr<CS2GameEventProvider> cs2_provider_;
 	std::unique_ptr<LoLGameEventProvider> lol_provider_;

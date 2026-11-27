@@ -570,6 +570,29 @@ void test_smart_clips_manager_end_to_end()
 	cfg.smart_cs2_enabled = true;
 	cfg.smart_lol_enabled = true;
 
+	// SC-04: the LoL provider is tied to an active League of Legends match session,
+	// not to the client or Smart Clips being enabled.
+	{
+		playtape::GameSessionInfo lol_session;
+		lol_session.identity.game_name = "League of Legends";
+		lol_session.identity.exe_name = "League of Legends.exe";
+		lol_session.state = playtape::GameSessionState::GameRunningForeground;
+		mgr.handle_game_session_changed(lol_session);
+		PT_CHECK(mgr.has_lol_session());
+		PT_CHECK(!mgr.is_lol_running()); // test mode never opens a socket
+
+		playtape::GameSessionInfo other_session;
+		other_session.identity.game_name = "Counter-Strike 2";
+		other_session.state = playtape::GameSessionState::GameRunningForeground;
+		mgr.handle_game_session_changed(other_session);
+		PT_CHECK(!mgr.has_lol_session());
+
+		playtape::GameSessionInfo exited = lol_session;
+		exited.state = playtape::GameSessionState::GameExited;
+		mgr.handle_game_session_changed(exited);
+		PT_CHECK(!mgr.has_lol_session());
+	}
+
 	// Earlier scheduler tests force-flushed tasks in test mode that never got a file.
 	core::SmartClipScheduler::instance().clear_awaiting_saves();
 

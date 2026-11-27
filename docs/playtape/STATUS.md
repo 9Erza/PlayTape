@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · SC-04 · PR #11 · provider LoL nie startuje już z samym włączonym Smart Clips:
+  `SmartClipManager` śledzi `lol_session_active_` (sesja `League of Legends.exe`), startuje
+  polling tylko podczas meczu i zatrzymuje po `GameExited`/przełączeniu na inną grę; klient LoL
+  nie uruchamia pollingu. Dodany test `has_lol_session()` / `is_lol_running()` ·
+  skompilowane: **tak**, `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela:
+  w prawdziwym meczu **NOT TESTED**
+
 - 2026-11-27 · A-01d1 · PR #10 · karta zaznaczonego źródła w Studio wyciągnięta do
   `frontend/views/selected_source_card.*`: etykiety źródła/typu/transformacji, przyciski
   dopasuj/wyśrodkuj/rozciągnij/resetuj oraz właściwości/filtry (sygnały do workspace).
