@@ -45,7 +45,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | ✅ | SC-02 | Buforowanie żądań HTTP w GSI (PR #2, zbudowane, testy PASS) | P1 | S | — |
 | 🧪 | L-05 | Ścieżki Unicode (manifest UTF-8 + helper ścieżek) (PR #2: manifest, `path_utils.hpp`, ClipIndex/CrashRecovery/Diagnostics/RecordingDiagnostics; zbudowane, testy PASS) | P1 | S+M | — |
 | ⬜ | L-05b | Pozostałe miejsca `path(std::string)` / `.string()` (update_manager, diagnostic_bundle, game_catalog, autostart, workspace) → `to_path`/`to_utf8` | P2 | S | L-05 |
-| ⬜ | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” | P2 | S | R-03 |
+| 🧪 | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” (PR #2, zbudowane, testy PASS) | P2 | S | R-03 |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny 0.18.x wg `MANUAL_TEST_CHECKLIST.md` | — | — | U-01, R-01 |
 
 ## M7 — Architektura pod autonomiczny rozwój

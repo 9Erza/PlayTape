@@ -804,6 +804,17 @@ void ReplayController::handle_game_session_changed(const GameSessionInfo &sessio
 		const bool auto_owned = ownership_ == ReplayOwnership::PlayTapeAuto ||
 					(state_ == ReplayState::Starting && pending_playtape_start_.load() &&
 					 !pending_playtape_manual_start_.load());
+
+		// R-07: "save a clip when the game ends" for a buffer PlayTape owns. The stop below is
+		// queued by stop_replay() while Saving and runs after REPLAY_BUFFER_SAVED.
+		const bool playtape_owned = ownership_ == ReplayOwnership::PlayTapeAuto ||
+					    ownership_ == ReplayOwnership::PlayTapeManual;
+		if (Config::instance().data().auto_save_on_game_exit && playtape_owned &&
+		    state_ == ReplayState::Buffering) {
+			Logger::info("Game session ended. Auto-saving replay before stopping (auto_save_on_game_exit).");
+			RequestSaveReplay("game_exit");
+		}
+
 		if (!auto_owned) {
 			Logger::info("Game session ended, but buffer is externally controlled. Leaving active.");
 			user_interrupted_session_ = false;

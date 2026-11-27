@@ -417,7 +417,55 @@ void run_replay_controller_tests()
 		std::cout << "[PASS] Case 23: Game exit during Saving stops buffer after save completes" << std::endl;
 	}
 
-	std::cout << "All 23 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 24: Auto-save on game exit (R-07): exit -> save requested -> SAVED -> stop
+	{
+		auto &cfg = Config::instance().data();
+		const bool prev_auto_save = cfg.auto_save_on_game_exit;
+		const uint32_t prev_grace = cfg.replay_grace_period_seconds;
+
+		rc.set_auto_replay_enabled(true);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		GameSessionInfo previous;
+		previous.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(previous);
+
+		GameSessionInfo session;
+		session.state = GameSessionState::GameRunningForeground;
+		session.identity.pid = 7777;
+		session.identity.game_name = "Auto Save Game";
+		session.identity.source = GameSource::Steam;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+
+		cfg.auto_save_on_game_exit = true;
+		cfg.replay_grace_period_seconds = 0;
+		session.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(session);
+		PT_CHECK(rc.state() == ReplayState::Saving); // save requested, stop deferred
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::SaveRequested);
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		PT_CHECK(rc.state() == ReplayState::Idle);
+
+		// Disabled: exit stops directly, no save
+		cfg.auto_save_on_game_exit = false;
+		session.state = GameSessionState::GameRunningForeground;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		session.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(session);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+
+		cfg.auto_save_on_game_exit = prev_auto_save;
+		cfg.replay_grace_period_seconds = prev_grace;
+		std::cout << "[PASS] Case 24: Auto-save on game exit saves, then stops after SAVED" << std::endl;
+	}
+
+	std::cout << "All 24 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests

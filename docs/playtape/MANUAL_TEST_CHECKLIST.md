@@ -73,3 +73,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## SC-01 — token CS2 GSI (dopisane przez agenta)
 - [ ] Po starcie PlayTape z włączonymi Smart Clips plik `gamestate_integration_playtape.cfg` w katalogu CS2 zawiera 32-znakowy token (nie pusty) i jest nadpisany, jeśli był stary.
 - [ ] W CS2 (uruchomionym po PlayTape) kill/headshot pojawia się w diagnostyce i daje smart clip.
+
+## R-07 — auto-zapis po wyjściu z gry (dopisane przez agenta)
+- [ ] Włącz „Automatycznie zapisz klip po zakończeniu gry”, zagraj chwilę, wyjdź z gry → w bibliotece pojawia się klip z końcówki gry, potem bufor się zatrzymuje (po okresie grace).
+- [ ] Z wyłączoną opcją wyjście z gry nie tworzy klipu.
