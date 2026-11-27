@@ -101,8 +101,8 @@
   na wątku głównym, nie wątek-sleep) po 20 s: jeśli nadal brak `SAVED` → `save_op_state_=Failed`,
   `save_requested_=false`, stan wraca do `Buffering`/`ExternallyControlled`, `last_error` z kluczem
   lokalizacji, powiadomienie o błędzie. Jeśli był `deferred_stop_queued_` → wykonaj stop.
-- **Akceptacja:** [ ] test: żądanie zapisu bez `SAVED` + symulacja upływu czasu (wstrzykiwalny zegar
-  albo publiczna metoda `on_save_timeout()` w test mode) → kolejny zapis jest przyjmowany.
+- **Akceptacja:** [x] test: żądanie zapisu bez `SAVED` + symulacja upływu czasu (publiczna `on_save_timeout(generation)`,
+  test case 22) → kolejny zapis jest przyjmowany. Timer 20 s (`QTimer::singleShot` na wątku głównym) ustawiany po `obs_frontend_replay_buffer_save`.
 
 ### R-03 · Zatrzymanie bufora po wyjściu z gry także przy `Saving`/`Starting` (R-3)
 `P1` · `S` · zależności: R-02 (wygodnie)

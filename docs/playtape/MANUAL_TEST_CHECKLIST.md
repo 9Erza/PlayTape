@@ -51,3 +51,7 @@
 - [ ] Ustaw 30 s w Ustawieniach, uruchom grę, zapisz klip → długość ≈ 30 s.
 - [ ] W trakcie gry zmień na 90 s → powiadomienie o odroczeniu; po wyjściu z gry i ponownym wejściu klip ≈ 90 s.
 - [ ] Profil gry z własną długością (`replay_seconds`) nadpisuje wartość globalną po wykryciu gry.
+
+## R-02 — watchdog zapisu (dopisane przez agenta)
+- [ ] Normalny zapis klipu nadal działa i nie pokazuje błędu po 20 s.
+- [ ] (opcjonalnie) Zasymuluj brak SAVED (np. zablokuj dysk docelowy) → po 20 s stan wraca do bufora, a kolejny zapis jest możliwy.

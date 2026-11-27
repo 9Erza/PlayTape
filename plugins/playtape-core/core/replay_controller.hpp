@@ -64,6 +64,12 @@ public:
 	// Replay buffer length (audit R-1). Writes SimpleOutput/AdvOut RecRBTime (+ RecRBSize) to the
 	// OBS profile config and resets outputs. While the buffer is active the change is deferred
 	// and applied on REPLAY_BUFFER_STOPPED.
+	// Save watchdog (audit R-2): if OBS never reports REPLAY_BUFFER_SAVED, the state machine
+	// would stay in Saving forever. on_save_timeout() recovers; public so tests can call it.
+	static constexpr int kSaveTimeoutMs = 20000;
+	uint64_t save_generation() const;
+	void on_save_timeout(uint64_t generation);
+
 	enum class BufferLengthResult { Applied, Deferred };
 	static uint32_t clamp_buffer_length(uint32_t seconds);
 	BufferLengthResult apply_buffer_length(uint32_t seconds);
@@ -108,6 +114,7 @@ private:
 	bool deferred_stop_user_forced_ = false;
 	uint32_t deferred_buffer_length_ = 0;
 	uint32_t last_applied_buffer_length_ = 0;
+	uint64_t save_generation_ = 0;
 
 	void write_buffer_length_to_obs(uint32_t seconds);
 

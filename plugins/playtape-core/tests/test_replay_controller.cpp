@@ -13,7 +13,7 @@ namespace playtape::tests {
 
 void run_replay_controller_tests()
 {
-	std::cout << "\n--- Running Replay Controller Tests (21 Cases) ---" << std::endl;
+	std::cout << "\n--- Running Replay Controller Tests (22 Cases) ---" << std::endl;
 
 	auto &rc = ReplayController::instance();
 	rc.set_test_mode(true);
@@ -361,7 +361,32 @@ void run_replay_controller_tests()
 		std::cout << "[PASS] Case 21: Replay buffer length applied / deferred until buffer stops" << std::endl;
 	}
 
-	std::cout << "All 21 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 22: Watchdog zapisu (audyt R-2) — brak SAVED nie blokuje kolejnych zapisów
+	{
+		rc.set_auto_replay_enabled(true);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.RequestSaveReplay("test"));
+		PT_CHECK(rc.state() == ReplayState::Saving);
+		PT_CHECK(!rc.RequestSaveReplay("test")); // debounced while pending
+
+		// Stale generation is ignored
+		rc.on_save_timeout(rc.save_generation() - 1);
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::SaveRequested);
+
+		rc.on_save_timeout(rc.save_generation());
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::Failed);
+		PT_CHECK(rc.state() != ReplayState::Saving);
+		PT_CHECK(!rc.diagnostics().last_error.empty());
+		PT_CHECK(rc.RequestSaveReplay("test")); // next save accepted
+
+		// SAVED arrives -> a late timeout is a no-op
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		rc.on_save_timeout(rc.save_generation());
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::Saved);
+		std::cout << "[PASS] Case 22: Save watchdog recovers from missing SAVED event" << std::endl;
+	}
+
+	std::cout << "All 22 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests

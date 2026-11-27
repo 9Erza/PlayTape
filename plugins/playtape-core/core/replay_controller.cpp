@@ -9,6 +9,7 @@
 
 #include <QCoreApplication>
 #include <QMetaObject>
+#include <QTimer>
 #include <QWidget>
 
 #include <util/bmem.h>
@@ -396,6 +397,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 		// 4. Update operation state to SaveRequested / Saving
 		save_requested_.store(true);
 		save_op_state_ = ReplaySaveOperationState::SaveRequested;
+		++save_generation_;
 		set_state(ReplayState::Saving);
 
 		Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
@@ -430,6 +432,19 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 			notify_listeners();
 			return false;
 		}
+	}
+
+	// 6. Watchdog: recover if OBS never confirms the save (main thread timer, no sleeping thread)
+	if (!test_mode_) {
+		const uint64_t generation = save_generation();
+		QMetaObject::invokeMethod(
+			qApp,
+			[generation]() {
+				QTimer::singleShot(kSaveTimeoutMs, qApp, [generation]() {
+					ReplayController::instance().on_save_timeout(generation);
+				});
+			},
+			Qt::QueuedConnection);
 	}
 	return true;
 
@@ -848,6 +863,46 @@ void ReplayController::record_game_transition(const std::string &prev_game, cons
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	diagnostics_.last_transition_note = "Przełączono z '" + prev_game + "' do '" + new_game + "'";
 	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
+}
+
+uint64_t ReplayController::save_generation() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return save_generation_;
+}
+
+void ReplayController::on_save_timeout(uint64_t generation)
+{
+	bool perform_stop = false;
+	bool perform_stop_forced = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		const bool pending = save_op_state_ == ReplaySaveOperationState::SaveRequested ||
+				     save_op_state_ == ReplaySaveOperationState::Saving;
+		if (!pending || generation != save_generation_) {
+			return; // Save completed (or a newer save is in flight): nothing to recover.
+		}
+
+		Logger::warning("Replay save watchdog: no REPLAY_BUFFER_SAVED within " +
+				std::to_string(kSaveTimeoutMs / 1000) + "s, recovering.");
+		save_requested_.store(false);
+		save_op_state_ = ReplaySaveOperationState::Failed;
+		diagnostics_.last_error = "Zapis powtórki nie został potwierdzony przez OBS (przekroczono czas). Spróbuj ponownie.";
+		core::DiagnosticsService::instance().warning("replay", "save_timeout", diagnostics_.last_error);
+
+		if (deferred_stop_queued_) {
+			deferred_stop_queued_ = false;
+			perform_stop_forced = deferred_stop_user_forced_;
+			perform_stop = true;
+		} else {
+			set_state(ownership_ == ReplayOwnership::ExternalOrUser ? ReplayState::ExternallyControlled
+										  : ReplayState::Buffering);
+		}
+	}
+	notify_listeners();
+	if (perform_stop) {
+		stop_replay(perform_stop_forced);
+	}
 }
 
 uint32_t ReplayController::clamp_buffer_length(uint32_t seconds)
