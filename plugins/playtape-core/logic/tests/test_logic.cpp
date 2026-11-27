@@ -1,6 +1,7 @@
 // T-02: unit tests for playtape-logic. Pure C++, runs on Windows and Linux.
 #include "pt_check.hpp"
 #include "playtape/logic/aspect_fit.hpp"
+#include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/highlight_rules.hpp"
@@ -208,6 +209,40 @@ static void test_highlight_rules()
 	std::cout << "[PASS] logic: highlight rules" << std::endl;
 }
 
+static void test_capture_source_plan()
+{
+	// Empty scene: PlayTape creates its own source.
+	auto plan = plan_capture_source({}, "game_capture");
+	PT_CHECK(plan.action == CaptureSourcePlan::Action::Create);
+	PT_CHECK(plan.managed_index == -1);
+
+	// A user's manual monitor_capture must never be selected or counted as ours.
+	const std::vector<CaptureSourceEntry> foreign = {{"monitor_capture", false}};
+	plan = plan_capture_source(foreign, "game_capture");
+	PT_CHECK(plan.action == CaptureSourcePlan::Action::Create);
+	PT_CHECK(plan.managed_index == -1);
+	PT_CHECK(plan.foreign_capture_sources == 1);
+
+	// Same kind: reuse and update.
+	const std::vector<CaptureSourceEntry> same = {{"monitor_capture", false}, {"game_capture", true}};
+	plan = plan_capture_source(same, "game_capture");
+	PT_CHECK(plan.action == CaptureSourcePlan::Action::Reuse);
+	PT_CHECK(plan.managed_index == 1);
+	PT_CHECK(plan.foreign_capture_sources == 1);
+
+	// Other kind: replace only our source.
+	const std::vector<CaptureSourceEntry> other = {{"monitor_capture", true}, {"window_capture", false}};
+	plan = plan_capture_source(other, "game_capture");
+	PT_CHECK(plan.action == CaptureSourcePlan::Action::Replace);
+	PT_CHECK(plan.managed_index == 0);
+	PT_CHECK(plan.foreign_capture_sources == 1);
+
+	PT_CHECK(is_capture_source_id("game_capture"));
+	PT_CHECK(is_capture_source_id("window_capture"));
+	PT_CHECK(!is_capture_source_id("image_source"));
+	std::cout << "[PASS] logic: capture source plan (C-03)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -217,6 +252,7 @@ int main()
 	test_aspect_fit();
 	test_game_identity_and_session();
 	test_highlight_rules();
+	test_capture_source_plan();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;
