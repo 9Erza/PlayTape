@@ -3425,7 +3425,7 @@ void PlayTapeWorkspace::on_window_hidden_to_tray()
 		m_clip_editor_widget->unload_clip();
 	}
 	if (m_refresh_timer && m_refresh_timer->isActive()) {
-		m_refresh_timer->setInterval(3000); // Throttle status refresh to 0.33 Hz in background
+		m_refresh_timer->stop(); // P-02: no periodic UI wakeups while hidden in the tray
 	}
 }
 

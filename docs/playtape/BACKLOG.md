@@ -512,7 +512,9 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
 ### P-02 · Zero wybudzeń w zasobniku (P-2)
 `P3` · `S` · zależności: C-04
 - `refresh_timer` zatrzymany, gdy okno ukryte; stan aktualizowany zdarzeniami. Mikser i podgląd już
-  są wyłączane. Licznik „wybudzeń/min” w diagnostyce do weryfikacji.
+  są wyłączane. Licznik "wybudzeń/min" w diagnostyce do weryfikacji.
+  **Zrobione (PR #16):** timer UI jest zatrzymywany w tray i wznawiany po przywróceniu okna.
+  Pomiar wybudzeń: test właściciela.
 
 ### C-06 · Podpisane binaria hooka OBS (C-6)
 `P1` · `M` · zależności: brak · **test właściciela obowiązkowy**
