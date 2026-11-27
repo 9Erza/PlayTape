@@ -1,4 +1,5 @@
 #include "recording_diagnostics.hpp"
+#include "path_utils.hpp"
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
 #include "game_profile_manager.hpp"
@@ -28,7 +29,7 @@ double RecordingDiagnosticsService::get_free_disk_space_gb(const std::string &pa
 	ULARGE_INTEGER total_bytes;
 	ULARGE_INTEGER total_free_bytes;
 
-	std::wstring wpath = std::filesystem::path(path).wstring();
+	std::wstring wpath = to_path(path).wstring();
 	if (GetDiskFreeSpaceExW(wpath.c_str(), &free_bytes_available, &total_bytes, &total_free_bytes)) {
 		double bytes = static_cast<double>(free_bytes_available.QuadPart);
 		return bytes / (1024.0 * 1024.0 * 1024.0);
@@ -36,7 +37,7 @@ double RecordingDiagnosticsService::get_free_disk_space_gb(const std::string &pa
 #endif
 
 	std::error_code ec;
-	auto space = std::filesystem::space(std::filesystem::path(path), ec);
+	auto space = std::filesystem::space(to_path(path), ec);
 	if (!ec) {
 		double bytes = static_cast<double>(space.available);
 		return bytes / (1024.0 * 1024.0 * 1024.0);
@@ -102,9 +103,9 @@ UnifiedRecordingDiagnostics RecordingDiagnosticsService::query_current_status() 
 	std::string rec_path = Config::instance().data().recordings_path;
 	if (rec_path.empty()) {
 #ifdef _WIN32
-		char userprofile[MAX_PATH] = {0};
-		GetEnvironmentVariableA("USERPROFILE", userprofile, MAX_PATH);
-		rec_path = (std::filesystem::path(userprofile) / "Videos" / "PlayTape").string();
+		wchar_t userprofile[MAX_PATH] = {0};
+		GetEnvironmentVariableW(L"USERPROFILE", userprofile, MAX_PATH);
+		rec_path = to_utf8((to_path(userprofile) / "Videos" / "PlayTape"));
 #else
 		rec_path = "./Videos/PlayTape";
 #endif

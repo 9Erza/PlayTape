@@ -34,6 +34,7 @@ target_sources(
     core/game_profile_manager.cpp
     core/capture_state_manager.hpp
     core/window_string.hpp
+    core/path_utils.hpp
     core/capture_state_manager.cpp
     core/audio_manager.hpp
     core/audio_manager.cpp

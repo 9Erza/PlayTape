@@ -9,6 +9,9 @@
 #include "../core/diagnostic_bundle_service.hpp"
 #include "../core/update_manager.hpp"
 #include "../core/config.hpp"
+#include "../core/path_utils.hpp"
+#include "../core/clip_index_manager.hpp"
+#include "../core/game_identity.hpp"
 
 namespace fs = std::filesystem;
 
@@ -115,6 +118,62 @@ void test_crash_recovery_manager()
 	std::cout << "[PASS] CrashRecoveryManager sentinel lifecycle and breadcrumbs" << std::endl;
 }
 
+// L-05: non-ASCII (Polish) directories must work regardless of the process ANSI code page.
+// The test exe has no UTF-8 manifest, so this exercises the explicit UTF-8 path conversions.
+void test_unicode_paths()
+{
+	std::cout << "Testing L-05 Unicode paths..." << std::endl;
+
+	const fs::path root = fs::temp_directory_path() / fs::path(u8"playtape_Łódź_ąę_test");
+	std::error_code ec;
+	fs::remove_all(root, ec);
+	fs::create_directories(root, ec);
+	PT_CHECK(fs::exists(root));
+	const std::string root_utf8 = core::to_utf8(root);
+	PT_CHECK(root_utf8.find(reinterpret_cast<const char *>(u8"Łódź_ąę")) != std::string::npos);
+	PT_CHECK(core::to_path(root_utf8) == root);
+
+	// RecordingDiagnostics: free disk space on a Unicode directory
+	PT_CHECK(core::RecordingDiagnosticsService::get_free_disk_space_gb(root_utf8) > 0.0);
+
+	// CrashRecoveryManager: config dir, sentinel and ack file under a Unicode path
+	{
+		auto &crm = core::CrashRecoveryManager::instance();
+		const std::string crash_cfg = core::to_utf8(root / "crash_cfg");
+		PT_CHECK(crm.initialize(crash_cfg));
+		crm.simulate_abnormal_shutdown_for_test("Unicode path test");
+		PT_CHECK(fs::exists(root / "crash_cfg" / "session_sentinel.json"));
+		crm.acknowledge_crash();
+		PT_CHECK(fs::exists(root / "crash_cfg" / "crashes" / "last_acknowledged_crash.txt"));
+		crm.shutdown_cleanly();
+	}
+
+	// ClipIndexManager: index file and clip registration inside a Unicode directory
+	{
+		auto &idx = core::ClipIndexManager::instance();
+		idx.shutdown();
+		const std::string index_dir = core::to_utf8(root / "index");
+		PT_CHECK(idx.initialize(index_dir));
+		const fs::path clip = root / fs::path(u8"klip_żółw.mp4");
+		{
+			std::ofstream f(clip, std::ios::binary);
+			f << "x";
+		}
+		auto meta = idx.register_new_replay(core::to_utf8(clip), GameIdentity{});
+		PT_CHECK(!meta.id.empty());
+		PT_CHECK(meta.file_name == core::to_utf8(clip.filename()));
+		auto found = idx.get_clip_by_path(core::to_utf8(clip));
+		PT_CHECK(found.has_value() && !found->is_missing);
+		PT_CHECK(fs::exists(root / "index" / "clips_index.json"));
+		idx.remove_clip(meta.id);
+		idx.shutdown();
+		idx.initialize(); // back to the default test index for later suites
+	}
+
+	fs::remove_all(root, ec);
+	std::cout << "[PASS] L-05 Unicode paths (RecordingDiagnostics, CrashRecoveryManager, ClipIndexManager)" << std::endl;
+}
+
 void test_diagnostic_bundle_service()
 {
 	std::cout << "Testing DiagnosticBundleService (M4-A)..." << std::endl;
@@ -214,6 +273,7 @@ void run_diagnostics_and_updates_tests()
 	test_diagnostics_service();
 	test_recording_diagnostics();
 	test_crash_recovery_manager();
+	test_unicode_paths();
 	test_diagnostic_bundle_service();
 	test_update_manager();
 

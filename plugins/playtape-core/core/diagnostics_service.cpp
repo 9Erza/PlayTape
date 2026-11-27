@@ -1,4 +1,5 @@
 #include "diagnostics_service.hpp"
+#include "path_utils.hpp"
 #include "playtape_version.hpp"
 
 #include <chrono>
@@ -84,18 +85,18 @@ bool DiagnosticsService::initialize(const std::string &log_dir)
 	} else {
 #ifdef _WIN32
 		// Check for portable mode
-		char exe_path[MAX_PATH] = {0};
-		GetModuleFileNameA(NULL, exe_path, MAX_PATH);
-		std::filesystem::path p = std::filesystem::path(exe_path).parent_path();
+		wchar_t exe_path[MAX_PATH] = {0};
+		GetModuleFileNameW(NULL, exe_path, MAX_PATH);
+		std::filesystem::path p = to_path(exe_path).parent_path();
 		std::filesystem::path root_portable = p.parent_path().parent_path() / "portable_mode.txt";
 		if (std::filesystem::exists(root_portable)) {
-			log_dir_ = (p.parent_path().parent_path() / "config" / "PlayTape" / "diagnostics").string();
+			log_dir_ = to_utf8((p.parent_path().parent_path() / "config" / "PlayTape" / "diagnostics"));
 		} else {
-			char appdata[MAX_PATH] = {0};
-			if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
-				log_dir_ = (std::filesystem::path(appdata) / "PlayTape" / "diagnostics").string();
+			wchar_t appdata[MAX_PATH] = {0};
+			if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
+				log_dir_ = to_utf8((to_path(appdata) / "PlayTape" / "diagnostics"));
 			} else {
-				log_dir_ = (p / "diagnostics").string();
+				log_dir_ = to_utf8((p / "diagnostics"));
 			}
 		}
 #else
@@ -105,11 +106,11 @@ bool DiagnosticsService::initialize(const std::string &log_dir)
 
 	try {
 		std::error_code ec;
-		std::filesystem::create_directories(std::filesystem::path(log_dir_), ec);
+		std::filesystem::create_directories(to_path(log_dir_), ec);
 	} catch (...) {
 	}
 
-	current_log_path_ = (std::filesystem::path(log_dir_) / "playtape_diagnostics.log").string();
+	current_log_path_ = to_utf8((to_path(log_dir_) / "playtape_diagnostics.log"));
 	rotate_files_locked();
 
 	initialized_.store(true);
@@ -123,7 +124,7 @@ bool DiagnosticsService::initialize(const std::string &log_dir)
 			     " Timestamp: " + format_timestamp_ms(std::chrono::system_clock::now()) + "\n"
 			     "=======================================================\n";
 
-	std::ofstream out(current_log_path_, std::ios::app | std::ios::binary);
+	std::ofstream out(to_path(current_log_path_), std::ios::app | std::ios::binary);
 	if (out.is_open()) {
 		out << banner;
 		out.flush();
@@ -141,7 +142,7 @@ void DiagnosticsService::shutdown()
 	{
 		std::lock_guard<std::mutex> lock(log_mutex_);
 		std::string footer = "[SHUTDOWN] Diagnostics logging terminated cleanly for session " + session_id_ + "\n";
-		std::ofstream out(current_log_path_, std::ios::app | std::ios::binary);
+		std::ofstream out(to_path(current_log_path_), std::ios::app | std::ios::binary);
 		if (out.is_open()) {
 			out << footer;
 			out.flush();
@@ -227,7 +228,7 @@ void DiagnosticsService::log(DiagnosticLevel level,
 	if (initialized_.load() && !current_log_path_.empty()) {
 		rotate_files_locked();
 
-		std::ofstream out(current_log_path_, std::ios::app | std::ios::binary);
+		std::ofstream out(to_path(current_log_path_), std::ios::app | std::ios::binary);
 		if (out.is_open()) {
 			out << line;
 			out.flush();
@@ -277,7 +278,7 @@ std::vector<DiagnosticRecord> DiagnosticsService::get_recent_records(size_t max_
 size_t DiagnosticsService::current_log_size() const
 {
 	std::error_code ec;
-	auto sz = std::filesystem::file_size(std::filesystem::path(current_log_path_), ec);
+	auto sz = std::filesystem::file_size(to_path(current_log_path_), ec);
 	return ec ? 0 : static_cast<size_t>(sz);
 }
 
@@ -294,18 +295,18 @@ void DiagnosticsService::rotate_files_locked()
 	}
 
 	std::error_code ec;
-	auto sz = std::filesystem::file_size(std::filesystem::path(current_log_path_), ec);
+	auto sz = std::filesystem::file_size(to_path(current_log_path_), ec);
 	if (!ec && sz >= kMaxLogFileSizeBytes) {
 		// Rotate: .2 -> .3, .1 -> .2, log -> .1
 		for (int i = static_cast<int>(kMaxRotatedFiles); i >= 1; --i) {
 			std::string src = (i == 1) ? current_log_path_ : (current_log_path_ + "." + std::to_string(i - 1));
 			std::string dst = current_log_path_ + "." + std::to_string(i);
 
-			if (std::filesystem::exists(std::filesystem::path(src), ec)) {
-				if (std::filesystem::exists(std::filesystem::path(dst), ec)) {
-					std::filesystem::remove(std::filesystem::path(dst), ec);
+			if (std::filesystem::exists(to_path(src), ec)) {
+				if (std::filesystem::exists(to_path(dst), ec)) {
+					std::filesystem::remove(to_path(dst), ec);
 				}
-				std::filesystem::rename(std::filesystem::path(src), std::filesystem::path(dst), ec);
+				std::filesystem::rename(to_path(src), to_path(dst), ec);
 			}
 		}
 	}

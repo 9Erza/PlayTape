@@ -184,6 +184,15 @@
   Alternatywa (jeśli właściciel woli): usunąć checkbox. Domyślnie: zaimplementować.
 - **Akceptacja:** [ ] test w test mode: exit → save requested → po `SAVED` stop.
 
+### L-05b · Pozostałe konwersje ścieżek (L-5, dopisane przez agenta)
+`P2` · `S` · zależności: L-05
+- **Pliki:** `core/update_manager.cpp`, `core/diagnostic_bundle_service.cpp`, `core/game_catalog.cpp`,
+  `platform/windows/autostart_manager.cpp`, `frontend/playtape_workspace.cpp` (+ `fs::exists(std::string)`
+  i `std::ifstream(std::string)` w reszcie `core/`).
+- **Kroki:** jak w L-05 część B: `to_path()` zamiast `path(std::string)`, `to_utf8()` zamiast `.string()`,
+  API `...W` zamiast `...A`. Manifest UTF-8 (L-05 A) już łagodzi problem w `PlayTape.exe`, ale nie w testach.
+- **Akceptacja:** [ ] test z katalogiem z polskimi znakami dla paczki diagnostycznej i weryfikacji SHA-256 aktualizacji.
+
 ---
 
 ## M7 — Architektura pod autonomiczny rozwój
