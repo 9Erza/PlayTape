@@ -1,0 +1,96 @@
+# AGENTS.md — instructions for AI coding agents
+
+This file is the single source of truth for any agent working on this repo
+(Claude Code, Codex, DeepSeek, Cursor, Copilot, …). `CLAUDE.md` only points here.
+Read it fully before changing anything.
+
+## What this repository is
+
+**PlayTape** is a lightweight Windows 11 game recorder (replay buffer first,
+clip library, simple trim/export) built as a **fork of OBS Studio**
+(`obsproject/obs-studio`, base tag `33.0.1`, commit `65c320b`).
+
+- Product vision (PL): `docs/playtape/PRODUCT_VISION.md`
+- Current state and what is verified: `docs/playtape/STATUS.md`  ← start here
+- What to do next: `docs/playtape/ROADMAP.md`
+- Architecture (PL): `docs/playtape/ARCHITECTURE.md`
+- Build / test / run (PL): `docs/playtape/DEVELOPMENT.md`
+- Upstream sync rules (PL): `docs/playtape/UPSTREAM_STRATEGY.md`
+- Licensing (PL): `docs/playtape/LICENSING.md`
+- Milestone history: `docs/playtape/M1A_*.md` … `M5F_*.md` (one report per milestone)
+
+Almost everything in this tree is upstream OBS. PlayTape's own code is small and
+lives in a few places — see the map below.
+
+## Where PlayTape code lives
+
+| Path | What | Rule |
+|---|---|---|
+| `plugins/playtape-core/` | **All PlayTape logic and UI** (C++20, Qt 6): game discovery, replay controller, profiles, clip library/editor, audio, hotkeys, diagnostics, smart clips (CS2 GSI, LoL API), tray, updates | Put new features here |
+| `plugins/playtape-core/tests/` | Unit/integration tests → `test-playtape-core.exe` | Every change gets a test |
+| `plugins/playtape-core/data/locale/{en-US,pl-PL}.ini` | UI strings | EN + PL for every new string, no hardcoded UI text |
+| `frontend/` (a few files) | Minimal hooks into OBS UI (OBSApp, OBSBasic*, obs-main, branding, `PlayTape.exe` output name) | Touch only when a plugin hook is impossible; keep diffs small |
+| `scripts/*.ps1` | Build, portable/installer packaging, verification | |
+| `installer/playtape_setup.iss` | Inno Setup installer | |
+| `docs/playtape/` | PlayTape docs | Update STATUS.md when you finish work |
+| `libobs*/`, `deps/`, other `plugins/` | Upstream OBS | **Do not modify** (see UPSTREAM_STRATEGY.md) |
+
+To list every file PlayTape changed vs upstream:
+`git diff --stat 65c320b HEAD -- . ':!plugins/playtape-core' ':!docs'`
+
+## Build, test, run (Windows only)
+
+Requirements: Windows 11 x64, VS 2026 / Build Tools (MSVC 19.51+), Windows SDK
+10.0.26100, CMake ≥ 3.28, Python 3.10+, Git. Dependencies (obs-deps, Qt 6, CEF)
+are downloaded automatically by CMake into `.deps/`.
+
+```powershell
+git submodule update --init --recursive
+cmake --preset windows-x64                                    # first time only
+cmake --build --preset windows-x64 --target playtape-core      # fast: only PlayTape
+cmake --build --preset windows-x64 --parallel 8                # full build
+# tests
+cmake --build --preset windows-x64 --target test-playtape-core
+$env:PATH = "$PWD\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
+.\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
+# run (ALWAYS portable, never touch the user's real OBS profile in %APPDATA%)
+cd build_x64\rundir\RelWithDebInfo\bin\64bit; .\PlayTape.exe --portable --multi
+# packaging
+.\scripts\package-portable.ps1; .\scripts\build-installer.ps1; .\scripts\verify-package.ps1
+```
+
+Agents on Linux/macOS cloud machines **cannot build or run** this project. In that
+case: make the change, keep it small, say clearly in the PR that it was not
+compiled, and list what the owner must build/test on Windows.
+
+## Rules
+
+1. **Don't touch upstream OBS code** (`libobs*`, `deps/`, other plugins) unless
+   the task explicitly requires it. Prefer OBS plugin / frontend-API hooks.
+2. **Honesty about verification.** Never claim a game test, FPS/frametime
+   measurement or hardware result you did not actually run. Write `NOT TESTED`
+   instead (as M5-B does). Synthetic tests ≠ real-game tests.
+3. **Tests:** new logic in `playtape-core` ships with tests in
+   `plugins/playtape-core/tests/`; `test-playtape-core.exe` must stay 100% PASS.
+4. **Localization:** every user-facing string in both `en-US.ini` and `pl-PL.ini`.
+5. **User data is sacred:** never delete recordings (`%USERPROFILE%\Videos\PlayTape`),
+   configs or the user's OBS profile. Dev runs use `--portable`.
+6. **Performance first:** no idle polling loops, no render when hidden, hardware
+   encoders by default. Measure, don't assume (method: M5-B report).
+7. **Licensing:** this is GPL-2.0-or-later software. Keep `COPYING`, `AUTHORS`,
+   copyright headers and OBS attribution intact. Don't use OBS logos/branding.
+8. **Versioning:** a release bump touches `plugins/playtape-core/CMakeLists.txt`,
+   `core/playtape_version.hpp`, `frontend/cmake/windows/obs.rc.in`,
+   `installer/playtape_setup.iss` and the defaults in `scripts/*.ps1`
+   (see M5F report §3). Add the version to the history table in `docs/playtape/STATUS.md`.
+9. **Git:** work on a branch, small focused commits (`feat(playtape): …`,
+   `fix(playtape): …`, `docs(playtape): …`), open a PR to `main`. Never
+   force-push `main`. Don't commit `build_x64/`, `dist/`, `scratch/`, `.deps/`
+   (root `.gitignore` excludes everything not explicitly allowed).
+10. **GitHub Actions:** upstream OBS workflows were removed on purpose (they would
+    burn private-repo minutes and can't build PlayTape as-is). Don't restore them.
+11. **Docs:** when you finish a task, update `docs/playtape/STATUS.md` (and
+    ROADMAP.md if scope changed). Bigger milestones get their own
+    `docs/playtape/M<n><x>_<NAME>.md` report, like the existing ones.
+12. **Language:** code, commits and AGENTS.md in English; the owner prefers to be
+    addressed in **Polish**; product docs in `docs/playtape/` are mostly Polish.
