@@ -1,5 +1,6 @@
 #include "clip_card_widget.hpp"
 #include "icon_helper.hpp"
+#include "tr_text.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -11,6 +12,11 @@
 #include <QAction>
 #include <QDesktopServices>
 #include <QUrl>
+#include <QApplication>
+#include <QDrag>
+#include <QFile>
+#include <QMimeData>
+#include <QMouseEvent>
 
 namespace playtape::frontend {
 
@@ -35,6 +41,10 @@ ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *pare
 
 	setup_ui();
 	refresh_display();
+	// L-10: right-click anywhere on the card opens the same menu as the ⋮ button.
+	setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(this, &QWidget::customContextMenuRequested, this, [this](const QPoint &) { on_more_menu_requested(); });
+	setToolTip(tr_text("PlayTape.Clips.CardHint", "Dwuklik: odtwórz • Przeciągnij: wyślij plik do Discorda lub folderu"));
 }
 
 void ClipCardWidget::setup_ui()
@@ -411,19 +421,23 @@ void ClipCardWidget::on_more_menu_requested()
 		"  font-size: 12px;"
 		"}"
 		"QMenu::item:selected {"
-		"  background-color: #00d2c4;"
-		"  color: #081318;"
-		"  font-weight: 700;"
+		"  background-color: #8B7BFF;"
+		"  color: #FFFFFF;"
 		"}"
+		"QMenu::separator { height: 1px; background: #282f3e; margin: 4px 8px; }"
 	);
 
-	auto *act_rename = menu.addAction("Zmień nazwę wyświetlaną...");
-	auto *act_fav = menu.addAction(m_meta.is_favorite ? "Usuń z ulubionych" : "Oznacz jako ulubione");
-	auto *act_ext_play = menu.addAction("Odtwórz w odtwarzaczu systemowym");
-	auto *act_folder = menu.addAction("Pokaż w folderze");
-	auto *act_copy = menu.addAction("Kopiuj ścieżkę pliku");
+	auto *act_copy_file =
+		menu.addAction(tr_text("PlayTape.Clips.CopyFile", "Kopiuj plik (wklej w Discordzie lub folderze)"));
+	auto *act_folder = menu.addAction(tr_text("PlayTape.Clips.ShowInFolder", "Pokaż w folderze"));
+	auto *act_ext_play = menu.addAction(tr_text("PlayTape.Clips.OpenExternal", "Odtwórz w odtwarzaczu systemowym"));
 	menu.addSeparator();
-	auto *act_del = menu.addAction("Przenieś do Kosza...");
+	auto *act_rename = menu.addAction(tr_text("PlayTape.Clips.Rename", "Zmień nazwę wyświetlaną..."));
+	auto *act_fav = menu.addAction(m_meta.is_favorite ? tr_text("PlayTape.Clips.Unfavorite", "Usuń z ulubionych")
+							  : tr_text("PlayTape.Clips.Favorite", "Oznacz jako ulubione"));
+	auto *act_copy = menu.addAction(tr_text("PlayTape.Clips.CopyPath", "Kopiuj ścieżkę pliku"));
+	menu.addSeparator();
+	auto *act_del = menu.addAction(tr_text("PlayTape.Clips.Delete", "Przenieś do Kosza..."));
 
 	QAction *selected = menu.exec(QCursor::pos());
 	if (!selected) return;
@@ -438,9 +452,54 @@ void ClipCardWidget::on_more_menu_requested()
 		emit show_in_folder_requested(QString::fromStdString(m_meta.file_path));
 	} else if (selected == act_copy) {
 		emit copy_path_requested(QString::fromStdString(m_meta.file_path));
+	} else if (selected == act_copy_file) {
+		emit copy_file_requested(QString::fromStdString(m_meta.file_path));
 	} else if (selected == act_del) {
 		emit delete_requested(QString::fromStdString(m_meta.id));
 	}
+}
+
+void ClipCardWidget::mousePressEvent(QMouseEvent *event)
+{
+	if (event->button() == Qt::LeftButton) {
+		m_press_pos = event->position().toPoint();
+		m_press_active = true;
+	}
+	QFrame::mousePressEvent(event);
+}
+
+void ClipCardWidget::mouseMoveEvent(QMouseEvent *event)
+{
+	if (!m_press_active || !(event->buttons() & Qt::LeftButton)) {
+		QFrame::mouseMoveEvent(event);
+		return;
+	}
+	if ((event->position().toPoint() - m_press_pos).manhattanLength() < QApplication::startDragDistance()) {
+		return;
+	}
+	m_press_active = false;
+	const QString path = QString::fromStdString(m_meta.file_path);
+	if (path.isEmpty() || !QFile::exists(path)) {
+		return;
+	}
+	auto *mime = new QMimeData();
+	mime->setUrls({QUrl::fromLocalFile(path)});
+	auto *drag = new QDrag(this);
+	drag->setMimeData(mime);
+	if (m_thumb_label && !m_thumb_label->pixmap().isNull()) {
+		drag->setPixmap(m_thumb_label->pixmap().scaledToWidth(160, Qt::SmoothTransformation));
+	}
+	drag->exec(Qt::CopyAction);
+}
+
+void ClipCardWidget::mouseDoubleClickEvent(QMouseEvent *event)
+{
+	if (event->button() == Qt::LeftButton) {
+		m_press_active = false;
+		emit play_requested(QString::fromStdString(m_meta.file_path));
+		return;
+	}
+	QFrame::mouseDoubleClickEvent(event);
 }
 
 } // namespace playtape::frontend

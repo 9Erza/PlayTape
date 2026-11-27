@@ -32,6 +32,7 @@ signals:
 	void delete_requested(const QString &clip_id);
 	void show_in_folder_requested(const QString &file_path);
 	void copy_path_requested(const QString &file_path);
+	void copy_file_requested(const QString &file_path);
 
 private slots:
 	void on_play_clicked();
@@ -39,9 +40,17 @@ private slots:
 	void on_favorite_clicked();
 	void on_more_menu_requested();
 
+protected:
+	// L-10: drag the card into Discord/Explorer, double-click to play.
+	void mousePressEvent(QMouseEvent *event) override;
+	void mouseMoveEvent(QMouseEvent *event) override;
+	void mouseDoubleClickEvent(QMouseEvent *event) override;
+
 private:
 	void setup_ui();
 	void refresh_display();
+	QPoint m_press_pos;
+	bool m_press_active = false;
 
 	core::ClipMetadata m_meta;
 	QString m_loaded_thumbnail_path;
