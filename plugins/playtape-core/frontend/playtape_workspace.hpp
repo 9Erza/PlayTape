@@ -185,6 +185,7 @@ private:
 	void setup_ui();
 	void setup_header();
 	void setup_nav_rail();
+	void apply_studio_visibility();
 	void setup_games_view();
 	void setup_clips_view();
 	void setup_studio_view();

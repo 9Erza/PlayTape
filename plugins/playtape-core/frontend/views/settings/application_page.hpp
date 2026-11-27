@@ -20,6 +20,7 @@ public:
 signals:
 	void notification_requested(const QString &text);
 	void ui_mode_changed(int index);
+	void studio_visible_changed(bool visible);
 
 private slots:
 	void on_ui_mode_changed(int index);
@@ -34,6 +35,7 @@ private slots:
 	void on_sound_error_toggled(bool checked);
 	void on_sound_volume_changed(int value);
 	void on_test_sound_clicked();
+	void on_studio_visible_toggled(bool checked);
 	void on_about_clicked();
 
 private:
@@ -49,6 +51,7 @@ private:
 	QCheckBox *m_sound_error_checkbox = nullptr;
 	QSlider *m_sound_volume_slider = nullptr;
 	QSpinBox *m_sound_volume_spin = nullptr;
+	QCheckBox *m_studio_visible_check = nullptr;
 };
 
 } // namespace playtape::frontend

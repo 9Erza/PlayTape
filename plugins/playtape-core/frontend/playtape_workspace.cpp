@@ -1214,7 +1214,11 @@ void PlayTapeWorkspace::setup_nav_rail()
 	// Navigation shortcuts for instant view switching (F1: Games, F2: Clips, F3: Studio, F4: Settings, F6: Editor)
 	new QShortcut(QKeySequence(Qt::Key_F1), this, [this]() { switch_tab(WorkspaceTab::Games); });
 	new QShortcut(QKeySequence(Qt::Key_F2), this, [this]() { switch_tab(WorkspaceTab::Clips); });
-	new QShortcut(QKeySequence(Qt::Key_F3), this, [this]() { switch_tab(WorkspaceTab::Studio); });
+	new QShortcut(QKeySequence(Qt::Key_F3), this, [this]() {
+		if (Config::instance().data().studio_advanced_visible) {
+			switch_tab(WorkspaceTab::Studio);
+		}
+	});
 	new QShortcut(QKeySequence(Qt::Key_F4), this, [this]() { switch_tab(WorkspaceTab::Settings); });
 	new QShortcut(QKeySequence(Qt::Key_F6), this, [this]() {
 		char *rec_path_c = obs_frontend_get_current_record_output_path();
@@ -1232,6 +1236,19 @@ void PlayTapeWorkspace::setup_nav_rail()
 			switch_tab(WorkspaceTab::ClipEditor);
 		}
 	});
+	apply_studio_visibility();
+}
+
+void PlayTapeWorkspace::apply_studio_visibility()
+{
+	const bool visible = Config::instance().data().studio_advanced_visible;
+	if (m_nav_studio_btn) {
+		m_nav_studio_btn->setVisible(visible);
+	}
+	if (!visible && m_view_stack &&
+	    m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
+		switch_tab(WorkspaceTab::Games);
+	}
 }
 
 void PlayTapeWorkspace::setup_games_view()
@@ -1736,6 +1753,11 @@ void PlayTapeWorkspace::setup_settings_view()
 			PlayTapeWorkspace::set_playtape_mode(false);
 		}
 	});
+	connect(m_application_settings_page, &ApplicationSettingsPage::studio_visible_changed, this,
+		[this](bool visible) {
+			Q_UNUSED(visible);
+			apply_studio_visibility();
+		});
 
 	// Card 6: Updates & Production Diagnostics (M4-A) — A-01a page
 	m_diagnostics_page = new DiagnosticsSettingsPage(content);

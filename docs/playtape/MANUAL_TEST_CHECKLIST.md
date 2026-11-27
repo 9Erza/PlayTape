@@ -174,3 +174,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Świeży profil: Ustawienia → Nagrywanie ma domyślnie **H.264**, a nagrany klip odtwarza się na telefonie/Discordzie.
 - [ ] Domyślny skrót zapisu to **F8** (świeży config), nie koliduje z Alt+F9/F10 NVIDIA.
 - [ ] Zmiana na AV1/HEVC w Ustawieniach nadal działa i zapisuje się w profilu.
+
+## A-04 — Studio ukryte domyślnie (dopisane przez agenta)
+- [ ] Świeży config: brak przycisku Studio w nawigacji, F3 nic nie robi.
+- [ ] Ustawienia → Aplikacja → „Pokaż Studio”: przycisk wraca bez restartu; po wyłączeniu zakładka Studio znika, a aktywny widok wraca do Gier.

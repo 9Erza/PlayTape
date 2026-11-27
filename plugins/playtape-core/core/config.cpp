@@ -56,6 +56,7 @@ bool Config::load()
 	obs_data_set_default_bool(data, "game_discovery_enabled", true);
 	obs_data_set_default_bool(data, "classic_ui", false);
 	obs_data_set_default_bool(data, "preview_enabled", false);
+	obs_data_set_default_bool(data, "studio_advanced_visible", false);
 
 	// Audio defaults (M2-D)
 	obs_data_set_default_string(data, "mic_device_id", "default");
@@ -99,6 +100,7 @@ bool Config::load()
 	data_.game_discovery_enabled = obs_data_get_bool(data, "game_discovery_enabled");
 	data_.classic_ui = obs_data_get_bool(data, "classic_ui");
 	data_.preview_enabled = obs_data_get_bool(data, "preview_enabled");
+	data_.studio_advanced_visible = obs_data_get_bool(data, "studio_advanced_visible");
 
 	// Audio settings (M2-D)
 	data_.mic_device_id = obs_data_get_string(data, "mic_device_id");
@@ -243,6 +245,7 @@ bool Config::save() const
 	obs_data_set_bool(data, "game_discovery_enabled", data_.game_discovery_enabled);
 	obs_data_set_bool(data, "classic_ui", data_.classic_ui);
 	obs_data_set_bool(data, "preview_enabled", data_.preview_enabled);
+	obs_data_set_bool(data, "studio_advanced_visible", data_.studio_advanced_visible);
 
 	// Audio settings (M2-D)
 	obs_data_set_string(data, "mic_device_id", data_.mic_device_id.c_str());

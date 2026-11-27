@@ -481,8 +481,10 @@
 ### A-04 · Studio jako tryb zaawansowany (A-4)
 `P2` · `M` · zależności: **DEC-8**, A-01d
 - Domyślnie nawigacja: Gry, Klipy, Ustawienia. Studio włączane w Ustawienia → Zaawansowane
-  („Pokaż Studio (sceny i źródła)”). Na zakładce Gry zostaje: metoda przechwytywania, proporcje,
-  mały podgląd na żądanie. Nie usuwać kodu Studio — tylko ukryć.
+  ("Pokaż Studio (sceny i źródła)"). Na zakładce Gry zostaje: metoda przechwytywania, proporcje,
+  mały podgląd na żądanie. Nie usuwać kodu Studio - tylko ukryć.
+  **Zrobione (PR #21):** `studio_advanced_visible=false` domyślnie, przycisk Studio i F3 ukryte,
+  przełącznik w Ustawieniach → Aplikacja. Test właściciela: zachowanie po zmianie.
 - **Akceptacja:** [ ] nowa instalacja nie pokazuje Studio; [ ] przełącznik przywraca je bez restartu.
 
 ---
