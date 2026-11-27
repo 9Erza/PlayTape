@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include "path_utils.hpp"
 #include "logger.hpp"
+#include "main_thread.hpp"
 
 #include <obs-module.h>
 #include <obs-data.h>
@@ -21,6 +22,7 @@ Config &Config::instance()
 
 bool Config::load()
 {
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	if (!obs_current_module()) {
 		if (config_path_.empty()) {
 			config_path_ = to_utf8((std::filesystem::temp_directory_path() / "playtape_test_config.json"));
@@ -161,8 +163,46 @@ bool Config::load()
 	return true;
 }
 
+ConfigData Config::snapshot() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return data_;
+}
+
+void Config::update(const std::function<void(ConfigData &)> &mutator)
+{
+	uint64_t generation = 0;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		if (mutator) {
+			mutator(data_);
+		}
+		dirty_.store(true);
+		generation = ++update_generation_;
+	}
+	// Debounce: only the timer of the latest update writes the file.
+	core::post_to_main_delayed(kSaveDebounceMs, [this, generation]() { on_debounced_save(generation); });
+}
+
+void Config::on_debounced_save(uint64_t generation)
+{
+	if (generation != update_generation_.load() || !dirty_.load()) {
+		return; // superseded by a newer update, or already flushed
+	}
+	flush();
+}
+
+bool Config::flush()
+{
+	if (!dirty_.exchange(false)) {
+		return true;
+	}
+	return save();
+}
+
 bool Config::save() const
 {
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	if (config_path_.empty()) {
 		if (!obs_current_module()) {
 			const_cast<Config *>(this)->config_path_ = to_utf8((std::filesystem::temp_directory_path() / "playtape_test_config.json"));
@@ -246,6 +286,7 @@ bool Config::save() const
 	obs_data_release(data);
 
 	if (success) {
+		++save_count_;
 		Logger::debug("Configuration saved successfully.");
 	} else {
 		Logger::warning("Failed to save configuration to: " + config_path_);

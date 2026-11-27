@@ -1,6 +1,8 @@
 #include "pt_check.hpp"
 #include <iostream>
 #include <QApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <obs-module.h>
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
@@ -110,6 +112,38 @@ int main(int argc, char *argv[])
 	PT_CHECK(sm.uptime_seconds() == 0);
 	PT_CHECK(sm.uptime_formatted() == "00:00:00");
 	std::cout << "[PASS] ServiceManager initial state" << std::endl;
+
+	// A-02: 100 rapid Config::update() calls -> exactly one debounced save, valid file
+	{
+		auto &config = playtape::Config::instance();
+		const uint32_t original_seconds = config.snapshot().replay_buffer_seconds;
+		config.flush();
+		const uint64_t saves_before = config.save_count();
+		for (int i = 0; i < 100; ++i) {
+			config.update([i](playtape::ConfigData &d) { d.replay_buffer_seconds = 100 + static_cast<uint32_t>(i); });
+		}
+		PT_CHECK(config.has_pending_save());
+		PT_CHECK(config.save_count() == saves_before); // nothing written yet
+
+		QElapsedTimer timer;
+		timer.start();
+		while (config.has_pending_save() && timer.elapsed() < 3000) {
+			QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+		}
+		// let any superseded timers fire too; they must not save again
+		while (timer.elapsed() < playtape::Config::kSaveDebounceMs + 400) {
+			QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+		}
+		PT_CHECK(!config.has_pending_save());
+		PT_CHECK(config.save_count() == saves_before + 1);
+
+		PT_CHECK(config.load());
+		PT_CHECK(config.snapshot().replay_buffer_seconds == 199);
+
+		config.update([original_seconds](playtape::ConfigData &d) { d.replay_buffer_seconds = original_seconds; });
+		PT_CHECK(config.flush());
+		std::cout << "[PASS] A-02 Config update debounce (100 updates -> 1 save) and snapshot" << std::endl;
+	}
 
 	// Test 3: Event string mapping
 	const char *evt_name = playtape::frontend::ObsFrontendGateway::event_to_string(OBS_FRONTEND_EVENT_RECORDING_STARTED);

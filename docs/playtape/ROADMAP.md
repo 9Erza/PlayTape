@@ -56,7 +56,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | 🧪 | R-04 | Serwisy rdzenia tylko na wątku głównym (`post_to_main`) (zbudowane, testy PASS) | P1 | M | T-01 |
-| ⬜ | A-02 | Bezpieczny `Config` (mutex, debounce zapisu) | P1 | S | R-04 |
+| ✅ | A-02 | Bezpieczny `Config` (mutex, debounce zapisu) (zbudowane, testy PASS; 22 ustawienia w UI przez `update()`) | P1 | S | R-04 |
 | ⬜ | T-02 | Biblioteka `playtape-logic` + testy budowane na Linuksie | P1 | L | T-01 |
 | ⬜ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów | P2 | M | T-02 |
 | ⬜ ❓ | T-04 | CI: Linux (logika + lokalizacja), opcjonalnie self-hosted Windows | P2 | M | T-02, DEC-4 |

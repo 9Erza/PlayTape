@@ -3,6 +3,9 @@
 #include <string>
 #include <cstdint>
 #include <unordered_map>
+#include <atomic>
+#include <functional>
+#include <mutex>
 
 namespace playtape {
 
@@ -74,8 +77,20 @@ public:
 	bool load();
 	bool save() const;
 
+	// Legacy direct access (main thread only). Prefer snapshot()/update() in new code (A-02).
 	const ConfigData &data() const { return data_; }
 	ConfigData &data() { return data_; }
+
+	// A-02: thread-safe copy of the current settings.
+	ConfigData snapshot() const;
+	// A-02: modify settings under the lock and schedule one debounced save on the main thread.
+	void update(const std::function<void(ConfigData &)> &mutator);
+	// Writes a pending debounced save now (e.g. on shutdown). Returns false if the save failed.
+	bool flush();
+	bool has_pending_save() const { return dirty_.load(); }
+	uint64_t save_count() const { return save_count_.load(); }
+
+	static constexpr int kSaveDebounceMs = 300;
 
 	const std::string &config_path() const { return config_path_; }
 
@@ -83,8 +98,14 @@ private:
 	Config() = default;
 	~Config() = default;
 
+	void on_debounced_save(uint64_t generation);
+
+	mutable std::recursive_mutex mutex_;
 	ConfigData data_;
 	std::string config_path_;
+	std::atomic<bool> dirty_{false};
+	std::atomic<uint64_t> update_generation_{0};
+	mutable std::atomic<uint64_t> save_count_{0};
 };
 
 } // namespace playtape

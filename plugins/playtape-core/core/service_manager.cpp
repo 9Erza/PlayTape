@@ -164,6 +164,7 @@ void ServiceManager::shutdown()
 	}
 
 	Logger::info("Shutting down PlayTape Core Services...");
+	Config::instance().flush(); // A-02: write a pending debounced settings save
 	core::GameProfileManager::instance().remove_profile_listener(this);
 	GameDiscoveryService::instance().remove_session_listener(this);
 
