@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · przegląd · (ten PR) · przegląd PR #1–#21, pełny build PASS, `test-playtape-core` 0 FAIL,
+  `check-locale` OK, uruchomienie `--portable` i zrzuty okna. Znalezione błędy (E-04 x264 przy „Zastosuj”,
+  UX-08 GPU autora na sztywno, UX-09 błędne podpowiedzi skrótów, A-04b Studio nadal dostępne, AU-03,
+  UX-10, L-07) → etap **M6b**; plan jakości premium → **M12**. Raport: `REVIEW_2026-11-27.md` ·
+  tylko dokumentacja
+
 - 2026-11-27 · A-04 · PR #21 · Studio domyślnie ukryte (DEC-8): `Config.studio_advanced_visible`
   (domyślnie false), przycisk nawigacji i skrót F3 nieaktywne, przełącznik „Pokaż Studio…” w
   Ustawieniach → Aplikacja; kod Studio bez zmian · skompilowane: **tak**,
