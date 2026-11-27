@@ -60,6 +60,15 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · AU-03 · PR #29 · migracja AU-01 powtarzała się, bo kolekcja scen OBS (kanały 1–6) zapisuje się tylko
+  przy czystym zamknięciu; teraz po migracji `obs_frontend_save()` (raz, z opóźnieniem 1 s). Źródła audio PlayTape
+  (gra/mikrofon/system) są tworzone jako **prywatne**, więc nie trafiają już do kolekcji scen i OBS nie odtwarza ich
+  przy starcie jako sierot o tych samych nazwach; zapisane wcześniej publiczne kopie są usuwane po nazwie.
+  Zweryfikowane w logach dwóch kolejnych uruchomień (`--portable`): pierwsze migruje i zapisuje, drugie już nie.
+  Zostaje kosmetyczny wpis „WASAPI: Device '' failed” dla źródła gry bez gry · skompilowane: **tak**, testy 0 FAIL
+  (brak testu jednostkowego — kod wymaga działającego OBS) · test właściciela: mikrofon/dźwięk gry w klipie
+  **NOT TESTED**; w trybie „Klasyczny OBS” źródła PlayTape nie pojawiają się w mikserze OBS (zamierzone)
+
 - 2026-11-28 · UX-10 · PR #28 · przyczyna „płaskiego” wyglądu: niezawężone `setStyleSheet("background-color: …")` na
   widokach (Gry, Ustawienia, Studio, Biblioteka, scroll area) kaskadowały na **wszystkie** dzieci i nadpisywały
   klasy motywu — przyciski wyglądały jak tekst, karty nie miały tła. Arkusze zawężone selektorem `#objectName`

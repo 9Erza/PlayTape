@@ -2,6 +2,9 @@
 #include "window_string.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include "main_thread.hpp"
+
+#include <obs-frontend-api.h>
 
 #include "playtape/logic/audio_channels.hpp"
 
@@ -95,7 +98,15 @@ void AudioManager::ensure_sources()
 		return;
 	}
 
-	migrate_legacy_channels_locked();
+	if (migrate_legacy_channels_locked() > 0) {
+		// AU-03: OBS keeps channels 1-6 in the scene collection, which is only written on a clean
+		// exit. Save it now so the removal survives a crash or a killed process; otherwise the
+		// legacy sources come back (and the migration runs again) on every start.
+		post_to_main_delayed(1000, []() {
+			obs_frontend_save();
+			Logger::info("AudioManager: scene collection saved after legacy audio migration (AU-03).");
+		});
+	}
 
 	if (sources_created_) {
 		return;
@@ -110,7 +121,7 @@ void AudioManager::ensure_sources()
 	} else if (!system_source_) {
 		obs_data_t *sys_settings = obs_data_create();
 		obs_data_set_string(sys_settings, "device_id", "default");
-		system_source_ = obs_source_create("wasapi_output_capture", "PlayTape System Audio", sys_settings, nullptr);
+		system_source_ = obs_source_create_private("wasapi_output_capture", "PlayTape System Audio", sys_settings);
 		obs_data_release(sys_settings);
 		if (system_source_) {
 			obs_source_set_volume(system_source_, system_audio_volume_);
@@ -130,7 +141,7 @@ void AudioManager::ensure_sources()
 		obs_data_t *game_settings = obs_data_create();
 		obs_data_set_string(game_settings, "window", "");
 		obs_data_set_int(game_settings, "priority", 2); // WINDOW_PRIORITY_EXE
-		game_audio_source_ = obs_source_create("wasapi_process_output_capture", "PlayTape Game Audio", game_settings, nullptr);
+		game_audio_source_ = obs_source_create_private("wasapi_process_output_capture", "PlayTape Game Audio", game_settings);
 		obs_data_release(game_settings);
 
 		if (game_audio_source_) {
@@ -153,7 +164,7 @@ void AudioManager::ensure_sources()
 	if (!mic_source_) {
 		obs_data_t *mic_settings = obs_data_create();
 		obs_data_set_string(mic_settings, "device_id", current_mic_device_id_.c_str());
-		mic_source_ = obs_source_create("wasapi_input_capture", "PlayTape Microphone", mic_settings, nullptr);
+		mic_source_ = obs_source_create_private("wasapi_input_capture", "PlayTape Microphone", mic_settings);
 		obs_data_release(mic_settings);
 
 		if (mic_source_) {
@@ -184,8 +195,9 @@ void AudioManager::ensure_sources()
 // Desktop/Aux devices, so after a restart those sources come back and can enable the
 // desktop/microphone capture without PlayTape knowing. Clear only sources PlayTape
 // created (name prefix); user audio devices are left untouched.
-void AudioManager::migrate_legacy_channels_locked()
+int AudioManager::migrate_legacy_channels_locked()
 {
+	int removed = 0;
 	for (uint32_t channel : logic::kLegacyAudioChannels) {
 		obs_source_t *source = obs_get_output_source(channel);
 		if (!source) {
@@ -196,9 +208,25 @@ void AudioManager::migrate_legacy_channels_locked()
 			Logger::info("AudioManager: removing legacy PlayTape audio source '" + std::string(name) +
 				     "' from OBS channel " + std::to_string(channel) + " (AU-01).");
 			obs_set_output_source(channel, nullptr);
+			++removed;
 		}
 		obs_source_release(source);
 	}
+
+	// AU-03: PlayTape's own audio sources are private now (never saved in the scene collection).
+	// Public copies saved by older builds are loaded by OBS as orphans next to ours, each with its own
+	// WASAPI capture ("Device '' failed to start"). Remove them by name.
+	for (const char *legacy_name : {"PlayTape Game Audio", "PlayTape Microphone", "PlayTape System Audio"}) {
+		obs_source_t *orphan = obs_get_source_by_name(legacy_name);
+		if (!orphan) {
+			continue;
+		}
+		Logger::info(std::string("AudioManager: removing saved legacy source '") + legacy_name + "' (AU-03).");
+		obs_source_remove(orphan);
+		obs_source_release(orphan);
+		++removed;
+	}
+	return removed;
 }
 
 void AudioManager::release_sources()
@@ -319,7 +347,7 @@ bool AudioManager::update_game_audio(const GameIdentity &identity, const GamePro
 	if (!game_audio_source_) {
 		obs_data_t *settings = obs_data_create();
 		obs_data_set_int(settings, "priority", 2);
-		game_audio_source_ = obs_source_create("wasapi_process_output_capture", "PlayTape Game Audio", settings, nullptr);
+		game_audio_source_ = obs_source_create_private("wasapi_process_output_capture", "PlayTape Game Audio", settings);
 		obs_data_release(settings);
 		if (game_audio_source_) {
 			obs_set_output_source(logic::kAudioChannelGame, game_audio_source_);
@@ -473,7 +501,7 @@ bool AudioManager::set_mic_device(const std::string &device_id)
 	if (!mic_source_) {
 		obs_data_t *settings = obs_data_create();
 		obs_data_set_string(settings, "device_id", current_mic_device_id_.c_str());
-		mic_source_ = obs_source_create("wasapi_input_capture", "PlayTape Microphone", settings, nullptr);
+		mic_source_ = obs_source_create_private("wasapi_input_capture", "PlayTape Microphone", settings);
 		obs_data_release(settings);
 		if (mic_source_) {
 			obs_source_set_muted(mic_source_, !mic_enabled_);
@@ -534,7 +562,7 @@ void AudioManager::set_mic_enabled(bool enabled)
 	if (!mic_source_ && enabled) {
 		obs_data_t *settings = obs_data_create();
 		obs_data_set_string(settings, "device_id", current_mic_device_id_.c_str());
-		mic_source_ = obs_source_create("wasapi_input_capture", "PlayTape Microphone", settings, nullptr);
+		mic_source_ = obs_source_create_private("wasapi_input_capture", "PlayTape Microphone", settings);
 		obs_data_release(settings);
 		if (mic_source_) {
 			obs_set_output_source(logic::kAudioChannelMic, mic_source_);
@@ -815,7 +843,7 @@ void AudioManager::set_system_audio_enabled(bool enabled)
 		if (!system_source_) {
 			obs_data_t *s = obs_data_create();
 			obs_data_set_string(s, "device_id", "default");
-			system_source_ = obs_source_create("wasapi_output_capture", "PlayTape System Audio", s, nullptr);
+			system_source_ = obs_source_create_private("wasapi_output_capture", "PlayTape System Audio", s);
 			obs_data_release(s);
 		}
 		if (system_source_) {
