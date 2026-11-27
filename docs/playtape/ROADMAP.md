@@ -69,7 +69,9 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | 🧪 | C-04 | Stan przechwytywania zdarzeniowo (sygnały `hooked/unhooked`, timer 1 Hz tylko w grze) (PR #3; czeka na test właściciela) | P2 | M | R-04, C-03 |
 | ✅ | A-01a1 | Podział workspace: wyciągnięte strony „Dźwięk” i „Aktualizacje i diagnostyka” do `frontend/views/settings/` (PR #4; zbudowane, testy PASS, wygląd do sprawdzenia) | P1 | M | T-01 |
 | ✅ | A-01a2 | Podział workspace: strony „Aplikacja”, „Skróty klawiszowe” i „Smart Clips” (PR #5; zbudowane, testy PASS, wygląd do sprawdzenia) | P1 | M | A-01a1 |
-| ⬜ | A-01a | Podział workspace: strona „Nagrywanie” + karta folderu nagrań | P1 | M | A-01a2 |
+| ✅ | A-01a3 | Podział workspace: strona „Nagrywanie” + karta folderu nagrań (PR #6; zbudowane, testy PASS, wygląd do sprawdzenia) | P1 | M | A-01a2 |
+| ✅ | A-01a | Podział workspace: wszystkie strony Ustawień w `frontend/views/settings/` (PR #4–#6); `playtape_workspace.cpp` 6 100 → 4 574 linii | P1 | M | T-01 |
+| ⬜ | A-01b | Podział workspace: widok Klipów (`frontend/views/clips_view.cpp`) | P1 | M | A-01a |
 | ⬜ | A-01b | Podział workspace: widok Klipów | P1 | M | A-01a |
 | ⬜ | A-01c | Podział workspace: widok Gier | P1 | M | A-01b |
 | ⬜ | A-01d | Podział workspace: widok Studio | P1 | M | A-01c |
