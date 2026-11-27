@@ -1,7 +1,11 @@
 #include "autostart_manager.hpp"
+#include "../../core/path_utils.hpp"
 #include "../../core/logger.hpp"
 #include <filesystem>
 #include <algorithm>
+
+using playtape::core::to_path;
+using playtape::core::to_utf8;
 
 namespace playtape::platform {
 
@@ -121,7 +125,7 @@ bool AutostartManager::set_enabled(bool enabled, bool start_minimized)
 		std::wstring exe_path = target_executable_path();
 		if (!std::filesystem::exists(exe_path)) {
 			Logger::error("AutostartManager: Target executable does not exist: " +
-			              std::filesystem::path(exe_path).string());
+			              to_utf8(to_path(exe_path)));
 			return false;
 		}
 
@@ -149,7 +153,7 @@ bool AutostartManager::set_enabled(bool enabled, bool start_minimized)
 		}
 
 		Logger::info("AutostartManager: Successfully registered autostart command: " +
-		             std::filesystem::path(cmd).string());
+		             to_utf8(to_path(cmd)));
 		return true;
 	} else {
 		LSTATUS status = RegOpenKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, KEY_WRITE, &hKey);

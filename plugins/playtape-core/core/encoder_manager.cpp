@@ -1,4 +1,5 @@
 #include "encoder_manager.hpp"
+#include "path_utils.hpp"
 #include "logger.hpp"
 #include <obs.h>
 #include <obs-frontend-api.h>
@@ -13,6 +14,9 @@
 #endif
 #include <windows.h>
 #include <dxgi.h>
+
+using playtape::core::to_path;
+using playtape::core::to_utf8;
 #endif
 
 namespace fs = std::filesystem;
@@ -275,13 +279,13 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 
 	fs::path ini_path = dir_path / "basic.ini";
 	if (fs::exists(ini_path) && !overwrite) {
-		Logger::warning("Profile basic.ini already exists and overwrite=false: " + ini_path.string());
+		Logger::warning("Profile basic.ini already exists and overwrite=false: " + to_utf8(ini_path));
 		return false;
 	}
 
-	std::ofstream out(ini_path, std::ios::trunc);
+	std::ofstream out(to_path(ini_path), std::ios::trunc);
 	if (!out.is_open()) {
-		Logger::error("Failed to open basic.ini for writing: " + ini_path.string());
+		Logger::error("Failed to open basic.ini for writing: " + to_utf8(ini_path));
 		return false;
 	}
 
@@ -373,7 +377,7 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 	out << "HdrNominalPeakLevel=1000\n";
 
 	out.close();
-	Logger::info("Wrote PlayTape profile: " + ini_path.string());
+	Logger::info("Wrote PlayTape profile: " + to_utf8(ini_path));
 	return true;
 }
 

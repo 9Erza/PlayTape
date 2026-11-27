@@ -32,19 +32,20 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | ✅ | — | Fork na GitHubie, `AGENTS.md`, `STATUS.md`, roadmapa, audyt | — | — | — |
-| ⬜ | T-01 | `PT_CHECK` zamiast `assert` — testy naprawdę testują | P0 | S | — |
-| ⬜ | T-05 | `scripts/check-locale.py` + brakujące 21 kluczy | P1 | S | — |
-| ⬜ | U-01 | Wyłączyć auto-aktualizator OBS i „What's New” | P0 | S | — |
-| ⬜ | R-01 | Długość bufora naprawdę stosowana (globalnie i per gra) | P0 | M | — |
-| ⬜ | R-02 | Watchdog zapisu (koniec zawieszeń w `Saving`) | P1 | S | — |
-| ⬜ | R-03 | Zatrzymanie bufora po wyjściu z gry przy `Saving`/`Starting` | P1 | S | R-02 |
-| ⬜ | R-05 | `ensure_replay_buffer_output` nie nadpisuje ustawień użytkownika | P1 | S | — |
-| ⬜ | C-01 | Fallback Game→Window Capture działa przy aktywnym buforze | P1 | S | — |
-| ⬜ | C-02 | Escape ciągu okna `title:class:exe` | P1 | S | — |
-| ⬜ | SC-01 | Token CS2 GSI generowany i spójny | P1 | S | — |
-| ⬜ | SC-02 | Buforowanie żądań HTTP w GSI | P1 | S | — |
-| ⬜ | L-05 | Ścieżki Unicode (manifest UTF-8 + helper ścieżek) | P1 | S+M | — |
-| ⬜ | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” | P2 | S | R-03 |
+| ✅ | T-01 | `PT_CHECK` zamiast `assert` — testy naprawdę testują (PR #2; zbudowane, 0 FAIL na Windows 2026-11-27) | P0 | S | — |
+| ✅ | T-05 | `scripts/check-locale.py` + brakujące 21 kluczy (PR #2) | P1 | S | — |
+| 🧪 | U-01 | Wyłączyć auto-aktualizator OBS i „What's New” (PR #2, zbudowane; czeka na test „Cisza sieciowa”) | P0 | S | — |
+| 🧪 | R-01 | Długość bufora naprawdę stosowana (globalnie i per gra) (PR #2, zbudowane, testy PASS; czeka na test w grze) | P0 | M | — |
+| 🧪 | R-02 | Watchdog zapisu (koniec zawieszeń w `Saving`) (PR #2, zbudowane, testy PASS; czeka na test w grze) | P1 | S | — |
+| 🧪 | R-03 | Zatrzymanie bufora po wyjściu z gry przy `Saving`/`Starting` (PR #2, zbudowane, testy PASS; test tylko dla `Saving`; czeka na test w grze) | P1 | S | R-02 |
+| 🧪 | R-05 | `ensure_replay_buffer_output` nie nadpisuje ustawień użytkownika (PR #2, zbudowane, testy PASS) | P1 | S | — |
+| 🧪 | C-01 | Fallback Game→Window Capture działa przy aktywnym buforze (PR #2, zbudowane, testy PASS) | P1 | S | — |
+| ✅ | C-02 | Escape ciągu okna `title:class:exe` (PR #2, zbudowane, testy PASS) | P1 | S | — |
+| 🧪 | SC-01 | Token CS2 GSI generowany i spójny (PR #2, zbudowane, testy PASS) | P1 | S | — |
+| ✅ | SC-02 | Buforowanie żądań HTTP w GSI (PR #2, zbudowane, testy PASS) | P1 | S | — |
+| 🧪 | L-05 | Ścieżki Unicode (manifest UTF-8 + helper ścieżek) (PR #2: manifest, `path_utils.hpp`, ClipIndex/CrashRecovery/Diagnostics/RecordingDiagnostics; zbudowane, testy PASS) | P1 | S+M | — |
+| ✅ | L-05b | Pozostałe miejsca `path(std::string)` / `.string()` (update_manager, diagnostic_bundle, game_catalog, autostart, workspace) → `to_path`/`to_utf8` | P2 | S | L-05 |
+| 🧪 | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” (PR #2, zbudowane, testy PASS) | P2 | S | R-03 |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny 0.18.x wg `MANUAL_TEST_CHECKLIST.md` | — | — | U-01, R-01 |
 
 ## M7 — Architektura pod autonomiczny rozwój

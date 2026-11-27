@@ -2,7 +2,10 @@
 #include "game_profile_manager.hpp"
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
+#include "config.hpp"
 #include "logger.hpp"
+#include "notification_manager.hpp"
+#include "window_string.hpp"
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -23,19 +26,18 @@ int64_t current_epoch_seconds()
 		std::chrono::system_clock::now().time_since_epoch()).count();
 }
 
+int64_t steady_now_ms()
+{
+	return std::chrono::duration_cast<std::chrono::milliseconds>(
+		       std::chrono::steady_clock::now().time_since_epoch())
+		.count();
+}
+
 std::string format_window_string(const GameIdentity &identity)
 {
-	// OBS window string format: [title]:[class]:[exe]
-	std::string title = identity.window_title;
-	std::string win_class = identity.window_class;
-	std::string exe = identity.exe_name;
-
-	// In OBS, colons and backslashes in title/class/exe are escaped or handled
-	// If class is unknown, standard matching on [exe] works with priority=WINDOW_PRIORITY_EXE
-	if (title.empty() && win_class.empty()) {
-		return "::" + exe;
-	}
-	return title + ":" + win_class + ":" + exe;
+	// OBS window string "title:class:exe" with OBS field encoding (C-02). With an empty
+	// title/class OBS matches on the exe (priority = WINDOW_PRIORITY_EXE).
+	return format_obs_window_string(identity.window_title, identity.window_class, identity.exe_name);
 }
 
 } // namespace
@@ -97,6 +99,55 @@ CaptureMethod CaptureStateManager::active_method() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return status_.method;
+}
+
+bool CaptureStateManager::should_fallback_to_window_capture(CaptureMethod method, bool manual_override,
+							     int64_t no_frames_ms,
+							     ReplaySaveOperationState save_state)
+{
+	if (method != CaptureMethod::GameCapture || manual_override) {
+		return false;
+	}
+	if (save_state == ReplaySaveOperationState::Saving || save_state == ReplaySaveOperationState::SaveRequested) {
+		return false;
+	}
+	return no_frames_ms >= kFallbackNoFramesMs;
+}
+
+void CaptureStateManager::apply_automatic_fallback()
+{
+	std::string profile_id;
+	std::string game_title;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		Logger::info("CaptureStateManager: Game Capture produced no frames for " +
+			     std::to_string(kFallbackNoFramesMs / 1000) +
+			     "s. Auto-switching to Window Capture (WGC) fallback.");
+		status_.method = CaptureMethod::WindowCapture;
+		status_.retry_count = 0;
+		no_frames_since_ms_ = 0;
+		current_profile_.capture_method = CaptureMethod::WindowCapture;
+		current_profile_.active_capture_method = CaptureMethod::WindowCapture;
+		profile_id = current_profile_.profile_id;
+		game_title = current_profile_.game_name.empty() ? current_identity_.exe_name : current_profile_.game_name;
+	}
+
+	// Persist so the next session starts with WGC; not a manual override.
+	if (!profile_id.empty()) {
+		GameProfileManager::instance().update_active_capture_method(profile_id, CaptureMethod::WindowCapture);
+	}
+
+	if (!test_mode_ && obs_initialized() && current_session_state_ == GameSessionState::GameRunningForeground) {
+		obs_source_t *scene_source = obs_frontend_get_current_scene();
+		if (scene_source) {
+			if (obs_scene_t *scene = obs_scene_from_source(scene_source)) {
+				ensure_capture_source_in_scene(scene, current_profile_, current_identity_);
+			}
+			obs_source_release(scene_source);
+		}
+	}
+
+	NotificationManager::instance().notify_capture_fallback(game_title);
 }
 
 void CaptureStateManager::set_preferred_method(CaptureMethod method)
@@ -218,14 +269,13 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			// Switch profile if changed
 			if (active_id != profile.profile_id) {
 				Logger::info("Auto-switching to game profile: '" + profile.profile_id + "' (" + profile.game_name + ")");
-				if (ReplayController::instance().state() == ReplayState::Buffering) {
-					auto active_prof = GameProfileManager::instance().active_profile();
-					// Defer buffer length change if different
-					if (profile.replay_seconds != active_prof.replay_seconds && profile.replay_seconds > 0) {
-						Logger::info("Deferring Replay Buffer length change (" + std::to_string(profile.replay_seconds) + "s) until buffer stops.");
-					}
-				}
 				GameProfileManager::instance().apply_profile(profile.profile_id);
+				// Priority: game profile length > global setting. Deferred by the
+				// controller while the replay buffer is active.
+				if (profile.replay_seconds > 0 &&
+				    profile.replay_seconds != Config::instance().data().replay_buffer_seconds) {
+					ReplayController::instance().apply_buffer_length(profile.replay_seconds);
+				}
 			}
 		}
 
@@ -503,6 +553,10 @@ void CaptureStateManager::tick()
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 
+		if (current_session_state_ != GameSessionState::GameRunningForeground) {
+			no_frames_since_ms_ = 0; // only count frameless time while the game is in front
+		}
+
 		if (current_session_state_ == GameSessionState::NotRunning ||
 		    current_session_state_ == GameSessionState::GameExited) {
 			should_notify = update_state_internal(CaptureState::NotDetected, "Oczekiwanie na uruchomienie gry", notify_status);
@@ -537,6 +591,7 @@ void CaptureStateManager::tick()
 
 						if (w > 0 && h > 0) {
 							// Active frames acquired
+							no_frames_since_ms_ = 0;
 							status_.width = w;
 							status_.height = h;
 							status_.retry_count = 0;
@@ -571,15 +626,18 @@ void CaptureStateManager::tick()
 							last_scaled_w_ = 0;
 							last_scaled_h_ = 0;
 
-							// Intelligent Fallback (M5-F)
-							// If 10 consecutive ticks fail to hook in GameCapture (and user hasn't forced manual override)
-							// and replay buffer is not actively buffering, gracefully fall back to WindowCapture
-							if (status_.method == CaptureMethod::GameCapture &&
-							    !current_profile_.manual_override &&
-							    status_.retry_count > 10 &&
-							    !obs_frontend_replay_buffer_active()) {
-								Logger::info("CaptureStateManager: Game Capture timed out after 10 retries. Auto-switching to Window Capture fallback.");
-								set_preferred_method(CaptureMethod::WindowCapture);
+							// C-01: time-based fallback to Window Capture (tick rate depends on the UI
+							// timer). Allowed while buffering, never during a save.
+							const int64_t now_ms = steady_now_ms();
+							if (no_frames_since_ms_ == 0) {
+								no_frames_since_ms_ = now_ms;
+							}
+							if (should_fallback_to_window_capture(
+								    status_.method, current_profile_.manual_override,
+								    now_ms - no_frames_since_ms_,
+								    ReplayController::instance().save_operation_state())) {
+								obs_source_release(scene_source);
+								apply_automatic_fallback();
 								return;
 							}
 

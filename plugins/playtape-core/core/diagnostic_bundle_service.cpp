@@ -1,4 +1,5 @@
 #include "diagnostic_bundle_service.hpp"
+#include "path_utils.hpp"
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
 #include "crash_recovery_manager.hpp"
@@ -75,10 +76,10 @@ DiagnosticExportPreview DiagnosticBundleService::prepare_preview(bool include_cr
 	if (include_crash_dumps) {
 		std::string crash_dir = CrashRecoveryManager::instance().crash_directory();
 		std::error_code ec;
-		if (std::filesystem::exists(std::filesystem::path(crash_dir), ec)) {
-			for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(crash_dir), ec)) {
+		if (std::filesystem::exists(to_path(crash_dir), ec)) {
+			for (const auto &entry : std::filesystem::directory_iterator(to_path(crash_dir), ec)) {
 				if (entry.is_regular_file()) {
-					prev.file_entries.push_back("crashes/" + entry.path().filename().string());
+					prev.file_entries.push_back("crashes/" + to_utf8(entry.path().filename()));
 					estimated += entry.file_size(ec);
 				}
 			}
@@ -102,7 +103,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	std::error_code ec;
 	std::filesystem::path temp_dir = std::filesystem::temp_directory_path(ec);
 	if (ec) {
-		temp_dir = std::filesystem::path(".");
+		temp_dir = to_path(".");
 	}
 
 	auto now_ns = std::chrono::steady_clock::now().time_since_epoch().count();
@@ -116,7 +117,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	// 2. Write system_info.json
 	{
 		std::filesystem::path p = staging / "system_info.json";
-		std::ofstream f(p);
+		std::ofstream f(to_path(p));
 		if (f.is_open()) {
 			f << "{\n"
 			  << "  \"product\": \"PlayTape\",\n"
@@ -134,7 +135,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	{
 		auto diag = RecordingDiagnosticsService::instance().query_current_status();
 		std::filesystem::path p = staging / "health_report.json";
-		std::ofstream f(p);
+		std::ofstream f(to_path(p));
 		if (f.is_open()) {
 			f << "{\n"
 			  << "  \"health\": \"" << health_level_to_string(diag.health) << "\",\n"
@@ -170,10 +171,10 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	{
 		std::string src_diag = DiagnosticsService::instance().current_log_path();
 		std::filesystem::path p = staging / "diagnostics.log";
-		std::ofstream out(p);
+		std::ofstream out(to_path(p));
 		if (out.is_open()) {
-			if (std::filesystem::exists(std::filesystem::path(src_diag), ec)) {
-				std::ifstream in(src_diag);
+			if (std::filesystem::exists(to_path(src_diag), ec)) {
+				std::ifstream in(to_path(src_diag));
 				std::string line;
 				while (std::getline(in, line)) {
 					out << DiagnosticsService::sanitize_text(line) << "\n";
@@ -190,7 +191,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 		auto records = DiagnosticsService::instance().get_recent_records(50);
 
 		std::filesystem::path p = staging / "recent_errors.json";
-		std::ofstream f(p);
+		std::ofstream f(to_path(p));
 		if (f.is_open()) {
 			f << "{\n  \"breadcrumbs\": [\n";
 			for (size_t i = 0; i < breadcrumbs.size(); ++i) {
@@ -209,11 +210,11 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	// 6. Include crash reports if requested
 	if (include_crash_dumps) {
 		std::string crash_dir = CrashRecoveryManager::instance().crash_directory();
-		if (std::filesystem::exists(std::filesystem::path(crash_dir), ec)) {
+		if (std::filesystem::exists(to_path(crash_dir), ec)) {
 			std::filesystem::path target_crashes = staging / "crashes";
 			std::filesystem::create_directories(target_crashes, ec);
 
-			for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(crash_dir), ec)) {
+			for (const auto &entry : std::filesystem::directory_iterator(to_path(crash_dir), ec)) {
 				if (entry.is_regular_file()) {
 					std::filesystem::copy_file(entry.path(), target_crashes / entry.path().filename(),
 								   std::filesystem::copy_options::overwrite_existing, ec);
@@ -223,19 +224,18 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	}
 
 	// 7. Compress staging to destination_zip_path using PowerShell Compress-Archive
-	std::filesystem::path out_zip = std::filesystem::path(destination_zip_path);
+	std::filesystem::path out_zip = to_path(destination_zip_path);
 	if (std::filesystem::exists(out_zip, ec)) {
 		std::filesystem::remove(out_zip, ec);
 	}
 
 #ifdef _WIN32
-	std::string staging_win = staging.string();
-	std::string out_win = out_zip.string();
+	// L-05b: wide command line so non-ASCII paths survive regardless of the ANSI code page
+	std::wstring ps_cmd = L"powershell -NoProfile -NonInteractive -Command \""
+			      L"Compress-Archive -Path '" + staging.wstring() + L"\\*' -DestinationPath '" +
+			      out_zip.wstring() + L"' -Force\"";
 
-	std::string ps_cmd = "powershell -NoProfile -NonInteractive -Command \""
-			     "Compress-Archive -Path '" + staging_win + "\\*' -DestinationPath '" + out_win + "' -Force\"";
-
-	int res = system(ps_cmd.c_str());
+	int res = _wsystem(ps_cmd.c_str());
 	if (res != 0 && !std::filesystem::exists(out_zip, ec)) {
 		error_msg = "Błąd kompresji archiwum diagnostycznego (kod " + std::to_string(res) + ").";
 		std::filesystem::remove_all(staging, ec);
@@ -243,7 +243,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	}
 #else
 	// Mock/fallback for non-Windows test
-	std::ofstream dummy(destination_zip_path);
+	std::ofstream dummy(to_path(destination_zip_path));
 	dummy << "ZIP_BUNDLE_MOCK";
 	dummy.close();
 #endif

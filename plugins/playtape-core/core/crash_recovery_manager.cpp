@@ -1,4 +1,5 @@
 #include "crash_recovery_manager.hpp"
+#include "path_utils.hpp"
 #include "diagnostics_service.hpp"
 #include "playtape_version.hpp"
 
@@ -20,11 +21,11 @@ namespace {
 
 #ifdef _WIN32
 LPTOP_LEVEL_EXCEPTION_FILTER s_previous_filter = nullptr;
-char s_crash_dump_dir[MAX_PATH] = {0};
+wchar_t s_crash_dump_dir[MAX_PATH] = {0};
 
 LONG WINAPI PlayTapeUnhandledExceptionFilter(PEXCEPTION_POINTERS exception_ptrs)
 {
-	if (s_crash_dump_dir[0] != '\0') {
+	if (s_crash_dump_dir[0] != L'\0') {
 		HMODULE dbghelp = LoadLibraryA("dbghelp.dll");
 		if (dbghelp) {
 			typedef BOOL(WINAPI * MiniDumpWriteDump_t)(
@@ -36,11 +37,11 @@ LONG WINAPI PlayTapeUnhandledExceptionFilter(PEXCEPTION_POINTERS exception_ptrs)
 			auto pfnDump = reinterpret_cast<MiniDumpWriteDump_t>(
 				GetProcAddress(dbghelp, "MiniDumpWriteDump"));
 			if (pfnDump) {
-				char dump_path[MAX_PATH];
-				snprintf(dump_path, sizeof(dump_path), "%s\\playtape_crash_%lu.dmp",
-					 s_crash_dump_dir, GetCurrentProcessId());
+				wchar_t dump_path[MAX_PATH];
+				swprintf_s(dump_path, MAX_PATH, L"%ls\\playtape_crash_%lu.dmp",
+					   s_crash_dump_dir, GetCurrentProcessId());
 
-				HANDLE hFile = CreateFileA(dump_path, GENERIC_WRITE, FILE_SHARE_READ,
+				HANDLE hFile = CreateFileW(dump_path, GENERIC_WRITE, FILE_SHARE_READ,
 							   NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 				if (hFile != INVALID_HANDLE_VALUE) {
 					MINIDUMP_EXCEPTION_INFORMATION mei;
@@ -112,18 +113,18 @@ bool CrashRecoveryManager::initialize(const std::string &config_dir)
 		config_dir_ = config_dir;
 	} else {
 #ifdef _WIN32
-		char exe_path[MAX_PATH] = {0};
-		GetModuleFileNameA(NULL, exe_path, MAX_PATH);
-		std::filesystem::path p = std::filesystem::path(exe_path).parent_path();
+		wchar_t exe_path[MAX_PATH] = {0};
+		GetModuleFileNameW(NULL, exe_path, MAX_PATH);
+		std::filesystem::path p = to_path(exe_path).parent_path();
 		std::filesystem::path root_portable = p.parent_path().parent_path() / "portable_mode.txt";
 		if (std::filesystem::exists(root_portable)) {
-			config_dir_ = (p.parent_path().parent_path() / "config" / "PlayTape").string();
+			config_dir_ = to_utf8((p.parent_path().parent_path() / "config" / "PlayTape"));
 		} else {
-			char appdata[MAX_PATH] = {0};
-			if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
-				config_dir_ = (std::filesystem::path(appdata) / "PlayTape").string();
+			wchar_t appdata[MAX_PATH] = {0};
+			if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
+				config_dir_ = to_utf8((to_path(appdata) / "PlayTape"));
 			} else {
-				config_dir_ = (p / "config").string();
+				config_dir_ = to_utf8((p / "config"));
 			}
 		}
 #else
@@ -131,19 +132,19 @@ bool CrashRecoveryManager::initialize(const std::string &config_dir)
 #endif
 	}
 
-	crash_dir_ = (std::filesystem::path(config_dir_) / "crashes").string();
-	sentinel_path_ = (std::filesystem::path(config_dir_) / "session_sentinel.json").string();
+	crash_dir_ = to_utf8((to_path(config_dir_) / "crashes"));
+	sentinel_path_ = to_utf8((to_path(config_dir_) / "session_sentinel.json"));
 
 	std::error_code ec;
-	std::filesystem::create_directories(std::filesystem::path(crash_dir_), ec);
+	std::filesystem::create_directories(to_path(crash_dir_), ec);
 
 #ifdef _WIN32
-	strncpy_s(s_crash_dump_dir, sizeof(s_crash_dump_dir), crash_dir_.c_str(), _TRUNCATE);
+	wcsncpy_s(s_crash_dump_dir, MAX_PATH, to_path(crash_dir_).wstring().c_str(), _TRUNCATE);
 #endif
 
 	// Check previous sentinel
-	if (std::filesystem::exists(std::filesystem::path(sentinel_path_), ec)) {
-		std::ifstream in(sentinel_path_);
+	if (std::filesystem::exists(to_path(sentinel_path_), ec)) {
+		std::ifstream in(to_path(sentinel_path_));
 		std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 		in.close();
 
@@ -164,18 +165,18 @@ bool CrashRecoveryManager::initialize(const std::string &config_dir)
 			}
 
 			// Archive sentinel file to crashes directory
-			std::string archive_path = (std::filesystem::path(crash_dir_) /
-						    ("abnormal_exit_" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + ".json")).string();
-			std::ofstream arc(archive_path);
+			std::string archive_path = to_utf8((to_path(crash_dir_) /
+						    ("abnormal_exit_" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + ".json")));
+			std::ofstream arc(to_path(archive_path));
 			if (arc.is_open()) {
 				arc << content;
 				arc.close();
 			}
 
 			// Check if this crash was already acknowledged previously
-			std::string ack_path = (std::filesystem::path(crash_dir_) / "last_acknowledged_crash.txt").string();
-			if (std::filesystem::exists(std::filesystem::path(ack_path), ec)) {
-				std::ifstream ack_in(ack_path);
+			std::string ack_path = to_utf8((to_path(crash_dir_) / "last_acknowledged_crash.txt"));
+			if (std::filesystem::exists(to_path(ack_path), ec)) {
+				std::ifstream ack_in(to_path(ack_path));
 				std::string ack_sess;
 				if (std::getline(ack_in, ack_sess) && !last_crash_info_.session_id.empty()) {
 					if (ack_sess.find(last_crash_info_.session_id) != std::string::npos) {
@@ -254,7 +255,7 @@ void CrashRecoveryManager::write_sentinel(bool clean)
 	}
 	ss << "  ]\n}\n";
 
-	std::ofstream out(sentinel_path_, std::ios::trunc | std::ios::binary);
+	std::ofstream out(to_path(sentinel_path_), std::ios::trunc | std::ios::binary);
 	if (out.is_open()) {
 		out << ss.str();
 		out.flush();
@@ -284,8 +285,8 @@ void CrashRecoveryManager::shutdown_cleanly()
 void CrashRecoveryManager::acknowledge_crash()
 {
 	had_abnormal_shutdown_.store(false);
-	std::string ack_path = (std::filesystem::path(crash_dir_) / "last_acknowledged_crash.txt").string();
-	std::ofstream ack_out(ack_path, std::ios::trunc);
+	std::string ack_path = to_utf8((to_path(crash_dir_) / "last_acknowledged_crash.txt"));
+	std::ofstream ack_out(to_path(ack_path), std::ios::trunc);
 	if (ack_out.is_open()) {
 		ack_out << last_crash_info_.session_id << "\n" << get_current_time_iso() << "\n";
 		ack_out.close();

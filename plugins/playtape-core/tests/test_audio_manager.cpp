@@ -3,7 +3,7 @@
 #include "core/config.hpp"
 #include "core/logger.hpp"
 
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <filesystem>
 #include <cmath>
@@ -27,27 +27,27 @@ void run_audio_manager_tests()
 	AudioManager &am = AudioManager::instance();
 	am.set_test_mode(true);
 	bool init_ok = am.initialize();
-	assert(init_ok);
-	assert(am.is_initialized());
+	PT_CHECK(init_ok);
+	PT_CHECK(am.is_initialized());
 	std::cout << "[PASS] Test 1: AudioManager initialized successfully in test mode" << std::endl;
 
 	// Test 2: Privacy Defaults
 	{
 		// Microphone must be OFF/muted by default
-		assert(!am.is_mic_enabled());
-		assert(am.is_mic_muted());
+		PT_CHECK(!am.is_mic_enabled());
+		PT_CHECK(am.is_mic_muted());
 
 		// Desktop system audio must be OFF by default
-		assert(!am.is_system_audio_enabled());
-		assert(am.get_system_audio_status_text() == "Wyłączony (ochrona prywatności)");
-		assert(am.get_mic_status_text() == "Wyciszony (Wyłączony)");
+		PT_CHECK(!am.is_system_audio_enabled());
+		PT_CHECK(am.get_system_audio_status_text() == "Wyłączony (ochrona prywatności)");
+		PT_CHECK(am.get_mic_status_text() == "Wyciszony (Wyłączony)");
 
 		std::cout << "[PASS] Test 2: Privacy Defaults verified (Mic OFF, Desktop Audio OFF)" << std::endl;
 	}
 
 	// Test 3: Game Audio Process Mapping & Lifetime
 	{
-		assert(am.get_game_audio_status_text() == "Oczekiwanie na grę");
+		PT_CHECK(am.get_game_audio_status_text() == "Oczekiwanie na grę");
 
 		GameIdentity cs2_ident;
 		cs2_ident.game_name = "Counter-Strike 2";
@@ -63,13 +63,13 @@ void run_audio_manager_tests()
 		cs2_prof.game_audio_muted = false;
 
 		am.update_game_audio(cs2_ident, cs2_prof);
-		assert(am.get_game_audio_status_text() == "Aktywne: cs2.exe");
-		assert(std::abs(am.get_game_audio_volume() - 0.85f) < 0.01f);
-		assert(!am.is_game_audio_muted());
+		PT_CHECK(am.get_game_audio_status_text() == "Aktywne: cs2.exe");
+		PT_CHECK(std::abs(am.get_game_audio_volume() - 0.85f) < 0.01f);
+		PT_CHECK(!am.is_game_audio_muted());
 
 		// Clear on game exit
 		am.clear_game_audio();
-		assert(am.get_game_audio_status_text() == "Oczekiwanie na grę");
+		PT_CHECK(am.get_game_audio_status_text() == "Oczekiwanie na grę");
 
 		std::cout << "[PASS] Test 3: Game Audio process mapping, volume and session exit verified" << std::endl;
 	}
@@ -78,64 +78,64 @@ void run_audio_manager_tests()
 	{
 		// Enable mic
 		am.set_mic_enabled(true);
-		assert(am.is_mic_enabled());
-		assert(!am.is_mic_muted());
-		assert(am.get_mic_status_text() == "Aktywny");
+		PT_CHECK(am.is_mic_enabled());
+		PT_CHECK(!am.is_mic_muted());
+		PT_CHECK(am.get_mic_status_text() == "Aktywny");
 
 		// Adjust volume
 		am.set_mic_volume(0.75f);
-		assert(std::abs(am.get_mic_volume() - 0.75f) < 0.01f);
+		PT_CHECK(std::abs(am.get_mic_volume() - 0.75f) < 0.01f);
 
 		// Test Toggle Mute Hotkey
 		am.set_mic_hotkey_mode(MicHotkeyMode::ToggleMute);
 		am.handle_mic_hotkey_event(true); // Press toggle -> turns off
-		assert(!am.is_mic_enabled());
-		assert(am.is_mic_muted());
+		PT_CHECK(!am.is_mic_enabled());
+		PT_CHECK(am.is_mic_muted());
 
 		am.handle_mic_hotkey_event(true); // Press toggle again -> turns on
-		assert(am.is_mic_enabled());
-		assert(!am.is_mic_muted());
+		PT_CHECK(am.is_mic_enabled());
+		PT_CHECK(!am.is_mic_muted());
 
 		// Test Push-to-Talk Hotkey
 		am.set_mic_hotkey_mode(MicHotkeyMode::PushToTalk);
 		// When PTT mode is active, mic is muted until button is pressed
 		am.handle_mic_hotkey_event(false); // Key released
-		assert(am.is_mic_muted());
+		PT_CHECK(am.is_mic_muted());
 
 		am.handle_mic_hotkey_event(true);  // Key pressed
-		assert(!am.is_mic_muted());
+		PT_CHECK(!am.is_mic_muted());
 
 		am.handle_mic_hotkey_event(false); // Key released again
-		assert(am.is_mic_muted());
+		PT_CHECK(am.is_mic_muted());
 
 		// Test Push-to-Mute Hotkey
 		am.set_mic_hotkey_mode(MicHotkeyMode::PushToMute);
 		am.handle_mic_hotkey_event(false); // Key not pressed -> mic active
-		assert(!am.is_mic_muted());
+		PT_CHECK(!am.is_mic_muted());
 
 		am.handle_mic_hotkey_event(true);  // Key pressed -> mic muted
-		assert(am.is_mic_muted());
+		PT_CHECK(am.is_mic_muted());
 
 		// Disconnected device detection
 		am.set_mic_device("disconnected_usb_device_guid_12345");
-		assert(!am.is_mic_device_connected());
-		assert(am.get_mic_status_text() == "Urządzenie odłączone");
+		PT_CHECK(!am.is_mic_device_connected());
+		PT_CHECK(am.get_mic_status_text() == "Urządzenie odłączone");
 
 		// Restore default device
 		am.set_mic_device("default");
-		assert(am.is_mic_device_connected());
+		PT_CHECK(am.is_mic_device_connected());
 
 		std::cout << "[PASS] Test 4: Microphone controls, Toggle, PTT, PTM, and disconnect check verified" << std::endl;
 	}
 
 	// Test 5: Voice Preset and Native Filter toggles
 	{
-		assert(am.apply_voice_preset(true));
-		assert(am.is_voice_preset_enabled());
+		PT_CHECK(am.apply_voice_preset(true));
+		PT_CHECK(am.is_voice_preset_enabled());
 
-		assert(am.set_filter_enabled("noise_gate_filter", true));
-		assert(am.apply_voice_preset(false));
-		assert(!am.is_voice_preset_enabled());
+		PT_CHECK(am.set_filter_enabled("noise_gate_filter", true));
+		PT_CHECK(am.apply_voice_preset(false));
+		PT_CHECK(!am.is_voice_preset_enabled());
 
 		std::cout << "[PASS] Test 5: Voice Preset & Native Filters configuration verified" << std::endl;
 	}
@@ -143,10 +143,10 @@ void run_audio_manager_tests()
 	// Test 6: Audio Track Modes
 	{
 		am.set_audio_track_mode(AudioTrackMode::Standard);
-		assert(am.get_audio_track_mode() == AudioTrackMode::Standard);
+		PT_CHECK(am.get_audio_track_mode() == AudioTrackMode::Standard);
 
 		am.set_audio_track_mode(AudioTrackMode::MultiTrack);
-		assert(am.get_audio_track_mode() == AudioTrackMode::MultiTrack);
+		PT_CHECK(am.get_audio_track_mode() == AudioTrackMode::MultiTrack);
 
 		// Restore Standard mode
 		am.set_audio_track_mode(AudioTrackMode::Standard);
@@ -170,13 +170,13 @@ void run_audio_manager_tests()
 		GameProfileManager::instance().save_or_update_profile(p);
 
 		auto loaded = GameProfileManager::instance().find_profile("steam:570");
-		assert(loaded.has_value());
-		assert(std::abs(loaded->game_audio_volume - 0.65f) < 0.01f);
-		assert(loaded->game_audio_muted == true);
-		assert(loaded->mic_enabled_override == true);
-		assert(loaded->mic_enabled == true);
-		assert(std::abs(loaded->mic_volume_override - 0.90f) < 0.01f);
-		assert(loaded->system_audio_enabled == true);
+		PT_CHECK(loaded.has_value());
+		PT_CHECK(std::abs(loaded->game_audio_volume - 0.65f) < 0.01f);
+		PT_CHECK(loaded->game_audio_muted == true);
+		PT_CHECK(loaded->mic_enabled_override == true);
+		PT_CHECK(loaded->mic_enabled == true);
+		PT_CHECK(std::abs(loaded->mic_volume_override - 0.90f) < 0.01f);
+		PT_CHECK(loaded->system_audio_enabled == true);
 
 		std::cout << "[PASS] Test 7: GameProfile audio persistence and JSON roundtrip verified" << std::endl;
 	}
@@ -203,9 +203,9 @@ void run_audio_manager_tests()
 		ident_b.source = GameSource::None;
 
 		auto matched = GameProfileManager::instance().find_profile_for_game(ident_b);
-		assert(matched.has_value());
-		assert(matched->profile_id == "exe:game.exe:22222222");
-		assert(matched->game_name == "Game Version B");
+		PT_CHECK(matched.has_value());
+		PT_CHECK(matched->profile_id == "exe:game.exe:22222222");
+		PT_CHECK(matched->game_name == "Game Version B");
 
 		std::cout << "[PASS] Test 8: FNV-1a collision resistance & path normalization verified" << std::endl;
 	}
@@ -215,14 +215,14 @@ void run_audio_manager_tests()
 		// Non-clipping signal: -12 dB magnitude, -3 dB peak
 		am.inject_levels(2, -12.0f, -3.0f, false);
 		AudioChannelLevels lvl = am.get_game_audio_levels();
-		assert(std::abs(lvl.magnitude - (-12.0f)) < 0.01f);
-		assert(std::abs(lvl.peak - (-3.0f)) < 0.01f);
-		assert(!lvl.clipping);
+		PT_CHECK(std::abs(lvl.magnitude - (-12.0f)) < 0.01f);
+		PT_CHECK(std::abs(lvl.peak - (-3.0f)) < 0.01f);
+		PT_CHECK(!lvl.clipping);
 
 		// Clipping signal: -0.05 dB peak
 		am.inject_levels(2, -2.0f, -0.05f, true);
 		AudioChannelLevels clip_lvl = am.get_game_audio_levels();
-		assert(clip_lvl.clipping);
+		PT_CHECK(clip_lvl.clipping);
 
 		std::cout << "[PASS] Test 9: Audio meter levels and clipping detection verified" << std::endl;
 	}

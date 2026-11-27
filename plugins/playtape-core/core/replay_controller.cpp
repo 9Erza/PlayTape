@@ -4,10 +4,19 @@
 #include "game_discovery_service.hpp"
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
+#include "recording_profile.hpp"
+#include "obs_profile_migration.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
+#include <QCoreApplication>
+#include <QMetaObject>
+#include <QTimer>
+#include <QWidget>
+
 #include <util/bmem.h>
+#include <util/config-file.h>
 #include <util/platform.h>
+#include <algorithm>
 #include <filesystem>
 #include <chrono>
 #include <iostream>
@@ -158,6 +167,18 @@ void ReplayController::refresh_obs_configuration()
 		diagnostics_.obs_configured_duration_sec = Config::instance().data().replay_buffer_seconds;
 		check_current_scene_capture_source();
 		return;
+	}
+
+	// R-05: normalize pre-PlayTape OBS profile values once; afterwards they are user settings.
+	if (!Config::instance().data().migrated_obs_defaults_v1) {
+		if (config_t *cfg = obs_frontend_get_profile_config()) {
+			if (core::migrate_obs_profile_defaults_v1(cfg)) {
+				config_save_safe(cfg, "tmp", nullptr);
+				Logger::info("ReplayController: migrated OBS profile defaults (v1).");
+			}
+			Config::instance().data().migrated_obs_defaults_v1 = true;
+			Config::instance().save();
+		}
 	}
 
 	obs_frontend_ensure_replay_buffer_output();
@@ -390,6 +411,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 		// 4. Update operation state to SaveRequested / Saving
 		save_requested_.store(true);
 		save_op_state_ = ReplaySaveOperationState::SaveRequested;
+		++save_generation_;
 		set_state(ReplayState::Saving);
 
 		Logger::info("Requesting Replay Buffer save (trigger: " + trigger + ")...");
@@ -424,6 +446,19 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 			notify_listeners();
 			return false;
 		}
+	}
+
+	// 6. Watchdog: recover if OBS never confirms the save (main thread timer, no sleeping thread)
+	if (!test_mode_) {
+		const uint64_t generation = save_generation();
+		QMetaObject::invokeMethod(
+			qApp,
+			[generation]() {
+				QTimer::singleShot(kSaveTimeoutMs, qApp, [generation]() {
+					ReplayController::instance().on_save_timeout(generation);
+				});
+			},
+			Qt::QueuedConnection);
 	}
 	return true;
 
@@ -637,15 +672,16 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 				}
 			}
 
+			// Leave Saving first: stop_replay() re-queues the stop while state_ is Saving,
+			// so a deferred stop would otherwise never run.
+			set_state(ownership_ == ReplayOwnership::ExternalOrUser
+				? ReplayState::ExternallyControlled
+				: ReplayState::Buffering);
 			if (deferred_stop_queued_) {
 				deferred_stop_queued_ = false;
 				perform_stop_forced = deferred_stop_user_forced_;
 				perform_stop = true;
 				Logger::info("Processing deferred stop command after save completed.");
-			} else {
-				set_state(ownership_ == ReplayOwnership::ExternalOrUser
-					? ReplayState::ExternallyControlled
-					: ReplayState::Buffering);
 			}
 			notify = true;
 			break;
@@ -668,7 +704,9 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 			Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
 			if (deferred_buffer_length_ > 0) {
 				Logger::info("Applying deferred Replay Buffer duration: " + std::to_string(deferred_buffer_length_) + "s.");
+				const uint32_t pending = deferred_buffer_length_;
 				deferred_buffer_length_ = 0;
+				write_buffer_length_to_obs(pending);
 			}
 			notify = true;
 			break;
@@ -756,12 +794,28 @@ void ReplayController::handle_game_session_changed(const GameSessionInfo &sessio
 		break;
 
 	case GameSessionState::GameExited: {
-		if (state_ != ReplayState::Buffering && state_ != ReplayState::Starting) {
+		// R-3: also handle exit while Saving (stop is deferred until SAVED by stop_replay)
+		// and while Starting (ownership is only assigned on STARTED, so use the pending flags).
+		if (state_ != ReplayState::Buffering && state_ != ReplayState::Starting && state_ != ReplayState::Saving) {
 			user_interrupted_session_ = false;
 			return;
 		}
 
-		if (ownership_ != ReplayOwnership::PlayTapeAuto) {
+		const bool auto_owned = ownership_ == ReplayOwnership::PlayTapeAuto ||
+					(state_ == ReplayState::Starting && pending_playtape_start_.load() &&
+					 !pending_playtape_manual_start_.load());
+
+		// R-07: "save a clip when the game ends" for a buffer PlayTape owns. The stop below is
+		// queued by stop_replay() while Saving and runs after REPLAY_BUFFER_SAVED.
+		const bool playtape_owned = ownership_ == ReplayOwnership::PlayTapeAuto ||
+					    ownership_ == ReplayOwnership::PlayTapeManual;
+		if (Config::instance().data().auto_save_on_game_exit && playtape_owned &&
+		    state_ == ReplayState::Buffering) {
+			Logger::info("Game session ended. Auto-saving replay before stopping (auto_save_on_game_exit).");
+			RequestSaveReplay("game_exit");
+		}
+
+		if (!auto_owned) {
 			Logger::info("Game session ended, but buffer is externally controlled. Leaving active.");
 			user_interrupted_session_ = false;
 			return;
@@ -842,11 +896,125 @@ void ReplayController::record_game_transition(const std::string &prev_game, cons
 	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
 }
 
-void ReplayController::defer_buffer_length_change(uint32_t new_seconds)
+uint64_t ReplayController::save_generation() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	deferred_buffer_length_ = new_seconds;
-	Logger::info("ReplayController: Deferred buffer duration change to " + std::to_string(new_seconds) + "s.");
+	return save_generation_;
+}
+
+void ReplayController::on_save_timeout(uint64_t generation)
+{
+	bool perform_stop = false;
+	bool perform_stop_forced = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		const bool pending = save_op_state_ == ReplaySaveOperationState::SaveRequested ||
+				     save_op_state_ == ReplaySaveOperationState::Saving;
+		if (!pending || generation != save_generation_) {
+			return; // Save completed (or a newer save is in flight): nothing to recover.
+		}
+
+		Logger::warning("Replay save watchdog: no REPLAY_BUFFER_SAVED within " +
+				std::to_string(kSaveTimeoutMs / 1000) + "s, recovering.");
+		save_requested_.store(false);
+		save_op_state_ = ReplaySaveOperationState::Failed;
+		diagnostics_.last_error = "Zapis powtórki nie został potwierdzony przez OBS (przekroczono czas). Spróbuj ponownie.";
+		core::DiagnosticsService::instance().warning("replay", "save_timeout", diagnostics_.last_error);
+
+		set_state(ownership_ == ReplayOwnership::ExternalOrUser ? ReplayState::ExternallyControlled
+									  : ReplayState::Buffering);
+		if (deferred_stop_queued_) {
+			deferred_stop_queued_ = false;
+			perform_stop_forced = deferred_stop_user_forced_;
+			perform_stop = true;
+		}
+	}
+	notify_listeners();
+	if (perform_stop) {
+		stop_replay(perform_stop_forced);
+	}
+}
+
+uint32_t ReplayController::clamp_buffer_length(uint32_t seconds)
+{
+	return std::clamp<uint32_t>(seconds, 5, 3600);
+}
+
+uint32_t ReplayController::deferred_buffer_length() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return deferred_buffer_length_;
+}
+
+uint32_t ReplayController::last_applied_buffer_length() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return last_applied_buffer_length_;
+}
+
+ReplayController::BufferLengthResult ReplayController::apply_buffer_length(uint32_t seconds)
+{
+	seconds = clamp_buffer_length(seconds);
+
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	const bool buffer_busy = state_ == ReplayState::Starting || state_ == ReplayState::Buffering ||
+				 state_ == ReplayState::Saving || state_ == ReplayState::Stopping ||
+				 state_ == ReplayState::ExternallyControlled;
+	if (buffer_busy) {
+		deferred_buffer_length_ = seconds;
+		Logger::info("ReplayController: Replay buffer is active, deferring length change to " +
+			     std::to_string(seconds) + "s until it stops.");
+		return BufferLengthResult::Deferred;
+	}
+
+	deferred_buffer_length_ = 0;
+	write_buffer_length_to_obs(seconds);
+	return BufferLengthResult::Applied;
+}
+
+void ReplayController::write_buffer_length_to_obs(uint32_t seconds)
+{
+	last_applied_buffer_length_ = seconds;
+	if (test_mode_) {
+		return;
+	}
+
+	// OBS config and outputs must be touched on the main (UI) thread; callers may be on a
+	// discovery / hotkey thread.
+	QMetaObject::invokeMethod(
+		qApp,
+		[seconds]() {
+			config_t *cfg = obs_frontend_get_profile_config();
+			if (!cfg) {
+				Logger::warning("ReplayController: no OBS profile config, cannot apply buffer length.");
+				return;
+			}
+
+			const uint32_t width = static_cast<uint32_t>(config_get_uint(cfg, "Video", "OutputCX"));
+			const uint32_t height = static_cast<uint32_t>(config_get_uint(cfg, "Video", "OutputCY"));
+			const uint32_t fps = static_cast<uint32_t>(config_get_uint(cfg, "Video", "FPSNum"));
+			const uint32_t bitrate = static_cast<uint32_t>(config_get_uint(cfg, "SimpleOutput", "VBitrate"));
+			const bool cbr = std::string(config_get_string(cfg, "SimpleOutput", "RecQuality")
+							     ? config_get_string(cfg, "SimpleOutput", "RecQuality")
+							     : "") == "Stream";
+			const uint32_t memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+				seconds, cbr ? bitrate : 0,
+				cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP, width ? width : 1920,
+				height ? height : 1080, fps ? fps : 60);
+
+			config_set_uint(cfg, "SimpleOutput", "RecRBTime", seconds);
+			config_set_uint(cfg, "SimpleOutput", "RecRBSize", memory_mb);
+			config_set_uint(cfg, "AdvOut", "RecRBTime", seconds);
+			config_set_uint(cfg, "AdvOut", "RecRBSize", memory_mb);
+			config_save(cfg);
+
+			if (QWidget *main_window = static_cast<QWidget *>(obs_frontend_get_main_window())) {
+				QMetaObject::invokeMethod(main_window, "ResetOutputs");
+			}
+			Logger::info("ReplayController: applied replay buffer length " + std::to_string(seconds) +
+				     "s (" + std::to_string(memory_mb) + " MB).");
+		},
+		Qt::QueuedConnection);
 }
 
 } // namespace playtape

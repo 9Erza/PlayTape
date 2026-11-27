@@ -46,3 +46,34 @@
 - Interfejs w języku angielskim (OBS → English) — brak polskich tekstów (po I-01).
 - 3 gry różnych typów: DX11, DX12, Vulkan; jedna w oknie bez ramki, jedna w pełnym ekranie.
 - Długa sesja (≥ 2 h gry) — brak wycieku pamięci (RAM PlayTape na początku i na końcu).
+
+## R-01 — długość bufora (dopisane przez agenta)
+- [ ] Ustaw 30 s w Ustawieniach, uruchom grę, zapisz klip → długość ≈ 30 s.
+- [ ] W trakcie gry zmień na 90 s → powiadomienie o odroczeniu; po wyjściu z gry i ponownym wejściu klip ≈ 90 s.
+- [ ] Profil gry z własną długością (`replay_seconds`) nadpisuje wartość globalną po wykryciu gry.
+
+## R-02 — watchdog zapisu (dopisane przez agenta)
+- [ ] Normalny zapis klipu nadal działa i nie pokazuje błędu po 20 s.
+- [ ] (opcjonalnie) Zasymuluj brak SAVED (np. zablokuj dysk docelowy) → po 20 s stan wraca do bufora, a kolejny zapis jest możliwy.
+
+## Poprawki znalezione przez PT_CHECK (2026-11-27, dopisane przez agenta)
+Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdziwej grze / UI:
+- [ ] R-03 + deferred stop: zapisz klip i od razu wyjdź z gry (grace 0 s) → klip się zapisuje, potem bufor się zatrzymuje (wcześniej stop odroczony w trakcie zapisu nigdy się nie wykonywał).
+- [ ] Edytor klipów: przewiń (seek) w środek klipu nagranego przez OBS → podgląd i pozycja odpowiadają klikniętemu miejscu, nie wcześniejszej klatce kluczowej; scrubbing nie jest odczuwalnie wolniejszy.
+- [ ] Klip zapisany tuż po wyjściu z gry trafia pod nazwę gry, nie pod „Inne nagrania”.
+- [ ] Dwie różne gry z tym samym plikiem exe (np. `game.exe`) w różnych folderach dostają osobne profile.
+- [ ] Smart Clips: gdy zapis smart clipu zostanie odrzucony (np. trwa ręczny zapis), następny ręczny klip nie jest oznaczony jako smart clip.
+- [ ] Głośność gry z profilu (np. 85%) jest widoczna w mikserze po wykryciu gry.
+
+## C-01 — fallback do Window Capture (dopisane przez agenta)
+- [ ] Gra z zablokowanym hakiem (np. CS2 bez `-allow_third_party_software`) przy działającym buforze → po ok. 8 s obraz z WGC, powiadomienie w zasobniku, klip nie jest czarny.
+- [ ] Fallback nie następuje w trakcie zapisu klipu.
+- [ ] Po ponownym uruchomieniu tej gry od razu używany jest Window Capture; ręczny wybór metody w Studio nadal wygrywa.
+
+## SC-01 — token CS2 GSI (dopisane przez agenta)
+- [ ] Po starcie PlayTape z włączonymi Smart Clips plik `gamestate_integration_playtape.cfg` w katalogu CS2 zawiera 32-znakowy token (nie pusty) i jest nadpisany, jeśli był stary.
+- [ ] W CS2 (uruchomionym po PlayTape) kill/headshot pojawia się w diagnostyce i daje smart clip.
+
+## R-07 — auto-zapis po wyjściu z gry (dopisane przez agenta)
+- [ ] Włącz „Automatycznie zapisz klip po zakończeniu gry”, zagraj chwilę, wyjdź z gry → w bibliotece pojawia się klip z końcówki gry, potem bufor się zatrzymuje (po okresie grace).
+- [ ] Z wyłączoną opcją wyjście z gry nie tworzy klipu.

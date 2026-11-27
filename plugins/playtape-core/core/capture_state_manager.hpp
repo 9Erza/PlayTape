@@ -3,6 +3,7 @@
 #include "game_profile.hpp"
 #include "game_identity.hpp"
 #include "game_session.hpp"
+#include "replay_models.hpp"
 
 #include <obs.h>
 #include <string>
@@ -127,6 +128,15 @@ public:
 	// Manual state injection for unit testing
 	void inject_state(CaptureState state, uint32_t width, uint32_t height, const std::string &diag);
 
+	// C-01: Game Capture without frames for this long falls back to Window Capture (WGC).
+	static constexpr int64_t kFallbackNoFramesMs = 8000;
+
+	// C-01: pure decision used by tick(). Fallback is allowed while the replay buffer is
+	// running, but never in the middle of a save (switching sources would cut the clip).
+	static bool should_fallback_to_window_capture(CaptureMethod method, bool manual_override,
+						      int64_t no_frames_ms,
+						      ReplaySaveOperationState save_state);
+
 private:
 	CaptureStateManager() = default;
 	~CaptureStateManager() = default;
@@ -134,6 +144,7 @@ private:
 	CaptureStateManager &operator=(const CaptureStateManager &) = delete;
 
 	bool update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status);
+	void apply_automatic_fallback();
 	void notify_listeners(const CaptureStatus &status);
 
 	std::atomic<bool> initialized_{false};
@@ -151,6 +162,7 @@ private:
 	uint32_t last_scaled_w_ = 0;
 	uint32_t last_scaled_h_ = 0;
 	bool last_was_hooked_ = false;
+	int64_t no_frames_since_ms_ = 0; // steady-clock ms of the first frameless tick, 0 = frames OK
 };
 
 } // namespace playtape::core

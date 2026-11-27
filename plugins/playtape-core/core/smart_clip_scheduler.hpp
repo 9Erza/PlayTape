@@ -49,6 +49,9 @@ public:
 	// Cancel any pending scheduled clip
 	void cancel_pending();
 
+	// Drop save requests still waiting for their file (e.g. the save never happened)
+	void clear_awaiting_saves();
+
 	// Manual trigger for testing / immediate execution
 	void force_flush();
 

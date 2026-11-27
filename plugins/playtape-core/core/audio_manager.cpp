@@ -1,4 +1,5 @@
 #include "audio_manager.hpp"
+#include "window_string.hpp"
 #include "logger.hpp"
 #include "config.hpp"
 
@@ -12,10 +13,7 @@ namespace {
 
 std::string format_audio_window_string(const GameIdentity &identity)
 {
-	if (identity.window_title.empty() && identity.window_class.empty()) {
-		return "::" + identity.exe_name;
-	}
-	return identity.window_title + ":" + identity.window_class + ":" + identity.exe_name;
+	return format_obs_window_string(identity.window_title, identity.window_class, identity.exe_name); // C-02
 }
 
 void hotkey_toggle_mute_callback(void *data, obs_hotkey_id, obs_hotkey_t *, bool pressed)
@@ -285,6 +283,8 @@ bool AudioManager::update_game_audio(const GameIdentity &identity, const GamePro
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	current_game_exe_ = identity.exe_name;
 	current_game_title_ = profile.game_name.empty() ? identity.exe_name : profile.game_name;
+	game_audio_volume_ = std::clamp(profile.game_audio_volume, 0.0f, 2.0f);
+	game_audio_muted_ = profile.game_audio_muted;
 
 	if (test_mode_ || !obs_initialized()) {
 		return true;
@@ -350,6 +350,7 @@ void AudioManager::set_game_audio_volume(float volume)
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	volume = std::clamp(volume, 0.0f, 2.0f);
+	game_audio_volume_ = volume;
 	if (!test_mode_ && game_audio_source_) {
 		obs_source_set_volume(game_audio_source_, volume);
 	}
@@ -361,12 +362,13 @@ float AudioManager::get_game_audio_volume() const
 	if (!test_mode_ && game_audio_source_) {
 		return obs_source_get_volume(game_audio_source_);
 	}
-	return 1.0f;
+	return game_audio_volume_;
 }
 
 void AudioManager::set_game_audio_muted(bool muted)
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	game_audio_muted_ = muted;
 	if (!test_mode_ && game_audio_source_) {
 		obs_source_set_muted(game_audio_source_, muted);
 	}
@@ -378,7 +380,7 @@ bool AudioManager::is_game_audio_muted() const
 	if (!test_mode_ && game_audio_source_) {
 		return obs_source_muted(game_audio_source_);
 	}
-	return false;
+	return game_audio_muted_;
 }
 
 std::string AudioManager::get_game_audio_status_text() const

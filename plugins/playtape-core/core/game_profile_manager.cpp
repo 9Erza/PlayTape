@@ -1,4 +1,5 @@
 #include "game_profile_manager.hpp"
+#include "path_utils.hpp"
 #include "logger.hpp"
 
 #include <obs-module.h>
@@ -11,6 +12,9 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+
+using playtape::core::to_path;
+using playtape::core::to_utf8;
 
 namespace fs = std::filesystem;
 
@@ -109,14 +113,14 @@ bool GameProfileManager::initialize()
 	// Resolve storage path
 	if (profiles_path_.empty()) {
 		if (!obs_current_module()) {
-			profiles_path_ = (fs::temp_directory_path() / "playtape_test_profiles.json").string();
+			profiles_path_ = to_utf8((fs::temp_directory_path() / "playtape_test_profiles.json"));
 		} else {
 			char *path = obs_module_config_path("profiles.json");
 			if (path) {
 				profiles_path_ = path;
 				bfree(path);
 			} else {
-				profiles_path_ = (fs::temp_directory_path() / "playtape_profiles.json").string();
+				profiles_path_ = to_utf8((fs::temp_directory_path() / "playtape_profiles.json"));
 			}
 		}
 	}
@@ -373,7 +377,7 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 	if (!identity.exe_name.empty() && !identity.exe_path.empty()) {
 		std::string lower_exe = to_lower_string(identity.exe_name);
 		fs::path cur_p(identity.exe_path);
-		std::string norm_target_dir = to_lower_string(cur_p.parent_path().string());
+		std::string norm_target_dir = to_lower_string(to_utf8(cur_p.parent_path()));
 		for (auto &c : norm_target_dir) {
 			if (c == '\\') c = '/';
 		}
@@ -420,7 +424,7 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 				std::string old_id = existing.profile_id;
 				existing.profile_id = id;
 				fs::path p(identity.exe_path);
-				existing.install_dir = p.parent_path().string();
+				existing.install_dir = to_utf8(p.parent_path());
 				existing.updated_at = current_epoch_seconds();
 
 				// Re-insert under new ID if changed
@@ -432,8 +436,16 @@ std::optional<GameProfile> GameProfileManager::find_profile_for_game(const GameI
 					}
 				}
 				save();
+				return existing;
 			}
-			return existing;
+
+			// Legacy profile without an install dir, or an identity without a path: we cannot
+			// tell installs apart, so reuse the existing profile.
+			if (existing.install_dir.empty() || identity.exe_path.empty()) {
+				return existing;
+			}
+			// Same exe name in a different, non-relocated directory: a different game. Fall
+			// through so a separate profile is created (e.g. two indie titles shipping game.exe).
 		}
 		// If multiple different games have the same exe_name (e.g. game.exe), DO NOT merge!
 	}
@@ -469,7 +481,7 @@ GameProfile GameProfileManager::get_or_create_profile_for_game(const GameIdentit
 	if (!identity.exe_path.empty()) {
 		try {
 			fs::path path_obj(identity.exe_path);
-			p.install_dir = path_obj.parent_path().string();
+			p.install_dir = to_utf8(path_obj.parent_path());
 		} catch (...) {
 			p.install_dir.clear();
 		}
@@ -651,6 +663,27 @@ bool GameProfileManager::update_capture_method(const std::string &profile_id, Ca
 		save();
 	}
 	Logger::info("GameProfileManager: Profile '" + profile_id + "' capture method updated to: " + capture_method_to_string(method));
+	notify_listeners(to_notify);
+	return true;
+}
+
+bool GameProfileManager::update_active_capture_method(const std::string &profile_id, CaptureMethod method)
+{
+	GameProfile to_notify;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = profiles_.find(profile_id);
+		if (it == profiles_.end()) {
+			return false;
+		}
+		it->second.capture_method = method;
+		it->second.active_capture_method = method;
+		it->second.updated_at = current_epoch_seconds();
+		to_notify = it->second;
+		save();
+	}
+	Logger::info("GameProfileManager: Profile '" + profile_id + "' automatic capture method: " +
+		     capture_method_to_string(method));
 	notify_listeners(to_notify);
 	return true;
 }

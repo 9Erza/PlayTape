@@ -1,4 +1,5 @@
 #include "clip_index_manager.hpp"
+#include "path_utils.hpp"
 #include "clip_export_service.hpp"
 #include "logger.hpp"
 #include "config.hpp"
@@ -58,19 +59,19 @@ bool ClipIndexManager::initialize(const std::string &custom_storage_dir)
 
 	if (!custom_storage_dir.empty()) {
 		storage_dir_ = custom_storage_dir;
-		index_file_path_ = (std::filesystem::path(storage_dir_) / "clips_index.json").string();
+		index_file_path_ = to_utf8((to_path(storage_dir_) / "clips_index.json"));
 	} else if (!obs_current_module()) {
-		storage_dir_ = std::filesystem::temp_directory_path().string();
-		index_file_path_ = (std::filesystem::path(storage_dir_) / "playtape_test_clips_index.json").string();
+		storage_dir_ = to_utf8(std::filesystem::temp_directory_path());
+		index_file_path_ = to_utf8((to_path(storage_dir_) / "playtape_test_clips_index.json"));
 	} else {
 		char *p = obs_module_config_path("clips_index.json");
 		if (p) {
 			index_file_path_ = p;
 			bfree(p);
-			storage_dir_ = std::filesystem::path(index_file_path_).parent_path().string();
+			storage_dir_ = to_utf8(to_path(index_file_path_).parent_path());
 		} else {
-			storage_dir_ = std::filesystem::temp_directory_path().string();
-			index_file_path_ = (std::filesystem::path(storage_dir_) / "clips_index.json").string();
+			storage_dir_ = to_utf8(std::filesystem::temp_directory_path());
+			index_file_path_ = to_utf8((to_path(storage_dir_) / "clips_index.json"));
 		}
 	}
 
@@ -99,9 +100,9 @@ void ClipIndexManager::shutdown()
 std::string ClipIndexManager::get_thumbnail_cache_dir() const
 {
 	if (!storage_dir_.empty()) {
-		return (std::filesystem::path(storage_dir_) / "thumbnails").string();
+		return to_utf8((to_path(storage_dir_) / "thumbnails"));
 	}
-	return (std::filesystem::temp_directory_path() / "playtape_thumbnails").string();
+	return to_utf8((std::filesystem::temp_directory_path() / "playtape_thumbnails"));
 }
 
 std::string ClipIndexManager::generate_clip_id(const std::string &file_path, int64_t timestamp) const
@@ -421,7 +422,7 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 
 			// Request thumbnail
 			std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(abs_path.data(), static_cast<int>(abs_path.size())), QCryptographicHash::Md5).toHex().toStdString();
-			std::string thumb_candidate = (std::filesystem::path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();
+			std::string thumb_candidate = to_utf8((to_path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")));
 			if (QFile::exists(QString::fromStdString(thumb_candidate))) {
 				meta.thumbnail_path = thumb_candidate;
 			}
@@ -484,7 +485,9 @@ ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path,
 	meta.created_at = now_sec;
 	meta.is_missing = false;
 
-	if (identity.is_valid() && !identity.game_name.empty()) {
+	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
+	// while the replay was being saved.
+	if (!identity.game_name.empty()) {
 		meta.game_id = identity.game_name;
 		meta.game_name = identity.game_name;
 	} else {
@@ -518,7 +521,9 @@ ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
 	meta.created_at = now_sec;
 	meta.is_missing = false;
 
-	if (identity.is_valid() && !identity.game_name.empty()) {
+	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
+	// while the replay was being saved.
+	if (!identity.game_name.empty()) {
 		meta.game_id = identity.game_name;
 		meta.game_name = identity.game_name;
 	} else {
@@ -585,7 +590,7 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 	if (test_mode_ || file_path.empty()) return;
 
 	std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(file_path.data(), static_cast<int>(file_path.size())), QCryptographicHash::Md5).toHex().toStdString();
-	std::string thumb_path = (std::filesystem::path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();
+	std::string thumb_path = to_utf8((to_path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")));
 
 	if (QFile::exists(QString::fromStdString(thumb_path))) {
 		{

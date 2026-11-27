@@ -438,27 +438,8 @@ bool OBSStudioAPI::obs_frontend_ensure_replay_buffer_output()
 		if (!config_get_bool(cfg, "AdvOut", "RecRB")) {
 			config_set_bool(cfg, "AdvOut", "RecRB", true);
 		}
-		// Ensure RecQuality is HQ, not Stream (which downgraded to 720p x264)
-		const char *quality = config_get_string(cfg, "SimpleOutput", "RecQuality");
-		if (!quality || strcmp(quality, "Stream") == 0) {
-			config_set_string(cfg, "SimpleOutput", "RecQuality", "HQ");
-		}
-		// Ensure output resolution is not scaled down from base canvas
-		uint32_t base_cx = (uint32_t)config_get_uint(cfg, "Video", "BaseCX");
-		uint32_t base_cy = (uint32_t)config_get_uint(cfg, "Video", "BaseCY");
-		uint32_t out_cx = (uint32_t)config_get_uint(cfg, "Video", "OutputCX");
-		uint32_t out_cy = (uint32_t)config_get_uint(cfg, "Video", "OutputCY");
-		if (out_cx < 1920 && base_cx >= 1920) {
-			config_set_uint(cfg, "Video", "OutputCX", base_cx);
-			config_set_uint(cfg, "Video", "OutputCY", base_cy);
-		}
-		// Ensure 60 FPS
-		uint32_t fps_num = (uint32_t)config_get_uint(cfg, "Video", "FPSNum");
-		if (fps_num < 60) {
-			config_set_uint(cfg, "Video", "FPSCommon", 60);
-			config_set_uint(cfg, "Video", "FPSNum", 60);
-			config_set_uint(cfg, "Video", "FPSDen", 1);
-		}
+		// PlayTape R-05: only enable the replay buffer here. Output quality, resolution and FPS are
+		// user settings; a one-time migration of old profiles lives in playtape-core.
 	}
 	if (!main->outputHandler || !main->outputHandler->replayBuffer) {
 		main->ResetOutputs();

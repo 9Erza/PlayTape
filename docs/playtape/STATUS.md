@@ -21,13 +21,16 @@ nie jest jeszcze gotowy dla użytkowników: m.in. testy są fałszywie zielone (
 ustawienie długości bufora nie działa (R-1), auto-aktualizator OBS nadal może łączyć
 się z siecią (U-1), fallback przechwytywania nie działa przy aktywnym buforze (C-1).
 Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BACKLOG.md).
-Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (zaczyna się od T-01).
+M6 jest zakodowane, zbudowane i przetestowane jednostkowo (PR #2); zostaje test właściciela w grze
+(`MANUAL_TEST_CHECKLIST.md`) i drobne L-05b. Następne zadanie dla agenta: L-05b, potem M7 (R-04).
 
 ## Co jest zweryfikowane, a co nie
 
 | Obszar | Stan |
 |---|---|
-| Testy jednostkowe `test-playtape-core` (14–15 pakietów) | Raportowane PASS (M5-F), ale **niewiarygodne**: `assert()` wyłączone w `RelWithDebInfo` (audyt T-1). Do naprawy w T-01 |
+| Testy jednostkowe `test-playtape-core` (14 pakietów) | **PASS, 0 porażek** (2026-11-27, Eryk-PC, MSVC RelWithDebInfo, 2 przebiegi). Po T-01 (`PT_CHECK`) testy naprawdę sprawdzają warunki: pierwszy przebieg dał ~25 porażek + crash; naprawiono 8 realnych błędów i nieaktualne oczekiwania testów (szczegóły w dzienniku). Testy uruchamiają się bezgłowo (`QT_QPA_PLATFORM=minimal`), bez okien |
+| Pełny build (`cmake --build --preset windows-x64`) | PASS (2026-11-27, cały M6: T-01, T-05, U-01, R-01..R-03, R-05, C-01, C-02, SC-01, SC-02, L-05, R-07) |
+| `scripts/check-locale.py` (T-05) | PASS (0 brakujących kluczy EN/PL) |
 | Paczka portable + instalator (`verify-package.ps1`) | PASS (M5-F) |
 | Nagrywanie/replay w CS2 przez właściciela | Testowane ręcznie; M5-F naprawił błędy z tych testów (4:3 stretched, układ zakładki Gry). Ponowny test po M5-F: **NIE ZROBIONY** |
 | Wpływ na FPS / frametime w grze (1% low) | **NOT TESTED** (M5-B) |
@@ -52,6 +55,25 @@ Następne zadanie dla agenta: pierwsze nieodhaczone w M6 (zaczyna się od T-01).
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-27 · R-05, C-01, C-02, SC-01, SC-02, L-05, R-07 · PR #2 · R-05: `ensure_replay_buffer_output`
+  tylko włącza RecRB, normalizacja starych profili raz (`migrated_obs_defaults_v1`); C-01: fallback na
+  WGC po 8 s bez klatek także przy aktywnym buforze (nie w trakcie zapisu), zapis w profilu bez
+  `manual_override`, powiadomienie; C-02: kodowanie `#`/`:` w ciągu okna; SC-01: losowy token GSI
+  zapisywany w configu i pliku `.cfg` (wcześniej provider i plik miały różne tokeny → wszystkie zdarzenia
+  odrzucane); SC-02: składanie żądań HTTP z kawałków, limit 1 MB, timeout 5 s; L-05: manifest UTF-8 +
+  `path_utils.hpp` (reszta miejsc: L-05b); R-07: auto-zapis klipu przy wyjściu z gry · skompilowane:
+  **tak**, testy 0 FAIL · test właściciela w grze: **NOT TESTED** (`MANUAL_TEST_CHECKLIST.md`)
+
+- 2026-11-27 · T-01/T-05/U-01/R-01..R-03 weryfikacja · PR #2 · build + testy na Windows (Eryk-PC).
+  Błąd kompilacji R-01 (brak `util/config-file.h`). PT_CHECK ujawnił realne błędy, naprawione:
+  odroczony stop podczas zapisu nigdy się nie wykonywał; dwie gry z tym samym `game.exe` dzieliły
+  profil; głośność gry z profilu ignorowana bez źródła OBS; seek w edytorze lądował na poprzedniej
+  klatce kluczowej; klipy po wyjściu z gry trafiały do „Inne nagrania”; manifest aktualizacji nie
+  czytał zagnieżdżonych paczek (url/size_bytes); aktualizacja nie była blokowana przy zewnętrznym
+  buforze; odrzucony zapis smart clipu oznaczał następny ręczny klip. Plus nieaktualne oczekiwania
+  testów i współdzielony stan singletonów między pakietami · skompilowane: **tak**, testy 0 FAIL ·
+  test właściciela w grze: **NOT TESTED** (lista w `MANUAL_TEST_CHECKLIST.md`)
 
 - 2026-11-27 · audyt · (ten PR) · audyt kodu/UX, `AUDIT_2026-11-27.md`, `BACKLOG.md`,
   `MANUAL_TEST_CHECKLIST.md`, nowa `ROADMAP.md`, zasady pracy autonomicznej w `AGENTS.md` ·

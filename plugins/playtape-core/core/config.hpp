@@ -13,6 +13,7 @@ struct ConfigData {
 	uint32_t replay_grace_period_seconds = 5;
 	bool manual_override_enabled = true;
 	bool auto_save_on_game_exit = false;
+	bool migrated_obs_defaults_v1 = false; // R-05: one-time OBS profile normalization done
 	bool show_diagnostics_dock = true;
 	std::string language = "auto";
 	bool game_discovery_enabled = true;

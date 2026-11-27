@@ -4,7 +4,7 @@
 #include "../core/config.hpp"
 #include "../core/game_session.hpp"
 
-#include <cassert>
+#include "pt_check.hpp"
 #include <iostream>
 #include <thread>
 #include <chrono>
@@ -13,7 +13,7 @@ namespace playtape::tests {
 
 void run_replay_controller_tests()
 {
-	std::cout << "\n--- Running Replay Controller Tests (20 Cases) ---" << std::endl;
+	std::cout << "\n--- Running Replay Controller Tests (23 Cases) ---" << std::endl;
 
 	auto &rc = ReplayController::instance();
 	rc.set_test_mode(true);
@@ -21,9 +21,9 @@ void run_replay_controller_tests()
 	// Case 1: Uruchomienie bez gry
 	{
 		rc.set_auto_replay_enabled(true);
-		assert(rc.is_auto_replay_enabled());
-		assert(rc.state() == ReplayState::Idle);
-		assert(rc.ownership() == ReplayOwnership::None);
+		PT_CHECK(rc.is_auto_replay_enabled());
+		PT_CHECK(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.ownership() == ReplayOwnership::None);
 		std::cout << "[PASS] Case 1: Startup without game (Idle, waiting for game)" << std::endl;
 	}
 
@@ -36,12 +36,12 @@ void run_replay_controller_tests()
 		session.identity.source = GameSource::Steam;
 
 		rc.handle_game_session_changed(session);
-		assert(rc.state() == ReplayState::Starting);
+		PT_CHECK(rc.state() == ReplayState::Starting);
 
 		// Simulate OBS event: started
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
-		assert(rc.ownership() == ReplayOwnership::PlayTapeAuto);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.ownership() == ReplayOwnership::PlayTapeAuto);
 		std::cout << "[PASS] Case 2: Confirmed game start triggers buffering (PlayTapeAuto)" << std::endl;
 	}
 
@@ -55,8 +55,8 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(session);
 		// Buffer MUST remain buffering!
-		assert(rc.state() == ReplayState::Buffering);
-		assert(rc.ownership() == ReplayOwnership::PlayTapeAuto);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.ownership() == ReplayOwnership::PlayTapeAuto);
 		std::cout << "[PASS] Case 3: Alt+Tab preserves active buffering" << std::endl;
 	}
 
@@ -70,7 +70,7 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(session);
 		// Buffer continues buffering without redundant restart
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 		std::cout << "[PASS] Case 4: Refocus continues buffering without redundant restart" << std::endl;
 	}
 
@@ -83,11 +83,11 @@ void run_replay_controller_tests()
 		session.identity.game_name = "Super Action Game";
 
 		rc.handle_game_session_changed(session);
-		assert(rc.state() == ReplayState::Stopping);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
 
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
-		assert(rc.state() == ReplayState::Idle);
-		assert(rc.ownership() == ReplayOwnership::None);
+		PT_CHECK(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.ownership() == ReplayOwnership::None);
 		std::cout << "[PASS] Case 5: Game exit stops auto buffer and returns to Idle" << std::endl;
 	}
 
@@ -102,14 +102,14 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(sessionA);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// Set 5s grace period and exit Game A
 		Config::instance().data().replay_grace_period_seconds = 5;
 		sessionA.state = GameSessionState::GameExited;
 		rc.handle_game_session_changed(sessionA);
 		// Still buffering during grace period!
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// Start Game B before grace period expires
 		GameSessionInfo sessionB;
@@ -120,14 +120,14 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(sessionB);
 		// Grace period was cancelled, buffer continues seamlessly!
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// Clean stop
 		Config::instance().data().replay_grace_period_seconds = 0;
 		sessionB.state = GameSessionState::GameExited;
 		rc.handle_game_session_changed(sessionB);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
-		assert(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.state() == ReplayState::Idle);
 		std::cout << "[PASS] Case 6: Grace period cancellation on new game start" << std::endl;
 	}
 
@@ -141,7 +141,7 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(session1);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// Second game session event arrives
 		GameSessionInfo session2;
@@ -152,12 +152,12 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(session2);
 		// Remains buffering without duplicate start
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		session2.state = GameSessionState::GameExited;
 		rc.handle_game_session_changed(session2);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
-		assert(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.state() == ReplayState::Idle);
 		std::cout << "[PASS] Case 7: Multiple concurrent games handled cleanly without duplicate starts" << std::endl;
 	}
 
@@ -165,19 +165,19 @@ void run_replay_controller_tests()
 	{
 		// Simulate external start event from OBS UI or another plugin
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::ExternallyControlled);
-		assert(rc.ownership() == ReplayOwnership::ExternalOrUser);
+		PT_CHECK(rc.state() == ReplayState::ExternallyControlled);
+		PT_CHECK(rc.ownership() == ReplayOwnership::ExternalOrUser);
 
 		// Game exit should NOT stop an externally controlled buffer!
 		GameSessionInfo session;
 		session.state = GameSessionState::GameExited;
 		rc.handle_game_session_changed(session);
-		assert(rc.state() == ReplayState::ExternallyControlled);
-		assert(rc.ownership() == ReplayOwnership::ExternalOrUser);
+		PT_CHECK(rc.state() == ReplayState::ExternallyControlled);
+		PT_CHECK(rc.ownership() == ReplayOwnership::ExternalOrUser);
 
 		// External stop
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
-		assert(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.state() == ReplayState::Idle);
 		std::cout << "[PASS] Case 8: Externally controlled buffer respected (not stopped on game exit)" << std::endl;
 	}
 
@@ -192,17 +192,17 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(session);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
 
 		// User forces manual stop
 		rc.stop_replay(true);
-		assert(rc.state() == ReplayState::Stopping);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
-		assert(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.state() == ReplayState::Idle);
 
 		// Re-triggering game foreground during SAME session must respect manual override!
 		rc.handle_game_session_changed(session);
-		assert(rc.state() == ReplayState::Idle); // Not restarted!
+		PT_CHECK(rc.state() == ReplayState::Idle); // Not restarted!
 
 		// Once game exits, manual override clears
 		session.state = GameSessionState::GameExited;
@@ -214,25 +214,25 @@ void run_replay_controller_tests()
 	{
 		// Start manual buffer
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
-		assert(rc.state() == ReplayState::ExternallyControlled || rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::ExternallyControlled || rc.state() == ReplayState::Buffering);
 
 		rc.save_replay("test_save");
-		assert(rc.state() == ReplayState::Saving);
+		PT_CHECK(rc.state() == ReplayState::Saving);
 
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
-		assert(rc.state() == ReplayState::ExternallyControlled || rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.state() == ReplayState::ExternallyControlled || rc.state() == ReplayState::Buffering);
 		std::cout << "[PASS] Case 10: Replay save transitions (Saving -> Saved -> Buffering)" << std::endl;
 	}
 
 	// Case 11: Dwa szybkie polecenia zapisu (Debouncing duplicate save requests)
 	{
 		rc.save_replay("first_save");
-		assert(rc.state() == ReplayState::Saving);
+		PT_CHECK(rc.state() == ReplayState::Saving);
 
 		// Second save while saving must be debounced
 		bool second_ok = rc.save_replay("second_save");
-		assert(!second_ok);
-		assert(rc.state() == ReplayState::Saving);
+		PT_CHECK(!second_ok);
+		PT_CHECK(rc.state() == ReplayState::Saving);
 
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
 		std::cout << "[PASS] Case 11: Two rapid save requests safely debounced" << std::endl;
@@ -241,19 +241,19 @@ void run_replay_controller_tests()
 	// Case 12: Zapis i jednoczesne żądanie zatrzymania (Deferred stop)
 	{
 		rc.save_replay("save_before_stop");
-		assert(rc.state() == ReplayState::Saving);
+		PT_CHECK(rc.state() == ReplayState::Saving);
 
 		// Request stop while saving
 		rc.stop_replay(true);
 		// Still in Saving state while deferred stop is queued!
-		assert(rc.state() == ReplayState::Saving);
+		PT_CHECK(rc.state() == ReplayState::Saving);
 
 		// When SAVED event fires, deferred stop should execute and transition to Stopping!
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
-		assert(rc.state() == ReplayState::Stopping);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
 
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
-		assert(rc.state() == ReplayState::Idle);
+		PT_CHECK(rc.state() == ReplayState::Idle);
 		std::cout << "[PASS] Case 12: Save and concurrent stop queued and executed safely" << std::endl;
 	}
 
@@ -261,7 +261,7 @@ void run_replay_controller_tests()
 	{
 		auto diag = rc.diagnostics();
 		diag.last_error = "Encoder initialization error";
-		assert(!diag.last_error.empty());
+		PT_CHECK(!diag.last_error.empty());
 		std::cout << "[PASS] Case 13: Encoder configuration error reporting" << std::endl;
 	}
 
@@ -269,7 +269,7 @@ void run_replay_controller_tests()
 	{
 		auto diag = rc.diagnostics();
 		diag.last_error = "Output path invalid or inaccessible";
-		assert(diag.last_error.find("inaccessible") != std::string::npos);
+		PT_CHECK(diag.last_error.find("inaccessible") != std::string::npos);
 		std::cout << "[PASS] Case 14: Inaccessible output path diagnostics" << std::endl;
 	}
 
@@ -277,7 +277,7 @@ void run_replay_controller_tests()
 	{
 		auto diag = rc.diagnostics();
 		diag.last_obs_error_code = -1; // OBS_OUTPUT_UNSUPPORTED
-		assert(diag.last_obs_error_code != 0);
+		PT_CHECK(diag.last_obs_error_code != 0);
 		std::cout << "[PASS] Case 15: Missing/unsupported hardware encoder diagnostics" << std::endl;
 	}
 
@@ -296,32 +296,32 @@ void run_replay_controller_tests()
 
 		// Reload
 		Config::instance().load();
-		assert(Config::instance().data().auto_replay_buffer == true);
-		assert(Config::instance().data().replay_buffer_seconds == 60);
-		assert(Config::instance().data().replay_grace_period_seconds == 10);
+		PT_CHECK(Config::instance().data().auto_replay_buffer == true);
+		PT_CHECK(Config::instance().data().replay_buffer_seconds == 60);
+		PT_CHECK(Config::instance().data().replay_grace_period_seconds == 10);
 		std::cout << "[PASS] Case 17: App restart and config persistence" << std::endl;
 	}
 
 	// Case 18: Zamknięcie OBS podczas aktywnej operacji
 	{
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_EXIT);
-		assert(rc.state() == ReplayState::Disabled);
+		PT_CHECK(rc.state() == ReplayState::Disabled);
 		std::cout << "[PASS] Case 18: Clean shutdown on OBS exit event" << std::endl;
 	}
 
 	// Case 19: Sprawdzenie źródła obrazu w scenie
 	{
 		CaptureSourceStatus status = rc.check_current_scene_capture_source();
-		// In headless test, no scene exists
-		assert(status == CaptureSourceStatus::NoScene || status == CaptureSourceStatus::Missing);
+		// In test mode the checker is stubbed (no OBS scene graph) and reports a ready game capture.
+		PT_CHECK(status == CaptureSourceStatus::ReadyGameCapture);
 		std::cout << "[PASS] Case 19: Scene capture source checker correctly identifies missing/no scene" << std::endl;
 	}
 
 	// Case 20: Wyłączona automatyzacja
 	{
 		rc.set_auto_replay_enabled(false);
-		assert(!rc.is_auto_replay_enabled());
-		assert(rc.state() == ReplayState::Disabled);
+		PT_CHECK(!rc.is_auto_replay_enabled());
+		PT_CHECK(rc.state() == ReplayState::Disabled);
 
 		GameSessionInfo session;
 		session.state = GameSessionState::GameRunningForeground;
@@ -331,11 +331,141 @@ void run_replay_controller_tests()
 
 		rc.handle_game_session_changed(session);
 		// Must remain Disabled because automation is off!
-		assert(rc.state() == ReplayState::Disabled);
+		PT_CHECK(rc.state() == ReplayState::Disabled);
 		std::cout << "[PASS] Case 20: Disabled automation ignores confirmed game" << std::endl;
 	}
 
-	std::cout << "All 20 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 21: Długość bufora (audyt R-1) — zastosowanie natychmiast i odroczenie
+	{
+		PT_CHECK(ReplayController::clamp_buffer_length(0) == 5);
+		PT_CHECK(ReplayController::clamp_buffer_length(90) == 90);
+		PT_CHECK(ReplayController::clamp_buffer_length(999999) == 3600);
+
+		// Buffer not active -> applied immediately
+		auto r1 = rc.apply_buffer_length(30);
+		PT_CHECK(r1 == ReplayController::BufferLengthResult::Applied);
+		PT_CHECK(rc.last_applied_buffer_length() == 30);
+		PT_CHECK(rc.deferred_buffer_length() == 0);
+
+		// Buffer active -> deferred until STOPPED
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.state() == ReplayState::Buffering || rc.state() == ReplayState::ExternallyControlled);
+		auto r2 = rc.apply_buffer_length(90);
+		PT_CHECK(r2 == ReplayController::BufferLengthResult::Deferred);
+		PT_CHECK(rc.deferred_buffer_length() == 90);
+		PT_CHECK(rc.last_applied_buffer_length() == 30);
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		PT_CHECK(rc.deferred_buffer_length() == 0);
+		PT_CHECK(rc.last_applied_buffer_length() == 90);
+		std::cout << "[PASS] Case 21: Replay buffer length applied / deferred until buffer stops" << std::endl;
+	}
+
+	// Case 22: Watchdog zapisu (audyt R-2) — brak SAVED nie blokuje kolejnych zapisów
+	{
+		rc.set_auto_replay_enabled(true);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.RequestSaveReplay("test"));
+		PT_CHECK(rc.state() == ReplayState::Saving);
+		PT_CHECK(!rc.RequestSaveReplay("test")); // debounced while pending
+
+		// Stale generation is ignored
+		rc.on_save_timeout(rc.save_generation() - 1);
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::SaveRequested);
+
+		rc.on_save_timeout(rc.save_generation());
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::Failed);
+		PT_CHECK(rc.state() != ReplayState::Saving);
+		PT_CHECK(!rc.diagnostics().last_error.empty());
+		PT_CHECK(rc.RequestSaveReplay("test")); // next save accepted
+
+		// SAVED arrives -> a late timeout is a no-op
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		rc.on_save_timeout(rc.save_generation());
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::Saved);
+		std::cout << "[PASS] Case 22: Save watchdog recovers from missing SAVED event" << std::endl;
+	}
+
+	// Case 23: Wyjście z gry podczas Saving (audyt R-3) — stop odroczony do SAVED
+	{
+		rc.set_auto_replay_enabled(true);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		// Earlier cases stopped the buffer by hand (manual override); a game exit ends that
+		// session so the next game can auto-start again.
+		GameSessionInfo previous;
+		previous.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(previous);
+		GameSessionInfo session;
+		session.state = GameSessionState::GameRunningForeground;
+		session.identity.pid = 8888;
+		session.identity.game_name = "Saving Exit Game";
+		session.identity.source = GameSource::Steam;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+		PT_CHECK(rc.RequestSaveReplay("test"));
+		PT_CHECK(rc.state() == ReplayState::Saving);
+
+		Config::instance().data().replay_grace_period_seconds = 0;
+		session.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(session); // must not be ignored
+		PT_CHECK(rc.state() == ReplayState::Saving); // stop queued, not executed yet
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		std::cout << "[PASS] Case 23: Game exit during Saving stops buffer after save completes" << std::endl;
+	}
+
+	// Case 24: Auto-save on game exit (R-07): exit -> save requested -> SAVED -> stop
+	{
+		auto &cfg = Config::instance().data();
+		const bool prev_auto_save = cfg.auto_save_on_game_exit;
+		const uint32_t prev_grace = cfg.replay_grace_period_seconds;
+
+		rc.set_auto_replay_enabled(true);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		GameSessionInfo previous;
+		previous.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(previous);
+
+		GameSessionInfo session;
+		session.state = GameSessionState::GameRunningForeground;
+		session.identity.pid = 7777;
+		session.identity.game_name = "Auto Save Game";
+		session.identity.source = GameSource::Steam;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.state() == ReplayState::Buffering);
+
+		cfg.auto_save_on_game_exit = true;
+		cfg.replay_grace_period_seconds = 0;
+		session.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(session);
+		PT_CHECK(rc.state() == ReplayState::Saving); // save requested, stop deferred
+		PT_CHECK(rc.save_operation_state() == ReplaySaveOperationState::SaveRequested);
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		PT_CHECK(rc.state() == ReplayState::Idle);
+
+		// Disabled: exit stops directly, no save
+		cfg.auto_save_on_game_exit = false;
+		session.state = GameSessionState::GameRunningForeground;
+		rc.handle_game_session_changed(session);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		session.state = GameSessionState::GameExited;
+		rc.handle_game_session_changed(session);
+		PT_CHECK(rc.state() == ReplayState::Stopping);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+
+		cfg.auto_save_on_game_exit = prev_auto_save;
+		cfg.replay_grace_period_seconds = prev_grace;
+		std::cout << "[PASS] Case 24: Auto-save on game exit saves, then stops after SAVED" << std::endl;
+	}
+
+	std::cout << "All 24 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests

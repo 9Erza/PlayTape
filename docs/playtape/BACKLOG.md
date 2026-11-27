@@ -35,7 +35,7 @@
   4. Dodaj w `CMakeLists.txt` dla `test-playtape-core`: `target_compile_options(... PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>)`
      tylko jako dodatkowe zabezpieczenie (opcjonalnie).
 - **Akceptacja:**
-  - [ ] `grep -rn "assert(" plugins/playtape-core/tests` zwraca 0 wyników (poza komentarzami).
+  - [x] `grep -rn "assert(" plugins/playtape-core/tests` zwraca 0 wyników (poza komentarzami).
   - [ ] Celowo zepsuty warunek powoduje kod wyjścia ≠ 0 (sprawdź lokalnie i usuń).
   - [ ] PR wymienia, które testy zaczęły **realnie** padać po zmianie (to oczekiwane);
         każdą porażkę albo naprawić, albo opisać jako nowe zadanie w BACKLOG.
@@ -48,7 +48,7 @@
   `plugins/playtape-core/**/*.cpp|hpp`, porównuje z `en-US.ini` i `pl-PL.ini`, raportuje:
   brakujące w EN, brakujące w PL, nieużywane, różne zestawy EN≠PL. Kod wyjścia ≠0 przy
   brakach. Dodaj 21 brakujących kluczy (lista: uruchom skrypt).
-- **Akceptacja:** [ ] `python scripts/check-locale.py` → 0 brakujących; [ ] opis w `AGENTS.md` (sekcja Build/test).
+- **Akceptacja:** [x] `python scripts/check-locale.py` → 0 brakujących; [x] opis w `AGENTS.md` (sekcja Build/test).
 - **Test właściciela:** brak.
 
 ### U-01 · Wyłączyć auto-aktualizator OBS i „What's New” (U-1)
@@ -62,8 +62,11 @@
 - **Kroki:** jak wyżej; dodać komentarz `// PlayTape:` przy każdej zmianie we `frontend/`.
   Sprawdzić i opisać w PR inne wywołania sieci przy starcie (OAuth Twitch/YouTube/Restream
   `Auth::Load()`, CEF, `RemoteTextThread`) — tylko raport, bez zmian, jeśli nie są aktywne bez logowania.
-- **Akceptacja:** [ ] `TimedCheckForUpdates` nie może wywołać `CheckForUpdates` w buildzie PlayTape;
-  [ ] `WHATSNEW_ENABLED` niezdefiniowane; [ ] menu „Sprawdź aktualizacje” OBS wyłączone.
+- **Akceptacja:** [x] `TimedCheckForUpdates` nie może wywołać `CheckForUpdates` w buildzie PlayTape
+  (`opt_disable_updater = true` + domyślnie `EnableAutoUpdates=false`);
+  [x] `WHATSNEW_ENABLED` niezdefiniowane (`ENABLE_WHATSNEW=false` w presecie `windows-x64`; wymaga ponownego `cmake --preset`);
+  [x] menu „Sprawdź aktualizacje” OBS wyłączone (istniejąca ścieżka `IsUpdaterDisabled()`).
+  Nie sprawdzono (wymaga Windows): czy `updater.exe` powstaje w buildzie; skrypty pakujące go nie wymieniają.
 - **Test właściciela:** `MANUAL_TEST_CHECKLIST.md` → „Cisza sieciowa przy starcie”.
 
 ### R-01 · Długość bufora naprawdę stosowana (R-1)
@@ -83,9 +86,11 @@
   3. Profil gry: przy przełączeniu profilu, jeśli `profile.replay_seconds > 0` i różni się od
      globalnego → `apply_buffer_length` (odroczone, jeśli bufor aktywny). Ustal i opisz w PR
      priorytet: profil gry > ustawienie globalne.
-- **Akceptacja:** [ ] zmiana suwaka zmienia `RecRBTime` w `basic.ini` profilu (test z
-  `test_mode` zapisujący do configu testowego albo test jednostkowy funkcji wyliczającej);
-  [ ] odroczona wartość jest stosowana po `STOPPED`; [ ] brak martwego kodu „Applying deferred…” bez działania.
+- **Akceptacja:** [x] zmiana suwaka zmienia `RecRBTime` w `basic.ini` profilu (`ReplayController::apply_buffer_length`;
+  test jednostkowy sprawdza logikę w trybie testowym, sam zapis do OBS wymaga testu właściciela);
+  [x] odroczona wartość jest stosowana po `STOPPED` (test case 21); [x] brak martwego kodu „Applying deferred…”.
+  Priorytet: profil gry (`replay_seconds > 0`) > ustawienie globalne. Uwaga: jeśli OBS odmówi `ResetOutputs`
+  (aktywne wyjście), wartość zostaje w `basic.ini` i zadziała przy następnym resecie.
 - **Test właściciela:** ustaw 30 s, uruchom grę, zapisz klip → długość ≈30 s; zmień na 90 s
   w trakcie gry → komunikat o odroczeniu; po wyjściu i ponownym wejściu klip ≈90 s.
 
@@ -96,8 +101,8 @@
   na wątku głównym, nie wątek-sleep) po 20 s: jeśli nadal brak `SAVED` → `save_op_state_=Failed`,
   `save_requested_=false`, stan wraca do `Buffering`/`ExternallyControlled`, `last_error` z kluczem
   lokalizacji, powiadomienie o błędzie. Jeśli był `deferred_stop_queued_` → wykonaj stop.
-- **Akceptacja:** [ ] test: żądanie zapisu bez `SAVED` + symulacja upływu czasu (wstrzykiwalny zegar
-  albo publiczna metoda `on_save_timeout()` w test mode) → kolejny zapis jest przyjmowany.
+- **Akceptacja:** [x] test: żądanie zapisu bez `SAVED` + symulacja upływu czasu (publiczna `on_save_timeout(generation)`,
+  test case 22) → kolejny zapis jest przyjmowany. Timer 20 s (`QTimer::singleShot` na wątku głównym) ustawiany po `obs_frontend_replay_buffer_save`.
 
 ### R-03 · Zatrzymanie bufora po wyjściu z gry także przy `Saving`/`Starting` (R-3)
 `P1` · `S` · zależności: R-02 (wygodnie)
@@ -105,8 +110,8 @@
 - **Kroki:** przy `GameExited`: jeśli `Saving` → ustaw `deferred_stop_queued_` (z grace period po zapisie);
   jeśli `Starting` i `pending_playtape_start_ && !pending_playtape_manual_start_` → traktuj jak `PlayTapeAuto`
   (zatrzymaj po `STARTED`). Ownership: nowe pole `pending_owner_` zamiast dwóch booli.
-- **Akceptacja:** [ ] testy dla trzech scenariuszy (Saving, Starting-auto, Starting-manual) w
-  `test_replay_controller.cpp`.
+- **Akceptacja:** [x] Saving (test case 23); [ ] Starting-auto i Starting-manual — zaimplementowane przez flagi
+  `pending_playtape_*` (bez nowego pola `pending_owner_`), **bez testu** (do dopisania).
 
 ### R-05 · `ensure_replay_buffer_output` nie nadpisuje ustawień (R-5)
 `P1` · `S` · zależności: brak · **zmiana we `frontend/`**
@@ -178,6 +183,15 @@
   i `Buffering` → `RequestSaveReplay("game_exit")`, a zatrzymanie po `SAVED` (deferred stop).
   Alternatywa (jeśli właściciel woli): usunąć checkbox. Domyślnie: zaimplementować.
 - **Akceptacja:** [ ] test w test mode: exit → save requested → po `SAVED` stop.
+
+### L-05b · Pozostałe konwersje ścieżek (L-5, dopisane przez agenta)
+`P2` · `S` · zależności: L-05
+- **Pliki:** `core/update_manager.cpp`, `core/diagnostic_bundle_service.cpp`, `core/game_catalog.cpp`,
+  `platform/windows/autostart_manager.cpp`, `frontend/playtape_workspace.cpp` (+ `fs::exists(std::string)`
+  i `std::ifstream(std::string)` w reszcie `core/`).
+- **Kroki:** jak w L-05 część B: `to_path()` zamiast `path(std::string)`, `to_utf8()` zamiast `.string()`,
+  API `...W` zamiast `...A`. Manifest UTF-8 (L-05 A) już łagodzi problem w `PlayTape.exe`, ale nie w testach.
+- **Akceptacja:** [ ] test z katalogiem z polskimi znakami dla paczki diagnostycznej i weryfikacji SHA-256 aktualizacji.
 
 ---
 

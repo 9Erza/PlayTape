@@ -4,6 +4,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 #include <mutex>
 #include <atomic>
@@ -14,7 +15,7 @@ class CS2GameEventProvider : public QObject, public IGameEventProvider {
 	Q_OBJECT
 
 public:
-	explicit CS2GameEventProvider(int port = 31337, const std::string &auth_token = "PLAYTAPE_LOCAL_SECURE_TOKEN", QObject *parent = nullptr);
+	explicit CS2GameEventProvider(int port = 31337, const std::string &auth_token = "", QObject *parent = nullptr);
 	~CS2GameEventProvider() override;
 
 	// IGameEventProvider implementation
@@ -36,11 +37,27 @@ public:
 	// Manual JSON parser for unit testing and network payloads
 	bool process_json_payload(const QJsonObject &root, int64_t now_ms = 0);
 
+	// SC-02: incremental HTTP request assembly (a POST may arrive in several TCP chunks).
+	enum class HttpAssembleResult { Incomplete, Complete, TooLarge, BadRequest };
+	static constexpr int kMaxRequestBytes = 1024 * 1024;
+	static constexpr int kSocketTimeoutMs = 5000;
+	// Consumes one complete request from buffer into body_out when available.
+	static HttpAssembleResult try_extract_http_body(QByteArray &buffer, QByteArray &body_out,
+							int max_bytes = kMaxRequestBytes);
+
 	// CS2 Config management
 	static std::string find_cs2_cfg_dir();
-	static bool install_gsi_config(int port = 31337, const std::string &auth_token = "PLAYTAPE_LOCAL_SECURE_TOKEN", const std::string &custom_dir = "");
+	// SC-01: an empty token is never valid (requests are rejected, config is not written).
+	static bool install_gsi_config(int port, const std::string &auth_token, const std::string &custom_dir = "");
 	static bool uninstall_gsi_config(const std::string &custom_dir = "");
 	static bool is_gsi_config_installed(const std::string &custom_dir = "");
+	// True when the cfg file exists with exactly this port and token.
+	static bool is_gsi_config_current(int port, const std::string &auth_token, const std::string &custom_dir = "");
+	static QString gsi_config_content(int port, const std::string &auth_token);
+	// Random 32-char hex token (QRandomGenerator::system()).
+	static std::string generate_auth_token();
+	// Fills token if empty; returns true when a new token was generated.
+	static bool ensure_auth_token(std::string &token);
 
 private slots:
 	void handle_new_connection();
@@ -48,11 +65,12 @@ private slots:
 	void handle_socket_disconnected();
 
 private:
-	void parse_http_request(QTcpSocket *socket, const QByteArray &data);
+	void handle_http_body(QTcpSocket *socket, const QByteArray &body);
+	QHash<QTcpSocket *, QByteArray> pending_requests_;
 	void send_http_response(QTcpSocket *socket, int status_code, const QString &body);
 
 	int port_ = 31337;
-	std::string auth_token_ = "PLAYTAPE_LOCAL_SECURE_TOKEN";
+	std::string auth_token_;
 	std::atomic<bool> is_running_{false};
 	std::atomic<bool> is_connected_{false};
 	int64_t last_payload_timestamp_ms_ = 0;

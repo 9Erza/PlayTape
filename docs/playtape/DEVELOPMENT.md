@@ -61,8 +61,8 @@ cmake --build --preset windows-x64 --target test-playtape-core
 $env:PATH = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
 .\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
 ```
-> **Uwaga (audyt 2026-11-27, T-1):** testy używają `assert()`, które w `RelWithDebInfo`
-> jest wyłączone (`/DNDEBUG`). Do czasu zadania T-01 zielony wynik niczego nie dowodzi.
+> **T-01:** testy używają makra `PT_CHECK` (`tests/pt_check.hpp`), które działa także w
+> `RelWithDebInfo`; `test-playtape-core.exe` zwraca kod ≠ 0 przy porażce.
 
 Testy weryfikują:
 - Wartości domyślne konfiguracji i bezpieczną deserializację JSON.

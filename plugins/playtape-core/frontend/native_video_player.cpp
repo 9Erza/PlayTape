@@ -298,35 +298,45 @@ void NativeVideoPlayer::seek(qint64 target_ms)
 
 	m_current_pos_ms = target_ms;
 
-	// Decode frames until we reach or pass target_pts
-	bool frame_found = false;
-	while (av_read_frame(m_fmt_ctx, m_packet) >= 0) {
+	// Decode from the preceding keyframe until we reach or pass target_ms. Only the
+	// frame we stop on is converted to RGB; if the stream ends first, the last decoded
+	// frame is shown. (Previously the keyframe itself was accepted, so seeks landed up to
+	// a whole GOP early.)
+	AVFrame *last_frame = av_frame_alloc();
+	bool have_last = false;
+	int64_t last_ms = target_ms;
+	bool reached = false;
+	while (!reached && av_read_frame(m_fmt_ctx, m_packet) >= 0) {
 		if (m_packet->stream_index == m_video_stream_idx) {
-			int send_ret = avcodec_send_packet(m_v_codec_ctx, m_packet);
-			if (send_ret == 0) {
+			if (avcodec_send_packet(m_v_codec_ctx, m_packet) == 0) {
 				while (avcodec_receive_frame(m_v_codec_ctx, m_raw_frame) == 0) {
-					int64_t frame_ms = (m_raw_frame->pts != AV_NOPTS_VALUE)
+					const int64_t frame_ms = (m_raw_frame->pts != AV_NOPTS_VALUE)
 						? av_rescale_q(m_raw_frame->pts, st->time_base, AVRational{1, 1000})
 						: target_ms;
-
-					if (frame_ms >= target_ms || !frame_found) {
-						if (m_sws_ctx) {
-							sws_scale(m_sws_ctx, m_raw_frame->data, m_raw_frame->linesize,
-							          0, m_height, m_rgb_frame->data, m_rgb_frame->linesize);
-
-							m_current_image = QImage(m_rgb_buffer, m_width, m_height,
-							                         m_rgb_frame->linesize[0], QImage::Format_RGB32).copy();
-							m_current_pos_ms = frame_ms;
-							frame_found = true;
-						}
+					if (last_frame) {
+						av_frame_unref(last_frame);
+						av_frame_move_ref(last_frame, m_raw_frame);
+						have_last = true;
 					}
-					if (frame_ms >= target_ms) break;
+					last_ms = frame_ms;
+					if (frame_ms >= target_ms) {
+						reached = true;
+						break;
+					}
 				}
 			}
 		}
 		av_packet_unref(m_packet);
-		if (frame_found) break;
 	}
+
+	if (have_last && m_sws_ctx) {
+		sws_scale(m_sws_ctx, last_frame->data, last_frame->linesize, 0, m_height, m_rgb_frame->data,
+			  m_rgb_frame->linesize);
+		m_current_image = QImage(m_rgb_buffer, m_width, m_height, m_rgb_frame->linesize[0], QImage::Format_RGB32)
+					  .copy();
+		m_current_pos_ms = last_ms;
+	}
+	av_frame_free(&last_frame);
 
 	locker.unlock();
 

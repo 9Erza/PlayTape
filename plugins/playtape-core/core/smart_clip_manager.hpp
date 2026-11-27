@@ -62,6 +62,13 @@ private:
 
 	void notify_status_changed();
 
+public:
+	// SC-01: generate and persist the CS2 GSI token if missing; returns the token.
+	static std::string ensure_cs2_gsi_token();
+	static int effective_cs2_gsi_port();
+
+private:
+
 	bool initialized_ = false;
 	bool test_mode_ = false;
 

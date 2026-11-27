@@ -1,4 +1,5 @@
 #include "game_catalog.hpp"
+#include "path_utils.hpp"
 #include "logger.hpp"
 
 #include <windows.h>
@@ -8,6 +9,9 @@
 #include <sstream>
 #include <cctype>
 #include <cwctype>
+
+using playtape::core::to_path;
+using playtape::core::to_utf8;
 
 namespace fs = std::filesystem;
 
@@ -363,7 +367,7 @@ bool GameCatalog::refresh_steam_games()
 	library_paths.push_back(steam_dir);
 
 	if (fs::exists(vdf_path)) {
-		std::ifstream file(vdf_path);
+		std::ifstream file(to_path(vdf_path));
 		if (file.is_open()) {
 			std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 			auto kvs = parse_vdf_key_values(content);
@@ -399,7 +403,7 @@ bool GameCatalog::refresh_steam_games()
 			if (!entry.is_regular_file()) {
 				continue;
 			}
-			std::string filename = entry.path().filename().string();
+			std::string filename = to_utf8(entry.path().filename());
 			if (filename.rfind("appmanifest_", 0) != 0 || entry.path().extension() != ".acf") {
 				continue;
 			}
@@ -452,7 +456,7 @@ bool GameCatalog::refresh_epic_games()
 		return false;
 	}
 
-	fs::path epic_manifests = fs::path(program_data) / "Epic" / "EpicGamesLauncher" / "Data" / "Manifests";
+	fs::path epic_manifests = to_path(program_data) / "Epic" / "EpicGamesLauncher" / "Data" / "Manifests";
 	if (!fs::exists(epic_manifests)) {
 		Logger::debug("Epic Games launcher manifests directory not found (gracefully skipped).");
 		return true;

@@ -46,6 +46,7 @@
 #include "../core/crash_recovery_manager.hpp"
 #include "../core/update_manager.hpp"
 #include "../core/smart_clip_manager.hpp"
+#include "../core/path_utils.hpp"
 #include "../core/smart_clip_scheduler.hpp"
 #include "../core/cs2_gsi_provider.hpp"
 #include "../platform/windows/autostart_manager.hpp"
@@ -442,7 +443,6 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	config_t *user_cfg = obs_frontend_get_user_config();
 	if (user_cfg) {
 		config_set_bool(user_cfg, "General", "ConfirmOnExit", false);
-		config_set_bool(user_cfg, "General", "EnableAutoUpdates", false);
 	}
 
 	// Setup View menu action for fallback
@@ -4981,6 +4981,21 @@ void PlayTapeWorkspace::on_settings_duration_changed(int value)
 	Config::instance().data().replay_buffer_seconds = static_cast<uint32_t>(value);
 	Config::instance().save();
 	update_hotkey_descriptions(static_cast<uint32_t>(value));
+
+	// Debounce: the slider fires on every step; apply to OBS 500 ms after the last change.
+	if (!m_duration_apply_timer) {
+		m_duration_apply_timer = new QTimer(this);
+		m_duration_apply_timer->setSingleShot(true);
+		connect(m_duration_apply_timer, &QTimer::timeout, this, [this]() {
+			const auto result = ReplayController::instance().apply_buffer_length(
+				Config::instance().data().replay_buffer_seconds);
+			if (result == ReplayController::BufferLengthResult::Deferred) {
+				show_notification(tr_text("PlayTape.Notif.BufferLengthDeferred",
+							  "Zmiana długości bufora zadziała po zatrzymaniu bufora."));
+			}
+		});
+	}
+	m_duration_apply_timer->start(500);
 }
 
 void PlayTapeWorkspace::update_hotkey_descriptions(uint32_t duration_sec)
@@ -5230,7 +5245,7 @@ void PlayTapeWorkspace::update_recent_clip_display()
 				thumb_cand = QString::fromStdString(existing_meta->thumbnail_path);
 			} else {
 				std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(clip_path.data(), static_cast<int>(clip_path.size())), QCryptographicHash::Md5).toHex().toStdString();
-				std::string cache_thumb = (std::filesystem::path(core::ClipIndexManager::instance().get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")).string();
+				std::string cache_thumb = core::to_utf8(core::to_path(core::ClipIndexManager::instance().get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg"));
 				if (QFile::exists(QString::fromStdString(cache_thumb))) {
 					thumb_cand = QString::fromStdString(cache_thumb);
 				} else {
@@ -5954,8 +5969,8 @@ void PlayTapeWorkspace::on_settings_smart_notifications_toggled(bool checked)
 
 void PlayTapeWorkspace::on_install_cs2_gsi_clicked()
 {
-	const auto &cfg = Config::instance().data();
-	bool ok = core::CS2GameEventProvider::install_gsi_config(cfg.cs2_gsi_port, cfg.cs2_gsi_auth_token);
+	bool ok = core::CS2GameEventProvider::install_gsi_config(
+		core::SmartClipManager::effective_cs2_gsi_port(), core::SmartClipManager::ensure_cs2_gsi_token());
 	if (ok) {
 		QMessageBox::information(this, "PlayTape — CS2 GSI",
 			"Plik konfiguracji 'gamestate_integration_playtape.cfg' został pomyślnie utworzony w katalogu CS2 cfg.\n\n"

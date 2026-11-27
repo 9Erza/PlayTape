@@ -26,12 +26,15 @@ target_sources(
     core/replay_models.hpp
     core/replay_controller.hpp
     core/replay_controller.cpp
+    core/obs_profile_migration.cpp
     core/service_manager.hpp
     core/service_manager.cpp
     core/game_profile.hpp
     core/game_profile_manager.hpp
     core/game_profile_manager.cpp
     core/capture_state_manager.hpp
+    core/window_string.hpp
+    core/path_utils.hpp
     core/capture_state_manager.cpp
     core/audio_manager.hpp
     core/audio_manager.cpp
@@ -221,6 +224,7 @@ add_executable(
   core/game_catalog.cpp
   core/game_discovery_service.cpp
   core/replay_controller.cpp
+  core/obs_profile_migration.cpp
   core/service_manager.cpp
   core/game_profile_manager.cpp
   core/capture_state_manager.cpp

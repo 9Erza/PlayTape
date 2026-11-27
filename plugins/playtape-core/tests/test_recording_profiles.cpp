@@ -1,5 +1,9 @@
 #include "core/recording_profile.hpp"
-#include <cassert>
+#include "core/obs_profile_migration.hpp"
+#include "pt_check.hpp"
+#include <util/config-file.h>
+#include <filesystem>
+#include <string>
 #include <cmath>
 #include <iostream>
 #include <vector>
@@ -65,65 +69,65 @@ void run_recording_profiles_tests()
 		{3840, 2160, 120, VideoCodec::H264, 108000},
 	};
 
-	assert(canonical_cases.size() == 36);
+	PT_CHECK(canonical_cases.size() == 36);
 
 	for (const auto &tc : canonical_cases) {
 		uint32_t cbr = RecordingProfileService::calculate_cbr_bitrate_kbps(tc.width, tc.height, tc.fps, tc.codec);
-		assert(cbr == tc.expected_cbr);
+		PT_CHECK(cbr == tc.expected_cbr);
 	}
 	std::cout << "[PASS] All 36 canonical CBR points verified exactly." << std::endl;
 
 	// 2. Ultrawide resolution log-linear power interpolation
 	// 3440x1440p60 AV1: between 1440p (24000) and 2160p (48000). Pixel count = 4,953,600.
 	uint32_t cbr_uw_1440p = RecordingProfileService::calculate_cbr_bitrate_kbps(3440, 1440, 60, VideoCodec::AV1);
-	assert(cbr_uw_1440p > 24000 && cbr_uw_1440p < 48000);
-	assert(cbr_uw_1440p >= 29000 && cbr_uw_1440p <= 33000); // Expect ~31000 kbps
+	PT_CHECK(cbr_uw_1440p > 24000 && cbr_uw_1440p < 48000);
+	PT_CHECK(cbr_uw_1440p >= 29000 && cbr_uw_1440p <= 33000); // Expect ~31000 kbps
 	std::cout << "[PASS] Ultrawide 3440x1440p60 AV1 interpolated CBR: " << cbr_uw_1440p << " kbps" << std::endl;
 
 	// 2560x1080p60 AV1: between 1080p (12000) and 1440p (24000). Pixel count = 2,764,800.
 	uint32_t cbr_uw_1080p = RecordingProfileService::calculate_cbr_bitrate_kbps(2560, 1080, 60, VideoCodec::AV1);
-	assert(cbr_uw_1080p > 12000 && cbr_uw_1080p < 24000);
-	assert(cbr_uw_1080p >= 15000 && cbr_uw_1080p <= 18000); // Expect ~16000-17000 kbps
+	PT_CHECK(cbr_uw_1080p > 12000 && cbr_uw_1080p < 24000);
+	PT_CHECK(cbr_uw_1080p >= 15000 && cbr_uw_1080p <= 18000); // Expect ~16000-17000 kbps
 	std::cout << "[PASS] Ultrawide 2560x1080p60 AV1 interpolated CBR: " << cbr_uw_1080p << " kbps" << std::endl;
 
 	// 5120x1440p60 (32:9 Super Ultrawide)
 	uint32_t cbr_suw_1440p = RecordingProfileService::calculate_cbr_bitrate_kbps(5120, 1440, 60, VideoCodec::AV1);
-	assert(cbr_suw_1440p > 24000 && cbr_suw_1440p < 48000);
+	PT_CHECK(cbr_suw_1440p > 24000 && cbr_suw_1440p < 48000);
 	std::cout << "[PASS] Super Ultrawide 5120x1440p60 AV1 CBR: " << cbr_suw_1440p << " kbps" << std::endl;
 
 	// 3. Dynamic Replay Buffer RAM Sizing
 	// Test clamping lower bound: 12000 kbps @ 30s -> raw ~62 MB -> clamped to 256 MB
 	uint32_t ram_low = RecordingProfileService::calculate_recommended_replay_memory_mb(30, 12000, RateControlMode::CBR);
-	assert(ram_low == 256);
+	PT_CHECK(ram_low == 256);
 
 	// Test 1080p60 AV1 @ 60s: 12000 kbps @ 60s -> raw ~126 MB -> clamped to 256 MB
 	uint32_t ram_1080p = RecordingProfileService::calculate_recommended_replay_memory_mb(60, 12000, RateControlMode::CBR);
-	assert(ram_1080p == 256);
+	PT_CHECK(ram_1080p == 256);
 
-	// Test 4K120 H.264 @ 120s: 108000 kbps @ 120s -> 108000 * 120 / (8192 * 0.7) = 12960000 / 5734.4 = ~2260 MB
+	// Test 4K120 H.264 @ 120s: (108000 + 320 audio) kbps * 120s / 8192 * 1.25 headroom = ~1983 MB
 	uint32_t ram_4k = RecordingProfileService::calculate_recommended_replay_memory_mb(120, 108000, RateControlMode::CBR);
-	assert(ram_4k >= 2200 && ram_4k <= 2300);
+	PT_CHECK(ram_4k >= 1950 && ram_4k <= 2020);
 
 	// Test clamping upper bound: 500,000 kbps @ 600s -> clamped to 8192 MB
 	uint32_t ram_high = RecordingProfileService::calculate_recommended_replay_memory_mb(600, 500000, RateControlMode::CBR);
-	assert(ram_high == 8192);
+	PT_CHECK(ram_high == 8192);
 	std::cout << "[PASS] Dynamic RAM buffer sizing correctly computed and clamped [256, 8192] MB." << std::endl;
 
 	// 4. Aspect Ratio Preserving Downscale & Parity Alignment
 	// 3440x1440 downscaled to 1080p -> target height 1080, target width = round(1080 * 3440 / 1440) = 2580
 	auto res_uw = RecordingProfileService::downscale_preserving_aspect(3440, 1440, 1080);
-	assert(res_uw.first == 2580 && res_uw.second == 1080);
-	assert((res_uw.first % 2 == 0) && (res_uw.second % 2 == 0)); // Even parity
+	PT_CHECK(res_uw.first == 2580 && res_uw.second == 1080);
+	PT_CHECK((res_uw.first % 2 == 0) && (res_uw.second % 2 == 0)); // Even parity
 
 	// Odd input dimensions 1919x1079 forced to even parity
 	uint32_t odd_w = RecordingProfileService::make_even(1919);
 	uint32_t odd_h = RecordingProfileService::make_even(1079);
-	assert(odd_w == 1918 && odd_h == 1078);
-	assert((odd_w % 2 == 0) && (odd_h % 2 == 0));
+	PT_CHECK(odd_w == 1918 && odd_h == 1078);
+	PT_CHECK((odd_w % 2 == 0) && (odd_h % 2 == 0));
 
 	// 2560x1440 downscaled to 720p -> 1280x720
 	auto res_1440_to_720 = RecordingProfileService::downscale_preserving_aspect(2560, 1440, 720);
-	assert(res_1440_to_720.first == 1280 && res_1440_to_720.second == 720);
+	PT_CHECK(res_1440_to_720.first == 1280 && res_1440_to_720.second == 720);
 	std::cout << "[PASS] Aspect ratio preserving downscale and even parity verification." << std::endl;
 
 	// 5. Audio Boost Math (0% to 200%)
@@ -131,11 +135,11 @@ void run_recording_profiles_tests()
 	// Vol = 200% -> 2.0x linear gain -> +6.02 dB
 	double gain_100 = 100.0 / 100.0;
 	double db_100 = 20.0 * std::log10(gain_100);
-	assert(std::abs(db_100) < 0.001);
+	PT_CHECK(std::abs(db_100) < 0.001);
 
 	double gain_200 = 200.0 / 100.0;
 	double db_200 = 20.0 * std::log10(gain_200);
-	assert(std::abs(db_200 - 6.0206) < 0.01);
+	PT_CHECK(std::abs(db_200 - 6.0206) < 0.01);
 	std::cout << "[PASS] Audio Boost math (100% = 0.0 dB, 200% = +6.02 dB) verified." << std::endl;
 
 	// 6. Settings serialization and deserialization
@@ -151,64 +155,106 @@ void run_recording_profiles_tests()
 	settings.replay_memory_mb = 1024;
 
 	std::string qstr = rate_control_to_string(settings.rate_control);
-	assert(qstr == "cbr");
-	assert(rate_control_from_string("cbr") == RateControlMode::CBR);
-	assert(rate_control_from_string("cqp") == RateControlMode::CQP);
+	PT_CHECK(qstr == "cbr");
+	PT_CHECK(rate_control_from_string("cbr") == RateControlMode::CBR);
+	PT_CHECK(rate_control_from_string("cqp") == RateControlMode::CQP);
 
 	std::string cstr = video_codec_to_string(settings.codec);
-	assert(cstr == "av1");
-	assert(video_codec_from_string("av1") == VideoCodec::AV1);
-	assert(video_codec_from_string("hevc") == VideoCodec::HEVC);
-	assert(video_codec_from_string("h264") == VideoCodec::H264);
+	PT_CHECK(cstr == "av1");
+	PT_CHECK(video_codec_from_string("av1") == VideoCodec::AV1);
+	PT_CHECK(video_codec_from_string("hevc") == VideoCodec::HEVC);
+	PT_CHECK(video_codec_from_string("h264") == VideoCodec::H264);
 
-	assert(encoder_preset_to_string(EncoderPreset::Quality) == std::string("quality"));
-	assert(encoder_preset_from_string("speed") == EncoderPreset::Speed);
+	PT_CHECK(encoder_preset_to_string(EncoderPreset::Quality) == std::string("quality"));
+	PT_CHECK(encoder_preset_from_string("speed") == EncoderPreset::Speed);
 
 	std::cout << "[PASS] RecordingSettings serialization helpers verified." << std::endl;
 
 	// 7. M5-E Primary Display & Native Resolution Defaults
 	{
 		auto displays = RecordingProfileService::detect_displays();
-		assert(!displays.empty());
+		PT_CHECK(!displays.empty());
 		int primary_idx = RecordingProfileService::get_primary_display_index();
-		assert(primary_idx >= 0 && primary_idx < static_cast<int>(displays.size()));
+		PT_CHECK(primary_idx >= 0 && primary_idx < static_cast<int>(displays.size()));
 
 		DisplayInfo primary = RecordingProfileService::get_primary_display();
-		assert(primary.is_primary);
+		PT_CHECK(primary.is_primary);
 
 		RecordingSettings rec = RecordingProfileService::get_recommended_settings();
-		assert(rec.monitor_id == primary.id);
-		assert(rec.base_width == primary.width);
-		assert(rec.base_height == primary.height);
+		PT_CHECK(rec.monitor_id == primary.id);
+		PT_CHECK(rec.base_width == primary.width);
+		PT_CHECK(rec.base_height == primary.height);
 		// Native output default
-		assert(rec.output_width == primary.width);
-		assert(rec.output_height == primary.height);
+		PT_CHECK(rec.output_width == primary.width);
+		PT_CHECK(rec.output_height == primary.height);
 
 		// Test downscaling calculations for different resolutions
 		// 1440p (2560x1440) source fitting onto 1080p canvas:
 		float s_fit = std::min(1920.0f / 2560.0f, 1080.0f / 1440.0f);
-		assert(std::abs(s_fit - 0.75f) < 0.001f);
+		PT_CHECK(std::abs(s_fit - 0.75f) < 0.001f);
 
 		// 4:3 stretched 1280x960 to 1920x1080 canvas:
 		float s_stretch_x = 1920.0f / 1280.0f;
 		float s_stretch_y = 1080.0f / 960.0f;
-		assert(std::abs(s_stretch_x - 1.5f) < 0.001f);
-		assert(std::abs(s_stretch_y - 1.125f) < 0.001f);
+		PT_CHECK(std::abs(s_stretch_x - 1.5f) < 0.001f);
+		PT_CHECK(std::abs(s_stretch_y - 1.125f) < 0.001f);
 
 		// M5-F True 4:3 Stretched: 1920x1440 on 2560x1440 canvas:
 		// Scale X = 2560 / 1920 = 1.333333, Scale Y = 1440 / 1440 = 1.0, Pos = (0, 0)
 		float cs2_stretch_x = 2560.0f / 1920.0f;
 		float cs2_stretch_y = 1440.0f / 1440.0f;
-		assert(std::abs(cs2_stretch_x - (4.0f / 3.0f)) < 0.0001f);
-		assert(std::abs(cs2_stretch_y - 1.0f) < 0.0001f);
+		PT_CHECK(std::abs(cs2_stretch_x - (4.0f / 3.0f)) < 0.0001f);
+		PT_CHECK(std::abs(cs2_stretch_y - 1.0f) < 0.0001f);
 
 		// Ultrawide 3440x1440 fitting onto 2560x1440 canvas with letterbox:
 		float s_fit_uw = std::min(2560.0f / 3440.0f, 1440.0f / 1440.0f);
-		assert(std::abs(s_fit_uw - (2560.0f / 3440.0f)) < 0.001f);
+		PT_CHECK(std::abs(s_fit_uw - (2560.0f / 3440.0f)) < 0.001f);
 		float uw_pos_y = (1440.0f - 1440.0f * s_fit_uw) * 0.5f;
-		assert(uw_pos_y > 0.0f);
+		PT_CHECK(uw_pos_y > 0.0f);
 
 		std::cout << "[PASS] M5-E/M5-F Primary Display, Native Resolution & Transform Auto-fit/Stretch math verified." << std::endl;
+	}
+
+	// R-05: one-time OBS profile migration
+	{
+		const std::string path =
+			(std::filesystem::temp_directory_path() / "playtape_test_r05_basic.ini").string();
+		std::error_code ec;
+		std::filesystem::remove(path, ec);
+
+		config_t *cfg = config_create(path.c_str());
+		PT_CHECK(cfg != nullptr);
+		if (cfg) {
+			// Pre-PlayTape OBS profile: stream-quality recordings, 720p output, 30 FPS
+			config_set_string(cfg, "SimpleOutput", "RecQuality", "Stream");
+			config_set_uint(cfg, "Video", "BaseCX", 2560);
+			config_set_uint(cfg, "Video", "BaseCY", 1440);
+			config_set_uint(cfg, "Video", "OutputCX", 1280);
+			config_set_uint(cfg, "Video", "OutputCY", 720);
+			config_set_uint(cfg, "Video", "FPSNum", 30);
+
+			PT_CHECK(migrate_obs_profile_defaults_v1(cfg));
+			PT_CHECK(std::string(config_get_string(cfg, "SimpleOutput", "RecQuality")) == "HQ");
+			PT_CHECK(config_get_uint(cfg, "Video", "OutputCX") == 2560);
+			PT_CHECK(config_get_uint(cfg, "Video", "OutputCY") == 1440);
+			PT_CHECK(config_get_uint(cfg, "Video", "FPSNum") == 60);
+
+			// Already normalized -> nothing to change
+			PT_CHECK(!migrate_obs_profile_defaults_v1(cfg));
+
+			// Sub-1920 canvas scaled to 720p by choice is left alone
+			config_set_uint(cfg, "Video", "BaseCX", 1600);
+			config_set_uint(cfg, "Video", "BaseCY", 900);
+			config_set_uint(cfg, "Video", "OutputCX", 1280);
+			config_set_uint(cfg, "Video", "OutputCY", 720);
+			PT_CHECK(!migrate_obs_profile_defaults_v1(cfg));
+			PT_CHECK(config_get_uint(cfg, "Video", "OutputCX") == 1280);
+
+			config_close(cfg);
+		}
+		PT_CHECK(!migrate_obs_profile_defaults_v1(nullptr));
+		std::filesystem::remove(path, ec);
+		std::cout << "[PASS] R-05 OBS profile defaults migration (v1) verified." << std::endl;
 	}
 
 	std::cout << "All M4-E Universal Recording Engine tests PASSED!\n" << std::endl;

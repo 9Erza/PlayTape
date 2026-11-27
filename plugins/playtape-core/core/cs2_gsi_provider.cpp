@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
+#include <QRandomGenerator>
+#include <QTimer>
 #include <chrono>
 
 namespace playtape::core {
@@ -96,6 +98,13 @@ void CS2GameEventProvider::handle_new_connection()
 		}
 
 		connect(socket, &QTcpSocket::readyRead, this, &CS2GameEventProvider::handle_socket_ready_read);
+		// SC-02: drop connections that never complete a request
+		QTimer::singleShot(kSocketTimeoutMs, socket, [this, socket]() {
+			if (pending_requests_.contains(socket)) {
+				pending_requests_.remove(socket);
+				socket->abort();
+			}
+		});
 		connect(socket, &QTcpSocket::disconnected, this, &CS2GameEventProvider::handle_socket_disconnected);
 	}
 }
@@ -105,30 +114,88 @@ void CS2GameEventProvider::handle_socket_ready_read()
 	auto *socket = qobject_cast<QTcpSocket *>(sender());
 	if (!socket) return;
 
-	QByteArray data = socket->readAll();
-	parse_http_request(socket, data);
+	QByteArray &buffer = pending_requests_[socket];
+	buffer.append(socket->readAll());
+
+	QByteArray body;
+	switch (try_extract_http_body(buffer, body)) {
+	case HttpAssembleResult::Incomplete:
+		return; // wait for more data (socket timeout guards against stalls)
+	case HttpAssembleResult::TooLarge:
+		pending_requests_.remove(socket);
+		send_http_response(socket, 413, "Payload Too Large");
+		return;
+	case HttpAssembleResult::BadRequest:
+		pending_requests_.remove(socket);
+		send_http_response(socket, 400, "Bad Request");
+		return;
+	case HttpAssembleResult::Complete:
+		pending_requests_.remove(socket);
+		handle_http_body(socket, body);
+		return;
+	}
 }
 
 void CS2GameEventProvider::handle_socket_disconnected()
 {
 	auto *socket = qobject_cast<QTcpSocket *>(sender());
 	if (socket) {
+		pending_requests_.remove(socket);
 		socket->deleteLater();
 	}
 }
 
-void CS2GameEventProvider::parse_http_request(QTcpSocket *socket, const QByteArray &data)
+CS2GameEventProvider::HttpAssembleResult CS2GameEventProvider::try_extract_http_body(QByteArray &buffer,
+										      QByteArray &body_out,
+										      int max_bytes)
 {
-	int header_end = data.indexOf("\r\n\r\n");
-	if (header_end == -1) {
-		header_end = data.indexOf("\n\n");
-		if (header_end == -1) return;
-		header_end += 2;
-	} else {
-		header_end += 4;
+	if (buffer.size() > max_bytes) {
+		return HttpAssembleResult::TooLarge;
 	}
 
-	QByteArray body = data.mid(header_end);
+	int header_end = buffer.indexOf("\r\n\r\n");
+	int sep_len = 4;
+	if (header_end == -1) {
+		header_end = buffer.indexOf("\n\n");
+		sep_len = 2;
+	}
+	if (header_end == -1) {
+		return HttpAssembleResult::Incomplete;
+	}
+
+	// Content-Length (case-insensitive); without it the body is whatever followed the headers.
+	const QByteArray headers = buffer.left(header_end);
+	qint64 content_length = -1;
+	for (const QByteArray &line : headers.split('\n')) {
+		const QByteArray trimmed = line.trimmed();
+		if (trimmed.toLower().startsWith("content-length:")) {
+			bool ok = false;
+			content_length = trimmed.mid(15).trimmed().toLongLong(&ok);
+			if (!ok || content_length < 0) {
+				return HttpAssembleResult::BadRequest;
+			}
+		}
+	}
+
+	const int body_start = header_end + sep_len;
+	if (content_length < 0) {
+		body_out = buffer.mid(body_start);
+		buffer.clear();
+		return HttpAssembleResult::Complete;
+	}
+	if (content_length > max_bytes) {
+		return HttpAssembleResult::TooLarge;
+	}
+	if (buffer.size() - body_start < content_length) {
+		return HttpAssembleResult::Incomplete;
+	}
+	body_out = buffer.mid(body_start, static_cast<int>(content_length));
+	buffer.remove(0, body_start + static_cast<int>(content_length));
+	return HttpAssembleResult::Complete;
+}
+
+void CS2GameEventProvider::handle_http_body(QTcpSocket *socket, const QByteArray &body)
+{
 	if (body.isEmpty()) {
 		send_http_response(socket, 200, "OK");
 		return;
@@ -170,17 +237,17 @@ bool CS2GameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 			std::chrono::system_clock::now().time_since_epoch()).count();
 	}
 
-	last_payload_timestamp_ms_ = now_ms;
-	is_connected_ = true;
-
-	// Validate auth token if configured
-	if (!auth_token_.empty()) {
+	// SC-01: always authenticate; an unset token rejects everything.
+	{
 		QJsonObject auth = root["auth"].toObject();
 		std::string incoming_token = auth["token"].toString().toStdString();
-		if (incoming_token != auth_token_) {
+		if (auth_token_.empty() || incoming_token != auth_token_) {
 			return false;
 		}
 	}
+
+	last_payload_timestamp_ms_ = now_ms;
+	is_connected_ = true;
 
 	QJsonObject map_obj = root["map"].toObject();
 	QJsonObject round_obj = root["round"].toObject();
@@ -325,25 +392,9 @@ std::string CS2GameEventProvider::find_cs2_cfg_dir()
 	return "";
 }
 
-bool CS2GameEventProvider::install_gsi_config(int port, const std::string &auth_token, const std::string &custom_dir)
+QString CS2GameEventProvider::gsi_config_content(int port, const std::string &auth_token)
 {
-	std::string cfg_dir = custom_dir.empty() ? find_cs2_cfg_dir() : custom_dir;
-	if (cfg_dir.empty()) {
-		return false;
-	}
-
-	QDir dir(QString::fromStdString(cfg_dir));
-	if (!dir.exists()) {
-		dir.mkpath(".");
-	}
-
-	QString file_path = QString::fromStdString(cfg_dir) + "/gamestate_integration_playtape.cfg";
-	QFile f(file_path);
-	if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
-		return false;
-	}
-
-	QString content = QString(
+	return QString(
 		"\"PlayTape CS2 Integration\"\n"
 		"{\n"
 		"    \"uri\" \"http://127.0.0.1:%1/\"\n"
@@ -367,6 +418,64 @@ bool CS2GameEventProvider::install_gsi_config(int port, const std::string &auth_
 		"    }\n"
 		"}\n"
 	).arg(port).arg(QString::fromStdString(auth_token));
+}
+
+std::string CS2GameEventProvider::generate_auth_token()
+{
+	static const char hex[] = "0123456789abcdef";
+	std::string token;
+	token.reserve(32);
+	auto *rng = QRandomGenerator::system();
+	for (int i = 0; i < 32; ++i) {
+		token.push_back(hex[rng->bounded(16)]);
+	}
+	return token;
+}
+
+bool CS2GameEventProvider::ensure_auth_token(std::string &token)
+{
+	if (!token.empty()) {
+		return false;
+	}
+	token = generate_auth_token();
+	return true;
+}
+
+bool CS2GameEventProvider::is_gsi_config_current(int port, const std::string &auth_token, const std::string &custom_dir)
+{
+	std::string cfg_dir = custom_dir.empty() ? find_cs2_cfg_dir() : custom_dir;
+	if (cfg_dir.empty() || auth_token.empty()) {
+		return false;
+	}
+	QFile f(QString::fromStdString(cfg_dir) + "/gamestate_integration_playtape.cfg");
+	if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+		return false;
+	}
+	return QString::fromUtf8(f.readAll()) == gsi_config_content(port, auth_token);
+}
+
+bool CS2GameEventProvider::install_gsi_config(int port, const std::string &auth_token, const std::string &custom_dir)
+{
+	if (auth_token.empty()) {
+		return false;
+	}
+	std::string cfg_dir = custom_dir.empty() ? find_cs2_cfg_dir() : custom_dir;
+	if (cfg_dir.empty()) {
+		return false;
+	}
+
+	QDir dir(QString::fromStdString(cfg_dir));
+	if (!dir.exists()) {
+		dir.mkpath(".");
+	}
+
+	QString file_path = QString::fromStdString(cfg_dir) + "/gamestate_integration_playtape.cfg";
+	QFile f(file_path);
+	if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+		return false;
+	}
+
+	QString content = gsi_config_content(port, auth_token);
 
 	f.write(content.toUtf8());
 	f.close();
