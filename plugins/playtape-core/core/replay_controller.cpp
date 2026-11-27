@@ -4,10 +4,16 @@
 #include "game_discovery_service.hpp"
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
+#include "recording_profile.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
+
+#include <QCoreApplication>
+#include <QMetaObject>
+#include <QWidget>
 
 #include <util/bmem.h>
 #include <util/platform.h>
+#include <algorithm>
 #include <filesystem>
 #include <chrono>
 #include <iostream>
@@ -668,7 +674,9 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 			Logger::info("OBS event: REPLAY_BUFFER_STOPPED.");
 			if (deferred_buffer_length_ > 0) {
 				Logger::info("Applying deferred Replay Buffer duration: " + std::to_string(deferred_buffer_length_) + "s.");
+				const uint32_t pending = deferred_buffer_length_;
 				deferred_buffer_length_ = 0;
+				write_buffer_length_to_obs(pending);
 			}
 			notify = true;
 			break;
@@ -842,11 +850,86 @@ void ReplayController::record_game_transition(const std::string &prev_game, cons
 	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
 }
 
-void ReplayController::defer_buffer_length_change(uint32_t new_seconds)
+uint32_t ReplayController::clamp_buffer_length(uint32_t seconds)
+{
+	return std::clamp<uint32_t>(seconds, 5, 3600);
+}
+
+uint32_t ReplayController::deferred_buffer_length() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	deferred_buffer_length_ = new_seconds;
-	Logger::info("ReplayController: Deferred buffer duration change to " + std::to_string(new_seconds) + "s.");
+	return deferred_buffer_length_;
+}
+
+uint32_t ReplayController::last_applied_buffer_length() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return last_applied_buffer_length_;
+}
+
+ReplayController::BufferLengthResult ReplayController::apply_buffer_length(uint32_t seconds)
+{
+	seconds = clamp_buffer_length(seconds);
+
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	const bool buffer_busy = state_ == ReplayState::Starting || state_ == ReplayState::Buffering ||
+				 state_ == ReplayState::Saving || state_ == ReplayState::Stopping ||
+				 state_ == ReplayState::ExternallyControlled;
+	if (buffer_busy) {
+		deferred_buffer_length_ = seconds;
+		Logger::info("ReplayController: Replay buffer is active, deferring length change to " +
+			     std::to_string(seconds) + "s until it stops.");
+		return BufferLengthResult::Deferred;
+	}
+
+	deferred_buffer_length_ = 0;
+	write_buffer_length_to_obs(seconds);
+	return BufferLengthResult::Applied;
+}
+
+void ReplayController::write_buffer_length_to_obs(uint32_t seconds)
+{
+	last_applied_buffer_length_ = seconds;
+	if (test_mode_) {
+		return;
+	}
+
+	// OBS config and outputs must be touched on the main (UI) thread; callers may be on a
+	// discovery / hotkey thread.
+	QMetaObject::invokeMethod(
+		qApp,
+		[seconds]() {
+			config_t *cfg = obs_frontend_get_profile_config();
+			if (!cfg) {
+				Logger::warning("ReplayController: no OBS profile config, cannot apply buffer length.");
+				return;
+			}
+
+			const uint32_t width = static_cast<uint32_t>(config_get_uint(cfg, "Video", "OutputCX"));
+			const uint32_t height = static_cast<uint32_t>(config_get_uint(cfg, "Video", "OutputCY"));
+			const uint32_t fps = static_cast<uint32_t>(config_get_uint(cfg, "Video", "FPSNum"));
+			const uint32_t bitrate = static_cast<uint32_t>(config_get_uint(cfg, "SimpleOutput", "VBitrate"));
+			const bool cbr = std::string(config_get_string(cfg, "SimpleOutput", "RecQuality")
+							     ? config_get_string(cfg, "SimpleOutput", "RecQuality")
+							     : "") == "Stream";
+			const uint32_t memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+				seconds, cbr ? bitrate : 0,
+				cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP, width ? width : 1920,
+				height ? height : 1080, fps ? fps : 60);
+
+			config_set_uint(cfg, "SimpleOutput", "RecRBTime", seconds);
+			config_set_uint(cfg, "SimpleOutput", "RecRBSize", memory_mb);
+			config_set_uint(cfg, "AdvOut", "RecRBTime", seconds);
+			config_set_uint(cfg, "AdvOut", "RecRBSize", memory_mb);
+			config_save(cfg);
+
+			if (QWidget *main_window = static_cast<QWidget *>(obs_frontend_get_main_window())) {
+				QMetaObject::invokeMethod(main_window, "ResetOutputs");
+			}
+			Logger::info("ReplayController: applied replay buffer length " + std::to_string(seconds) +
+				     "s (" + std::to_string(memory_mb) + " MB).");
+		},
+		Qt::QueuedConnection);
 }
 
 } // namespace playtape

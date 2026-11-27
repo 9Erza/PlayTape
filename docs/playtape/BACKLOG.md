@@ -86,9 +86,11 @@
   3. Profil gry: przy przełączeniu profilu, jeśli `profile.replay_seconds > 0` i różni się od
      globalnego → `apply_buffer_length` (odroczone, jeśli bufor aktywny). Ustal i opisz w PR
      priorytet: profil gry > ustawienie globalne.
-- **Akceptacja:** [ ] zmiana suwaka zmienia `RecRBTime` w `basic.ini` profilu (test z
-  `test_mode` zapisujący do configu testowego albo test jednostkowy funkcji wyliczającej);
-  [ ] odroczona wartość jest stosowana po `STOPPED`; [ ] brak martwego kodu „Applying deferred…” bez działania.
+- **Akceptacja:** [x] zmiana suwaka zmienia `RecRBTime` w `basic.ini` profilu (`ReplayController::apply_buffer_length`;
+  test jednostkowy sprawdza logikę w trybie testowym, sam zapis do OBS wymaga testu właściciela);
+  [x] odroczona wartość jest stosowana po `STOPPED` (test case 21); [x] brak martwego kodu „Applying deferred…”.
+  Priorytet: profil gry (`replay_seconds > 0`) > ustawienie globalne. Uwaga: jeśli OBS odmówi `ResetOutputs`
+  (aktywne wyjście), wartość zostaje w `basic.ini` i zadziała przy następnym resecie.
 - **Test właściciela:** ustaw 30 s, uruchom grę, zapisz klip → długość ≈30 s; zmień na 90 s
   w trakcie gry → komunikat o odroczeniu; po wyjściu i ponownym wejściu klip ≈90 s.
 

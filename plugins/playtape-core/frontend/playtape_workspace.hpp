@@ -389,6 +389,7 @@ private:
 	QStackedWidget *m_settings_stack = nullptr;
 	QSlider *m_duration_slider = nullptr;
 	QSpinBox *m_duration_spin = nullptr;
+	QTimer *m_duration_apply_timer = nullptr;
 	QCheckBox *m_auto_replay_check = nullptr;
 	QCheckBox *m_auto_save_check = nullptr;
 	QCheckBox *m_preview_startup_check = nullptr;

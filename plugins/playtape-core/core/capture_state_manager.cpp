@@ -2,6 +2,7 @@
 #include "game_profile_manager.hpp"
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
+#include "config.hpp"
 #include "logger.hpp"
 
 #include <obs-module.h>
@@ -218,14 +219,13 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			// Switch profile if changed
 			if (active_id != profile.profile_id) {
 				Logger::info("Auto-switching to game profile: '" + profile.profile_id + "' (" + profile.game_name + ")");
-				if (ReplayController::instance().state() == ReplayState::Buffering) {
-					auto active_prof = GameProfileManager::instance().active_profile();
-					// Defer buffer length change if different
-					if (profile.replay_seconds != active_prof.replay_seconds && profile.replay_seconds > 0) {
-						Logger::info("Deferring Replay Buffer length change (" + std::to_string(profile.replay_seconds) + "s) until buffer stops.");
-					}
-				}
 				GameProfileManager::instance().apply_profile(profile.profile_id);
+				// Priority: game profile length > global setting. Deferred by the
+				// controller while the replay buffer is active.
+				if (profile.replay_seconds > 0 &&
+				    profile.replay_seconds != Config::instance().data().replay_buffer_seconds) {
+					ReplayController::instance().apply_buffer_length(profile.replay_seconds);
+				}
 			}
 		}
 

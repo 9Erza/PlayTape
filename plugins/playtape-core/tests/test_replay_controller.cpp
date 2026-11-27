@@ -13,7 +13,7 @@ namespace playtape::tests {
 
 void run_replay_controller_tests()
 {
-	std::cout << "\n--- Running Replay Controller Tests (20 Cases) ---" << std::endl;
+	std::cout << "\n--- Running Replay Controller Tests (21 Cases) ---" << std::endl;
 
 	auto &rc = ReplayController::instance();
 	rc.set_test_mode(true);
@@ -335,7 +335,33 @@ void run_replay_controller_tests()
 		std::cout << "[PASS] Case 20: Disabled automation ignores confirmed game" << std::endl;
 	}
 
-	std::cout << "All 20 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 21: Długość bufora (audyt R-1) — zastosowanie natychmiast i odroczenie
+	{
+		PT_CHECK(ReplayController::clamp_buffer_length(0) == 5);
+		PT_CHECK(ReplayController::clamp_buffer_length(90) == 90);
+		PT_CHECK(ReplayController::clamp_buffer_length(999999) == 3600);
+
+		// Buffer not active -> applied immediately
+		auto r1 = rc.apply_buffer_length(30);
+		PT_CHECK(r1 == ReplayController::BufferLengthResult::Applied);
+		PT_CHECK(rc.last_applied_buffer_length() == 30);
+		PT_CHECK(rc.deferred_buffer_length() == 0);
+
+		// Buffer active -> deferred until STOPPED
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.state() == ReplayState::Buffering || rc.state() == ReplayState::ExternallyControlled);
+		auto r2 = rc.apply_buffer_length(90);
+		PT_CHECK(r2 == ReplayController::BufferLengthResult::Deferred);
+		PT_CHECK(rc.deferred_buffer_length() == 90);
+		PT_CHECK(rc.last_applied_buffer_length() == 30);
+
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		PT_CHECK(rc.deferred_buffer_length() == 0);
+		PT_CHECK(rc.last_applied_buffer_length() == 90);
+		std::cout << "[PASS] Case 21: Replay buffer length applied / deferred until buffer stops" << std::endl;
+	}
+
+	std::cout << "All 21 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests

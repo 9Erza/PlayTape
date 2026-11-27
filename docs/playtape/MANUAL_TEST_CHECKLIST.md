@@ -46,3 +46,8 @@
 - Interfejs w języku angielskim (OBS → English) — brak polskich tekstów (po I-01).
 - 3 gry różnych typów: DX11, DX12, Vulkan; jedna w oknie bez ramki, jedna w pełnym ekranie.
 - Długa sesja (≥ 2 h gry) — brak wycieku pamięci (RAM PlayTape na początku i na końcu).
+
+## R-01 — długość bufora (dopisane przez agenta)
+- [ ] Ustaw 30 s w Ustawieniach, uruchom grę, zapisz klip → długość ≈ 30 s.
+- [ ] W trakcie gry zmień na 90 s → powiadomienie o odroczeniu; po wyjściu z gry i ponownym wejściu klip ≈ 90 s.
+- [ ] Profil gry z własną długością (`replay_seconds`) nadpisuje wartość globalną po wykryciu gry.

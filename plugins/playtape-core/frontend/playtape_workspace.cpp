@@ -4980,6 +4980,21 @@ void PlayTapeWorkspace::on_settings_duration_changed(int value)
 	Config::instance().data().replay_buffer_seconds = static_cast<uint32_t>(value);
 	Config::instance().save();
 	update_hotkey_descriptions(static_cast<uint32_t>(value));
+
+	// Debounce: the slider fires on every step; apply to OBS 500 ms after the last change.
+	if (!m_duration_apply_timer) {
+		m_duration_apply_timer = new QTimer(this);
+		m_duration_apply_timer->setSingleShot(true);
+		connect(m_duration_apply_timer, &QTimer::timeout, this, [this]() {
+			const auto result = ReplayController::instance().apply_buffer_length(
+				Config::instance().data().replay_buffer_seconds);
+			if (result == ReplayController::BufferLengthResult::Deferred) {
+				show_notification(tr_text("PlayTape.Notif.BufferLengthDeferred",
+							  "Zmiana długości bufora zadziała po zatrzymaniu bufora."));
+			}
+		});
+	}
+	m_duration_apply_timer->start(500);
 }
 
 void PlayTapeWorkspace::update_hotkey_descriptions(uint32_t duration_sec)
