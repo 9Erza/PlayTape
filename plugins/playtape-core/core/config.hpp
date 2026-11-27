@@ -22,6 +22,7 @@ struct ConfigData {
 	bool game_discovery_enabled = true;
 	bool classic_ui = false;
 	bool preview_enabled = false;
+	bool studio_advanced_visible = false; // A-04: Studio hidden by default (advanced mode)
 
 	// Audio settings (M2-D)
 	std::string mic_device_id = "default";

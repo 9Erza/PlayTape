@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-04 · PR #21 · Studio domyślnie ukryte (DEC-8): `Config.studio_advanced_visible`
+  (domyślnie false), przycisk nawigacji i skrót F3 nieaktywne, przełącznik „Pokaż Studio…” w
+  Ustawieniach → Aplikacja; kod Studio bez zmian · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: **NOT TESTED**
+
 - 2026-11-27 · T-04 · PR #20 · Linux CI (`.github/workflows/playtape-logic.yml`): build i testy
   `playtape-logic` + `scripts/check-locale.py` na `ubuntu-latest`, tylko dla zmian w logice/locale;
   AGENTS rule 10 zaktualizowana. Pełny build OBS/Windows nadal po stronie właściciela ·

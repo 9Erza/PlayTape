@@ -53,6 +53,15 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	connect(m_preview_startup_check, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_preview_startup_toggled);
 	ui_layout->addWidget(m_preview_startup_check);
 
+	// A-04: Studio is an advanced mode, hidden by default.
+	m_studio_visible_check = new QCheckBox(
+		tr_text("PlayTape.Settings.StudioVisible",
+			"Pokaż Studio (sceny i źródła) — tryb zaawansowany"),
+		ui_card);
+	m_studio_visible_check->setChecked(Config::instance().data().studio_advanced_visible);
+	connect(m_studio_visible_check, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_studio_visible_toggled);
+	ui_layout->addWidget(m_studio_visible_check);
+
 	// --- Application & background runtime card (M3-E) ---
 	auto *bg_card = new QFrame(this);
 	bg_card->setProperty("class", "PlayTapeCard");
@@ -294,6 +303,12 @@ void ApplicationSettingsPage::on_sound_volume_changed(int value)
 void ApplicationSettingsPage::on_test_sound_clicked()
 {
 	core::NotificationManager::instance().play_saved_sound(true);
+}
+
+void ApplicationSettingsPage::on_studio_visible_toggled(bool checked)
+{
+	Config::instance().update([&](ConfigData &d) { d.studio_advanced_visible = checked; });
+	emit studio_visible_changed(checked);
 }
 
 void ApplicationSettingsPage::on_about_clicked()
