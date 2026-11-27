@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-01b · PR #7 · widok Klipów wyciągnięty do `frontend/views/clips_view.*`:
+  `ClipsView` opakowuje `ClipLibraryWidget` i przekazuje sygnały `edit_clip_requested` /
+  `play_clip_requested`; workspace trzyma tylko wskaźnik do biblioteki · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL · test właściciela: **NOT TESTED** (biblioteka/edycja/odtwarzanie
+  powinny działać bez zmian)
+
 - 2026-11-27 · A-01a3 · PR #6 · ostatnia strona Ustawień wyciągnięta: `recording_page.*`
   (ekran/rozdzielczość/FPS/kodek/rate control/CBR, długość bufora z debounce, parametry
   zaawansowane, auto-replay/auto-save, „Zastosuj” z R-06, karta folderu nagrań). Workspace

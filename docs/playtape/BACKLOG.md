@@ -282,6 +282,7 @@
   `smart_clips_page`. **A-01a3 (zrobione):** `recording_page` (parametry + folder).
   `playtape_workspace.cpp`: 6 100 → 4 574 linii.
 - **A-01b** `frontend/views/clips_view.cpp` (opakowanie `ClipLibraryWidget` + edytor).
+  **Zrobione (PR #7):** `ClipsView` opakowuje bibliotekę i przekazuje sygnały edycji/odtwarzania.
 - **A-01c** `frontend/views/games_view.cpp`.
 - **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).
 - **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
