@@ -62,8 +62,11 @@
 - **Kroki:** jak wyżej; dodać komentarz `// PlayTape:` przy każdej zmianie we `frontend/`.
   Sprawdzić i opisać w PR inne wywołania sieci przy starcie (OAuth Twitch/YouTube/Restream
   `Auth::Load()`, CEF, `RemoteTextThread`) — tylko raport, bez zmian, jeśli nie są aktywne bez logowania.
-- **Akceptacja:** [ ] `TimedCheckForUpdates` nie może wywołać `CheckForUpdates` w buildzie PlayTape;
-  [ ] `WHATSNEW_ENABLED` niezdefiniowane; [ ] menu „Sprawdź aktualizacje” OBS wyłączone.
+- **Akceptacja:** [x] `TimedCheckForUpdates` nie może wywołać `CheckForUpdates` w buildzie PlayTape
+  (`opt_disable_updater = true` + domyślnie `EnableAutoUpdates=false`);
+  [x] `WHATSNEW_ENABLED` niezdefiniowane (`ENABLE_WHATSNEW=false` w presecie `windows-x64`; wymaga ponownego `cmake --preset`);
+  [x] menu „Sprawdź aktualizacje” OBS wyłączone (istniejąca ścieżka `IsUpdaterDisabled()`).
+  Nie sprawdzono (wymaga Windows): czy `updater.exe` powstaje w buildzie; skrypty pakujące go nie wymieniają.
 - **Test właściciela:** `MANUAL_TEST_CHECKLIST.md` → „Cisza sieciowa przy starcie”.
 
 ### R-01 · Długość bufora naprawdę stosowana (R-1)

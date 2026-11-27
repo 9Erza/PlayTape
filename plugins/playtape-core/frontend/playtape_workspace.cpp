@@ -442,7 +442,6 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	config_t *user_cfg = obs_frontend_get_user_config();
 	if (user_cfg) {
 		config_set_bool(user_cfg, "General", "ConfirmOnExit", false);
-		config_set_bool(user_cfg, "General", "EnableAutoUpdates", false);
 	}
 
 	// Setup View menu action for fallback
