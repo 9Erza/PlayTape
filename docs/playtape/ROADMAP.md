@@ -73,7 +73,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01a | Podział workspace: wszystkie strony Ustawień w `frontend/views/settings/` (PR #4–#6); `playtape_workspace.cpp` 6 100 → 4 332 linii po A-01c1 | P1 | M | T-01 |
 | ✅ | A-01b | Podział workspace: widok Klipów (`frontend/views/clips_view.*`) (PR #7; zbudowane, testy PASS) | P1 | M | A-01a |
 | ✅ | A-01c1 | Podział workspace: karta „Ostatnio Zapisana Powtórka” → `frontend/views/recent_clip_card.*` (PR #8; zbudowane, testy PASS) | P1 | M | A-01b |
-| ⬜ | A-01c | Podział workspace: reszta widoku Gier (`GamesView`: karta gry, dashboard, puste stany) | P1 | M | A-01c1 |
+| ✅ | A-01c | Podział workspace: widok Gier (`frontend/views/games_view.*`: karta gry, dashboard, puste stany) (PR #9; zbudowane, testy PASS) | P1 | M | A-01c1 |
 | ⬜ | A-01d | Podział workspace: widok Studio | P1 | M | A-01c |
 | ⬜ | A-01e | Motyw z tokenów (jeden QSS), koniec inline kolorów | P2 | M | A-01d |
 

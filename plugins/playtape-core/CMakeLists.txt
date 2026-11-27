@@ -146,6 +146,8 @@ target_sources(
     frontend/views/clips_view.cpp
     frontend/views/recent_clip_card.hpp
     frontend/views/recent_clip_card.cpp
+    frontend/views/games_view.hpp
+    frontend/views/games_view.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
 )

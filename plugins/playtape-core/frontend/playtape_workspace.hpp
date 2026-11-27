@@ -38,6 +38,7 @@ class HotkeysSettingsPage;
 class SmartClipsSettingsPage;
 class RecordingSettingsPage;
 class RecentClipCard;
+class GamesView;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -135,10 +136,7 @@ private slots:
 	void on_profile_new_clicked();
 	void on_profile_pin_clicked();
 
-	// Game Capture & Aspect Ratio Slots
-	void on_game_method_changed(int index);
-	void on_game_aspect_changed(int index);
-	void on_game_pin_clicked();
+	// Game Capture & Aspect Ratio Slots (moved to GamesView)
 
 	// Source List & Item Slots
 	void on_source_item_selected(int row);
@@ -259,31 +257,9 @@ private:
 	// View Stack
 	QStackedWidget *m_view_stack = nullptr;
 
-	// Games View
+	// Games View (A-01c: page extracted to frontend/views/games_view.*)
 	QWidget *m_games_view = nullptr;
-	QFrame *m_game_active_card = nullptr;
-	QLabel *m_game_title_label = nullptr;
-	QLabel *m_game_details_label = nullptr;
-	QLabel *m_game_duration_label = nullptr;
-	QLabel *m_game_profile_label = nullptr;
-	QComboBox *m_game_method_combo = nullptr;
-	QComboBox *m_game_aspect_combo = nullptr;
-	QPushButton *m_game_pin_btn = nullptr;
-	QFrame *m_game_capture_banner = nullptr;
-	QLabel *m_game_capture_banner_text = nullptr;
-	QPushButton *m_game_toggle_replay_btn = nullptr;
-	QPushButton *m_save_clip_card_btn = nullptr;
-	QFrame *m_game_empty_card = nullptr;
-	QLabel *m_game_empty_subtitle = nullptr;
-
-	// Enhanced Games View Dashboard & Recent Clip (A-01c1: card extracted)
-	QLabel *m_game_replay_status_lbl = nullptr;
-	QLabel *m_game_encoder_lbl = nullptr;
-	QLabel *m_game_hotkey_lbl = nullptr;
-	QLabel *m_game_audio_status_lbl = nullptr;
-	QLabel *m_game_mic_status_lbl = nullptr;
-	RecentClipCard *m_recent_clip_widget = nullptr;
-	QFrame *m_recent_shelf_row = nullptr;
+	GamesView *m_games_view_page = nullptr;
 	void update_recent_clip_display();
 #ifdef PLAYTAPE_DEV_TOOLS
 	static void run_capture_suite(const QString &output_dir); // U-03: dev builds only

@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-27 · A-01c · PR #9 · cały widok Gier wyciągnięty do `frontend/views/games_view.*`:
+  karta aktywnej gry, metoda/proporcje/pin, banner przechwytywania, dashboard (sprzęt, replay,
+  hotkey, Smart Clips status), puste stany i tipy. Workspace przekazuje `set_session`,
+  `set_capture_status`, `set_replay_state`, `set_hotkey` i odbiera sygnały akcji
+  (`save/toggle replay`, Studio, Klipy, Ustawienia, ostatni klip). `playtape_workspace.cpp`:
+  4 332 → 3 683 linie (od początku M7: 6 100 → 3 683) · skompilowane: **tak**,
+  `test-playtape-core` 0 FAIL, `check-locale` exit 0 · test właściciela: **NOT TESTED**
+
 - 2026-11-27 · A-01c1 · PR #8 · karta „Ostatnio Zapisana Powtórka” wyciągnięta do
   `frontend/views/recent_clip_card.*`: własne `refresh()`, miniatura/placeholder, badge,
   przyciski odtwarzania/edycji (sygnały do workspace) i otwierania folderu.

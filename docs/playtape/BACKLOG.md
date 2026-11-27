@@ -285,8 +285,8 @@
   **Zrobione (PR #7):** `ClipsView` opakowuje bibliotekę i przekazuje sygnały edycji/odtwarzania.
 - **A-01c** `frontend/views/games_view.cpp`.
   **A-01c1 (zrobione, PR #8):** karta „Ostatnio Zapisana Powtórka” → `RecentClipCard`
-  (`refresh()`, sygnały odtwarzania/edycji, miniatura i folder). Reszta widoku Gier
-  (karta gry, dashboard, puste stany) jeszcze w workspace.
+  (`refresh()`, sygnały odtwarzania/edycji, miniatura i folder). **A-01c (zrobione, PR #9):**
+  cały widok Gier → `GamesView` (karta aktywnej gry, dashboard, puste stany, demo hooki).
 - **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).
 - **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
   `setStyleSheet` z kolorami; `objectName`/właściwości dynamiczne zamiast stylów w kodzie.
