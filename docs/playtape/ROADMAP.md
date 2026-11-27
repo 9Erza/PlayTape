@@ -32,12 +32,12 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | ✅ | — | Fork na GitHubie, `AGENTS.md`, `STATUS.md`, roadmapa, audyt | — | — | — |
-| 🧪 | T-01 | `PT_CHECK` zamiast `assert` — testy naprawdę testują (PR: T-01, czeka na build+run na Windows) | P0 | S | — |
+| ✅ | T-01 | `PT_CHECK` zamiast `assert` — testy naprawdę testują (PR #2; zbudowane, 0 FAIL na Windows 2026-11-27) | P0 | S | — |
 | ✅ | T-05 | `scripts/check-locale.py` + brakujące 21 kluczy (PR #2) | P1 | S | — |
-| 🧪 | U-01 | Wyłączyć auto-aktualizator OBS i „What's New” (PR #2, nieskompilowane; czeka na test „Cisza sieciowa”) | P0 | S | — |
-| 🧪 | R-01 | Długość bufora naprawdę stosowana (globalnie i per gra) (PR #2, nieskompilowane) | P0 | M | — |
-| 🧪 | R-02 | Watchdog zapisu (koniec zawieszeń w `Saving`) (PR #2, nieskompilowane) | P1 | S | — |
-| 🧪 | R-03 | Zatrzymanie bufora po wyjściu z gry przy `Saving`/`Starting` (PR #2, nieskompilowane; test tylko dla `Saving`) | P1 | S | R-02 |
+| 🧪 | U-01 | Wyłączyć auto-aktualizator OBS i „What's New” (PR #2, zbudowane; czeka na test „Cisza sieciowa”) | P0 | S | — |
+| 🧪 | R-01 | Długość bufora naprawdę stosowana (globalnie i per gra) (PR #2, zbudowane, testy PASS; czeka na test w grze) | P0 | M | — |
+| 🧪 | R-02 | Watchdog zapisu (koniec zawieszeń w `Saving`) (PR #2, zbudowane, testy PASS; czeka na test w grze) | P1 | S | — |
+| 🧪 | R-03 | Zatrzymanie bufora po wyjściu z gry przy `Saving`/`Starting` (PR #2, zbudowane, testy PASS; test tylko dla `Saving`; czeka na test w grze) | P1 | S | R-02 |
 | ⬜ | R-05 | `ensure_replay_buffer_output` nie nadpisuje ustawień użytkownika | P1 | S | — |
 | ⬜ | C-01 | Fallback Game→Window Capture działa przy aktywnym buforze | P1 | S | — |
 | ⬜ | C-02 | Escape ciągu okna `title:class:exe` | P1 | S | — |

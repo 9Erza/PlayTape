@@ -5,6 +5,7 @@
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
 #include "recording_profile.hpp"
+#include "obs_profile_migration.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <QCoreApplication>
@@ -166,6 +167,18 @@ void ReplayController::refresh_obs_configuration()
 		diagnostics_.obs_configured_duration_sec = Config::instance().data().replay_buffer_seconds;
 		check_current_scene_capture_source();
 		return;
+	}
+
+	// R-05: normalize pre-PlayTape OBS profile values once; afterwards they are user settings.
+	if (!Config::instance().data().migrated_obs_defaults_v1) {
+		if (config_t *cfg = obs_frontend_get_profile_config()) {
+			if (core::migrate_obs_profile_defaults_v1(cfg)) {
+				config_save_safe(cfg, "tmp", nullptr);
+				Logger::info("ReplayController: migrated OBS profile defaults (v1).");
+			}
+			Config::instance().data().migrated_obs_defaults_v1 = true;
+			Config::instance().save();
+		}
 	}
 
 	obs_frontend_ensure_replay_buffer_output();

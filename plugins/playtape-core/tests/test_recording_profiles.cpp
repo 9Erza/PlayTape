@@ -1,5 +1,9 @@
 #include "core/recording_profile.hpp"
+#include "core/obs_profile_migration.hpp"
 #include "pt_check.hpp"
+#include <util/config-file.h>
+#include <filesystem>
+#include <string>
 #include <cmath>
 #include <iostream>
 #include <vector>
@@ -209,6 +213,48 @@ void run_recording_profiles_tests()
 		PT_CHECK(uw_pos_y > 0.0f);
 
 		std::cout << "[PASS] M5-E/M5-F Primary Display, Native Resolution & Transform Auto-fit/Stretch math verified." << std::endl;
+	}
+
+	// R-05: one-time OBS profile migration
+	{
+		const std::string path =
+			(std::filesystem::temp_directory_path() / "playtape_test_r05_basic.ini").string();
+		std::error_code ec;
+		std::filesystem::remove(path, ec);
+
+		config_t *cfg = config_create(path.c_str());
+		PT_CHECK(cfg != nullptr);
+		if (cfg) {
+			// Pre-PlayTape OBS profile: stream-quality recordings, 720p output, 30 FPS
+			config_set_string(cfg, "SimpleOutput", "RecQuality", "Stream");
+			config_set_uint(cfg, "Video", "BaseCX", 2560);
+			config_set_uint(cfg, "Video", "BaseCY", 1440);
+			config_set_uint(cfg, "Video", "OutputCX", 1280);
+			config_set_uint(cfg, "Video", "OutputCY", 720);
+			config_set_uint(cfg, "Video", "FPSNum", 30);
+
+			PT_CHECK(migrate_obs_profile_defaults_v1(cfg));
+			PT_CHECK(std::string(config_get_string(cfg, "SimpleOutput", "RecQuality")) == "HQ");
+			PT_CHECK(config_get_uint(cfg, "Video", "OutputCX") == 2560);
+			PT_CHECK(config_get_uint(cfg, "Video", "OutputCY") == 1440);
+			PT_CHECK(config_get_uint(cfg, "Video", "FPSNum") == 60);
+
+			// Already normalized -> nothing to change
+			PT_CHECK(!migrate_obs_profile_defaults_v1(cfg));
+
+			// Sub-1920 canvas scaled to 720p by choice is left alone
+			config_set_uint(cfg, "Video", "BaseCX", 1600);
+			config_set_uint(cfg, "Video", "BaseCY", 900);
+			config_set_uint(cfg, "Video", "OutputCX", 1280);
+			config_set_uint(cfg, "Video", "OutputCY", 720);
+			PT_CHECK(!migrate_obs_profile_defaults_v1(cfg));
+			PT_CHECK(config_get_uint(cfg, "Video", "OutputCX") == 1280);
+
+			config_close(cfg);
+		}
+		PT_CHECK(!migrate_obs_profile_defaults_v1(nullptr));
+		std::filesystem::remove(path, ec);
+		std::cout << "[PASS] R-05 OBS profile defaults migration (v1) verified." << std::endl;
 	}
 
 	std::cout << "All M4-E Universal Recording Engine tests PASSED!\n" << std::endl;
