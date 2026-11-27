@@ -473,9 +473,11 @@
 
 ### AU-02 · Podwójny dźwięk gry (AU-2)
 `P2` · `S` · zależności: AU-01
-- Gdy włączony dźwięk systemu i gra jest nagrywana osobno: ostrzeżenie w UI + opcja „Nagrywaj
-  tylko dźwięk gry i komunikatora” (capture aplikacji Discord jako druga ścieżka procesu zamiast
+- Gdy włączony dźwięk systemu i gra jest nagrywana osobno: ostrzeżenie w UI + opcja "Nagrywaj
+  tylko dźwięk gry i komunikatora" (capture aplikacji Discord jako druga ścieżka procesu zamiast
   całego systemu). Zbadaj, czy `wasapi_process_output_capture` może przechwycić `Discord.exe`.
+  **Zrobione (PR #15):** ostrzeżenie w Ustawieniach → Dźwięk (widoczne po włączeniu dźwięku
+  systemu). Opcja przechwytywania Discorda: **do weryfikacji**, wymaga decyzji/implementacji.
 
 ### A-04 · Studio jako tryb zaawansowany (A-4)
 `P2` · `M` · zależności: **DEC-8**, A-01d

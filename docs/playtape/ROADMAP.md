@@ -99,7 +99,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ | I-01 | Wszystkie teksty UI w lokalizacji (PR per plik) | P1 | L | T-05 |
 | ⬜ | UX-03..06 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA, „Klasyczny OBS”) | P2 | M | A-01, I-01 |
 | ✅ | SC-04 | Polling LoL tylko podczas meczu (PR #11; provider startuje na sesji `League of Legends.exe`, stop po wyjściu) | P2 | S | R-04 |
-| ⬜ | AU-02 | Podwójny dźwięk gry przy włączonym dźwięku systemu | P2 | S | AU-01 |
+| 🧪 | AU-02 | Ostrzeżenie o podwójnym dźwięku gry przy włączonym dźwięku systemu (PR #15; opcja przechwytywania Discorda do weryfikacji) | P2 | S | AU-01 |
 | ⬜ ❓ | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie) | P2 | M | DEC-8, A-01d |
 
 ## M9 — Lekkość i wydajność
