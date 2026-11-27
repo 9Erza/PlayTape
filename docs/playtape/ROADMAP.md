@@ -1,33 +1,130 @@
 # PlayTape — Roadmapa
 
-> Propozycja z 2026-11-27, do akceptacji przez właściciela. Agent bierze
-> pierwsze niezrobione zadanie z najwyższego etapu, chyba że właściciel
-> powie inaczej. Po skończeniu: odhacz tutaj i zaktualizuj `STATUS.md`.
+> Aktualizacja: 2026-11-27, po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
+> Szczegóły każdego zadania (pliki, kroki, kryteria akceptacji): [`BACKLOG.md`](BACKLOG.md).
+>
+> **Cel produktu:** lekka alternatywa dla ShadowPlay/Medal na Windows 11 — replay buffer
+> startujący sam z grą, zapis klipu jednym skrótem, biblioteka i szybkie przycinanie/udostępnianie,
+> bez kont, chmury i telemetrii, z zerowym narzutem w idle. Darmowy rdzeń, ewentualne Premium
+> później jako usługi (patrz M11).
 
-## M6 — Powrót do projektu i stabilizacja (teraz)
+## Jak agent wybiera zadanie
 
-- [x] Fork na GitHubie, dokumenty dla agentów (`AGENTS.md`, `STATUS.md`, ta roadmapa).
-- [ ] Świeży build z czystego klonu według `AGENTS.md` (sprawdza, czy instrukcje działają).
-- [ ] Ponowny test ręczny 0.18.2 w CS2: auto-replay po starcie gry, zapis klipu
-      hotkeyem, 4:3 stretched, biblioteka, przycinanie/eksport, tray. Wyniki do `STATUS.md`.
-- [ ] Pomiar wpływu na FPS/frametime w CS2 (PresentMon, metodologia z M5-B) — dziś `NOT TESTED`.
-- [ ] Naprawa błędów znalezionych w testach (osobne PR-y z testami).
+1. Weź **pierwsze nieodhaczone** zadanie z **najniższego** etapu, którego zależności są zrobione
+   (kolumna „Zależy od”) i które nie jest oznaczone `👤` (tylko właściciel) ani `❓` (czeka na decyzję).
+2. Jeśli właściciel wskazał inne zadanie — rób to wskazane.
+3. Jedno zadanie = jedna gałąź = jeden PR do `main`. Duże zadania (`L`) dziel na podzadania
+   (np. A-01a, A-01b) i rób po kolei.
+4. Po zakończeniu: zamień `⬜` na `✅` i dopisz link do PR; jeśli zostaje test właściciela —
+   użyj `🧪` („czeka na test właściciela”). Dopisz wpis w `STATUS.md`.
+5. Znalazłeś nowy błąd? Dopisz kartę na końcu odpowiedniego etapu w `BACKLOG.md` (nowe ID) i
+   wiersz tutaj. Nie naprawiaj „przy okazji” w niezwiązanym PR.
 
-## M7 — Jakość i utrzymanie
+Legenda: ⬜ do zrobienia · ✅ zrobione · 🧪 zrobione, czeka na test właściciela ·
+👤 tylko właściciel · ❓ czeka na decyzję (patrz „Decyzje” w `BACKLOG.md`) ·
+Rozmiar: S / M / L.
 
-- [ ] Prosty CI: build samego `playtape-core` + `test-playtape-core` na `windows-latest`
-      (tylko jeśli koszt minut jest akceptowalny; inaczej skrypt lokalny `scripts/ci-local.ps1`).
-- [ ] Synchronizacja z nowszym OBS (33.x → aktualne stabilne) według `UPSTREAM_STRATEGY.md`.
-- [ ] Test na 2–3 innych grach (np. Valorant/anti-cheat, gra w trybie okienkowym, gra Vulkan).
+## M6 — Zaufanie i krytyczne błędy (teraz)
 
-## M8 — Wydanie publiczne (decyzje właściciela)
+Cel: testy, którym można wierzyć, rdzeń (bufor, zapis, przechwytywanie) działa zgodnie z
+ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 
-- [ ] Decyzja: repo publiczne (wymóg GPL przy dystrybucji binarek) czy dalej prywatne.
-- [ ] Podpisywanie instalatora (code signing) i strona pobierania / GitHub Releases.
-- [ ] Bezpieczny kanał aktualizacji (`update_manager`) wskazujący na GitHub Releases.
-- [ ] README z zrzutami ekranu, krótki przewodnik użytkownika PL/EN.
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ✅ | — | Fork na GitHubie, `AGENTS.md`, `STATUS.md`, roadmapa, audyt | — | — | — |
+| ⬜ | T-01 | `PT_CHECK` zamiast `assert` — testy naprawdę testują | P0 | S | — |
+| ⬜ | T-05 | `scripts/check-locale.py` + brakujące 21 kluczy | P1 | S | — |
+| ⬜ | U-01 | Wyłączyć auto-aktualizator OBS i „What's New” | P0 | S | — |
+| ⬜ | R-01 | Długość bufora naprawdę stosowana (globalnie i per gra) | P0 | M | — |
+| ⬜ | R-02 | Watchdog zapisu (koniec zawieszeń w `Saving`) | P1 | S | — |
+| ⬜ | R-03 | Zatrzymanie bufora po wyjściu z gry przy `Saving`/`Starting` | P1 | S | R-02 |
+| ⬜ | R-05 | `ensure_replay_buffer_output` nie nadpisuje ustawień użytkownika | P1 | S | — |
+| ⬜ | C-01 | Fallback Game→Window Capture działa przy aktywnym buforze | P1 | S | — |
+| ⬜ | C-02 | Escape ciągu okna `title:class:exe` | P1 | S | — |
+| ⬜ | SC-01 | Token CS2 GSI generowany i spójny | P1 | S | — |
+| ⬜ | SC-02 | Buforowanie żądań HTTP w GSI | P1 | S | — |
+| ⬜ | L-05 | Ścieżki Unicode (manifest UTF-8 + helper ścieżek) | P1 | S+M | — |
+| ⬜ | R-07 | Zaimplementować „auto-zapis po zakończeniu gry” | P2 | S | R-03 |
+| ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny 0.18.x wg `MANUAL_TEST_CHECKLIST.md` | — | — | U-01, R-01 |
 
-## Później / pomysły
+## M7 — Architektura pod autonomiczny rozwój
 
-- Usługi opcjonalne (chmura, hosting klipów, AI-skróty) wyłącznie jako niezależne
-  dodatki, zgodnie z `PRODUCT_VISION.md` §4.
+Cel: jeden model wątków, logika kompilowalna na Linuksie (agenci w chmurze mogą testować),
+mniejsze pliki, mniej ryzyka przy każdej zmianie.
+
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ⬜ | R-04 | Serwisy rdzenia tylko na wątku głównym (`post_to_main`) | P1 | M | T-01 |
+| ⬜ | A-02 | Bezpieczny `Config` (mutex, debounce zapisu) | P1 | S | R-04 |
+| ⬜ | T-02 | Biblioteka `playtape-logic` + testy budowane na Linuksie | P1 | L | T-01 |
+| ⬜ | T-03 | Wspólna biblioteka statyczna dla pluginu i testów | P2 | M | T-02 |
+| ⬜ ❓ | T-04 | CI: Linux (logika + lokalizacja), opcjonalnie self-hosted Windows | P2 | M | T-02, DEC-4 |
+| ⬜ | U-03 | Kod demo/capture suite za opcją `PLAYTAPE_DEV_TOOLS` | P2 | S | — |
+| ⬜ | E-03 | Jedno źródło wersji + `scripts/bump-version.ps1` | P2 | S | — |
+| ⬜ | C-03 | Zarządzanie wyłącznie własnymi źródłami przechwytywania | P1 | M | R-04 |
+| ⬜ | AU-01 | Kanały audio poza zakresem OBS (po weryfikacji) | P1 | M | R-04 |
+| ⬜ | R-06 | Poprawne stosowanie ustawień nagrywania (bez wyścigu, z `ResetVideo`) | P2 | M | R-04, R-05 |
+| ⬜ | C-04 | Stan przechwytywania zdarzeniowo (sygnały `hooked/unhooked`) | P2 | M | R-04, C-03 |
+| ⬜ | A-01a | Podział workspace: strony Ustawień | P1 | M | T-01 |
+| ⬜ | A-01b | Podział workspace: widok Klipów | P1 | M | A-01a |
+| ⬜ | A-01c | Podział workspace: widok Gier | P1 | M | A-01b |
+| ⬜ | A-01d | Podział workspace: widok Studio | P1 | M | A-01c |
+| ⬜ | A-01e | Motyw z tokenów (jeden QSS), koniec inline kolorów | P2 | M | A-01d |
+
+## M8 — Pętla „graj → zapisz → udostępnij” (UX)
+
+Cel: doświadczenie na poziomie ShadowPlay/Medal: działa od pierwszego uruchomienia, słychać
+potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
+
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ⬜ | UX-01 | Dźwięk potwierdzenia zapisu / błędu | P1 | S | R-02 |
+| ⬜ ❓ | E-01 | Domyślny kodek zgodny z odtwarzaczami | P1 | S | DEC-1 |
+| ⬜ ❓ | UX-02 | Kreator pierwszego uruchomienia | P1 | M | DEC-1, DEC-2, R-01, R-05 |
+| ⬜ | D-01a | Wykrywanie nieznanych gier (pełny ekran) + „To gra / Nigdy” w UI | P1 | M | R-04 |
+| ⬜ | D-01b | Dostawcy GOG / EA / Ubisoft / Battle.net / Xbox | P1 | L | T-02 |
+| ⬜ | D-02 | Mniej fałszywych trafień (narzędzia Steam, javaw, klient LoL) | P2 | S | — |
+| ⬜ | L-01 | Skan biblioteki w tle | P1 | M | R-04 |
+| ⬜ | L-02 | Nazwy plików z grą/datą, foldery per gra, `QSaveFile` | P2 | M | R-04 |
+| ⬜ | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) | P2 | M | E-01 |
+| ⬜ | UX-07a | Kilka skrótów zapisu o różnej długości | P2 | M | R-01 |
+| ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
+| ⬜ | I-01 | Wszystkie teksty UI w lokalizacji (PR per plik) | P1 | L | T-05 |
+| ⬜ | UX-03..06 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA, „Klasyczny OBS”) | P2 | M | A-01, I-01 |
+| ⬜ | SC-04 | Polling LoL tylko podczas meczu | P2 | S | R-04 |
+| ⬜ | AU-02 | Podwójny dźwięk gry przy włączonym dźwięku systemu | P2 | S | AU-01 |
+| ⬜ ❓ | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie) | P2 | M | DEC-8, A-01d |
+
+## M9 — Lekkość i wydajność
+
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ⬜ | P-01a | Skrypt pomiaru FPS/frametime (`scripts/measure-fps.ps1`) | P2 | S | — |
+| ⬜ 👤 | P-01 | Pomiar wpływu na FPS w CS2 (dziś **NOT TESTED**) | P1 | — | P-01a |
+| ⬜ ❓ | B-01 | Wariant „slim” (bez CEF/usług streamingowych) + pomiar RAM/dysku | P2 | M | DEC-3 |
+| ⬜ | P-02 | Zero wybudzeń w zasobniku | P3 | S | C-04 |
+| ⬜ | C-06 | Podpisane binaria hooka z oficjalnego OBS (anti-cheat; po PR obowiązkowy test właściciela) | P1 | M | — |
+| ⬜ | U-04 | Weryfikacja filtra wyjątków vs crash handler OBS | P2 | S | U-03 |
+
+## M10 — Wydanie publiczne
+
+| Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
+|---|---|---|---|---|---|
+| ⬜ ❓ | REL-01 | Repo publiczne / dostępność źródeł (GPL) | P1 | — | DEC-5 |
+| ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
+| ⬜ | REL-03 | GitHub Releases + `scripts/release.ps1` | P1 | M | E-03 |
+| ⬜ ❓ | REL-04 | Aktualizacje „tylko powiadomienie” (usunąć atrapę podpisów) | P0* | M | DEC-6 |
+| ⬜ | REL-05 | README ze zrzutami, przewodnik PL/EN, strona „Prywatność” | P2 | S | UX-03..06 |
+| ⬜ | REL-06 | Dokumentacja zgodna z kodem (ARCHITECTURE, DEVELOPMENT, zrzuty) | P2 | M | A-01 |
+| ⬜ | REL-07 | Propozycja trybu awaryjnego po 2 awariach | P3 | S | — |
+
+\* P0 przed udostępnieniem jakiejkolwiek funkcji aktualizacji przez sieć.
+
+## M11 — Premium (później)
+
+Tylko po M10 i decyzji DEC-7. Zgodnie z GPL: usługi sieciowe lub osobny proces, nigdy zamknięty
+moduł w aplikacji; funkcje lokalne zawsze darmowe. Szczegóły w `BACKLOG.md`.
+
+## Zrobione wcześniej (M1–M5)
+
+Historia etapów: `STATUS.md` → „Historia wersji” i raporty `M1A_*.md` … `M5F_*.md`.

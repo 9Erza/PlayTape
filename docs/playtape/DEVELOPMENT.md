@@ -31,9 +31,9 @@ Projekt PlayTape korzysta z oficjalnego mechanizmu automatycznego dostarczania z
 
 ### Krok 1: Klonowanie repozytorium (z submodułami)
 ```powershell
-git clone --origin upstream https://github.com/obsproject/obs-studio.git C:\1_eryk_prywatne\Projekty\PlayTape-OBS
+git clone --recursive https://github.com/9Erza/PlayTape.git C:\1_eryk_prywatne\Projekty\PlayTape-OBS
 cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS
-git checkout -B main 33.0.1
+git remote add upstream https://github.com/obsproject/obs-studio.git   # tylko do synchronizacji z OBS
 git submodule update --init --recursive
 ```
 
@@ -61,6 +61,9 @@ cmake --build --preset windows-x64 --target test-playtape-core
 $env:PATH = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
 .\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
 ```
+> **Uwaga (audyt 2026-11-27, T-1):** testy używają `assert()`, które w `RelWithDebInfo`
+> jest wyłączone (`/DNDEBUG`). Do czasu zadania T-01 zielony wynik niczego nie dowodzi.
+
 Testy weryfikują:
 - Wartości domyślne konfiguracji i bezpieczną deserializację JSON.
 - Stan cyklu życia i metryki `ServiceManager`.
@@ -93,17 +96,17 @@ Testy weryfikują:
 
 ### Lokalizacja binariów:
 Skompilowane pliki wykonywalne oraz środowisko uruchomieniowe znajdują się w:
-`build_x64/rundir/RelWithDebInfo/bin/64bit/obs64.exe`
+`build_x64/rundir/RelWithDebInfo/bin/64bit/PlayTape.exe`
 
 ### Bezpieczne uruchomienie:
 1. Upewnij się, że w katalogu `build_x64/rundir/RelWithDebInfo/` istnieje plik znacznikowy `portable_mode.txt`.
 2. Uruchamiaj aplikację z argumentami `--portable --multi`:
 ```powershell
 cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit
-.\obs64.exe --portable --multi
+.\PlayTape.exe --portable --multi
 ```
 3. Cała konfiguracja, logi i sceny testowe będą zapisywane wyłącznie w podkatalogu:
-`build_x64/rundir/RelWithDebInfo/config/obs-studio/`
+`build_x64/rundir/RelWithDebInfo/config/PlayTape/` (starsze buildy deweloperskie mogą nadal używać `config/obs-studio/`, jeśli ten katalog już istnieje)
 
 ---
 

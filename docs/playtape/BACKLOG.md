@@ -1,0 +1,534 @@
+# PlayTape — Backlog zadań dla agentów
+
+> Szczegółowe karty zadań. Kolejność i stan (✅/⬜) są w [`ROADMAP.md`](ROADMAP.md).
+> Uzasadnienie każdego zadania jest w [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md)
+> (identyfikator znaleziska w nawiasie, np. „(R-1)”).
+>
+> **Format karty:** priorytet · rozmiar (S ≤ 0,5 dnia, M ≤ 2 dni, L > 2 dni — dziel na
+> kilka PR-ów) · zależności · pliki · kroki · kryteria akceptacji · testy · test właściciela.
+>
+> **Zasady wspólne dla każdej karty** (nie powtarzam ich niżej):
+> - Jeden task = jedna gałąź = jeden PR (`fix(playtape): R-01 …`, `feat(playtape): …`).
+> - Nowa/zmieniona logika ⇒ test w `plugins/playtape-core/tests/` (po T-01 używaj `PT_CHECK`).
+> - Każdy nowy tekst UI ⇒ klucz w `en-US.ini` **i** `pl-PL.ini`.
+> - Nie ruszaj `libobs*/`, `deps/`, innych pluginów. Zmiany we `frontend/` tylko tam,
+>   gdzie karta to wprost mówi, i jak najmniejsze.
+> - Jeśli nie możesz skompilować (agent w chmurze), napisz to w PR i wypisz, co
+>   właściciel ma zbudować i sprawdzić.
+> - Na końcu: odhacz zadanie w `ROADMAP.md` (z linkiem do PR) i dopisz wpis w `STATUS.md`.
+
+---
+
+## M6 — Zaufanie i krytyczne błędy
+
+### T-01 · Testy, które naprawdę testują (T-1)
+`P0` · `S` · zależności: brak
+- **Pliki:** nowy `plugins/playtape-core/tests/pt_check.hpp`, wszystkie `tests/*.cpp`,
+  `tests/test_core_foundation.cpp` (`main`).
+- **Kroki:**
+  1. `pt_check.hpp`: `inline int &pt_failures()`; makro
+     `#define PT_CHECK(cond) do { if (!(cond)) { ++pt_failures(); std::cerr << "FAIL " << __FILE__ << ":" << __LINE__ << ": " #cond "\n"; } } while (0)`.
+     Warunek zawsze się wykonuje (także przy `NDEBUG`).
+  2. Zamień każde `assert(` na `PT_CHECK(` w `tests/` (mechanicznie). Usuń `#include <cassert>`
+     tam, gdzie zbędne.
+  3. `main()` na końcu: wypisz `"PlayTape tests: N failures"` i `return pt_failures() == 0 ? 0 : 1;`.
+  4. Dodaj w `CMakeLists.txt` dla `test-playtape-core`: `target_compile_options(... PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>)`
+     tylko jako dodatkowe zabezpieczenie (opcjonalnie).
+- **Akceptacja:**
+  - [ ] `grep -rn "assert(" plugins/playtape-core/tests` zwraca 0 wyników (poza komentarzami).
+  - [ ] Celowo zepsuty warunek powoduje kod wyjścia ≠ 0 (sprawdź lokalnie i usuń).
+  - [ ] PR wymienia, które testy zaczęły **realnie** padać po zmianie (to oczekiwane);
+        każdą porażkę albo naprawić, albo opisać jako nowe zadanie w BACKLOG.
+- **Test właściciela:** zbudować i uruchomić `test-playtape-core.exe`, wkleić wynik do PR.
+
+### T-05 · Skrypt spójności lokalizacji (T-5)
+`P1` · `S` · zależności: brak · **da się zrobić i uruchomić na Linuksie**
+- **Pliki:** nowy `scripts/check-locale.py`, brakujące klucze w `data/locale/*.ini`.
+- **Kroki:** skrypt zbiera klucze z `tr_text("…")`, `obs_module_text("…")`, `text("…")` w
+  `plugins/playtape-core/**/*.cpp|hpp`, porównuje z `en-US.ini` i `pl-PL.ini`, raportuje:
+  brakujące w EN, brakujące w PL, nieużywane, różne zestawy EN≠PL. Kod wyjścia ≠0 przy
+  brakach. Dodaj 21 brakujących kluczy (lista: uruchom skrypt).
+- **Akceptacja:** [ ] `python scripts/check-locale.py` → 0 brakujących; [ ] opis w `AGENTS.md` (sekcja Build/test).
+- **Test właściciela:** brak.
+
+### U-01 · Wyłączyć auto-aktualizator OBS i „What's New” (U-1)
+`P0` · `S` · zależności: brak
+- **Pliki:** `frontend/obs-main.cpp` (domyślnie `opt_disable_updater = true` w buildzie
+  PlayTape), `frontend/cmake/feature-whatsnew.cmake` lub `CMakePresets.json`
+  (`ENABLE_WHATSNEW=OFF` w presecie `windows-x64`), `frontend/OBSApp.cpp`
+  (`config_set_default_bool(appConfig, "General", "EnableAutoUpdates", false)`),
+  usunąć martwy zapis w `plugins/playtape-core/frontend/playtape_workspace.cpp:445`.
+  Sprawdzić, czy `updater.exe` trafia do paczki (`scripts/package-portable.ps1`) — jeśli tak, wykluczyć.
+- **Kroki:** jak wyżej; dodać komentarz `// PlayTape:` przy każdej zmianie we `frontend/`.
+  Sprawdzić i opisać w PR inne wywołania sieci przy starcie (OAuth Twitch/YouTube/Restream
+  `Auth::Load()`, CEF, `RemoteTextThread`) — tylko raport, bez zmian, jeśli nie są aktywne bez logowania.
+- **Akceptacja:** [ ] `TimedCheckForUpdates` nie może wywołać `CheckForUpdates` w buildzie PlayTape;
+  [ ] `WHATSNEW_ENABLED` niezdefiniowane; [ ] menu „Sprawdź aktualizacje” OBS wyłączone.
+- **Test właściciela:** `MANUAL_TEST_CHECKLIST.md` → „Cisza sieciowa przy starcie”.
+
+### R-01 · Długość bufora naprawdę stosowana (R-1)
+`P0` · `M` · zależności: brak (lepiej po T-01)
+- **Pliki:** `core/replay_controller.{hpp,cpp}`, `frontend/playtape_workspace.cpp`
+  (`on_settings_duration_changed`, `on_recording_apply_clicked`), `core/capture_state_manager.cpp`
+  (log „Deferring…”), `core/recording_profile.cpp` (`calculate_recommended_replay_memory_mb`).
+- **Kroki:**
+  1. `ReplayController::apply_buffer_length(uint32_t sec)`: zapisuje `SimpleOutput/RecRBTime`,
+     `AdvOut/RecRBTime` i `RecRBSize` (z kalkulatora) w `obs_frontend_get_profile_config()`,
+     `config_save`. Jeśli bufor nieaktywny → `obs_frontend_ensure_replay_buffer_output()` /
+     reset outputów przez `QMetaObject::invokeMethod(main, "ResetOutputs")`. Jeśli aktywny →
+     zapamiętaj w `deferred_buffer_length_` i zastosuj w `REPLAY_BUFFER_STOPPED`
+     (dziś tylko loguje). Zwraca informację „zastosowano / zastosuję po zatrzymaniu”.
+  2. Suwak: debounce 500 ms → `apply_buffer_length`. UI pokazuje „Zmiana zadziała po
+     zatrzymaniu bufora” gdy odroczone.
+  3. Profil gry: przy przełączeniu profilu, jeśli `profile.replay_seconds > 0` i różni się od
+     globalnego → `apply_buffer_length` (odroczone, jeśli bufor aktywny). Ustal i opisz w PR
+     priorytet: profil gry > ustawienie globalne.
+- **Akceptacja:** [ ] zmiana suwaka zmienia `RecRBTime` w `basic.ini` profilu (test z
+  `test_mode` zapisujący do configu testowego albo test jednostkowy funkcji wyliczającej);
+  [ ] odroczona wartość jest stosowana po `STOPPED`; [ ] brak martwego kodu „Applying deferred…” bez działania.
+- **Test właściciela:** ustaw 30 s, uruchom grę, zapisz klip → długość ≈30 s; zmień na 90 s
+  w trakcie gry → komunikat o odroczeniu; po wyjściu i ponownym wejściu klip ≈90 s.
+
+### R-02 · Watchdog zapisu (R-2)
+`P1` · `S` · zależności: brak
+- **Pliki:** `core/replay_controller.{hpp,cpp}`, `core/replay_models.hpp`.
+- **Kroki:** przy przejściu w `SaveRequested` zapamiętaj czas; sprawdzaj (QTimer single-shot
+  na wątku głównym, nie wątek-sleep) po 20 s: jeśli nadal brak `SAVED` → `save_op_state_=Failed`,
+  `save_requested_=false`, stan wraca do `Buffering`/`ExternallyControlled`, `last_error` z kluczem
+  lokalizacji, powiadomienie o błędzie. Jeśli był `deferred_stop_queued_` → wykonaj stop.
+- **Akceptacja:** [ ] test: żądanie zapisu bez `SAVED` + symulacja upływu czasu (wstrzykiwalny zegar
+  albo publiczna metoda `on_save_timeout()` w test mode) → kolejny zapis jest przyjmowany.
+
+### R-03 · Zatrzymanie bufora po wyjściu z gry także przy `Saving`/`Starting` (R-3)
+`P1` · `S` · zależności: R-02 (wygodnie)
+- **Pliki:** `core/replay_controller.cpp` `handle_game_session_changed`.
+- **Kroki:** przy `GameExited`: jeśli `Saving` → ustaw `deferred_stop_queued_` (z grace period po zapisie);
+  jeśli `Starting` i `pending_playtape_start_ && !pending_playtape_manual_start_` → traktuj jak `PlayTapeAuto`
+  (zatrzymaj po `STARTED`). Ownership: nowe pole `pending_owner_` zamiast dwóch booli.
+- **Akceptacja:** [ ] testy dla trzech scenariuszy (Saving, Starting-auto, Starting-manual) w
+  `test_replay_controller.cpp`.
+
+### R-05 · `ensure_replay_buffer_output` nie nadpisuje ustawień (R-5)
+`P1` · `S` · zależności: brak · **zmiana we `frontend/`**
+- **Pliki:** `frontend/OBSStudioAPI.cpp` `obs_frontend_ensure_replay_buffer_output`.
+- **Kroki:** zostaw tylko `RecRB=true` (Simple i Adv) i utworzenie outputu. Wymuszanie
+  rozdzielczości/FPS/`RecQuality` usuń. Domyślne wartości są już w
+  `OBSBasic::InitBasicConfigDefaults` (dla nowych profili). Jeżeli dla starych profili potrzebna
+  migracja (np. `RecQuality=Stream` z czasów sprzed PlayTape), zrób ją **raz** w PlayTape przy
+  pierwszym starcie (flaga w configu PlayTape `migrated_obs_defaults_v1`).
+- **Akceptacja:** [ ] wybór CBR w ustawieniach PlayTape przeżywa restart bufora;
+  [ ] wyjście 1280×720 ustawione przez użytkownika nie jest cofane.
+
+### C-01 · Fallback Game→Window Capture przy aktywnym buforze (C-1)
+`P1` · `S` · zależności: brak
+- **Pliki:** `core/capture_state_manager.cpp` (`tick`, ~580).
+- **Kroki:** zamień warunek `!obs_frontend_replay_buffer_active()` na
+  „`ReplayController::instance().save_operation_state()` ≠ `Saving`/`SaveRequested`”.
+  Licznik oparty o czas (np. 8 s bez klatek), nie o liczbę ticków (tick zależy od timera UI).
+  Po fallbacku zapisz `active_capture_method` w profilu (bez `manual_override`), żeby
+  następna sesja od razu użyła WGC; pokaż powiadomienie (klucz lokalizacji).
+- **Akceptacja:** [ ] test z `inject_state` / test mode dla: aktywny bufor + brak klatek → fallback;
+  zapis w toku → brak fallbacku; `manual_override` → brak fallbacku.
+- **Test właściciela:** gra z blokowanym hakiem (np. CS2 bez `-allow_third_party_software`) →
+  po kilku sekundach obraz z WGC, klip nie jest czarny.
+
+### C-02 · Escape ciągu okna (C-2)
+`P1` · `S` · zależności: brak
+- **Pliki:** `core/capture_state_manager.cpp` `format_window_string`, test w `tests/test_capture_state.cpp`.
+- **Kroki:** w każdym z pól `title`, `class`, `exe` zamień `#`→`#22`, potem `:`→`#3A`
+  (kolejność jak w `libobs/util/windows/window-helpers.c`). Przenieś funkcję do miejsca dostępnego
+  dla testów (np. `core/window_string.hpp`, czyste C++).
+- **Akceptacja:** [ ] test: tytuł `"Call of Duty®: HQ"` → `"Call of Duty®#3A HQ:Class:cod.exe"`;
+  tytuł z `#` poprawnie kodowany.
+
+### SC-01 · Token CS2 GSI (SC-1)
+`P1` · `S` · zależności: brak
+- **Pliki:** `core/smart_clip_manager.cpp`, `core/cs2_gsi_provider.cpp`, `core/config.cpp`.
+- **Kroki:** jeśli `cs2_gsi_auth_token` pusty → wygeneruj losowy (32 znaki hex z
+  `QRandomGenerator::system()`), zapisz w configu. Provider i plik `.cfg` zawsze używają tego samego
+  tokenu. `is_gsi_config_installed()` → `is_gsi_config_current(port, token)` porównujące treść;
+  przy różnicy nadpisz plik. Usuń stałą `"PLAYTAPE_LOCAL_SECURE_TOKEN"`. Pusty token = odrzucaj.
+- **Akceptacja:** [ ] testy: pusty token → wygenerowany i zapisany; plik z innym tokenem jest
+  aktualizowany; żądanie bez tokenu odrzucone.
+
+### SC-02 · Buforowanie żądań HTTP w GSI (SC-2)
+`P1` · `S` · zależności: brak
+- **Pliki:** `core/cs2_gsi_provider.{hpp,cpp}`.
+- **Kroki:** `QHash<QTcpSocket*, QByteArray>` bufor; parsuj nagłówki, czekaj na pełne
+  `Content-Length` (limit np. 1 MB, potem 413 i zamknięcie); timeout gniazda 5 s.
+- **Akceptacja:** [ ] test: payload podany w 3 kawałkach → jedno poprawne zdarzenie.
+
+### L-05 · Ścieżki Unicode (L-5)
+`P1` · `S` (część A) + `M` (część B) · zależności: brak · **część A zmienia `frontend/`**
+- **A (szybka):** w `frontend/cmake/windows/obs.manifest` dodaj w
+  `<windowsSettings>` element `<activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>`.
+  Opisz w PR wpływ (cały proces ma ACP=UTF-8; OBS sam używa API szerokich, więc ryzyko niskie).
+- **B (docelowa):** `core/path_utils.hpp`: `std::filesystem::path to_path(const std::string &utf8)`
+  (`std::u8string`/`u8path`) i `std::string to_utf8(const std::filesystem::path&)`. Zamień
+  71 miejsc `path(std::string)` / `fs::exists(std::string)` i `std::ifstream(std::string)` w
+  kodzie PlayTape. `CreateFileA` → `CreateFileW`.
+- **Akceptacja:** [ ] test z katalogiem `Łódź_ąę/klip.mp4` (tworzonym w temp) dla `ClipIndexManager`,
+  `CrashRecoveryManager`, `RecordingDiagnostics::get_free_disk_space_gb`.
+- **Test właściciela:** folder nagrań `C:\Test\Nagrania ąćęłńóśźż` → zapis, biblioteka, eksport.
+
+### R-07 · „Automatycznie zapisz klip po zakończeniu gry” (R-7)
+`P2` · `S` · zależności: R-03
+- **Pliki:** `core/replay_controller.cpp`, `core/config.hpp`.
+- **Kroki:** przy `GameExited`, jeśli `auto_save_on_game_exit` i bufor nasz (`PlayTapeAuto/Manual`)
+  i `Buffering` → `RequestSaveReplay("game_exit")`, a zatrzymanie po `SAVED` (deferred stop).
+  Alternatywa (jeśli właściciel woli): usunąć checkbox. Domyślnie: zaimplementować.
+- **Akceptacja:** [ ] test w test mode: exit → save requested → po `SAVED` stop.
+
+---
+
+## M7 — Architektura pod autonomiczny rozwój
+
+### R-04 · Jeden wątek dla serwisów rdzenia (R-4, SC-3, A-2)
+`P1` · `M` · zależności: T-01
+- **Pliki:** `core/game_discovery_service.cpp`, `core/service_manager.cpp`,
+  nowy `core/main_thread.hpp`, `core/replay_controller.cpp`, `core/smart_clip_manager.cpp`.
+- **Kroki:**
+  1. `core/main_thread.hpp`: `void post_to_main(std::function<void()>)` — w produkcji
+     `QMetaObject::invokeMethod(qApp, fn, Qt::QueuedConnection)`, w testach wykonanie natychmiast
+     (lub kolejka opróżniana przez test).
+  2. `GameDiscoveryService::notify_listeners` → każde powiadomienie przez `post_to_main`
+     (kopia `GameSessionInfo`). Usuń `sleep_for(1000)` w wątku uzgadniania — zamiast tego
+     `post_to_main` z opóźnieniem (`QTimer::singleShot`) dla przejścia `GameExited → NotRunning`.
+  3. Zasada w komentarzu nagłówka każdego serwisu: „metody publiczne wołać z wątku głównego”.
+     W debugu `Q_ASSERT(QThread::currentThread() == qApp->thread())` w `start_replay`,
+     `stop_replay`, `handle_game_session_changed`.
+  4. Callback hotkeya OBS (`HotkeyManager::on_obs_hotkey`) też przez `post_to_main`.
+- **Akceptacja:** [ ] żaden słuchacz `GameDiscoveryService` nie jest wołany z wątku roboczego
+  (test: rejestruje `std::this_thread::get_id()`); [ ] istniejące testy przechodzą.
+- **Test właściciela:** start/wyjście z gry 5× z rzędu, Alt+Tab, przełączenie między dwiema grami —
+  brak zawieszeń, bufor startuje/zatrzymuje się poprawnie; GSI CS2 odbiera zdarzenia po leniwym starcie.
+
+### A-02 · Bezpieczny `Config` (A-2)
+`P1` · `S` · zależności: R-04
+- **Pliki:** `core/config.{hpp,cpp}`.
+- **Kroki:** `std::mutex`; `ConfigData snapshot() const`; `void update(std::function<void(ConfigData&)>)`
+  oznacza „dirty” i planuje zapis z debounce 300 ms na wątku głównym; zapis przez plik tymczasowy +
+  rename (`QSaveFile` albo `os_safe_replace`). Stopniowo zastępuj `Config::instance().data().x = …`.
+- **Akceptacja:** [ ] test: 100 szybkich `update` → jeden zapis, plik poprawny.
+
+### T-02 · Biblioteka `playtape-logic` kompilowana na Linuksie (T-2)
+`P1` · `L` (dziel na PR-y) · zależności: T-01
+- **Cel:** agenci w chmurze mogą kompilować i testować logikę.
+- **Kroki:**
+  1. Katalog `plugins/playtape-core/logic/` (czyste C++20, zero `obs.h`, Win32, Qt Widgets).
+     Najpierw przenieś (bez zmiany zachowania): parsery VDF/ACF i Epic `.item` (z `game_catalog.cpp`),
+     `format_window_string` (C-02), `highlight_rules`, porównanie wersji (`is_newer_version`),
+     `calculate_recommended_replay_memory_mb`, matematykę `apply_aspect_ratio_transform` (jako funkcja
+     zwracająca pos/scale), maszynę stanów `GameSessionInfo`.
+  2. `plugins/playtape-core/logic/CMakeLists.txt` budowalny samodzielnie:
+     `cmake -S plugins/playtape-core/logic -B build-logic && cmake --build build-logic && ctest --test-dir build-logic`.
+  3. Testy logiki w `plugins/playtape-core/logic/tests/` z `PT_CHECK`.
+  4. Główny plugin linkuje `playtape-logic`.
+- **Akceptacja:** [ ] na czystym Ubuntu z `g++-13`/`cmake` powyższe 3 komendy przechodzą;
+  [ ] `AGENTS.md` opisuje komendę; [ ] build Windows nadal działa (właściciel).
+
+### T-03 · Wspólna biblioteka statyczna dla pluginu i testów (T-3)
+`P2` · `M` · zależności: T-02
+- `add_library(playtape-core-static STATIC …)` z całą listą źródeł; plugin = `plugin_main.cpp` + link;
+  `test-playtape-core` linkuje to samo. Koniec z dwiema listami plików.
+
+### T-04 · CI (T-4)
+`P2` · `M` · zależności: T-02, decyzja **DEC-4**
+- Minimum (bez kosztów): GitHub Actions `ubuntu-latest` — build + testy `playtape-logic` +
+  `scripts/check-locale.py`. Plik `.github/workflows/playtape-logic.yml`, tylko na PR i push do `main`,
+  `paths: plugins/playtape-core/**, scripts/check-locale.py`.
+  Uwaga: `AGENTS.md` zabrania przywracania workflowów **OBS** — ten workflow jest własny i lekki
+  (minuty Linux są tanie); zaktualizuj regułę 10 w `AGENTS.md`.
+- Opcjonalnie: self-hosted runner na PC właściciela dla pełnego `test-playtape-core` (decyzja).
+
+### U-03 · Kod demo za opcją CMake (U-3)
+`P2` · `S` · zależności: brak
+- `option(PLAYTAPE_DEV_TOOLS "Build PlayTape capture suite and demo flags" OFF)`;
+  `capture_suite_m4f3.cpp`, obsługa `--demo-*`, `--capture-suite`, `simulate_update_found_for_demo`
+  kompilowane tylko z `PLAYTAPE_DEV_TOOLS`. `scripts/run-capture-suite-supervised.ps1` dokumentuje,
+  że wymaga tej opcji.
+- **Akceptacja:** [ ] build bez opcji nie zawiera symbolu `run_capture_suite`.
+
+### E-03 · Jedno źródło wersji (E-3)
+`P2` · `S` · zależności: brak
+- `PLAYTAPE_VERSION` raz w `plugins/playtape-core/CMakeLists.txt` → `configure_file` dla
+  `playtape_version.hpp` i przekazanie do `obs.rc.in`; skrypt `scripts/bump-version.ps1 -Version x.y.z`
+  aktualizujący `installer/playtape_setup.iss` i domyślne wartości w `scripts/*.ps1`.
+  Usuń `curr_build = 110` z `update_manager.cpp`.
+- **Akceptacja:** [ ] `grep -rn "0.18.2"` pokazuje wersję tylko w CMake i (generowanych) plikach skryptem.
+
+### A-01 · Podział `PlayTapeWorkspace` (A-1)
+`P1` · `L` → seria PR-ów A-01a…A-01e · zależności: T-01; najlepiej po I-01 dla danego widoku
+- **Zasada:** czysty refactor bez zmiany wyglądu i zachowania. Każdy PR ≤ ~1 500 linii różnicy.
+- **A-01a** `frontend/views/settings/*.cpp` — strony: Nagrywanie, Dźwięk, Skróty, Smart Clips,
+  Aplikacja, Aktualizacje i diagnostyka (każda klasa `QWidget` z własnymi slotami).
+- **A-01b** `frontend/views/clips_view.cpp` (opakowanie `ClipLibraryWidget` + edytor).
+- **A-01c** `frontend/views/games_view.cpp`.
+- **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).
+- **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
+  `setStyleSheet` z kolorami; `objectName`/właściwości dynamiczne zamiast stylów w kodzie.
+- **Akceptacja:** [ ] `playtape_workspace.cpp` < 1 500 linii po całej serii; [ ] zrzuty przed/po
+  (właściciel albo capture suite) bez różnic wizualnych poza zamierzonymi.
+
+### R-06 · Poprawne stosowanie ustawień nagrywania (R-6, R-8)
+`P2` · `M` · zależności: R-04, R-05
+- **Pliki:** `frontend/playtape_workspace.cpp` `on_recording_apply_clicked` (lub strona z A-01a),
+  `core/replay_controller.cpp`.
+- **Kroki:** `ReplayController::restart_with(std::function<void()> apply)`: zapamiętaj ownership →
+  `stop_replay` → czekaj na `REPLAY_BUFFER_STOPPED` (nie stałe 600 ms) → `apply()` → jeśli zmieniono
+  wideo: `QMetaObject::invokeMethod(main, "ResetVideo")` (tylko przy nieaktywnych outputach; sprawdź
+  sygnaturę w `OBSBasic`) → `ResetOutputs` → start z tym samym ownership i tylko jeśli gra nadal działa
+  (dla `PlayTapeAuto`).
+- **Akceptacja:** [ ] zmiana FPS/rozdzielczości działa bez restartu aplikacji (test właściciela);
+  [ ] bez gry restart nie zostawia bufora na pulpicie.
+
+### C-03 · Zarządzanie wyłącznie własnymi źródłami (C-3, C-5)
+`P1` · `M` · zależności: R-04
+- **Pliki:** `core/capture_state_manager.cpp`, `core/game_profile_manager.cpp`.
+- **Kroki:** źródła tworzone przez PlayTape dostają w `obs_source_get_private_settings` flagę
+  `playtape_managed=true`. `ensure_capture_source_in_scene` szuka tylko takich; cudze źródła
+  zostawia (najwyżej loguje ostrzeżenie „w scenie jest też inne źródło przechwytywania”).
+  `tick()` patrzy na scenę profilu, nie „bieżącą”.
+- **Akceptacja:** [ ] test (test mode z mockiem albo logika wydzielona): scena z ręcznym
+  `monitor_capture` + profil GameCapture → ręczne źródło zostaje.
+
+### C-04 · Stan przechwytywania zdarzeniowo (C-4, P-2)
+`P2` · `M` · zależności: R-04, C-03
+- Podłącz `signal_handler` źródła `game_capture` (`hooked`, `unhooked`) i `window_capture`
+  (zmiana rozmiaru przez `obs_source_get_width` w timerze **tylko** gdy gra aktywna, np. 1 Hz
+  w `CaptureStateManager`, nie w UI). Gdy brak gry → zero timerów.
+- **Akceptacja:** [ ] `CaptureStateManager` nie zależy od `PlayTapeWorkspace::refresh_status`;
+  [ ] w zasobniku bez gry brak cyklicznych timerów PlayTape (log/licznik w diagnostyce).
+
+### AU-01 · Kanały audio poza zakresem OBS (AU-1)
+`P1` · `M` · zależności: R-04 · `[WERYFIKACJA]` przed implementacją
+- Najpierw potwierdź problem (właściciel lub analiza `OBSBasic::ResetAudioDevice`/ładowania kolekcji).
+- Zmień kanały PlayTape na np. `PLAYTAPE_AUDIO_CH_SYSTEM=10`, `GAME=11`, `MIC=12` (stałe w jednym
+  nagłówku); w profilu PlayTape ustaw urządzenia OBS `DesktopAudioDevice1/AuxAudioDevice1` na
+  `disabled`, żeby OBS nie dodawał własnych. Migracja: przy starcie wyczyść kanały 1–3, jeśli trzymają
+  źródła „PlayTape …”.
+- **Akceptacja:** [ ] po otwarciu i zapisaniu ustawień audio w trybie Klasyczny OBS klipy nadal mają
+  właściwe ścieżki, mikrofon nie włącza się sam (test właściciela).
+
+---
+
+## M8 — Pętla „graj → zapisz → udostępnij” (UX)
+
+### UX-01 · Dźwięk potwierdzenia zapisu (UX-1)
+`P1` · `S` · zależności: R-02
+- **Pliki:** `core/notification_manager.cpp`, nowe `data/sounds/saved.wav`, `error.wav` (krótkie,
+  własne lub CC0 — podaj źródło i licencję w PR), config `sound_on_save=true`, `sound_volume`.
+- **Kroki:** `QSoundEffect` (Qt Multimedia jest już linkowane) odtwarzany na `SAVED` i na błędzie
+  zapisu (R-02). Ustawienia → Aplikacja: przełącznik + głośność + „Testuj”.
+- **Akceptacja:** [ ] przełącznik działa; [ ] klucze EN/PL; [ ] brak dźwięku, gdy wyłączony.
+- **Test właściciela:** słychać dźwięk w grze pełnoekranowej po skrócie.
+
+### UX-02 · Kreator pierwszego uruchomienia (UX-2, AU-3, E-1, E-2)
+`P1` · `M` · zależności: DEC-1, DEC-2
+- 4 kroki (`QDialog` lub strona w workspace): 1) skrót zapisu (z wykrywaniem kolizji z
+  `HotkeyManager::check_conflict`); 2) dźwięk: gra (zawsze), mikrofon tak/nie + urządzenie,
+  „głosy z Discorda/komunikatora” (= dźwięk systemu, z ostrzeżeniem o AU-2); 3) folder nagrań +
+  długość bufora; 4) jakość: Lekki (1080p30), Standard (1080p60), Wysoka (natywna, 60, wyższa
+  jakość) + kodek wg DEC-1. Flaga `first_run_completed`. „Pomiń” = rozsądne wartości domyślne.
+- **Akceptacja:** [ ] kreator pokazuje się raz; [ ] da się go uruchomić ponownie z Ustawień;
+  [ ] wszystkie wybory zapisane i zastosowane (po R-01, R-05).
+
+### E-01 · Domyślny kodek zgodny z odtwarzaczami (E-1)
+`P1` · `S` · zależności: **DEC-1**
+- **Pliki:** `frontend/widgets/OBSBasic.cpp` `InitBasicConfigDefaults2`,
+  `plugins/playtape-core/core/encoder_manager.cpp`, fallback w `on_recording_apply_clicked`.
+- Kolejność wg decyzji (rekomendacja: H.264 sprzętowo NVENC/AMF/QSV → x264). AV1/HEVC jako wybór
+  w Ustawieniach z opisem zgodności. Sprawdź i popraw ID enkoderów w `EncoderAvailable(...)`
+  (porównaj z `obs_enum_encoder_types` / `SIMPLE_ENCODER_*`).
+- **Akceptacja:** [ ] test `test_encoder_defaults.cpp` dla kolejności preferencji.
+
+### D-01 · Wykrywanie gier spoza katalogu (D-1)
+`P1` · `L` → D-01a, D-01b · zależności: R-04
+- **D-01a Heurystyka + akcja w UI:** w `GameProcessMonitor::process_window` zbierz: czy okno pokrywa
+  cały monitor (`MonitorFromWindow` + `GetWindowRect`, bez ramki), czy proces ma załadowany
+  `d3d11.dll|d3d12.dll|dxgi.dll|vulkan-1.dll|opengl32.dll` (`EnumProcessModulesEx` z
+  `PROCESS_QUERY_LIMITED_INFORMATION|PROCESS_VM_READ` — **uwaga anti-cheat**: jeśli otwarcie z
+  `PROCESS_VM_READ` jest ryzykowne, użyj tylko kryterium pełnego ekranu + braku na liście wykluczeń).
+  `Candidate` spełniający heurystykę przez ≥ 5 s → `GameRunningForeground` ze źródłem
+  `GameSource::Heuristic` (nowa wartość). Zakładka Gry przy `Candidate`: przyciski „To gra — nagrywaj”
+  (dodaje do gier ręcznych, persystencja w configu) i „Nigdy nie nagrywaj” (wykluczenie w configu).
+  Przełącznik w Ustawieniach „Automatycznie wykrywaj nieznane gry (pełny ekran)”.
+- **D-01b Dostawcy:** GOG (`HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\*`), EA app
+  (`C:\ProgramData\EA Desktop\…` / rejestr `EA Games`), Ubisoft (`HKLM\SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs\*`),
+  Battle.net (`C:\ProgramData\Battle.net\Agent\product.db` jest protobuf — zacznij od znanych exe:
+  `Overwatch.exe`, `Diablo IV.exe`, `Wow.exe`, `cod.exe`…), Xbox/MSIX (`PackageFamilyName` procesu przez
+  `GetPackageFamilyName`). Parsery w `playtape-logic` (T-02), z testami na próbkach plików.
+- **Akceptacja:** [ ] testy parserów; [ ] gra spoza katalogu w trybie pełnoekranowym startuje bufor
+  (test właściciela); [ ] przeglądarka/YouTube na pełnym ekranie **nie** startuje bufora (wykluczenia).
+
+### D-02 · Fałszywe trafienia (D-2, D-3)
+`P2` · `S` · zależności: brak
+- Lista wykluczonych Steam appid (narzędzia/redist: 228980 Steamworks Common Redistributables,
+  431960 Wallpaper Engine, 250820 SteamVR, … — zbierz i opisz źródło), wzorce exe
+  (`unitycrashhandler*.exe`, `crashreport*.exe`, `*_launcher.exe` tylko jeśli w katalogu Steam gry obok jest inny exe).
+  `javaw.exe` → Minecraft tylko gdy tytuł okna zaczyna się od „Minecraft”. `leagueclientux.exe` →
+  nie gra (klient), chyba że użytkownik włączy „nagrywaj lobby”. D-3: UTF-8 nazwy exe.
+- **Akceptacja:** [ ] testy dopasowań w `test_game_discovery.cpp`.
+
+### L-01 · Skan biblioteki w tle (L-1)
+`P1` · `M` · zależności: R-04
+- `scan_directory` zbiera listę plików szybko (bez ffprobe), dodaje wpisy z flagą
+  `probe_pending`, a ffprobe działa w puli wątków (max 2 równolegle), aktualizując wpisy i emitując
+  `notify_changed` partiami (np. co 20 plików / 500 ms). Mutex nie jest trzymany podczas ffprobe.
+- **Akceptacja:** [ ] test: 200 sztucznych plików — `scan_directory` wraca < 200 ms (z mockiem ffprobe);
+  [ ] UI nie zamarza (test właściciela na dużym folderze).
+
+### L-02 · Nazwy plików, foldery per gra, metadane (L-2, L-3, L-4)
+`P2` · `M` · zależności: R-04
+- Po `SAVED`: zmiana nazwy pliku wg szablonu z ustawień (domyślnie `{game} {YYYY-MM-DD} {HH-mm-ss}`),
+  opcjonalnie przeniesienie do `<folder>/<game>/`. Uważaj: plik może być jeszcze otwarty — ponawiaj
+  rename do 5× co 200 ms. Indeks: `QSaveFile`. Brak ffprobe → pola „nieznane”, nie fałszywe 1080p60.
+  Kategoria „inne” jako klucz lokalizacji, nie polski tekst w danych (migracja istniejących wpisów).
+- **Akceptacja:** [ ] testy szablonu nazw (znaki niedozwolone w Windows usuwane); [ ] migracja indeksu.
+
+### L-06 · Eksport „Do udostępnienia” (L-6)
+`P2` · `M` · zależności: E-01
+- Presety w `ClipExportService`: „Discord (≤10 MB)”, „Discord Nitro / WhatsApp (≤50 MB)”,
+  „Wysoka jakość”, „Bez kodowania (szybki)”. Dla limitu rozmiaru: bitrate = (limit·8 / czas) − audio,
+  minimalny próg, 720p gdy bitrate za niski; H.264 sprzętowo z fallbackiem `libx264`.
+  Po eksporcie: „Pokaż w folderze” + „Kopiuj plik do schowka” (`QMimeData` z URL pliku).
+- **Akceptacja:** [ ] test kalkulatora bitrate; [ ] plik 30 s mieści się w limicie (test właściciela).
+
+### UX-07a · Kilka skrótów zapisu o różnej długości (UX-7)
+`P2` · `M` · zależności: R-01
+- OBS bufor ma jedną długość — zapis „ostatnie 30 s” z bufora 120 s wymaga przycięcia po zapisie
+  (`ClipExportService` stream copy od końca). Skróty: „Zapisz pełny bufor”, „Zapisz ostatnie N s”
+  (N konfigurowalne). Oryginał po przycięciu usuwany (do Kosza) tylko gdy przycięcie się udało.
+- **Akceptacja:** [ ] test logiki wyliczania zakresu; [ ] klucze EN/PL.
+
+### UX-07b · Limit miejsca i automatyczne czyszczenie (UX-7)
+`P2` · `M` · zależności: L-02
+- Ustawienie „Maksymalny rozmiar biblioteki” (domyślnie wyłączone) — po zapisie, gdy przekroczony,
+  najstarsze nie-ulubione klipy idą do **Kosza** (nigdy trwałe usuwanie; reguła 5 `AGENTS.md`).
+  Podgląd: „zostanie przeniesionych X klipów”.
+- **Akceptacja:** [ ] test wyboru klipów do usunięcia (ulubione nietykalne).
+
+### I-01 · Wszystkie teksty UI w lokalizacji (I-1)
+`P1` · `L` → jeden PR na plik · zależności: T-05
+- Kolejność: `tray_manager.cpp`, `audio_mixer_card.cpp`, `clip_library_widget.cpp`,
+  `clip_card_widget.cpp`, `clip_editor_widget.cpp`, `composition_doctor.cpp`, `about_dialog.cpp`,
+  dialogi, potem `playtape_workspace.cpp` (sekcjami), na końcu komunikaty z `core/` (zwracaj klucze
+  lub kody błędów, tłumacz w UI).
+- Klucze wg schematu `PlayTape.<Obszar>.<Nazwa>`. Rozszerz `check-locale.py` o wykrywanie
+  polskich znaków w literałach C++ poza komentarzami i logami (tryb `--strict`).
+- **Akceptacja:** [ ] `check-locale.py --strict` → 0 trafień dla zmigrowanych plików;
+  [ ] przełączenie OBS na English → brak polskich tekstów (test właściciela).
+
+### UX-03..06 · Dopracowanie układu (UX-3, UX-4, UX-5, UX-6)
+`P2` · `M` · zależności: A-01 (dla danego widoku), I-01
+- UX-03: jeden model zapisu ustawień (pasek „Niezapisane zmiany: Zastosuj / Cofnij” przyklejony do
+  dołu strony Nagrywanie).
+- UX-04: przyciski w Studio i mikserze bez stałej szerokości, `QSizePolicy::Preferred`, ikony z
+  tooltipem zamiast długich tekstów; sprawdzić 1280×720 i 1366×768.
+- UX-05: Gry — wyraźny CTA „Zapisz powtórkę”, skrót jako „kbd” (nie przycisk), kompaktowa karta
+  stanu; Klipy — siatka wypełnia szerokość (liczba kolumn z szerokości), data w meta.
+- UX-06: „Klasyczny OBS” do Ustawienia → Zaawansowane.
+- **Akceptacja:** zrzuty 1280×720 / 1920×1080 dołączone do PR (właściciel lub capture suite z `PLAYTAPE_DEV_TOOLS`).
+
+### SC-04 · LoL tylko podczas meczu (SC-4)
+`P2` · `S` · zależności: R-04
+- Start providera LoL, gdy wykryto `League of Legends.exe` (mecz), stop przy `GameExited`.
+  Bez pollingu przy samym kliencie.
+- **Akceptacja:** [ ] test: brak sesji LoL → provider nie działa.
+
+### AU-02 · Podwójny dźwięk gry (AU-2)
+`P2` · `S` · zależności: AU-01
+- Gdy włączony dźwięk systemu i gra jest nagrywana osobno: ostrzeżenie w UI + opcja „Nagrywaj
+  tylko dźwięk gry i komunikatora” (capture aplikacji Discord jako druga ścieżka procesu zamiast
+  całego systemu). Zbadaj, czy `wasapi_process_output_capture` może przechwycić `Discord.exe`.
+
+### A-04 · Studio jako tryb zaawansowany (A-4)
+`P2` · `M` · zależności: **DEC-8**, A-01d
+- Domyślnie nawigacja: Gry, Klipy, Ustawienia. Studio włączane w Ustawienia → Zaawansowane
+  („Pokaż Studio (sceny i źródła)”). Na zakładce Gry zostaje: metoda przechwytywania, proporcje,
+  mały podgląd na żądanie. Nie usuwać kodu Studio — tylko ukryć.
+- **Akceptacja:** [ ] nowa instalacja nie pokazuje Studio; [ ] przełącznik przywraca je bez restartu.
+
+---
+
+## M9 — Lekkość i wydajność (wymaga pomiarów właściciela)
+
+### P-01a · Skrypt pomiaru FPS (P-1)
+`P2` · `S` · zależności: brak
+- `scripts/measure-fps.ps1`: uruchamia PresentMon (ścieżka jako parametr, bez pobierania z sieci
+  bez zgody) dla procesu gry przez N sekund, liczy avg FPS, 1% low, p99 frametime, zapisuje CSV +
+  podsumowanie Markdown. Bez fałszowania wyników: skrypt tylko mierzy, nie interpretuje.
+
+### P-01 · Pomiar wpływu na FPS (P-1)
+`P1` · **tylko właściciel** · metoda z `M5B_REAL_WORLD_STABILITY.md` (PresentMon/CapFrameX):
+CS2 1080p, 3 przebiegi × 60 s: bez PlayTape / PlayTape bufor AV1 / H.264. Wynik (avg FPS, 1% low,
+frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-fps.ps1` (P-01a).
+
+### B-01 · Wariant „slim” (B-1)
+`P2` · `M` · zależności: **DEC-3**
+- Preset CMake `windows-x64-slim`: `ENABLE_BROWSER=OFF`, `ENABLE_WEBSOCKET=OFF`, bez integracji
+  Twitch/YouTube/Restream, VLC, DeckLink, AJA, NDI. Skrypt pakujący z parametrem `-Variant slim`.
+  Zmierzyć (właściciel): rozmiar paczki, RAM w idle, czas startu — tabela do `STATUS.md`.
+
+### P-02 · Zero wybudzeń w zasobniku (P-2)
+`P3` · `S` · zależności: C-04
+- `refresh_timer` zatrzymany, gdy okno ukryte; stan aktualizowany zdarzeniami. Mikser i podgląd już
+  są wyłączane. Licznik „wybudzeń/min” w diagnostyce do weryfikacji.
+
+### C-06 · Podpisane binaria hooka OBS (C-6)
+`P1` · `M` · zależności: brak · **test właściciela obowiązkowy**
+- `scripts/package-portable.ps1` / instalator: podmiana `graphics-hook32/64.dll`,
+  `get-graphics-offsets32/64.exe`, `inject-helper32/64.exe` na wersje z oficjalnego wydania
+  OBS 33.0.1 (pobranie zipa z GitHub Releases OBS, weryfikacja SHA-256 zapisanego w skrypcie,
+  weryfikacja Authenticode `Get-AuthenticodeSignature` = OBS Project). `verify-package.ps1`
+  sprawdza podpisy. Atrybucja i licencja bez zmian (GPL, te same źródła).
+- **Test właściciela:** CS2 bez `-allow_third_party_software` (tryb zaufany) — czy Game Capture
+  łapie obraz; Valorant (Vanguard) — czy nie ma blokady/ostrzeżenia.
+
+### U-04 · Filtr wyjątków a crash handler OBS (U-4)
+`P2` · `S` · `[WERYFIKACJA]` — wymuszony crash (`--playtape-test-crash` za `PLAYTAPE_DEV_TOOLS`) →
+sprawdzić, że powstaje crash log OBS i minidump; poprawić łańcuchowanie filtrów, jeśli nie.
+
+---
+
+## M10 — Wydanie publiczne
+
+### REL-01 · Repo publiczne / źródła GPL (B-2) — **DEC-5**
+### REL-02 · Podpis kodu instalatora i exe (certyfikat OV/EV lub Azure Trusted Signing) — właściciel
+### REL-03 · GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`)
+### REL-04 · Aktualizacje „tylko powiadomienie” (U-2)
+`P0 przed wydaniem` · `M`
+- Usuń atrapę podpisów; `UpdateManager` pyta `https://api.github.com/repos/<owner>/<repo>/releases/latest`
+  (raz na start, max raz na 24 h, wyłączalne w Ustawieniach, **domyślnie wyłączone do decyzji DEC-6**),
+  porównuje wersję, pokazuje link do strony wydania. Żadnego automatycznego pobierania/instalacji.
+  JSON przez `QJsonDocument`.
+### REL-05 · README z aktualnymi zrzutami, krótki przewodnik PL/EN, strona „Prywatność” (co aplikacja wysyła: nic)
+### REL-06 · Dokumentacja w zgodzie z kodem (A-5): nowe `ARCHITECTURE.md`, poprawki `DEVELOPMENT.md`, zrzuty
+### REL-07 · Propozycja trybu awaryjnego po 2 kolejnych awariach (U-5)
+
+---
+
+## M11 — Premium (później, po M10)
+
+Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
+zamkniętych modułów linkowanych z libobs/PlayTape. Zgodne opcje:
+- usługi sieciowe (hosting i linki do klipów, synchronizacja, kopie zapasowe w chmurze) — klient w
+  PlayTape (GPL), serwer osobno;
+- osobny proces (np. analiza AI highlightów) komunikujący się przez lokalne HTTP/IPC;
+- płatne wsparcie / wcześniejszy dostęp do buildów (nadal GPL).
+Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
+
+---
+
+## Decyzje właściciela (agent ich nie podejmuje)
+
+| ID | Pytanie | Rekomendacja audytu |
+|---|---|---|
+| DEC-1 | Domyślny kodek | H.264 (sprzętowy), AV1/HEVC jako opcja |
+| DEC-2 | Domyślny skrót zapisu | wybór w kreatorze; domyślnie np. F8 (nie F10; unikać Alt+F9/Alt+F10 zajętych przez NVIDIA) |
+| DEC-3 | Wariant slim bez CEF/usług streamingowych | Tak, jako domyślna paczka; pełna jako opcja |
+| DEC-4 | CI | Linux CI dla logiki (tanie) + ewentualnie self-hosted runner |
+| DEC-5 | Kiedy repo publiczne | Przed pierwszą publiczną binarką (wymóg GPL) |
+| DEC-6 | Sprawdzanie aktualizacji (sieć) | Opt-in, tylko powiadomienie |
+| DEC-7 | Model Premium | Usługi sieciowe/osobny proces, po M10 |
+| DEC-8 | Studio ukryte domyślnie (tryb zaawansowany) | Tak |

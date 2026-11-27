@@ -60,3 +60,4 @@ Wszelki nowy kod tworzony bezpośrednio w ramach projektu PlayTape (w tym moduł
 - PlayTape jako aplikacja desktopowa jest w 100% wolna od opłat i sztucznych ograniczeń funkcjonalnych.
 - Ewentualne przyszłe usługi „Premium” mogą dotyczyć wyłącznie **niezależnych usług sieciowych** (np. opcjonalny hosting wideo w chmurze, infrastruktura serwerowa do współdzielenia klipów, zaawansowane przetwarzanie w chmurze AI).
 - Usługi te będą całkowicie odseparowane od aplikacji lokalnej i nie wpłyną na integralność wolnego oprogramowania na stacji roboczej użytkownika.
+- **Ograniczenie GPL (audyt 2026-11-27, B-2):** żaden płatny moduł nie może być zamkniętym kodem linkowanym z libobs ani z PlayTape (plugin, DLL). Dopuszczalne są: usługi sieciowe (serwer osobno, klient w PlayTape na GPL), osobne procesy komunikujące się przez IPC/HTTP oraz płatne wsparcie/buildy, które nadal są GPL. Szczegóły: `BACKLOG.md` → M11.
