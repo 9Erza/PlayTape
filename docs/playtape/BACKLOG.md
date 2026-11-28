@@ -763,6 +763,14 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 - Usunięcie jawnego odwołania do OBS z podglądu Studio i skrótu z menu nagłówka. Tryb Classic pozostaje dostępny przez opcje aplikacji.
 - **Akceptacja:** zrzuty trzech dialogów, testy walidacji i bezpiecznej akcji domyślnej.
 
+### UX-14c · Informacja o błędzie dodawania kamery lub nakładki
+`P1` · `S` · część UX-14
+- Kafelki i menu korzystają z tej samej ścieżki dodawania kamery i nakładki URL.
+- Brak sceny, niedostępny moduł, błąd inicjalizacji lub pusty adres mają komunikat PlayTape w PL/EN.
+  Zmiana sceny w trakcie wpisywania adresu przerywa dodawanie. Anulowanie okna nie wywołuje alarmu.
+- **Akceptacja:** niedostępna scena nie powoduje zapisu ani odświeżenia listy, a błąd jest widoczny
+  w Studio. Dodanie działającego źródła zachowuje dotychczasową pozycję i domyślne ustawienia.
+
 ### UX-15 · Skalowanie DPI i klawiatura
 `P2` · `M` · zależności: A-01e
 - Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny

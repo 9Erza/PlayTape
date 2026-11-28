@@ -1374,6 +1374,8 @@ void PlayTapeWorkspace::setup_studio_view()
 		m_studio_view->open_source_filters(selected_scene_item());
 	});
 	connect(m_studio_view, &StudioView::source_list_changed, this, &PlayTapeWorkspace::refresh_sources_list);
+	connect(m_studio_view, &StudioView::source_add_failed, this,
+		[this](const QString &message) { show_notification(message, true); });
 	connect(m_studio_view, &StudioView::aspect_mode_applied, this, [this](int index) {
 		if (m_games_view_page) {
 			m_games_view_page->set_aspect_index(index);

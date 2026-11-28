@@ -18,6 +18,7 @@
 #include <QMenu>
 #include <QMessageBox>
 
+#include <memory>
 #include <string>
 
 namespace playtape::frontend {
@@ -77,20 +78,6 @@ void StudioView::add_quick_source(const QString &id, const QString &name)
 			obs_scene_add(scene, src);
 			obs_source_release(src);
 		}
-	} else if (id == "dshow_input") {
-		src = obs_source_create("dshow_input", unique_name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			obs_video_info ovi;
-			if (obs_get_video_info(&ovi)) {
-				struct vec2 scale = {0.3f, 0.3f};
-				struct vec2 pos = {static_cast<float>(ovi.base_width) - 520.0f,
-				                   static_cast<float>(ovi.base_height) - 340.0f};
-				obs_sceneitem_set_scale(item, &scale);
-				obs_sceneitem_set_pos(item, &pos);
-			}
-			obs_source_release(src);
-		}
 	} else if (id == "image_source") {
 		QString file = QFileDialog::getOpenFileName(
 			this,
@@ -123,36 +110,85 @@ void StudioView::add_quick_source(const QString &id, const QString &name)
 			obs_scene_add(scene, src);
 			obs_source_release(src);
 		}
-	} else if (id == "browser_source") {
-		bool ok = false;
-		QString url = QInputDialog::getText(
-			this, tr_text("PlayTape.Studio.OverlayUrlTitle", "Dodaj nakładkę"),
-			tr_text("PlayTape.Studio.OverlayUrlPrompt", "Adres nakładki (URL):"), QLineEdit::Normal,
-			"https://", &ok);
-		if (ok && !url.trimmed().isEmpty()) {
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "url", url.trimmed().toUtf8().constData());
-			obs_video_info ovi;
-			if (obs_get_video_info(&ovi)) {
-				obs_data_set_int(settings, "width", ovi.base_width);
-				obs_data_set_int(settings, "height", ovi.base_height);
-			}
-			src = obs_source_create("browser_source", unique_name.c_str(), settings, nullptr);
-			obs_data_release(settings);
-			if (src) {
-				obs_sceneitem_t *item = obs_scene_add(scene, src);
-				if (item) {
-					struct vec2 pos = {0.0f, 0.0f};
-					struct vec2 scale = {1.0f, 1.0f};
-					obs_sceneitem_set_pos(item, &pos);
-					obs_sceneitem_set_scale(item, &scale);
-				}
-				obs_source_release(src);
-			}
-		}
 	}
 
 	obs_source_release(current_scene_source);
+	obs_frontend_save();
+	emit source_list_changed();
+}
+
+void StudioView::add_camera_or_overlay(bool overlay)
+{
+	const char *id = overlay ? "browser_source" : "dshow_input";
+	const auto source_name = overlay
+		? tr_text("PlayTape.Studio.OverlayName", "Nakładka")
+		: tr_text("PlayTape.Studio.CameraSourceName", "Kamera");
+	using SourceRef = std::unique_ptr<obs_source_t, decltype(&obs_source_release)>;
+	SourceRef target(obs_frontend_get_current_scene(), obs_source_release);
+	auto *scene = target ? obs_scene_from_source(target.get()) : nullptr;
+	if (!scene) {
+		emit source_add_failed(tr_text("PlayTape.Studio.AddSourceNoScene", "Wybierz scenę i spróbuj ponownie."));
+		return;
+	}
+	if (!obs_source_get_display_name(id)) {
+		Logger::warning(std::string("PlayTape Studio: missing source type ") + id);
+		emit source_add_failed(tr_text("PlayTape.Studio.AddSourceMissingModule",
+			"Nie można dodać źródła „%1”. Sprawdź, czy używasz pełnej instalacji PlayTape.").arg(source_name));
+		return;
+	}
+
+	QString url;
+	if (overlay) {
+		bool accepted = false;
+		url = QInputDialog::getText(this, tr_text("PlayTape.Studio.OverlayUrlTitle", "Dodaj nakładkę"),
+			tr_text("PlayTape.Studio.OverlayUrlPrompt", "Adres nakładki (URL):"), QLineEdit::Normal,
+			QStringLiteral("https://"), &accepted).trimmed();
+		if (!accepted) {
+			return;
+		}
+		if (url.isEmpty() || url == "https://" || url == "http://") {
+			emit source_add_failed(tr_text("PlayTape.Studio.AddSourceOverlayNoUrl", "Wpisz pełny adres nakładki i spróbuj ponownie."));
+			return;
+		}
+		SourceRef current(obs_frontend_get_current_scene(), obs_source_release);
+		if (current.get() != target.get() || obs_source_removed(target.get())) {
+			emit source_add_failed(tr_text("PlayTape.Studio.AddSourceNoScene", "Wybierz scenę i spróbuj ponownie."));
+			return;
+		}
+	}
+
+	obs_video_info video = {};
+	const bool has_video = obs_get_video_info(&video);
+	auto *settings = overlay ? obs_data_create() : nullptr;
+	if (settings) {
+		obs_data_set_string(settings, "url", url.toUtf8().constData());
+		if (has_video) {
+			obs_data_set_int(settings, "width", video.base_width);
+			obs_data_set_int(settings, "height", video.base_height);
+		}
+	}
+
+	const auto name = get_unique_source_name(source_name.toStdString());
+	SourceRef source(obs_source_create(id, name.c_str(), settings, nullptr), obs_source_release);
+	obs_data_release(settings);
+	// libobs can return a placeholder after initialization fails. Both source types
+	// supply properties when initialized, so keep unusable placeholders out of the scene.
+	auto *item = source && obs_source_configurable(source.get()) ? obs_scene_add(scene, source.get()) : nullptr;
+	if (!item) {
+		Logger::warning(std::string("PlayTape Studio: could not initialize or attach source type ") + id);
+		emit source_add_failed(tr_text("PlayTape.Studio.AddSourceFailed",
+			"Nie udało się dodać źródła „%1”. Otwórz diagnostykę, aby sprawdzić szczegóły.").arg(source_name));
+		return;
+	}
+
+	if (!overlay && has_video) {
+		const vec2 scale = {0.3f, 0.3f};
+		const vec2 position = {static_cast<float>(video.base_width) - 520.0f,
+				       static_cast<float>(video.base_height) - 340.0f};
+		obs_sceneitem_set_scale(item, &scale);
+		obs_sceneitem_set_pos(item, &position);
+	}
+
 	obs_frontend_save();
 	emit source_list_changed();
 }
@@ -171,6 +207,11 @@ void StudioView::show_add_source_menu()
 
 	QAction *selected = menu.exec(QCursor::pos());
 	if (!selected) return;
+
+	if (selected == act_cam || selected == act_overlay) {
+		add_camera_or_overlay(selected == act_overlay);
+		return;
+	}
 
 	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
 	if (!current_scene_source) return;
@@ -204,22 +245,6 @@ void StudioView::show_add_source_menu()
 		obs_source_t *src = obs_source_create("monitor_capture", name.c_str(), nullptr, nullptr);
 		if (src) {
 			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (selected == act_cam) {
-		std::string name = get_unique_source_name("Kamera");
-		obs_source_t *src = obs_source_create("dshow_input", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			// Position camera picture-in-picture in lower right by default
-			obs_video_info ovi;
-			if (obs_get_video_info(&ovi)) {
-				struct vec2 scale = {0.3f, 0.3f};
-				struct vec2 pos = {static_cast<float>(ovi.base_width) - 520.0f,
-				                   static_cast<float>(ovi.base_height) - 340.0f};
-				obs_sceneitem_set_scale(item, &scale);
-				obs_sceneitem_set_pos(item, &pos);
-			}
 			obs_source_release(src);
 		}
 	} else if (selected == act_img) {
@@ -270,10 +295,6 @@ void StudioView::show_add_source_menu()
 				obs_source_release(src);
 			}
 		}
-	} else if (selected == act_overlay) {
-		obs_source_release(current_scene_source);
-		add_quick_source("browser_source", tr_text("PlayTape.Studio.OverlayName", "Nakładka"));
-		return;
 	} else if (selected == act_color) {
 		std::string name = get_unique_source_name(tr_text("PlayTape.Studio.ColorSourceName", "Źródło koloru").toStdString());
 		obs_source_t *src = obs_source_create("color_source_v3", name.c_str(), nullptr, nullptr);

@@ -199,6 +199,27 @@ int main(int argc, char *argv[])
 		PT_CHECK(source_actions == 0);
 	}
 
+	// Without a frontend scene neither quick action should create or announce a source.
+	{
+		playtape::frontend::StudioView studio;
+		QStringList failures;
+		int changes = 0;
+		QObject::connect(&studio, &playtape::frontend::StudioView::source_add_failed, &studio,
+				 [&failures](const QString &message) { failures.append(message); });
+		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio,
+				 [&changes]() { ++changes; });
+		for (const auto *name : {"PlayTapeStudioAddCamera", "PlayTapeStudioAddOverlay"}) {
+			auto *button = studio.findChild<QPushButton *>(name);
+			PT_CHECK(button != nullptr);
+			if (button) {
+				button->click();
+			}
+		}
+		PT_CHECK(failures.size() == 2);
+		PT_CHECK(!failures.value(0).isEmpty() && failures.value(0) == failures.value(1));
+		PT_CHECK(changes == 0);
+	}
+
 	// UX-22c / ST-02: compact labels and tooltips keep Studio readable at 1280x720.
 	{
 		playtape::frontend::StudioView studio;
