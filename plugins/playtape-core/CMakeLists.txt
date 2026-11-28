@@ -99,6 +99,8 @@ target_sources(
     frontend/foundation_dock.cpp
     frontend/workspace_theme.hpp
     frontend/workspace_theme.cpp
+    frontend/workspace_window_frame.cpp
+    frontend/workspace_window_frame.hpp
     frontend/theme/playtape_theme.qrc
     frontend/icon_helper.hpp
     frontend/icon_helper.cpp
@@ -235,6 +237,8 @@ if(OS_WINDOWS)
       crypt32
       dbghelp
       dxgi
+      dwmapi
+      comctl32
   )
 endif()
 

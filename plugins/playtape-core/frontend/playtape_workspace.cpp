@@ -9,6 +9,7 @@
 #include "playtape/logic/bookmarks.hpp"
 #include "frontend/short_clip_trimmer.hpp"
 #include "frontend/game_icon_cache.hpp"
+#include "workspace_window_frame.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -787,6 +788,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 
 void PlayTapeWorkspace::teardown()
 {
+	set_workspace_window_frame(s_main_window, nullptr, false);
 	frontend::TrayManager::instance().teardown();
 	platform::SingleInstanceManager::instance().shutdown();
 
@@ -869,6 +871,7 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		}
 
 		s_instance->setVisible(true);
+		set_workspace_window_frame(s_main_window, s_instance->m_header_frame, true);
 
 		if (s_view_menu_action) {
 			s_view_menu_action->setChecked(true);
@@ -885,6 +888,9 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 
 	} else {
 		Logger::info("Switching to Classic OBS Studio mode.");
+		if (s_instance) {
+			set_workspace_window_frame(s_main_window, nullptr, false);
+		}
 
 		if (s_instance && s_instance->clip_editor()) {
 			s_instance->clip_editor()->unload_clip();
@@ -1171,7 +1177,9 @@ void PlayTapeWorkspace::setup_header()
 	m_toggle_replay_btn->setVisible(false);
 	connect(m_toggle_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 
+#ifndef _WIN32
 	m_header_frame->installEventFilter(this);
+#endif
 }
 
 void PlayTapeWorkspace::setup_nav_rail()
@@ -2969,30 +2977,26 @@ void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
 
 void PlayTapeWorkspace::validate_window_geometry()
 {
-	if (!s_main_window) return;
-	QRect geom = s_main_window->geometry();
-	QRect title_bar_rect(geom.x(), geom.y(), geom.width(), std::min(48, geom.height()));
-	bool header_visible_on_any_screen = false;
-	const auto screens = QGuiApplication::screens();
-	for (auto *screen : screens) {
-		if (screen) {
-			QRect inter = screen->availableGeometry().intersected(title_bar_rect);
-			if (inter.width() >= 100 && inter.height() >= 30) {
-				header_visible_on_any_screen = true;
-				break;
-			}
-		}
+	if (!s_main_window || (s_main_window->windowState() & (Qt::WindowMinimized | Qt::WindowMaximized | Qt::WindowFullScreen))) {
+		return;
 	}
-	if (!header_visible_on_any_screen && !screens.empty()) {
-		QScreen *primary = QGuiApplication::primaryScreen();
-		if (!primary) primary = screens.front();
-		QRect avail = primary->availableGeometry();
-		int w = std::min(1280, avail.width() - 40);
-		int h = std::min(720, avail.height() - 40);
-		int x = avail.x() + (avail.width() - w) / 2;
-		int y = avail.y() + (avail.height() - h) / 2;
-		s_main_window->setGeometry(x, y, w, h);
-		Logger::info("PlayTape window off-screen or un-grabbable header; repositioned to primary monitor center.");
+	const QRect frame = s_main_window->frameGeometry();
+	const QRect client = s_main_window->geometry();
+	QScreen *screen = QGuiApplication::screenAt(QPoint(frame.center().x(), frame.top() + 16));
+	if (!screen) {
+		screen = s_main_window->screen();
+	}
+	if (!screen) {
+		return;
+	}
+
+	const QRect work_area = screen->availableGeometry();
+	const QRect fitted = fit_window_frame(frame, work_area);
+	if (fitted != frame) {
+		const QMargins borders(client.left() - frame.left(), client.top() - frame.top(),
+				       frame.right() - client.right(), frame.bottom() - client.bottom());
+		s_main_window->setGeometry(fitted.marginsRemoved(borders));
+		Logger::info("PlayTape: fitted the restored window to the display work area.");
 	}
 }
 

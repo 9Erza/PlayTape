@@ -18,6 +18,7 @@
 #include "../frontend/views/project_links_button.hpp"
 #include "../frontend/views/studio_view.hpp"
 #include "../frontend/workspace_theme.hpp"
+#include "../frontend/workspace_window_frame.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
 #include "test_replay_controller.hpp"
@@ -91,6 +92,17 @@ int main(int argc, char *argv[])
 		PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
 		PT_CHECK(theme.contains("background-color: #101016;"));
 		PT_CHECK(!theme.contains('@'));
+	}
+
+	// WIN-01: restored geometry fits the usable area on either side of the virtual desktop.
+	{
+		using playtape::frontend::fit_window_frame;
+		const QRect work(0, 0, 1920, 1032);
+		PT_CHECK(fit_window_frame(QRect(0, 0, 1920, 1080), work) == work);
+		const QRect left(-1920, 48, 1920, 1032);
+		PT_CHECK(fit_window_frame(QRect(-1940, 0, 1100, 800), left) == QRect(-1920, 48, 1100, 800));
+		const QRect normal(100, 120, 900, 700);
+		PT_CHECK(fit_window_frame(normal, work) == normal);
 	}
 
 	// A-01d2: the extracted view owns the native canvas and forwards source selection.

@@ -13,6 +13,12 @@ Po uruchomieniu PlayTape od razu widać stan przechwytywania, sposób zapisania 
 
 ## Kolejność prac i kryteria odbioru
 
+### WIN-01 · Okno Windows
+
+- Zachować systemowe przyciski, menu okna i Snap. Dopasować barwę paska tytułu do nagłówka PlayTape i użyć natywnego przeciągania tylko poza przyciskami w nagłówku.
+- Przy odtwarzaniu nadmiernego lub przesuniętego okna dopasować jego ramkę do obszaru roboczego wyświetlacza. Maksymalizacja używa obszaru roboczego Windows.
+- Tura zapisuje obszar roboczy, prostokąt klienta po maksymalizacji i wynik przywrócenia. Dodatkowa macierz wielu monitorów, możliwych położeń paska zadań i DPI należy do QA-01.
+
 ### UX-19 · Nawigacja i przechwytywanie
 
 - Oficjalne logo nad nawigacją. Stałe położenie tytułu widoku, statusu i zapisu klipu w nagłówku.
