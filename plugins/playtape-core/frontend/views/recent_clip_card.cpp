@@ -188,7 +188,7 @@ void RecentClipCard::refresh()
 			const auto &top = all_clips.front();
 			clip_path = top.file_path;
 			title_str = top.display_title.empty() ? top.file_name : top.display_title;
-			meta_str = QString("Rozmiar: %1 • Utworzono: %2")
+			meta_str = QString(tr_text("PlayTape.Recent.Meta", "Rozmiar: %1 • Utworzono: %2"))
 					   .arg(QString::fromStdString(top.formatted_size()),
 						QString::fromStdString(top.formatted_date()))
 					   .toStdString();
@@ -200,7 +200,7 @@ void RecentClipCard::refresh()
 		title_str = fi.fileName().toStdString();
 		double mb = static_cast<double>(clip.file_size_bytes > 0 ? clip.file_size_bytes : fi.size()) /
 			    (1024.0 * 1024.0);
-		meta_str = QString("Rozmiar: %1 MB • Zapisano w tej sesji").arg(mb, 0, 'f', 1).toStdString();
+		meta_str = QString(tr_text("PlayTape.Recent.MetaSession", "Rozmiar: %1 MB • Zapisano w tej sesji")).arg(mb, 0, 'f', 1).toStdString();
 	}
 	if (auto known = core::ClipIndexManager::instance().get_clip_by_path(clip_path)) {
 		if (known->duration_seconds > 0.0) duration_str = known->formatted_duration();

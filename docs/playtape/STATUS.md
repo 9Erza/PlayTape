@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01k · PR #74 · ~50 polskich tekstów bez ogonków („Edytuj”, „Anuluj”, „Wycisz”, „Typ: … • Pozycja: …”,
+  „Enkoder wideo: …”, przyciski dodawania źródeł, karta ostatniego klipu, smok w LoL), których `--strict` nie widział,
+  przez `tr_text`/`core_text_arg`; usunięte fałszywe teksty startowe („Game Title”, „PID: 1234 • steam_app”); nowy
+  `scripts/check-ui-literals.py` (raport literałów w wywołaniach UI bez `tr_text`, zostały nazwy marek/jednostki) ·
+  skompilowane: **tak**, testy 0 FAIL
+
 - 2026-11-28 · UX-13 · PR #73 · nowy skrót „Oznacz moment” (domyślnie Ctrl+F8, toast w grze). Znaczniki są tylko
   w pamięci i znikają, gdy są starsze niż bufor + 30 s (prywatność). Przy zapisie powtórki najnowszy znacznik z okna
   klipu staje się znacznikiem na osi edytora (`highlight_marker_sec`, ten sam co w Smart Clips); działa też dla

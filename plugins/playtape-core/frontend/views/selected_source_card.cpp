@@ -23,12 +23,12 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_title->setWordWrap(true);
 	layout->addWidget(m_title);
 
-	m_details = new QLabel("Typ: -- • Widoczne • Odblokowane", this);
+	m_details = new QLabel(tr_text("PlayTape.Studio.SelDetailsEmpty", "Typ: -- • Widoczne • Odblokowane"), this);
 	m_details->setStyleSheet("color: #8995A9; font-size: 11px;");
 	m_details->setWordWrap(true);
 	layout->addWidget(m_details);
 
-	m_transform = new QLabel("Pozycja: (0, 0) • Skala: (1.0, 1.0)", this);
+	m_transform = new QLabel(tr_text("PlayTape.Studio.SelTransformEmpty", "Pozycja: (0, 0) • Skala: (1.0, 1.0)"), this);
 	m_transform->setStyleSheet("color: #8B7BFF; font-size: 11px; font-weight: 600;");
 	m_transform->setWordWrap(true);
 	layout->addWidget(m_transform);
@@ -96,8 +96,8 @@ void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 {
 	if (!item) {
 		m_title->setText(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"));
-		m_details->setText("Typ: -- • -- • --");
-		m_transform->setText("Pozycja: -- • Skala: --");
+		m_details->setText(tr_text("PlayTape.Studio.SelDetailsNone", "Typ: -- • -- • --"));
+		m_transform->setText(tr_text("PlayTape.Studio.SelTransformNone", "Pozycja: -- • Skala: --"));
 		m_properties_btn->setEnabled(false);
 		m_filters_btn->setEnabled(false);
 		m_fit_btn->setEnabled(false);
@@ -125,8 +125,8 @@ void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 	QString lock_str = locked ? tr_text("PlayTape.Studio.SelectedLocked", "Zablokowane")
 				  : tr_text("PlayTape.Studio.SelectedUnlocked", "Odblokowane");
 
-	m_details->setText(QString("Typ: %1 • %2 • %3").arg(QString::fromUtf8(id)).arg(vis_str).arg(lock_str));
-	m_transform->setText(QString("Pozycja: (%1, %2) • Skala: (%3, %4)")
+	m_details->setText(QString(tr_text("PlayTape.Studio.SelDetails", "Typ: %1 • %2 • %3")).arg(QString::fromUtf8(id)).arg(vis_str).arg(lock_str));
+	m_transform->setText(QString(tr_text("PlayTape.Studio.SelTransform", "Pozycja: (%1, %2) • Skala: (%3, %4)"))
 				     .arg(QString::number(pos.x, 'f', 0))
 				     .arg(QString::number(pos.y, 'f', 0))
 				     .arg(QString::number(scale.x, 'f', 2))

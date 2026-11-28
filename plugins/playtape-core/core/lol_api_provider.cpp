@@ -243,7 +243,7 @@ bool LoLGameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 			gev.subtype = "Dragon";
 			gev.priority = 8;
 			QString d_type = ev["DragonType"].toString();
-			gev.description = QString("LoL: Zdobycie Smoka (%1)").arg(d_type.isEmpty() ? "Dragon" : d_type).toStdString();
+			gev.description = core_text_arg("PlayTape.Smart.LolDragon", "LoL: Zdobycie Smoka (%1)", d_type.isEmpty() ? std::string("Dragon") : d_type.toStdString());
 			should_emit = true;
 		} else if (event_name == "HeraldKill") {
 			gev.type = GameEventType::Objective;

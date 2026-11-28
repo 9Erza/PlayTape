@@ -196,7 +196,7 @@ void ClipPlayerDialog::setup_ui()
 
 	controls_row->addStretch(1);
 
-	m_edit_btn = new QPushButton("Edytuj w Clip Editor", this);
+	m_edit_btn = new QPushButton(tr_text("PlayTape.Player.EditInEditor", "Edytuj w Clip Editor"), this);
 	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#FFFFFF")));
 	m_edit_btn->setStyleSheet(
 		"QPushButton {"

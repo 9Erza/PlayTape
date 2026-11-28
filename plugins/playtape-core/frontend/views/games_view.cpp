@@ -57,12 +57,12 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	active_badge->setStyleSheet("color: #22c55e; font-weight: 700; font-size: 12px;");
 	active_layout->addWidget(active_badge);
 
-	m_game_title_label = new QLabel("Game Title", m_game_active_card);
+	m_game_title_label = new QLabel(m_game_active_card); // set by set_session()
 	m_game_title_label->setStyleSheet("font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;");
 	m_game_title_label->setWordWrap(true);
 	active_layout->addWidget(m_game_title_label);
 
-	m_game_details_label = new QLabel("PID: 1234 • steam_app • C:\\Games\\...", m_game_active_card);
+	m_game_details_label = new QLabel(m_game_active_card); // set by set_session()
 	m_game_details_label->setStyleSheet("color: #94a3b8; font-size: 13px;");
 	m_game_details_label->setWordWrap(true);
 	active_layout->addWidget(m_game_details_label);
@@ -156,7 +156,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	connect(m_save_clip_card_btn, &QPushButton::clicked, this, &GamesView::save_replay_requested);
 	btn_row->addWidget(m_save_clip_card_btn);
 
-	m_game_toggle_replay_btn = new QPushButton("▶ Uruchom Replay", m_game_active_card);
+	m_game_toggle_replay_btn = new QPushButton(tr_text("PlayTape.Games.StartReplay", "▶ Uruchom Replay"), m_game_active_card);
 	m_game_toggle_replay_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_game_toggle_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
 	btn_row->addWidget(m_game_toggle_replay_btn);
@@ -305,7 +305,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	m_game_replay_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_replay_status_lbl);
 
-	m_game_encoder_lbl = new QLabel(QString("Enkoder wideo: %1").arg(recording_encoder_label()), hw_box);
+	m_game_encoder_lbl = new QLabel(QString(tr_text("PlayTape.Games.EncoderLine", "Enkoder wideo: %1")).arg(recording_encoder_label()), hw_box);
 	m_game_encoder_lbl->setStyleSheet("color: #B9C2D1; font-size: 12px;");
 	m_game_encoder_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_encoder_lbl);
@@ -481,7 +481,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 				     .arg(cap_status.height)
 				     .arg(QString::number(scale_factor, 'f', 2));
 	}
-	m_game_encoder_lbl->setText(QString("Enkoder wideo: %1 • %2x%3 @ %4 FPS%5")
+	m_game_encoder_lbl->setText(QString(tr_text("PlayTape.Games.EncoderLineFull", "Enkoder wideo: %1 • %2x%3 @ %4 FPS%5"))
 					    .arg(enc_name)
 					    .arg(out_w)
 					    .arg(out_h)
