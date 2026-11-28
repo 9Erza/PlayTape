@@ -60,6 +60,9 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01g · PR #59 · powiadomienia w zasobniku (zapis, Smart Clip, błąd, mało miejsca, utrata przechwytywania)
+  przez `tr_text` zamiast `tr()` (`PlayTape.Notif.*` EN/PL) · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK
+
 - 2026-11-28 · I-01f · PR #58 · `playtape_workspace.cpp`: ~38 napisów głównego okna (menu ⋮, nawigacja i tytuły stron
   Ustawień, stan obrazu, komunikaty zapisu/eksportu) przez `tr_text` (`PlayTape.Ws.*`); stan obrazu nie pokazuje już
   stałego „[1920x1080]”. Napisy Studio (ukryte, zawiera nieprawdziwe „DIRECTX 12 HOOK”/„KLATKA: 1420”) zostają do I-01 ·

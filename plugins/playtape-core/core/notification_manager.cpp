@@ -1,6 +1,7 @@
 #include "notification_manager.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include "../frontend/tr_text.hpp"
 #include <obs-module.h>
 #include <util/bmem.h>
 #include <QSoundEffect>
@@ -12,6 +13,8 @@
 #include <filesystem>
 
 namespace playtape::core {
+
+using playtape::frontend::tr_text; // I-01g: localized notifications
 
 NotificationManager &NotificationManager::instance()
 {
@@ -222,14 +225,14 @@ void NotificationManager::notify_replay_saved(const std::string &game_title, int
 	m_last_notification_type = "replay_saved";
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
-		QString title = tr("PlayTape — Powtórka Zapisana");
+		QString title = tr_text("PlayTape.Notif.SavedTitle", "PlayTape — Powtórka Zapisana");
 		QString msg;
 		if (!game_title.empty() && game_title != "Brak gry") {
-			msg = tr("Zapisano powtórkę z gry %1 (%2s).\nKliknij, aby otworzyć edytor klipu.")
+			msg = tr_text("PlayTape.Notif.SavedGame", "Zapisano powtórkę z gry %1 (%2s).\nKliknij, aby otworzyć edytor klipu.")
 			      .arg(QString::fromStdString(game_title))
 			      .arg(duration_sec);
 		} else {
-			msg = tr("Zapisano powtórkę (%1s).\nKliknij, aby otworzyć edytor klipu.")
+			msg = tr_text("PlayTape.Notif.Saved", "Zapisano powtórkę (%1s).\nKliknij, aby otworzyć edytor klipu.")
 			      .arg(duration_sec);
 		}
 
@@ -252,7 +255,7 @@ void NotificationManager::notify_smart_clip_saved(const std::string &description
 	m_last_notification_type = "replay_saved";
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
-		QString title = tr("PlayTape — Smart Clip");
+		QString title = tr_text("PlayTape.Notif.SmartTitle", "PlayTape — Smart Clip");
 		QString msg = QString("⚡ Automatycznie zapisano klip: %1\nKliknij, aby otworzyć edytor.")
 		              .arg(QString::fromStdString(description));
 
@@ -278,7 +281,7 @@ void NotificationManager::notify_replay_error(const std::string &error_msg)
 	m_last_notification_type = "replay_error";
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
-		QString title = tr("PlayTape — Błąd Zapisu Powtórki");
+		QString title = tr_text("PlayTape.Notif.ErrorTitle", "PlayTape — Błąd Zapisu Powtórki");
 		QString msg = QString::fromStdString(error_msg.empty() ? "Nie udało się zapisać powtórki. Sprawdź dostępne miejsce na dysku." : error_msg);
 
 		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Warning, 6000);
@@ -301,8 +304,8 @@ void NotificationManager::notify_low_disk(uint64_t free_mb, const std::string &f
 	m_last_notification_type = "low_disk";
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
-		QString title = tr("PlayTape — Mało miejsca na dysku");
-		QString msg = tr("Na dysku nagrań pozostało tylko %1 MB wolnego miejsca!\nZwolnij miejsce, aby uniknąć przerw w nagrywaniu.")
+		QString title = tr_text("PlayTape.Notif.LowDiskTitle", "PlayTape — Mało miejsca na dysku");
+		QString msg = tr_text("PlayTape.Notif.LowDiskText", "Na dysku nagrań pozostało tylko %1 MB wolnego miejsca!\nZwolnij miejsce, aby uniknąć przerw w nagrywaniu.")
 		              .arg(free_mb);
 
 		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Warning, 7000);
@@ -320,8 +323,8 @@ void NotificationManager::notify_capture_lost(const std::string &game_title)
 	m_last_notification_type = "capture_lost";
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
-		QString title = tr("PlayTape — Utrata przechwytywania");
-		QString msg = tr("Utracono bezpośrednie przechwytywanie okna gry %1. Replay powróci do gotowości.")
+		QString title = tr_text("PlayTape.Notif.CaptureLostTitle", "PlayTape — Utrata przechwytywania");
+		QString msg = tr_text("PlayTape.Notif.CaptureLostText", "Utracono bezpośrednie przechwytywanie okna gry %1. Replay powróci do gotowości.")
 		              .arg(QString::fromStdString(game_title));
 
 		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Warning, 5000);

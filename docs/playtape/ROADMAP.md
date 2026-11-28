@@ -118,6 +118,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | I-01d | Lokalizacja: edytor klipów i menu w zasobniku (Qt `tr()` bez tłumaczeń → `tr_text`); usunięte nieprawdziwe „(1080p60)” i „Alt+0” w menu tray (PR #56) | P1 | S | I-01a |
 | 🧪 | I-01e | Lokalizacja: strony Ustawień Aplikacja, Diagnostyka, Smart Clips, Skróty (PR #57) | P1 | S | I-01a |
 | 🧪 | I-01f | Lokalizacja: główne okno (menu ⋮, nawigacja Ustawień, tytuły stron, stany przechwytywania, komunikaty zapisu); usunięte zmyślone „[1920x1080]” w stanie obrazu (PR #58) | P1 | S | I-01a |
+| 🧪 | I-01g | Lokalizacja: powiadomienia w zasobniku (`NotificationManager`) (PR #59) | P1 | S | I-01a |
 | ⬜ | I-01 | Pozostałe teksty UI w lokalizacji (PR per plik: karta klipu, edytor, widok Gier, Studio, dialogi, tray) + `check-locale.py --strict` | P1 | L | T-05 |
 | ✅ | UX-06 | „Klasyczny OBS” tylko w trybie zaawansowanym (nawigacja) i w Ustawienia → Aplikacja (PR #37) | P2 | S | A-04 |
 | ⬜ | UX-03..05 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA) | P2 | M | A-01, I-01 |
