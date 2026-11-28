@@ -164,7 +164,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | ED-01a | Edytor: J/K/L, klatka po klatce (`,` `.`), przyciski nie zabierają fokusu, legenda skrótów (PR #34; zbudowane, w aplikacji NOT TESTED) | P1 | S | — |
 | ✅ | ED-01b | Edytor: szacowany rozmiar wyniku na żywo, krótsza linia zakresu (PR #46) | P1 | S | ED-01a |
 | ⬜ | ED-01c | Edytor: zoom osi czasu kółkiem myszy (Ctrl+kółko), przewijanie przybliżonej osi | P2 | M | ED-01b |
-| ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
+| 🧪 | UX-11 | Uporządkowany nagłówek: jedna kompaktowa pigułka stanu, gra tylko gdy działa, skrót tylko na przycisku zapisu (PR #60; stan „w grze” NOT TESTED) | P1 | S | UX-09 |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
 | ✅ | L-08b | Biblioteka: nagłówki „Dziś / Wczoraj / Ostatnie 7 dni / 30 dni / Wcześniej” przy sortowaniu po dacie (PR #45) | P1 | M | L-08a |
 | 🧪 | L-08c | Biblioteka: ikona gry przy nazwie gry na karcie klipu (z exe, zapamiętywana przy zapisie klipu) (PR #51; wygląd sprawdzony na ikonie CS2, zapamiętywanie w grze NOT TESTED) | P2 | S | L-08b |
