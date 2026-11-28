@@ -986,10 +986,15 @@ void PlayTapeWorkspace::setup_ui()
 	});
 	notif_layout->addWidget(m_notification_action_btn);
 
-	m_notification_close_btn = new QPushButton("✕", m_notification_banner);
-	m_notification_close_btn->setFixedSize(22, 22);
+	m_notification_close_btn = new QPushButton(m_notification_banner);
+	m_notification_close_btn->setObjectName("PlayTapeNotificationDismiss");
+	m_notification_close_btn->setFixedSize(28, 28);
+	m_notification_close_btn->setIcon(IconHelper::close_icon());
+	m_notification_close_btn->setIconSize(QSize(14, 14));
+	const auto dismiss_label = tr_text("PlayTape.Output.Dismiss", "Zamknij komunikat");
+	m_notification_close_btn->setAccessibleName(dismiss_label);
+	m_notification_close_btn->setToolTip(dismiss_label);
 	m_notification_close_btn->setCursor(Qt::PointingHandCursor);
-	m_notification_close_btn->setStyleSheet("background: transparent; border: none; color: #94a3b8; font-weight: 700;");
 	connect(m_notification_close_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_notification_close_clicked);
 	notif_layout->addWidget(m_notification_close_btn);
 
