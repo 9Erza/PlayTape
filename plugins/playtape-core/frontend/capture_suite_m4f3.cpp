@@ -21,6 +21,7 @@
 #include <obs-frontend-api.h>
 #include <util/bmem.h>
 
+#include <QCoreApplication>
 #include <QMainWindow>
 #include <QDir>
 #include <QFile>
@@ -1196,7 +1197,8 @@ void PlayTapeWorkspace::run_capture_suite(const QString &output_dir)
 		printf("Wrote visual manifest to: %s\n", m4f3_manifest_path.toUtf8().constData());
 	}
 
-	QDir repo_docs("C:/1_eryk_prywatne/Projekty/PlayTape-OBS/docs/playtape");
+	// <repo>/build_x64/rundir/<config>/bin/64bit -> <repo>/docs/playtape (no hardcoded checkout path)
+	QDir repo_docs(QCoreApplication::applicationDirPath() + "/../../../../../docs/playtape/archive");
 	if (repo_docs.exists()) {
 		QFile repo_mf3(repo_docs.filePath("M4F3_VISUAL_MANIFEST.json"));
 		if (repo_mf3.open(QIODevice::WriteOnly)) {

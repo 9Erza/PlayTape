@@ -50,7 +50,7 @@ ustawieniami, aplikacja nie łączy się z siecią bez wiedzy użytkownika.
 
 ## M6b — Błędy z przeglądu 2026-11-27 (pierwszeństwo)
 
-Źródło: [`REVIEW_2026-11-27.md`](REVIEW_2026-11-27.md) — przegląd PR #1–#21 i uruchomienie aplikacji.
+Źródło: [`REVIEW_2026-11-27.md`](archive/REVIEW_2026-11-27.md) — przegląd PR #1–#21 i uruchomienie aplikacji.
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
@@ -175,6 +175,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | DEV-01 | „Doktor kompozycji” (czyszczenie syntetycznych źródeł z capture suite, ścieżka `build_x64/...` na sztywno) tylko w buildzie `PLAYTAPE_DEV_TOOLS`; dziś dostępny skrótem w zwykłym buildzie | P2 | S | — |
 | ✅ | UX-14a | `--ui-tour` zapisuje też dialogi (O programie, brak źródeł, usuwanie, eksport diagnostyki, awaria); naprawione: data „1 1” i nieaktualny commit w „O programie”/raporcie (git info generowane przy buildzie), zepsuty „Stan ogólny” w raporcie (regresja z #71) (PR #72) | P1 | S | — |
 | ✅ | CL-01 | Usunięcie martwego kodu w `playtape-core` (28 metod bez wywołań) (PR #75) | P2 | S | — |
+| ✅ | CL-02 | Usunięte pozostałości CI/zasad projektu OBS, stare raporty w `docs/playtape/archive/`, brak twardych ścieżek do folderu repo (PR #76) | P2 | S | — |
 | ⬜ | N-01 | Błąd zapisu powtórki (timeout, bufor nieaktywny, brak miejsca) nie daje żadnego sygnału w grze: podłączyć `NotificationManager::notify_replay_error` (dźwięk błędu + toast/tray) do `ReplayController` | P1 | S | — |
 | ⬜ | N-02 | Utrata przechwytywania w trakcie gry: podłączyć `notify_capture_lost` do `CaptureStateManager` (z debounce), test w trybie testowym | P2 | S | — |
 | ⬜ | SC-07 | Wyłączenie Smart Clips dla CS2 / odinstalowanie: usuwać `gamestate_integration_playtape.cfg` (`CS2GameEventProvider::uninstall_gsi_config`, dziś nieużywane); instalator: krok usuwania | P2 | S | — |

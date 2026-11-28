@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · CL-02 · PR #76 · sprzątanie repo: usunięte pozostałości CI OBS (`.github/actions`, `.github/scripts`,
+  `.cirrus.yml`, `FUNDING.yml`) i dokumenty zasad projektu OBS (`COC.rst`, `COMMITMENT`, `CONTRIBUTING.md`,
+  `SECURITY.md`) — lista w `UPSTREAM_STRATEGY.md`; raporty kamieni milowych M1A–M5F, REVIEW, SAFE_MODE_PROPOSAL,
+  manifesty i stare zrzuty przeniesione do `docs/playtape/archive/` (linki poprawione); usunięte twarde ścieżki
+  `C:\…\PlayTape-OBS` (skrypt capture suite, test AV1, `DEVELOPMENT.md`) — repo działa pod dowolną nazwą folderu ·
+  skompilowane: **tak**, testy 0 FAIL
+
 - 2026-11-28 · CL-01 · PR #75 · sprzątanie martwego kodu w `playtape-core` (−334 linie): 28 metod bez żadnego wywołania
   (m.in. `AudioManager::get_mic_device_name/set_system_audio_muted/apply_audio_mixers_routing`,
   `EncoderManager::find_encoder/is_encoder_available/can_safely_change_encoder`, liczniki `GameCatalog`, publiczne

@@ -1,14 +1,15 @@
 # Requires a build configured with -DPLAYTAPE_DEV_TOOLS=ON (U-03); release builds ignore --capture-suite.
 #   cmake --preset windows-x64 -DPLAYTAPE_DEV_TOOLS=ON
 param(
-    [string]$OutputDir = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\docs\images",
+    [string]$OutputDir = (Join-Path $PSScriptRoot "..\docs\playtape\archive\images"),
     [int]$TimeoutSeconds = 90
 )
 
-$exePath = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit\PlayTape.exe"
-$workingDir = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit"
-$stdoutLog = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\docs\images\capture_suite_stdout.log"
-$stderrLog = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\docs\images\capture_suite_stderr.log"
+$repo = Resolve-Path (Join-Path $PSScriptRoot "..")
+$workingDir = Join-Path $repo "build_x64\rundir\RelWithDebInfo\bin\64bit"
+$exePath = Join-Path $workingDir "PlayTape.exe"
+$stdoutLog = Join-Path $OutputDir "capture_suite_stdout.log"
+$stderrLog = Join-Path $OutputDir "capture_suite_stderr.log"
 
 Write-Host "=================================================================="
 Write-Host "PLAYTAPE M4-F.3 SUPERVISED CAPTURE-SUITE RUNNER"

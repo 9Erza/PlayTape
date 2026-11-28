@@ -554,14 +554,14 @@ i pełny przewodnik PL/EN — do uzupełnienia przez właściciela.
 **Zrobione (PR #18):** sekcja „Stan po M7” w `ARCHITECTURE.md`, `playtape-logic`/`playtape-core-static`
 i `release.ps1` w `DEVELOPMENT.md`; zrzuty — do uzupełnienia.
 ### REL-07 · Propozycja trybu awaryjnego po 2 kolejnych awariach (U-5)
-**Zrobione (PR #18):** `docs/playtape/SAFE_MODE_PROPOSAL.md` (bez implementacji, decyzja właściciela).
+**Zrobione (PR #18):** `docs/playtape/archive/SAFE_MODE_PROPOSAL.md` (bez implementacji, decyzja właściciela).
 
 ---
 
 ## M6b — Błędy z przeglądu 2026-11-27 (Claude, po PR #1–#21)
 
 Znalezione przy przeglądzie kodu i uruchomieniu aplikacji (`--portable`, zrzuty okna) na Eryk-PC.
-Raport: [`REVIEW_2026-11-27.md`](REVIEW_2026-11-27.md). Te zadania mają pierwszeństwo przed M8+.
+Raport: [`REVIEW_2026-11-27.md`](archive/REVIEW_2026-11-27.md). Te zadania mają pierwszeństwo przed M8+.
 
 ### E-04 · Wykrywanie enkoderów przed UI i „Zastosuj” (P0)
 `P0` · `S` · zależności: brak
