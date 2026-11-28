@@ -1,5 +1,7 @@
 <RCC>
   <qresource prefix="/playtape/theme">
     <file>playtape.qss</file>
+    <file>github.png</file>
+    <file>buymeacoffee.png</file>
   </qresource>
 </RCC>

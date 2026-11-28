@@ -27,14 +27,15 @@ lives in a few places — see the map below.
 
 ## Quick start for a new agent (handoff, 2026-11-28)
 
-You are taking over a running project. PRs #1–#77 are merged; nothing is in flight.
+Check the current branch and open pull requests. The latest work and next milestones are in STATUS.md and ROADMAP.md.
 
 1. `git pull`, then run **`.\scripts\agent-check.ps1 -Tour`**. It builds everything, runs
    `test-playtape-core`, the logic ctest, `check-locale.py --strict`, takes screenshots of every
    view and dialog into `scratch\ui-tour\` and prints `RESULT: GREEN`. Expect GREEN before you
-   start; if not, fixing that is your first task.
+   start; if not, fixing that is your first task. The tour checks maximize and restore in
+   window_geometry.txt.
 2. Read `docs/playtape/STATUS.md` (top section = current state, "NOT TESTED" list) and the
-   **"Next up"** list at the top of `docs/playtape/ROADMAP.md`. Take the first item.
+   **"Przebudowa produktu"** priority table in `docs/playtape/ROADMAP.md`. Take the first unfinished, unblocked item. Check **"Next up"** after the redesign milestones.
 3. Per task: branch `agent/<id>-<slug>` → change + test → `agent-check.ps1` GREEN → look at the
    relevant `scratch\ui-tour\*.png` if UI changed → PR (template below) → **merge it yourself**
    (`gh pr merge <n> --repo 9Erza/PlayTape --merge`). The owner allows self-merge when the
@@ -134,10 +135,10 @@ runs exactly these on every push.
 
 ## How to work autonomously
 
-1. Read `STATUS.md`, then `ROADMAP.md`. Pick the **first unchecked task in the
-   lowest milestone** whose dependencies are done and which is not marked 👤
-   (owner only) or ❓ (waiting for an owner decision). If the owner named a
-   task, do that one instead.
+1. Read STATUS.md and ROADMAP.md. Take the first unfinished, unblocked card in
+   the **Przebudowa produktu** priority table. Once those cards are done, take
+   the first unchecked task in the lowest remaining milestone. Skip 👤 and ❓.
+   If the owner named a task, do that one first.
 2. Open its card in `BACKLOG.md` and the referenced finding in the audit. The
    card lists files, steps and acceptance criteria — treat acceptance criteria
    as the definition of done. If the code no longer matches the card (someone

@@ -1,6 +1,6 @@
 # PlayTape — Roadmapa
 
-> Aktualizacja: 2026-11-28 (przekazanie pracy). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
+> Aktualizacja: 2026-11-28 (okno Windows, stopka i przekazanie do OpenCode). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
 > Szczegóły każdego zadania (pliki, kroki, kryteria akceptacji): [`BACKLOG.md`](BACKLOG.md).
 >
 > **Cel produktu:** lekka alternatywa dla ShadowPlay/Medal na Windows 11 — replay buffer
@@ -11,17 +11,23 @@
 ## Przebudowa produktu (priorytet)
 
 [Plan przebudowy PlayTape](PREMIUM_REDESIGN.md) opisuje przepływy, reguły układu i kryteria odbioru.
-Zadania UX-19–UX-24 mają pierwszeństwo przed rozszerzaniem listy funkcji.
+Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów. Nowe funkcje mają własne kryteria odbioru.
 
 | ID | Zadanie | Zależy od | Stan |
 |---|---|---|---|
 | WIN-01 | Pasek okna i obszar roboczy Windows | — | ✅ [PR #96](https://github.com/9Erza/PlayTape/pull/96) |
+| UX-25 | Stopka i bezpośrednie linki repozytorium i wsparcia | WIN-01 | ✅ [PR #97](https://github.com/9Erza/PlayTape/pull/97) |
 | UX-19 | Główna nawigacja i ekran Przechwytywanie | — | 🧪 [PR #92](https://github.com/9Erza/PlayTape/pull/92) |
 | UX-20 | Edytor z dużym podglądem, panelem zakresu i eksportu | UX-19 | ✅ [PR #93](https://github.com/9Erza/PlayTape/pull/93) |
 | UX-20b | Pusty edytor z powrotem do biblioteki | UX-20 | ✅ [PR #95](https://github.com/9Erza/PlayTape/pull/95) |
 | UX-21 | Biblioteka do szybkiego przeglądania i organizowania klipów | UX-19 | ✅ [PR #94](https://github.com/9Erza/PlayTape/pull/94) |
-| UX-22 | Ustawienia, kreator i Studio według wspólnych wzorców | UX-19 | ⬜ |
-| UX-23 | Pełna ścieżka od gry do klipu i testy wydajności | UX-20–UX-22 | ⬜ |
+| UX-22a | Ustawienia nagrywania i aplikacji | WIN-01, UX-19 | ⬜ |
+| UX-22b | Dźwięk, skróty i kreator | UX-22a | ⬜ |
+| UX-22c | Studio, w tym ST-01 i ST-02 | UX-22a | ⬜ |
+| QA-01 | Okno, DPI, klawiatura i macierz monitorów | WIN-01, UX-25, UX-22a | ⬜ |
+| UX-26 | Odzyskiwanie po błędach zapisu i eksportu | UX-20, UX-22a | ⬜ |
+| UX-27 | Zarządzanie zaznaczeniem klipów w bibliotece | UX-21 | ⬜ |
+| UX-23 | Pełna ścieżka od gry do klipu i testy wydajności | UX-22a–c, QA-01 | ⬜ |
 | UX-24 | Aktualne zrzuty, README, strona i paczki po odbiorze UI | UX-23 | ⬜ |
 
 ## Next up (kolejność dla agenta, 2026-11-28)

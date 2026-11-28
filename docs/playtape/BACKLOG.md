@@ -885,4 +885,4 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 
 ## Przebudowa produktu
 
-Karty UX-19–UX-24 z kryteriami odbioru zawiera [plan przebudowy PlayTape](PREMIUM_REDESIGN.md).
+Karty WIN-01, QA-01 i UX-19–UX-27 z kryteriami odbioru zawiera [plan przebudowy PlayTape](PREMIUM_REDESIGN.md).
