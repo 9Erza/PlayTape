@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · P-03 · PR #50 · `scripts/measure-idle.ps1`: uruchamia PlayTape (`--portable --multi`), mierzy czas do
+  okna, po 10 s próbkuje przez N s pamięć prywatną, working set, wątki i CPU; zapis Markdown, bez interpretacji.
+  **Pomiar 2026-11-28 (Eryk-PC, Ryzen 7 7800X3D, build RelWithDebInfo z main po PR #49, bez gry, 30 s):** okno po
+  1431 ms; pamięć prywatna 265 MB, working set 230 MB, 43–47 wątków, CPU 0,55 % wszystkich rdzeni (w tym czasie był
+  otwarty kreator pierwszego uruchomienia). Pomiar w zasobniku: **NOT TESTED**
+
 - 2026-11-28 · UX-07a · PR #49 · nowy skrót „Zapisz krótki klip” (domyślnie Shift+F8, `short_clip_seconds`=30): zapis
   całego bufora, potem `frontend/short_clip_trimmer.*` wycina ostatnie N s przez stream copy (własny proces ffmpeg, nie
   koliduje z eksportem w edytorze), rejestruje krótki klip, a pełny oryginał trafia do **Kosza** dopiero po udanym
