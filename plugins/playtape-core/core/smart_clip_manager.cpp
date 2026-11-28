@@ -214,12 +214,6 @@ bool SmartClipManager::is_cs2_connected() const
 	return cs2_provider_ ? cs2_provider_->is_connected() : false;
 }
 
-std::string SmartClipManager::cs2_status() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return cs2_provider_ ? cs2_provider_->status_message() : core_text("PlayTape.Smart.Off", "Wyłączone");
-}
-
 bool SmartClipManager::is_lol_running() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
@@ -236,12 +230,6 @@ bool SmartClipManager::is_lol_connected() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	return lol_provider_ ? lol_provider_->is_connected() : false;
-}
-
-std::string SmartClipManager::lol_status() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return lol_provider_ ? lol_provider_->status_message() : core_text("PlayTape.Smart.Off", "Wyłączone");
 }
 
 std::string SmartClipManager::combined_telemetry_status() const

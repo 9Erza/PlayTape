@@ -276,12 +276,4 @@ void GameProcessMonitor::process_window(HWND hwnd)
 	}
 }
 
-void GameProcessMonitor::inspect_current_foreground()
-{
-	HWND hwnd = GetForegroundWindow();
-	if (hwnd) {
-		process_window(hwnd);
-	}
-}
-
 } // namespace playtape::platform

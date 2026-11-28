@@ -33,9 +33,6 @@ public:
 	// Returns the directory where crashes and dumps are stored
 	const std::string &crash_directory() const { return crash_dir_; }
 
-	// Updates sentinel breadcrumbs periodically or during key events
-	void sync_sentinel_breadcrumbs();
-
 	// Manual test trigger for verification
 	void simulate_abnormal_shutdown_for_test(const std::string &reason = "Test Crash Simulation");
 

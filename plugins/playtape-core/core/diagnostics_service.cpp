@@ -275,19 +275,6 @@ std::vector<DiagnosticRecord> DiagnosticsService::get_recent_records(size_t max_
 	return res;
 }
 
-size_t DiagnosticsService::current_log_size() const
-{
-	std::error_code ec;
-	auto sz = std::filesystem::file_size(to_path(current_log_path_), ec);
-	return ec ? 0 : static_cast<size_t>(sz);
-}
-
-void DiagnosticsService::rotate_logs_if_needed()
-{
-	std::lock_guard<std::mutex> lock(log_mutex_);
-	rotate_files_locked();
-}
-
 void DiagnosticsService::rotate_files_locked()
 {
 	if (current_log_path_.empty()) {

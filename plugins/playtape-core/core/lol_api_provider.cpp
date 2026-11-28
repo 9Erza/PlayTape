@@ -58,21 +58,6 @@ void LoLGameEventProvider::set_event_callback(GameEventListener listener)
 	listener_ = std::move(listener);
 }
 
-void LoLGameEventProvider::set_poll_interval_ms(int ms)
-{
-	poll_interval_ms_ = ms;
-	if (poll_timer_ && poll_timer_->isActive()) {
-		poll_timer_->setInterval(poll_interval_ms_);
-	}
-}
-
-void LoLGameEventProvider::reset_state()
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	last_processed_event_id_ = -1;
-	active_player_name_.clear();
-}
-
 std::string LoLGameEventProvider::status_message() const
 {
 	if (!is_running_) {

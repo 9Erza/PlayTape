@@ -200,17 +200,6 @@ std::optional<HardwareEncoder> EncoderManager::find_best_for_codec(const std::st
 	return best_recommended_encoder();
 }
 
-std::optional<HardwareEncoder> EncoderManager::find_encoder(const std::string &simple_name) const
-{
-	ensure_detected();
-	for (const auto &enc : encoders_) {
-		if (enc.simple_name == simple_name) {
-			return enc;
-		}
-	}
-	return std::nullopt;
-}
-
 std::optional<HardwareEncoder> EncoderManager::find_by_any_id(const std::string &id) const
 {
 	ensure_detected();
@@ -253,17 +242,6 @@ std::optional<HardwareEncoder> EncoderManager::current_recording_encoder(std::st
 		*recorded_id = id;
 	}
 	return find_by_any_id(id);
-}
-
-bool EncoderManager::is_encoder_available(const std::string &simple_name) const
-{
-	ensure_detected();
-	for (const auto &enc : encoders_) {
-		if (enc.simple_name == simple_name && enc.is_functional) {
-			return true;
-		}
-	}
-	return false;
 }
 
 EncoderProfileOptions EncoderManager::get_recommended_production_defaults()
@@ -316,15 +294,6 @@ EncoderProfileOptions EncoderManager::get_recommended_production_defaults()
 	}
 
 	return options;
-}
-
-bool EncoderManager::can_safely_change_encoder() const
-{
-	// Changing encoder settings during active replay buffer is unsafe
-	if (obs_frontend_replay_buffer_active()) {
-		return false;
-	}
-	return true;
 }
 
 bool EncoderManager::write_profile_ini(const std::string &profile_dir,

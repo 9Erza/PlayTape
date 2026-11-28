@@ -174,6 +174,10 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze (razem z L-06, PR #47) | P1 | M | L-06 |
 | ⬜ | DEV-01 | „Doktor kompozycji” (czyszczenie syntetycznych źródeł z capture suite, ścieżka `build_x64/...` na sztywno) tylko w buildzie `PLAYTAPE_DEV_TOOLS`; dziś dostępny skrótem w zwykłym buildzie | P2 | S | — |
 | ✅ | UX-14a | `--ui-tour` zapisuje też dialogi (O programie, brak źródeł, usuwanie, eksport diagnostyki, awaria); naprawione: data „1 1” i nieaktualny commit w „O programie”/raporcie (git info generowane przy buildzie), zepsuty „Stan ogólny” w raporcie (regresja z #71) (PR #72) | P1 | S | — |
+| ✅ | CL-01 | Usunięcie martwego kodu w `playtape-core` (28 metod bez wywołań) (PR #75) | P2 | S | — |
+| ⬜ | N-01 | Błąd zapisu powtórki (timeout, bufor nieaktywny, brak miejsca) nie daje żadnego sygnału w grze: podłączyć `NotificationManager::notify_replay_error` (dźwięk błędu + toast/tray) do `ReplayController` | P1 | S | — |
+| ⬜ | N-02 | Utrata przechwytywania w trakcie gry: podłączyć `notify_capture_lost` do `CaptureStateManager` (z debounce), test w trybie testowym | P2 | S | — |
+| ⬜ | SC-07 | Wyłączenie Smart Clips dla CS2 / odinstalowanie: usuwać `gamestate_integration_playtape.cfg` (`CS2GameEventProvider::uninstall_gsi_config`, dziś nieużywane); instalator: krok usuwania | P2 | S | — |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |

@@ -39,7 +39,6 @@ public:
 	explicit FirstRunWizard(QWidget *parent = nullptr);
 
 	FirstRunChoices choices() const;
-	int page_count() const;
 	void show_page(int index);
 	// T-06: screenshot of every page (used by --ui-tour).
 	int grab_pages(const QString &out_dir, const QString &prefix);

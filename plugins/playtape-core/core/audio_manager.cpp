@@ -521,20 +521,6 @@ bool AudioManager::set_mic_device(const std::string &device_id)
 	return true;
 }
 
-std::string AudioManager::get_mic_device_name() const
-{
-	auto devices = get_available_microphones();
-	for (const auto &dev : devices) {
-		if (dev.id == current_mic_device_id_) {
-			return dev.name;
-		}
-	}
-	if (current_mic_device_id_ == "default") {
-		return core_text("PlayTape.AudioStatus.DefaultDevice", "Domyślne urządzenie Windows");
-	}
-	return core_text_arg("PlayTape.AudioStatus.UnknownDevice", "Nieznane urządzenie (%1)", current_mic_device_id_);
-}
-
 bool AudioManager::is_mic_device_connected() const
 {
 	if (current_mic_device_id_ == "default") {
@@ -893,15 +879,6 @@ float AudioManager::get_system_audio_volume() const
 	return system_audio_volume_;
 }
 
-void AudioManager::set_system_audio_muted(bool muted)
-{
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	system_audio_muted_ = muted;
-	if (!test_mode_ && system_source_) {
-		obs_source_set_muted(system_source_, muted);
-	}
-}
-
 bool AudioManager::is_system_audio_muted() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -936,12 +913,6 @@ void AudioManager::set_audio_track_mode(AudioTrackMode mode)
 	track_mode_ = mode;
 	Config::instance().data().audio_track_mode = audio_track_mode_to_string(mode);
 
-	apply_audio_mixers_routing_locked();
-}
-
-void AudioManager::apply_audio_mixers_routing()
-{
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	apply_audio_mixers_routing_locked();
 }
 

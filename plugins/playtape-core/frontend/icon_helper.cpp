@@ -679,31 +679,6 @@ QIcon IconHelper::stop_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
-QIcon IconHelper::edit_icon(int size, const QColor &color)
-{
-	QPixmap pm = create_base_pixmap(size);
-	QPainter p(&pm);
-	setup_painter(p);
-
-	float s = static_cast<float>(size);
-	p.setPen(QPen(color, s * 0.10f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-	p.setBrush(Qt::NoBrush);
-
-	// Pencil body
-	QPainterPath path;
-	path.moveTo(s * 0.25f, s * 0.75f);
-	path.lineTo(s * 0.25f, s * 0.60f);
-	path.lineTo(s * 0.65f, s * 0.20f);
-	path.lineTo(s * 0.80f, s * 0.35f);
-	path.lineTo(s * 0.40f, s * 0.75f);
-	path.closeSubpath();
-	p.drawPath(path);
-	p.drawLine(QPointF(s * 0.20f, s * 0.85f), QPointF(s * 0.85f, s * 0.85f));
-
-	p.end();
-	return QIcon(pm);
-}
-
 QIcon IconHelper::scissors_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);
@@ -822,47 +797,6 @@ QIcon IconHelper::star_icon(bool filled, int size, const QColor &color)
 	return QIcon(pm);
 }
 
-QIcon IconHelper::search_icon(int size, const QColor &color)
-{
-	QPixmap pm = create_base_pixmap(size);
-	QPainter p(&pm);
-	setup_painter(p);
-
-	float s = static_cast<float>(size);
-	p.setPen(QPen(color, s * 0.10f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-	p.setBrush(Qt::NoBrush);
-
-	// Glass lens
-	float r = s * 0.26f;
-	p.drawEllipse(QPointF(s * 0.42f, s * 0.42f), r, r);
-
-	// Handle
-	p.drawLine(QPointF(s * 0.62f, s * 0.62f), QPointF(s * 0.84f, s * 0.84f));
-
-	p.end();
-	return QIcon(pm);
-}
-
-QIcon IconHelper::check_icon(int size, const QColor &color)
-{
-	QPixmap pm = create_base_pixmap(size);
-	QPainter p(&pm);
-	setup_painter(p);
-
-	float s = static_cast<float>(size);
-	p.setPen(QPen(color, s * 0.12f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-	p.setBrush(Qt::NoBrush);
-
-	QPainterPath check;
-	check.moveTo(s * 0.20f, s * 0.52f);
-	check.lineTo(s * 0.42f, s * 0.74f);
-	check.lineTo(s * 0.80f, s * 0.28f);
-	p.drawPath(check);
-
-	p.end();
-	return QIcon(pm);
-}
-
 QIcon IconHelper::close_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);
@@ -875,30 +809,6 @@ QIcon IconHelper::close_icon(int size, const QColor &color)
 
 	p.drawLine(QPointF(s * 0.25f, s * 0.25f), QPointF(s * 0.75f, s * 0.75f));
 	p.drawLine(QPointF(s * 0.75f, s * 0.25f), QPointF(s * 0.25f, s * 0.75f));
-
-	p.end();
-	return QIcon(pm);
-}
-
-QIcon IconHelper::bolt_icon(int size, const QColor &color)
-{
-	QPixmap pm = create_base_pixmap(size);
-	QPainter p(&pm);
-	setup_painter(p);
-
-	float s = static_cast<float>(size);
-	p.setPen(Qt::NoPen);
-	p.setBrush(color);
-
-	QPainterPath bolt;
-	bolt.moveTo(s * 0.54f, s * 0.14f);
-	bolt.lineTo(s * 0.26f, s * 0.52f);
-	bolt.lineTo(s * 0.48f, s * 0.52f);
-	bolt.lineTo(s * 0.42f, s * 0.86f);
-	bolt.lineTo(s * 0.74f, s * 0.46f);
-	bolt.lineTo(s * 0.52f, s * 0.46f);
-	bolt.closeSubpath();
-	p.drawPath(bolt);
 
 	p.end();
 	return QIcon(pm);

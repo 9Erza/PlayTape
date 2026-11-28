@@ -1003,13 +1003,6 @@ void ReplayController::inject_obs_event(enum obs_frontend_event event)
 	handle_frontend_event(event);
 }
 
-void ReplayController::record_game_transition(const std::string &prev_game, const std::string &new_game)
-{
-	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	diagnostics_.last_transition_note = "Switched from '" + prev_game + "' to '" + new_game + "'"; // diagnostics log note
-	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
-}
-
 uint64_t ReplayController::save_generation() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);

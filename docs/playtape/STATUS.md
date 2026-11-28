@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · CL-01 · PR #75 · sprzątanie martwego kodu w `playtape-core` (−334 linie): 28 metod bez żadnego wywołania
+  (m.in. `AudioManager::get_mic_device_name/set_system_audio_muted/apply_audio_mixers_routing`,
+  `EncoderManager::find_encoder/is_encoder_available/can_safely_change_encoder`, liczniki `GameCatalog`, publiczne
+  wrappery rotacji logów (rotacja działa wewnętrznie), `SingleInstanceManager::try_activate_existing_instance`, 4 nieużywane
+  ikony, demo pustej biblioteki). Zostawione celowo: `CS2GameEventProvider::uninstall_gsi_config/is_gsi_config_installed`
+  (potrzebne w SC-07). Znalezione przy okazji: `NotificationManager::notify_replay_error` i `notify_capture_lost` nigdy
+  nie są wywoływane → nowe zadania N-01/N-02 · skompilowane: **tak**, testy 0 FAIL
+
 - 2026-11-28 · I-01k · PR #74 · ~50 polskich tekstów bez ogonków („Edytuj”, „Anuluj”, „Wycisz”, „Typ: … • Pozycja: …”,
   „Enkoder wideo: …”, przyciski dodawania źródeł, karta ostatniego klipu, smok w LoL), których `--strict` nie widział,
   przez `tr_text`/`core_text_arg`; usunięte fałszywe teksty startowe („Game Title”, „PID: 1234 • steam_app”); nowy

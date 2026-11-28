@@ -263,14 +263,6 @@ void CrashRecoveryManager::write_sentinel(bool clean)
 	}
 }
 
-void CrashRecoveryManager::sync_sentinel_breadcrumbs()
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	if (initialized_.load() && !had_abnormal_shutdown_.load()) {
-		write_sentinel(false);
-	}
-}
-
 void CrashRecoveryManager::shutdown_cleanly()
 {
 	std::lock_guard<std::mutex> lock(mutex_);

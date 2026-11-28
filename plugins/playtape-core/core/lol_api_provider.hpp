@@ -31,14 +31,12 @@ public:
 	void set_event_callback(GameEventListener listener) override;
 
 	int poll_interval_ms() const { return poll_interval_ms_; }
-	void set_poll_interval_ms(int ms);
 
 	std::string active_player_name() const { return active_player_name_; }
 	void set_active_player_name(const std::string &name) { active_player_name_ = name; }
 
 	// Manual JSON parser for unit testing and API data
 	bool process_json_payload(const QJsonObject &root, int64_t now_ms = 0);
-	void reset_state();
 
 private slots:
 	void poll_api();

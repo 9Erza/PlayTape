@@ -42,11 +42,9 @@ public:
 	// Status and diagnostics
 	bool is_cs2_running() const;
 	bool is_cs2_connected() const;
-	std::string cs2_status() const;
 
 	bool is_lol_running() const;
 	bool is_lol_connected() const;
-	std::string lol_status() const;
 	// SC-04: true only while a League of Legends match is in an active session.
 	bool has_lol_session() const;
 
