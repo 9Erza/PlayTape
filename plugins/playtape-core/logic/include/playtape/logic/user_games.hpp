@@ -87,6 +87,18 @@ inline std::string add_exe(const std::string &blob, const std::string &exe)
 
 namespace playtape::logic {
 
+// D-01b: display name for a launcher entry that only knows its install folder (Ubisoft Connect):
+// the last path component, e.g. "C:/Games/Assassin's Creed Valhalla/" -> "Assassin's Creed Valhalla".
+inline std::string name_from_install_dir(const std::string &dir)
+{
+	std::string d = dir;
+	while (!d.empty() && (d.back() == '/' || d.back() == '\\')) {
+		d.pop_back();
+	}
+	const auto pos = d.find_last_of("/\\");
+	return pos == std::string::npos ? d : d.substr(pos + 1);
+}
+
 struct Rect {
 	long left = 0, top = 0, right = 0, bottom = 0;
 };

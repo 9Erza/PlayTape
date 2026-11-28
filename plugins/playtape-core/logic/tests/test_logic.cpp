@@ -445,6 +445,13 @@ static void test_session_summary()
 	PT_CHECK(covers_monitor(Rect{1920, 0, 4480, 1440}, Rect{1920, 0, 4480, 1440})); // second monitor
 	PT_CHECK(!covers_monitor(Rect{0, 0, 100, 100}, Rect{0, 0, 0, 0}));
 	std::cout << "[PASS] logic: user-marked games and never-record list (D-01a)" << std::endl;
+
+	PT_CHECK(name_from_install_dir("C:/Games/Assassin's Creed Valhalla/") == "Assassin's Creed Valhalla");
+	PT_CHECK(name_from_install_dir("D:\\Ubisoft\\Far Cry 6") == "Far Cry 6");
+	PT_CHECK(name_from_install_dir("Game") == "Game");
+	PT_CHECK(name_from_install_dir("").empty());
+	PT_CHECK(std::string(game_source_to_string(GameSource::Gog)) == "GOG");
+	std::cout << "[PASS] logic: launcher names from install folders (D-01b)" << std::endl;
 }
 
 static void test_quality_preset()

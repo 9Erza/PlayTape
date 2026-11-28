@@ -11,7 +11,9 @@ enum class GameSource {
 	Steam,
 	EpicGames,
 	ManualCustom,
-	UnknownCandidate
+	UnknownCandidate,
+	Gog,    // D-01b: GOG Galaxy / GOG installers (registry)
+	Ubisoft // D-01b: Ubisoft Connect (registry)
 };
 
 const char *game_source_to_string(GameSource source);

@@ -18,6 +18,10 @@ const char *game_source_to_string(GameSource source)
 		return "Manual";
 	case GameSource::UnknownCandidate:
 		return "Candidate";
+	case GameSource::Gog:
+		return "GOG";
+	case GameSource::Ubisoft:
+		return "Ubisoft";
 	case GameSource::None:
 	default:
 		return "None";
@@ -37,6 +41,10 @@ const char *game_source_to_locale_key(GameSource source)
 		return "PlayTape.GameSource.Manual";
 	case GameSource::UnknownCandidate:
 		return "PlayTape.GameSource.Candidate";
+	case GameSource::Gog:
+		return "PlayTape.GameSource.Gog";
+	case GameSource::Ubisoft:
+		return "PlayTape.GameSource.Ubisoft";
 	case GameSource::None:
 	default:
 		return "PlayTape.GameSource.None";
