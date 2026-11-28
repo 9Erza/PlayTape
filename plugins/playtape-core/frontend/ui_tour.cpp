@@ -4,6 +4,7 @@
 #include "core/logger.hpp"
 #include "frontend/about_dialog.hpp"
 #include "frontend/clip_editor_widget.hpp"
+#include "frontend/clip_library_widget.hpp"
 #include "frontend/crash_details_dialog.hpp"
 #include "frontend/delete_clip_dialog.hpp"
 #include "frontend/diagnostic_export_dialog.hpp"
@@ -144,6 +145,12 @@ void next_step(const std::shared_ptr<TourState> &state)
 		} else {
 			Logger::warning("UI tour: could not save " + file.toStdString());
 		}
+		if (current.name == "clips" && state->size_index == 0) {
+			if (auto *library = state->workspace->clip_library();
+			    library && library->grab_preview_for_tour(QDir(state->out_dir).filePath("clip_hover_preview.png"))) {
+				++state->saved;
+			}
+		}
 		++state->step_index;
 		next_step(state);
 	});
@@ -166,7 +173,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 
 	QPointer<PlayTapeWorkspace> ws = workspace;
 	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
-	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }});
+	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }, 2200});
 	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
 			       "settings-smartclips", "settings-application", "settings-diagnostics"};
 	for (int i = 0; i < 6; ++i) {

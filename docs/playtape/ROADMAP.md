@@ -22,7 +22,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 5 | ~~UX-15a~~ ✅ [PR #82](https://github.com/9Erza/PlayTape/pull/82) | Strona Skróty przy 1280×720: cała prawa kolumna i przycisk „Przywróć” | S | zrzuty 1280 i 1920 bez poziomych przycięć |
 | 6 | ~~REL-08~~ ✅ [PR #83](https://github.com/9Erza/PlayTape/pull/83) | Wersja `0.19.0`, portable i instalator, `verify-package.ps1` PASS | S | paczki w `dist/0.19.0/`, wpis w `STATUS.md` |
 | 6a | ~~UX-17~~ ✅ [PR #84](https://github.com/9Erza/PlayTape/pull/84) | Ekran Gry i stopka z linkami projektu (priorytet właściciela) | M | zrzuty Gry i menu, test adresów |
-| 7 | L-09 | Podgląd po najechaniu na kartę klipu (krótka pętla klatek, bez ffmpeg na każdy hover) | M | zrzut w tourze, brak procesów ffmpeg przy przewijaniu |
+| 7 | ~~L-09~~ ✅ [PR #85](https://github.com/9Erza/PlayTape/pull/85) | Osiem klatek na miniaturze klipu, gotowych przed najechaniem | M | zrzut w tourze, najechanie i przewijanie nie uruchamiają dekodowania |
 | 8 | A-01d | Wydzielić resztę Studio z `playtape_workspace.cpp` do `frontend/views/studio_view.*` | M | workspace < 3 000 linii, tour bez zmian wizualnych |
 | 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
 | 10 | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX) w katalogu gier | M | testy parserów w `logic/`; log z liczbą tytułów |
@@ -208,7 +208,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
-| ⬜ | L-09 | Podgląd po najechaniu na kartę klipu | P2 | M | L-07 |
+| ✅ | L-09 | Podgląd po najechaniu na kartę klipu ([PR #85](https://github.com/9Erza/PlayTape/pull/85)) | P2 | M | L-07 |
 | ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |
 | ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |

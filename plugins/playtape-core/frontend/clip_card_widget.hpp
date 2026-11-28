@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QMenu>
+#include <QPixmap>
 #include <QString>
 
 #include "../core/clip_metadata.hpp"
@@ -19,6 +20,9 @@ public:
 	const core::ClipMetadata &metadata() const { return m_meta; }
 	std::string clip_id() const { return m_meta.id; }
 	void update_thumbnail(const QString &thumb_path);
+	void set_preview_path(const QString &path);
+	bool show_preview_at(double progress);
+	void clear_preview();
 
 	QSize sizeHint() const override { return QSize(270, 275); }
 	QSize minimumSizeHint() const override { return QSize(270, 275); }
@@ -44,15 +48,21 @@ protected:
 	void mousePressEvent(QMouseEvent *event) override;
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseDoubleClickEvent(QMouseEvent *event) override;
+	bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
 	void setup_ui();
 	void refresh_display();
+	void set_still_thumbnail(const QPixmap &pixmap);
 	QPoint m_press_pos;
 	bool m_press_active = false;
 
 	core::ClipMetadata m_meta;
 	QString m_loaded_thumbnail_path;
+	QString m_preview_path;
+	QPixmap m_still_thumbnail;
+	QPixmap m_preview_sprite;
+	int m_preview_frame = -1;
 
 	QFrame *m_thumb_container = nullptr;
 	QLabel *m_thumb_label = nullptr;

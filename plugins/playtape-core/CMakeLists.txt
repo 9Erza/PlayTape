@@ -114,6 +114,8 @@ target_sources(
     frontend/clip_editor_widget.cpp
     frontend/clip_card_widget.hpp
     frontend/clip_card_widget.cpp
+    frontend/clip_preview_cache.hpp
+    frontend/clip_preview_cache.cpp
     frontend/clip_library_widget.hpp
     frontend/clip_library_widget.cpp
     frontend/hotkey_recorder_widget.hpp

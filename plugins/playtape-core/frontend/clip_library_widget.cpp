@@ -1,4 +1,5 @@
 #include "clip_library_widget.hpp"
+#include "clip_preview_cache.hpp"
 #include "delete_clip_dialog.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
@@ -24,6 +25,7 @@
 #include <QDateTime>
 #include <QLabel>
 #include <cmath>
+#include <utility>
 
 namespace playtape::frontend {
 
@@ -53,6 +55,7 @@ ClipLibraryWidget::ClipLibraryWidget(QWidget *parent)
 	setStyleSheet("QWidget#PlayTapeClipLibrary { background-color: #0D1017; }");
 
 	setup_ui();
+	m_preview_cache = new ClipPreviewCache(this);
 
 	m_search_debounce_timer = new QTimer(this);
 	m_search_debounce_timer->setSingleShot(true);
@@ -79,6 +82,46 @@ ClipLibraryWidget::~ClipLibraryWidget()
 	core::ClipIndexManager::instance().remove_thumbnail_listener(this);
 	clear_grid_layout(true);
 	m_card_widgets.clear();
+}
+
+void ClipLibraryWidget::showEvent(QShowEvent *event)
+{
+	QWidget::showEvent(event);
+	prepare_previews();
+}
+
+void ClipLibraryWidget::hideEvent(QHideEvent *event)
+{
+	m_preview_cache->cancel();
+	QWidget::hideEvent(event);
+}
+
+void ClipLibraryWidget::prepare_previews()
+{
+	if (!isVisible() || window()->isMinimized()) {
+		return;
+	}
+	QList<ClipPreviewJob> jobs;
+	for (auto *card : m_card_widgets) {
+		const auto &clip = card->metadata();
+		const QString source = QString::fromStdString(clip.file_path);
+		const QString sprite = clip_preview_path(source);
+		card->set_preview_path(sprite);
+		jobs.append({source, sprite, clip.duration_seconds});
+	}
+	m_preview_cache->prepare(std::move(jobs));
+}
+
+bool ClipLibraryWidget::grab_preview_for_tour(const QString &path)
+{
+	for (auto *card : m_card_widgets) {
+		if (card->show_preview_at(0.75)) {
+			const bool saved = card->grab().save(path, "PNG");
+			card->clear_preview();
+			return saved;
+		}
+	}
+	return false;
 }
 
 void ClipLibraryWidget::setup_ui()
@@ -514,6 +557,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	m_card_widgets.clear();
 
 	if (m_matching_clips.empty()) {
+		m_preview_cache->cancel();
 		m_empty_state_frame->setVisible(true);
 		m_load_more_btn->setVisible(false);
 		if (total_clips == 0) {
@@ -560,6 +604,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	}
 
 	relayout_grid();
+	prepare_previews();
 }
 
 void ClipLibraryWidget::relayout_grid()

@@ -19,6 +19,8 @@
 
 namespace playtape::frontend {
 
+class ClipPreviewCache;
+
 class ClipLibraryWidget : public QWidget {
 	Q_OBJECT
 public:
@@ -36,6 +38,7 @@ public:
 	void show_search_no_results_state_for_demo(const QString &query = "__no_clips_found_demo_query__");
 	void populate_fixture_clips_for_demo(int count);
 	bool verify_grid_geometries(QString *error_out = nullptr) const;
+	bool grab_preview_for_tour(const QString &path);
 
 signals:
 	void play_clip_requested(const QString &file_path);
@@ -43,6 +46,8 @@ signals:
 
 protected:
 	void resizeEvent(QResizeEvent *event) override;
+	void showEvent(QShowEvent *event) override;
+	void hideEvent(QHideEvent *event) override;
 
 private slots:
 	void on_search_text_changed(const QString &text);
@@ -69,6 +74,7 @@ private:
 	void apply_filters_and_rebuild_grid();
 	void relayout_grid();
 	void clear_grid_layout(bool delete_widgets);
+	void prepare_previews();
 
 	// Controls
 	QLabel *m_title_label = nullptr;
@@ -109,6 +115,7 @@ private:
 	// L-08b: "Today", "Yesterday", ... rows. QPointer: the grid rebuild may delete them first.
 	std::vector<QPointer<QWidget>> m_group_headers;
 	QTimer *m_search_debounce_timer = nullptr;
+	ClipPreviewCache *m_preview_cache = nullptr;
 };
 
 } // namespace playtape::frontend
