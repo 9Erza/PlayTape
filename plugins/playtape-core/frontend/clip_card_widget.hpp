@@ -8,6 +8,8 @@
 #include <QPixmap>
 #include <QString>
 
+class QCheckBox;
+
 #include "../core/clip_metadata.hpp"
 
 namespace playtape::frontend {
@@ -19,6 +21,9 @@ public:
 
 	const core::ClipMetadata &metadata() const { return m_meta; }
 	std::string clip_id() const { return m_meta.id; }
+	bool is_selected() const { return m_selected; }
+	void set_selection_mode(bool enabled);
+	void set_selected(bool selected);
 	void update_thumbnail(const QString &thumb_path);
 	void set_preview_path(const QString &path);
 	bool show_preview_at(double progress);
@@ -39,12 +44,14 @@ signals:
 	void show_in_folder_requested(const QString &file_path);
 	void copy_path_requested(const QString &file_path);
 	void copy_file_requested(const QString &file_path);
+	void selection_toggled(const QString &clip_id, bool selected);
 
 private slots:
 	void on_play_clicked();
 	void on_edit_clicked();
 	void on_favorite_clicked();
 	void on_more_menu_requested();
+	void on_selection_check_toggled(bool selected);
 
 protected:
 	// L-10: drag the card into Discord/Explorer, double-click to play.
@@ -60,6 +67,8 @@ private:
 	void set_still_thumbnail(const QPixmap &pixmap);
 	QPoint m_press_pos;
 	bool m_press_active = false;
+	bool m_selection_mode = false;
+	bool m_selected = false;
 
 	core::ClipMetadata m_meta;
 	int m_card_width = 0;
@@ -77,6 +86,7 @@ private:
 	QLabel *m_missing_badge = nullptr;
 	QLabel *m_smart_badge = nullptr;
 	QPushButton *m_fav_btn = nullptr;
+	QCheckBox *m_select_check = nullptr;
 
 	QLabel *m_game_badge = nullptr;
 	QLabel *m_title_label = nullptr;

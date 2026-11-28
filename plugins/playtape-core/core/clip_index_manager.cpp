@@ -358,6 +358,26 @@ bool ClipIndexManager::set_display_title(const std::string &id, const std::strin
 	return true;
 }
 
+int ClipIndexManager::set_favorites(const std::vector<std::string> &ids, bool favorite)
+{
+	int changed = 0;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for (const auto &id : ids) {
+			auto it = clips_by_id_.find(id);
+			if (it != clips_by_id_.end() && it->second.is_favorite != favorite) {
+				it->second.is_favorite = favorite;
+				++changed;
+			}
+		}
+	}
+	if (changed > 0) {
+		save_index();
+		notify_changed();
+	}
+	return changed;
+}
+
 bool ClipIndexManager::delete_clip(const std::string &id, bool move_to_trash)
 {
 	std::string path;
@@ -380,6 +400,54 @@ bool ClipIndexManager::delete_clip(const std::string &id, bool move_to_trash)
 	}
 
 	return remove_from_index(id);
+}
+
+int ClipIndexManager::delete_clips(const std::vector<std::string> &ids, std::vector<std::string> *failed_ids)
+{
+	struct PendingClip {
+		std::string id;
+		std::string path;
+	};
+	std::vector<PendingClip> pending;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for (const auto &id : ids) {
+			auto it = clips_by_id_.find(id);
+			if (it == clips_by_id_.end()) {
+				if (failed_ids) failed_ids->push_back(id);
+				continue;
+			}
+			pending.push_back({id, it->second.file_path});
+		}
+	}
+
+	std::vector<std::string> moved;
+	for (const auto &clip : pending) {
+		if (!clip.path.empty() && !move_to_recycle_bin(clip.path)) {
+			if (failed_ids) failed_ids->push_back(clip.id);
+			continue;
+		}
+		moved.push_back(clip.id);
+	}
+	if (moved.empty()) {
+		return 0;
+	}
+
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for (const auto &id : moved) {
+			auto it = clips_by_id_.find(id);
+			if (it == clips_by_id_.end()) continue;
+			id_by_path_.erase(it->second.file_path);
+			probe_queue_.erase(std::remove(probe_queue_.begin(), probe_queue_.end(), it->second.file_path),
+					   probe_queue_.end());
+			thumbs_after_probe_.erase(id);
+			clips_by_id_.erase(it);
+		}
+	}
+	save_index();
+	notify_changed();
+	return static_cast<int>(moved.size());
 }
 
 bool ClipIndexManager::remove_from_index(const std::string &id)

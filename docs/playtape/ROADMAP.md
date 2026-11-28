@@ -26,7 +26,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | UX-22c | Studio, w tym ST-01 i ST-02 | UX-22a | 🧪 [PR #100](https://github.com/9Erza/PlayTape/pull/100) |
 | QA-01 | Okno, DPI, klawiatura i macierz monitorów | WIN-01, UX-25, UX-22a | ⬜ |
 | UX-26 | Odzyskiwanie po błędach zapisu i eksportu | UX-20, UX-22a | 🧪 [PR #101](https://github.com/9Erza/PlayTape/pull/101) |
-| UX-27 | Zarządzanie zaznaczeniem klipów w bibliotece | UX-21 | ⬜ |
+| UX-27 | Zarządzanie zaznaczeniem klipów w bibliotece | UX-21 | 🧪 [PR #102](https://github.com/9Erza/PlayTape/pull/102) |
 | UX-23 | Pełna ścieżka od gry do klipu i testy wydajności | UX-22a–c, QA-01 | ⬜ |
 | UX-24 | Aktualne zrzuty, README, strona i paczki po odbiorze UI | UX-23 | ⬜ |
 

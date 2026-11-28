@@ -85,8 +85,12 @@ public:
 	// Mutations
 	bool add_or_update_clip(const ClipMetadata &clip);
 	bool set_favorite(const std::string &id, bool favorite);
+	// UX-27: one index save and one UI notification for a whole selection.
+	int set_favorites(const std::vector<std::string> &ids, bool favorite);
 	bool set_display_title(const std::string &id, const std::string &title);
 	bool delete_clip(const std::string &id, bool move_to_trash = true);
+	// UX-27: bulk deletion keeps the same Recycle Bin guarantees; failed ids are reported.
+	int delete_clips(const std::vector<std::string> &ids, std::vector<std::string> *failed_ids = nullptr);
 	bool remove_from_index(const std::string &id);
 	bool remove_clip(const std::string &id) { return remove_from_index(id); }
 	void verify_clip_files();
