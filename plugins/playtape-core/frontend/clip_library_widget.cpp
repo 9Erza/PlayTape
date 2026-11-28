@@ -2,6 +2,7 @@
 #include "delete_clip_dialog.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
+#include "../core/hotkey_manager.hpp"
 #include "../core/logger.hpp"
 
 #include <obs-frontend-api.h>
@@ -25,6 +26,24 @@
 #include <cmath>
 
 namespace playtape::frontend {
+
+namespace {
+
+// I-01a: empty library hint with the real save hotkey (was a hardcoded "Alt+0").
+QString empty_library_hint()
+{
+	const QString key = QString::fromStdString(
+		core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay));
+	if (key.isEmpty()) {
+		return tr_text("PlayTape.Clips.EmptyHintNoKey",
+			       "Uruchom grę i kliknij „Zapisz powtórkę” w nagłówku, aby zapisać pierwszy klip.");
+	}
+	return tr_text("PlayTape.Clips.EmptyHintKey",
+		       "Uruchom grę i zapisz pierwszą powtórkę skrótem %1\nlub kliknij „Zapisz powtórkę” w nagłówku.")
+		.arg(key);
+}
+
+} // namespace
 
 ClipLibraryWidget::ClipLibraryWidget(QWidget *parent)
 	: QWidget(parent)
@@ -72,11 +91,11 @@ void ClipLibraryWidget::setup_ui()
 	auto *header_row = new QHBoxLayout();
 	header_row->setSpacing(10);
 
-	m_title_label = new QLabel("Biblioteka Nagrań i Klipów", this);
+	m_title_label = new QLabel(tr_text("PlayTape.Clips.Header", "Biblioteka Nagrań i Klipów"), this);
 	m_title_label->setStyleSheet("font-size: 18px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.5px;");
 	header_row->addWidget(m_title_label);
 
-	m_count_pill = new QLabel("0 klipów", this);
+	m_count_pill = new QLabel(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(0), this);
 	m_count_pill->setStyleSheet(
 		"background-color: rgba(129, 120, 255, 0.15);"
 		"color: #8178FF;"
@@ -101,13 +120,13 @@ void ClipLibraryWidget::setup_ui()
 
 	header_row->addStretch(1);
 
-	m_refresh_btn = new QPushButton("Odśwież", this);
+	m_refresh_btn = new QPushButton(tr_text("PlayTape.Clips.Refresh", "Odśwież"), this);
 	m_refresh_btn->setIcon(IconHelper::refresh_icon(14, QColor("#B0BACC")));
 	m_refresh_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_refresh_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_refresh_clicked);
 	header_row->addWidget(m_refresh_btn);
 
-	m_open_folder_btn = new QPushButton("Otwórz folder nagrań", this);
+	m_open_folder_btn = new QPushButton(tr_text("PlayTape.Clips.OpenRecFolder", "Otwórz folder nagrań"), this);
 	m_open_folder_btn->setIcon(IconHelper::folder_icon(14, QColor("#B0BACC")));
 	m_open_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_open_folder_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_open_folder_clicked);
@@ -132,7 +151,7 @@ void ClipLibraryWidget::setup_ui()
 	row1->setSpacing(10);
 
 	m_search_input = new QLineEdit(filter_card);
-	m_search_input->setPlaceholderText("Szukaj nagrań (nazwa pliku, gra)...");
+	m_search_input->setPlaceholderText(tr_text("PlayTape.Clips.SearchPlaceholder", "Szukaj nagrań (nazwa pliku, gra)..."));
 	m_search_input->setClearButtonEnabled(true);
 	m_search_input->setMinimumWidth(280);
 	m_search_input->setStyleSheet(
@@ -179,7 +198,7 @@ void ClipLibraryWidget::setup_ui()
 	m_cat_all_btn->setStyleSheet(pill_style);
 	row1->addWidget(m_cat_all_btn);
 
-	m_fav_filter_btn = new QPushButton("★ Ulubione", filter_card);
+	m_fav_filter_btn = new QPushButton(tr_text("PlayTape.Clips.FavoritesBtn", "★ Ulubione"), filter_card);
 	m_fav_filter_btn->setCheckable(true);
 	m_fav_filter_btn->setStyleSheet(
 		"QPushButton {"
@@ -202,12 +221,12 @@ void ClipLibraryWidget::setup_ui()
 	connect(m_fav_filter_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_favorites_toggled);
 	row1->addWidget(m_fav_filter_btn);
 
-	m_cat_smart_btn = new QPushButton("⚡ Smart Clips", filter_card);
+	m_cat_smart_btn = new QPushButton(tr_text("PlayTape.Clips.SmartClips", "⚡ Smart Clips"), filter_card);
 	m_cat_smart_btn->setCheckable(true);
 	m_cat_smart_btn->setStyleSheet(pill_style);
 	row1->addWidget(m_cat_smart_btn);
 
-	m_cat_manual_btn = new QPushButton("Ręczne powtórki", filter_card);
+	m_cat_manual_btn = new QPushButton(tr_text("PlayTape.Clips.ManualReplays", "Ręczne powtórki"), filter_card);
 	m_cat_manual_btn->setCheckable(true);
 	m_cat_manual_btn->setStyleSheet(pill_style);
 	row1->addWidget(m_cat_manual_btn);
@@ -247,46 +266,46 @@ void ClipLibraryWidget::setup_ui()
 	auto *row2 = new QHBoxLayout();
 	row2->setSpacing(10);
 
-	auto *filter_lbl = new QLabel("Filtry:", filter_card);
+	auto *filter_lbl = new QLabel(tr_text("PlayTape.Clips.Filters", "Filtry:"), filter_card);
 	filter_lbl->setStyleSheet("color: #8995A9; font-size: 11px; font-weight: 600;");
 	row2->addWidget(filter_lbl);
 
 	// Game Filter Combo
 	m_game_filter_combo = new QComboBox(filter_card);
-	m_game_filter_combo->addItem("Wszystkie gry", "all");
+	m_game_filter_combo->addItem(tr_text("PlayTape.Clips.FilterAll", "Wszystkie gry"), "all");
 	m_game_filter_combo->setMinimumWidth(150);
 	connect(m_game_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_game_filter_changed);
 	row2->addWidget(m_game_filter_combo);
 
 	// Hidden source combo for internal state sync
 	m_source_filter_combo = new QComboBox(filter_card);
-	m_source_filter_combo->addItem("Wszystkie źródła", static_cast<int>(core::ClipSourceFilter::All));
-	m_source_filter_combo->addItem("⚡ Smart Clips", static_cast<int>(core::ClipSourceFilter::SmartOnly));
-	m_source_filter_combo->addItem("Ręczne", static_cast<int>(core::ClipSourceFilter::ManualOnly));
+	m_source_filter_combo->addItem(tr_text("PlayTape.Clips.SourceAll", "Wszystkie źródła"), static_cast<int>(core::ClipSourceFilter::All));
+	m_source_filter_combo->addItem(tr_text("PlayTape.Clips.SmartClips", "⚡ Smart Clips"), static_cast<int>(core::ClipSourceFilter::SmartOnly));
+	m_source_filter_combo->addItem(tr_text("PlayTape.Clips.SourceManual", "Ręczne"), static_cast<int>(core::ClipSourceFilter::ManualOnly));
 	m_source_filter_combo->setVisible(false);
 	connect(m_source_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_source_filter_changed);
 
 	// Date Filter Combo
 	m_date_filter_combo = new QComboBox(filter_card);
-	m_date_filter_combo->addItem("Wszystkie daty", static_cast<int>(core::ClipDateFilter::All));
-	m_date_filter_combo->addItem("Dzisiaj", static_cast<int>(core::ClipDateFilter::Today));
-	m_date_filter_combo->addItem("Wczoraj", static_cast<int>(core::ClipDateFilter::Yesterday));
-	m_date_filter_combo->addItem("Ostatnie 7 dni", static_cast<int>(core::ClipDateFilter::Last7Days));
-	m_date_filter_combo->addItem("Ostatnie 30 dni", static_cast<int>(core::ClipDateFilter::Last30Days));
+	m_date_filter_combo->addItem(tr_text("PlayTape.Clips.DateAll", "Wszystkie daty"), static_cast<int>(core::ClipDateFilter::All));
+	m_date_filter_combo->addItem(tr_text("PlayTape.Clips.DateToday", "Dzisiaj"), static_cast<int>(core::ClipDateFilter::Today));
+	m_date_filter_combo->addItem(tr_text("PlayTape.Clips.DateYesterday", "Wczoraj"), static_cast<int>(core::ClipDateFilter::Yesterday));
+	m_date_filter_combo->addItem(tr_text("PlayTape.Clips.DateLast7Days", "Ostatnie 7 dni"), static_cast<int>(core::ClipDateFilter::Last7Days));
+	m_date_filter_combo->addItem(tr_text("PlayTape.Clips.DateLast30Days", "Ostatnie 30 dni"), static_cast<int>(core::ClipDateFilter::Last30Days));
 	m_date_filter_combo->setMinimumWidth(130);
 	connect(m_date_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_date_filter_changed);
 	row2->addWidget(m_date_filter_combo);
 
 	// Sort Combo
 	m_sort_combo = new QComboBox(filter_card);
-	m_sort_combo->addItem("Najnowsze pierwsze", static_cast<int>(core::ClipSortMode::NewestFirst));
-	m_sort_combo->addItem("Najstarsze pierwsze", static_cast<int>(core::ClipSortMode::OldestFirst));
-	m_sort_combo->addItem("Najdłuższe", static_cast<int>(core::ClipSortMode::DurationDesc));
-	m_sort_combo->addItem("Najkrótsze", static_cast<int>(core::ClipSortMode::DurationAsc));
-	m_sort_combo->addItem("Największe", static_cast<int>(core::ClipSortMode::SizeDesc));
-	m_sort_combo->addItem("Najmniejsze", static_cast<int>(core::ClipSortMode::SizeAsc));
-	m_sort_combo->addItem("Nazwa A-Z", static_cast<int>(core::ClipSortMode::NameAsc));
-	m_sort_combo->addItem("Nazwa Z-A", static_cast<int>(core::ClipSortMode::NameDesc));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortNewestFirst", "Najnowsze pierwsze"), static_cast<int>(core::ClipSortMode::NewestFirst));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortOldestFirst", "Najstarsze pierwsze"), static_cast<int>(core::ClipSortMode::OldestFirst));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortDurationDesc", "Najdłuższe"), static_cast<int>(core::ClipSortMode::DurationDesc));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortDurationAsc", "Najkrótsze"), static_cast<int>(core::ClipSortMode::DurationAsc));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortSizeDesc", "Największe"), static_cast<int>(core::ClipSortMode::SizeDesc));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortSizeAsc", "Najmniejsze"), static_cast<int>(core::ClipSortMode::SizeAsc));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortTitleAsc", "Nazwa A-Z"), static_cast<int>(core::ClipSortMode::NameAsc));
+	m_sort_combo->addItem(tr_text("PlayTape.Clips.SortTitleDesc", "Nazwa Z-A"), static_cast<int>(core::ClipSortMode::NameDesc));
 	m_sort_combo->setMinimumWidth(140);
 	connect(m_sort_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_sort_mode_changed);
 	row2->addWidget(m_sort_combo);
@@ -294,7 +313,7 @@ void ClipLibraryWidget::setup_ui()
 	row2->addStretch(1);
 
 	// Reset Filters Button
-	m_reset_filters_btn = new QPushButton("Wyczyść filtry", filter_card);
+	m_reset_filters_btn = new QPushButton(tr_text("PlayTape.Clips.ResetFilters", "Wyczyść filtry"), filter_card);
 	m_reset_filters_btn->setIcon(IconHelper::refresh_icon(12, QColor("#8995A9")));
 	m_reset_filters_btn->setStyleSheet(
 		"QPushButton {"
@@ -349,17 +368,17 @@ void ClipLibraryWidget::setup_ui()
 	empty_layout->setSpacing(10);
 	empty_layout->setAlignment(Qt::AlignCenter);
 
-	m_empty_state_title = new QLabel("Nie masz jeszcze nagrań", m_empty_state_frame);
+	m_empty_state_title = new QLabel(tr_text("PlayTape.Clips.NoneYetTitle", "Nie masz jeszcze nagrań"), m_empty_state_frame);
 	m_empty_state_title->setStyleSheet("font-size: 16px; font-weight: 700; color: #FFFFFF;");
 	m_empty_state_title->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_title);
 
-	m_empty_state_desc = new QLabel("Uruchom grę i zapisz pierwszą powtórkę za pomocą przypisanego skrótu (Alt+0)\nlub kliknij 'Zapisz klip' w nagłówku.", m_empty_state_frame);
+	m_empty_state_desc = new QLabel(empty_library_hint(), m_empty_state_frame);
 	m_empty_state_desc->setStyleSheet("color: #8995A9; font-size: 13px; line-height: 1.5;");
 	m_empty_state_desc->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_desc);
 
-	m_empty_state_reset_btn = new QPushButton("Wyczyść filtry i pokaż wszystkie nagrania", m_empty_state_frame);
+	m_empty_state_reset_btn = new QPushButton(tr_text("PlayTape.Clips.ResetAndShowAll", "Wyczyść filtry i pokaż wszystkie nagrania"), m_empty_state_frame);
 	m_empty_state_reset_btn->setIcon(IconHelper::refresh_icon(14, QColor("#FFFFFF")));
 	m_empty_state_reset_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_empty_state_reset_btn->setStyleSheet(
@@ -383,7 +402,7 @@ void ClipLibraryWidget::setup_ui()
 	container_layout->addWidget(m_empty_state_frame);
 
 	// Load More Button
-	m_load_more_btn = new QPushButton("Pokaż więcej nagrań...", m_grid_container);
+	m_load_more_btn = new QPushButton(tr_text("PlayTape.Clips.LoadMore", "Pokaż więcej nagrań..."), m_grid_container);
 	m_load_more_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_load_more_btn->setVisible(false);
 	connect(m_load_more_btn, &QPushButton::clicked, [this]() {
@@ -417,7 +436,7 @@ void ClipLibraryWidget::update_game_filter_items()
 	QString cur_data = m_game_filter_combo->currentData().toString();
 
 	m_game_filter_combo->clear();
-	m_game_filter_combo->addItem("Wszystkie gry", "all");
+	m_game_filter_combo->addItem(tr_text("PlayTape.Clips.FilterAll", "Wszystkie gry"), "all");
 
 	auto games = core::ClipIndexManager::instance().get_distinct_games();
 	for (const auto &g : games) {
@@ -475,15 +494,15 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	// Update pills
 	size_t total_clips = core::ClipIndexManager::instance().total_clip_count();
 	size_t shown_clips = m_matching_clips.size();
-	m_count_pill->setText(QString("Wyświetlane: %1 z %2").arg(shown_clips).arg(total_clips));
+	m_count_pill->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(shown_clips).arg(total_clips));
 
 	uint64_t total_bytes = core::ClipIndexManager::instance().total_library_size_bytes();
 	double total_gb = static_cast<double>(total_bytes) / (1024.0 * 1024.0 * 1024.0);
 	if (total_gb >= 0.1) {
-		m_size_pill->setText(QString("Łącznie: %1 GB").arg(total_gb, 0, 'f', 1));
+		m_size_pill->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(total_gb, 0, 'f', 1));
 	} else {
 		double total_mb = static_cast<double>(total_bytes) / (1024.0 * 1024.0);
-		m_size_pill->setText(QString("Łącznie: %1 MB").arg(total_mb, 0, 'f', 1));
+		m_size_pill->setText(tr_text("PlayTape.Clips.TotalMB", "Łącznie: %1 MB").arg(total_mb, 0, 'f', 1));
 	}
 
 	// Clean out existing card widgets completely
@@ -494,12 +513,12 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 		m_empty_state_frame->setVisible(true);
 		m_load_more_btn->setVisible(false);
 		if (total_clips == 0) {
-			m_empty_state_title->setText("Nie masz jeszcze nagrań");
-			m_empty_state_desc->setText("Uruchom grę i zapisz pierwszą powtórkę za pomocą przypisanego skrótu (Alt+0)\nlub kliknij 'Zapisz klip' w nagłówku.");
+			m_empty_state_title->setText(tr_text("PlayTape.Clips.NoneYetTitle", "Nie masz jeszcze nagrań"));
+			m_empty_state_desc->setText(empty_library_hint());
 			if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
 		} else {
-			m_empty_state_title->setText("Nie znaleziono nagrań");
-			m_empty_state_desc->setText("Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry.");
+			m_empty_state_title->setText(tr_text("PlayTape.Clips.NoMatchTitle", "Nie znaleziono nagrań"));
+			m_empty_state_desc->setText(tr_text("PlayTape.Clips.NoMatchText", "Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry."));
 			if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(true);
 		}
 		return;
@@ -768,7 +787,7 @@ void ClipLibraryWidget::handle_rename_requested(const QString &clip_id)
 
 	bool ok = false;
 	QString cur_title = QString::fromStdString(opt->display_title.empty() ? opt->file_name : opt->display_title);
-	QString new_title = QInputDialog::getText(this, "Zmień nazwę klipu", "Wprowadź nową wyświetlaną nazwę klipu:",
+	QString new_title = QInputDialog::getText(this, tr_text("PlayTape.Clips.RenameTitle", "Zmień nazwę klipu"), tr_text("PlayTape.Clips.RenamePrompt", "Wprowadź nową wyświetlaną nazwę klipu:"),
 	                                         QLineEdit::Normal, cur_title, &ok);
 	if (ok && !new_title.trimmed().isEmpty()) {
 		core::ClipIndexManager::instance().set_display_title(clip_id.toStdString(), new_title.trimmed().toStdString());
@@ -786,7 +805,7 @@ void ClipLibraryWidget::handle_delete_requested(const QString &clip_id)
 	if (dlg.exec() == QDialog::Accepted) {
 		bool ok = core::ClipIndexManager::instance().delete_clip(clip_id.toStdString(), true);
 		if (!ok) {
-			QMessageBox::warning(this, "Błąd usuwania", "Nie udało się przenieść pliku do Kosza.");
+			QMessageBox::warning(this, tr_text("PlayTape.Clips.DeleteErrorTitle", "Błąd usuwania"), tr_text("PlayTape.Clips.DeleteErrorText", "Nie udało się przenieść pliku do Kosza."));
 		}
 	}
 }
