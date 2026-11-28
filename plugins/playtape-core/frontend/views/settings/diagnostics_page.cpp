@@ -161,7 +161,7 @@ void DiagnosticsSettingsPage::on_update_channel_changed(int index)
 	m_update_status_lbl->setStyleSheet(
 		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
 	m_update_status_lbl->setText(
-		QString("Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.").arg(m_update_channel_combo->currentText()));
+		QString(tr_text("PlayTape.Diag.ChannelChanged", "Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.")).arg(m_update_channel_combo->currentText()));
 	m_apply_update_btn->setEnabled(false);
 }
 

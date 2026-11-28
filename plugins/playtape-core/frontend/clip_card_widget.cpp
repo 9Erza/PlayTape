@@ -196,7 +196,7 @@ void ClipCardWidget::setup_ui()
 	btn_row->setContentsMargins(0, 2, 0, 0);
 	btn_row->setSpacing(6);
 
-	m_play_btn = new QPushButton("Odtwórz", this);
+	m_play_btn = new QPushButton(tr_text("PlayTape.Clips.Play", "Odtwórz"), this);
 	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#FFFFFF")));
 	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_play_btn->setFixedHeight(30);
@@ -243,7 +243,7 @@ void ClipCardWidget::setup_ui()
 	m_menu_btn = new QPushButton(this);
 	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#8995A9")));
 	m_menu_btn->setFixedSize(30, 30);
-	m_menu_btn->setToolTip("Więcej opcji...");
+	m_menu_btn->setToolTip(tr_text("PlayTape.Clips.MoreOptions", "Więcej opcji..."));
 	m_menu_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1D2431;"
@@ -322,7 +322,7 @@ void ClipCardWidget::refresh_display()
 			"  border-radius: 13px;"
 			"}"
 		);
-		m_fav_btn->setToolTip("Usuń z ulubionych");
+		m_fav_btn->setToolTip(tr_text("PlayTape.Clips.Unfavorite", "Usuń z ulubionych"));
 	} else {
 		m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8390A5")));
 		m_fav_btn->setStyleSheet(

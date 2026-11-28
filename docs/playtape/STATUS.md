@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01h · PR #69 · lokalizacja miksera audio (36 tekstów), karty klipu, odtwarzacza, stanów demo biblioteki
+  (używają tych samych kluczy co prawdziwe), kanału aktualizacji; usunięty fałszywy tekst „Bufor RAM: Aktywny • 60 sekund”
+  w widoku Gier; nowy tryb `check-locale.py --strict` / `--strict-report` (twarde polskie literały poza fallbackami
+  `tr_text`, logami i kodem dev) — zostało **159** (głównie komunikaty z `core/`) · skompilowane: **tak**, testy 0 FAIL
+
 - 2026-11-28 · UX-07b · PR #68 · Ustawienia → Nagrywanie → „Maksymalny rozmiar biblioteki” (0 = bez limitu, domyślnie).
   Po zapisie powtórki, gdy biblioteka przekracza limit, najstarsze klipy (bez ulubionych i bez właśnie zapisanego)
   idą do Kosza (`logic::plan_library_cleanup`). Zabezpieczenie zasady 5: przed przeniesieniem sprawdzamy w rejestrze
