@@ -4,6 +4,7 @@
 #include <QAction>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QListWidget>
 #include <QMenu>
 #include <QUrl>
 #include <obs-module.h>
@@ -14,6 +15,7 @@
 #include "../frontend/tr_text.hpp"
 #include "../frontend/views/games_view.hpp"
 #include "../frontend/views/project_links_button.hpp"
+#include "../frontend/views/studio_view.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
 #include "test_replay_controller.hpp"
@@ -79,6 +81,24 @@ int main(int argc, char *argv[])
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
+
+	// A-01d2: the extracted view owns the native canvas and forwards source selection.
+	{
+		playtape::frontend::StudioView studio;
+		PT_CHECK(studio.canvas_container()->objectName() == "StudioCanvasFrame");
+		PT_CHECK(studio.canvas_container()->testAttribute(Qt::WA_NativeWindow));
+		PT_CHECK(studio.audio_mixer() != nullptr);
+		int selected = -1;
+		QObject::connect(&studio, &playtape::frontend::StudioView::source_selected,
+				 &studio, [&selected](int row) { selected = row; });
+		studio.sources_list()->addItem(QStringLiteral("Game Capture"));
+		studio.sources_list()->setCurrentRow(0);
+		PT_CHECK(selected == 0);
+		studio.set_sources_available(false);
+		PT_CHECK(studio.sources_list()->isHidden());
+		studio.set_sources_available(true);
+		PT_CHECK(!studio.sources_list()->isHidden());
+	}
 
 	// UX-17: project destinations and About are available without a network request.
 	{

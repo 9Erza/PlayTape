@@ -49,7 +49,7 @@
 #include "views/recent_clip_card.hpp"
 #include "views/games_view.hpp"
 #include "views/project_links_button.hpp"
-#include "views/selected_source_card.hpp"
+#include "views/studio_view.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -84,9 +84,7 @@
 #include <QAction>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
-#include <QGridLayout>
 #include <QStackedWidget>
-#include <QSplitter>
 #include <QPushButton>
 #include <QLabel>
 #include <QListWidget>
@@ -1334,365 +1332,57 @@ void PlayTapeWorkspace::setup_clips_view()
 
 void PlayTapeWorkspace::setup_studio_view()
 {
-	m_studio_view = new QWidget(this);
-	m_studio_view->setObjectName("PlayTapeStudioView");
-	m_studio_view->setAttribute(Qt::WA_StyledBackground, true);
-	m_studio_view->setStyleSheet("QWidget#PlayTapeStudioView { background-color: #0D1017; }");
-	auto *layout = new QVBoxLayout(m_studio_view);
-	layout->setContentsMargins(12, 10, 12, 12);
-	layout->setSpacing(10);
-
-	// Studio Top Bar (Profile selection, scene info, save profile)
-	m_studio_top_bar = new QFrame(m_studio_view);
-	m_studio_top_bar->setProperty("class", "PlayTapeCard");
-	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
-	m_studio_top_bar->setObjectName("PlayTapeScoped_studio_top_bar");
-	m_studio_top_bar->setStyleSheet("#PlayTapeScoped_studio_top_bar { padding: 8px 14px; background-color: #13161c; border: 1px solid #232834; border-radius: 8px; }");
-	m_studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-	auto *top_bar_layout = new QHBoxLayout(m_studio_top_bar);
-	top_bar_layout->setContentsMargins(0, 0, 0, 0);
-	top_bar_layout->setSpacing(8);
-
-	auto *profile_lbl = new QLabel(tr_text("PlayTape.Profile.Header", "Profil:"), m_studio_top_bar);
-	profile_lbl->setStyleSheet("font-weight: 700; color: #cbd5e1; font-size: 12px;");
-	top_bar_layout->addWidget(profile_lbl);
-
-	m_profile_combo = new QComboBox(m_studio_top_bar);
-	m_profile_combo->setMinimumWidth(180);
-	connect(m_profile_combo, &QComboBox::currentIndexChanged, this, &PlayTapeWorkspace::on_profile_combo_changed);
-	top_bar_layout->addWidget(m_profile_combo);
-
-	m_scene_name_label = new QLabel(tr_text("PlayTape.Studio.SceneNone", "Scena: --"), m_studio_top_bar);
-	m_scene_name_label->setMinimumWidth(110);
-	m_scene_name_label->setProperty("class", "PlayTapePill");
-	top_bar_layout->addWidget(m_scene_name_label);
-
-	m_profile_save_btn = new QPushButton(tr_text("PlayTape.Profile.Save", "Zapisz"), m_studio_top_bar);
-	m_profile_save_btn->setIcon(IconHelper::save_icon(14, QColor("#cbd5e1")));
-	m_profile_save_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_profile_save_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_save_clicked);
-	top_bar_layout->addWidget(m_profile_save_btn);
-
-	m_profile_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "Przypnij"), m_studio_top_bar);
-	m_profile_pin_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#cbd5e1")));
-	m_profile_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_profile_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
-	connect(m_profile_pin_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_pin_clicked);
-	top_bar_layout->addWidget(m_profile_pin_btn);
-
-	m_profile_new_btn = new QPushButton(tr_text("PlayTape.Profile.New", "+ Profil"), m_studio_top_bar);
-	m_profile_new_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_profile_new_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_new_clicked);
-	top_bar_layout->addWidget(m_profile_new_btn);
-
+	m_studio_view = new StudioView(this);
+	connect(m_studio_view, &StudioView::profile_index_changed, this, &PlayTapeWorkspace::on_profile_combo_changed);
+	connect(m_studio_view, &StudioView::profile_save_requested, this, &PlayTapeWorkspace::on_profile_save_clicked);
+	connect(m_studio_view, &StudioView::profile_pin_requested, this, &PlayTapeWorkspace::on_profile_pin_clicked);
+	connect(m_studio_view, &StudioView::profile_new_requested, this, &PlayTapeWorkspace::on_profile_new_clicked);
 #ifdef PLAYTAPE_DEV_TOOLS
-	m_composition_doctor_btn = new QPushButton(tr_text("PlayTape.Studio.Doctor", "Diagnostyka"), m_studio_top_bar);
-	m_composition_doctor_btn->setIcon(IconHelper::filters_icon(13, QColor("#cbd5e1")));
-	m_composition_doctor_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_composition_doctor_btn->setToolTip(tr_text("PlayTape.Studio.DoctorTooltip", "Skanuj i usuń syntetyczne karty testowe oraz zanieczyszczenia scen"));
-	connect(m_composition_doctor_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_composition_doctor_clicked);
-	top_bar_layout->addWidget(m_composition_doctor_btn);
+	connect(m_studio_view, &StudioView::composition_doctor_requested, this, &PlayTapeWorkspace::on_composition_doctor_clicked);
 #endif
-
-	m_profile_saved_indicator = new QLabel(tr_text("PlayTape.Profile.SavedNotice", "Profil zapisany!"), m_studio_top_bar);
-	m_profile_saved_indicator->setStyleSheet("color: #4ade80; font-weight: 700; font-size: 11px;");
-	m_profile_saved_indicator->setVisible(false);
-	top_bar_layout->addWidget(m_profile_saved_indicator);
-
-	top_bar_layout->addStretch(1);
-
-	// Studio Preview Toggle Button (Direct access in Studio)
-	m_studio_preview_toggle_btn = new QPushButton(m_studio_top_bar);
-	bool prev_active = Config::instance().data().preview_enabled;
-	m_studio_preview_toggle_btn->setText(prev_active ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
-	m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(prev_active, 14, prev_active ? QColor("#8178FF") : QColor("#B0BACC")));
-	m_studio_preview_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_studio_preview_toggle_btn->setCheckable(true);
-	m_studio_preview_toggle_btn->setChecked(prev_active);
-	m_studio_preview_toggle_btn->setToolTip(tr_text("PlayTape.Studio.PreviewToggleTip", "Przełącz podgląd wideo na żywo (DirectX 11 swapchain)"));
-	connect(m_studio_preview_toggle_btn, &QPushButton::clicked, this, [this]() {
-		set_preview_display_enabled(!is_preview_display_enabled());
-	});
-	top_bar_layout->addWidget(m_studio_preview_toggle_btn);
-
-	top_bar_layout->addStretch(1);
-	layout->addWidget(m_studio_top_bar);
-
-	// Main Studio Area: Canvas + Sidebar using QSplitter (M3-D)
-	m_studio_splitter = new QSplitter(Qt::Horizontal, m_studio_view);
-	m_studio_splitter->setHandleWidth(4);
-	m_studio_splitter->setStyleSheet(
-		"QSplitter::handle:horizontal {"
-		"  background-color: #232A38;"
-		"}"
-		"QSplitter::handle:horizontal:hover {"
-		"  background-color: #8178FF;"
-		"}"
-	);
-
-	// Canvas & Audio Mixer Column (M2-D)
-	auto *canvas_and_mixer_container = new QWidget(m_studio_splitter);
-	auto *canvas_and_mixer_layout = new QVBoxLayout(canvas_and_mixer_container);
-	canvas_and_mixer_layout->setContentsMargins(0, 0, 0, 0);
-	canvas_and_mixer_layout->setSpacing(8);
-
-	// Studio Canvas Frame (Holds native canvasEditor)
-	m_canvas_holder = new QFrame(canvas_and_mixer_container);
-	m_canvas_holder->setObjectName("StudioCanvasFrame");
-	m_canvas_holder->setAttribute(Qt::WA_NativeWindow, true);
-	auto *canvas_layout = new QVBoxLayout(m_canvas_holder);
-	canvas_layout->setContentsMargins(0, 0, 0, 0);
-	canvas_layout->setSpacing(0);
-
-	// Studio Preview GPU Optimization Placeholder (Default OFF)
-	m_preview_placeholder = new QWidget(m_canvas_holder);
-	m_preview_placeholder->setStyleSheet("background-color: #0D1017; border: 1px solid #232A38; border-radius: 10px;");
-	auto *ph_layout = new QVBoxLayout(m_preview_placeholder);
-	ph_layout->setAlignment(Qt::AlignCenter);
-	ph_layout->setSpacing(12);
-
-	auto *ph_icon = new QLabel(m_preview_placeholder);
-	ph_icon->setPixmap(IconHelper::eye_icon(false, 36, QColor("#8390A5")).pixmap(36, 36));
-	ph_icon->setAlignment(Qt::AlignCenter);
-	ph_layout->addWidget(ph_icon);
-
-	auto *ph_title = new QLabel(tr_text("PlayTape.Studio.PreviewPausedTitle", "Podgląd sceny wstrzymany (oszczędzanie zasobów GPU)"), m_preview_placeholder);
-	ph_title->setStyleSheet("color: #F3F5FC; font-size: 14px; font-weight: 700;");
-	ph_title->setAlignment(Qt::AlignCenter);
-	ph_title->setWordWrap(true);
-	ph_layout->addWidget(ph_title);
-
-	auto *ph_desc = new QLabel(tr_text("PlayTape.Studio.PreviewPausedDesc", "Przechwytywanie gry, bufor powtórek i sprzętowy enkoder działają w tle z pełną wydajnością."), m_preview_placeholder);
-	ph_desc->setStyleSheet("color: #8390A5; font-size: 12px;");
-	ph_desc->setAlignment(Qt::AlignCenter);
-	ph_desc->setWordWrap(true);
-	ph_layout->addWidget(ph_desc);
-
-	m_preview_enable_btn = new QPushButton(tr_text("PlayTape.Studio.PreviewEnable", "Włącz podgląd w Studio"), m_preview_placeholder);
-	m_preview_enable_btn->setIcon(IconHelper::eye_icon(true, 14, QColor("#FFFFFF")));
-	m_preview_enable_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_preview_enable_btn->setFixedWidth(200);
-	connect(m_preview_enable_btn, &QPushButton::clicked, this, [this]() {
-		set_preview_display_enabled(true);
-	});
-	ph_layout->addWidget(m_preview_enable_btn, 0, Qt::AlignCenter);
-
-	canvas_layout->addWidget(m_preview_placeholder, 1);
-	bool prev_on = Config::instance().data().preview_enabled;
-	m_preview_placeholder->setVisible(!prev_on);
-
-	// Dedicated Dynamic Test Pattern Canvas for Live Studio Verification (M4-F.3)
-	m_test_pattern_canvas = new StudioTestPatternCanvas(m_canvas_holder);
-	m_test_pattern_canvas->setVisible(false);
-	canvas_layout->addWidget(m_test_pattern_canvas, 1);
-
-	// Studio Canvas Status Hint (explains black canvas when waiting for game)
-	m_studio_canvas_hint = new QLabel(
-		tr_text("PlayTape.Studio.CanvasHint", "Podgląd kompozycji OBS Studio\n(Obraz gry pojawi się automatycznie po wykryciu okna gry lub uruchomieniu przechwytywania)"),
-		m_canvas_holder
-	);
-	m_studio_canvas_hint->setAlignment(Qt::AlignCenter);
-	m_studio_canvas_hint->setStyleSheet(
-		"color: #64748b; font-size: 13px; font-weight: 600; line-height: 1.5; "
-		"background-color: rgba(13, 16, 23, 0.85); border: 1px dashed #2d3748; "
-		"border-radius: 8px; padding: 18px 24px; margin: 24px;"
-	);
-	canvas_layout->addWidget(m_studio_canvas_hint, 0, Qt::AlignCenter);
-
-	// Dynamic Studio Preview Active HUD & Test Pattern (M4-F.2)
-	m_preview_dynamic_overlay = new QFrame(m_canvas_holder);
-	m_preview_dynamic_overlay->setStyleSheet(
-		"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(13, 16, 23, 0.95), stop:1 rgba(22, 27, 38, 0.95));"
-		"border: 1px solid #35D5A1;"
-		"border-radius: 8px;"
-		"padding: 6px 14px;"
-	);
-	auto *dyn_layout = new QHBoxLayout(m_preview_dynamic_overlay);
-	dyn_layout->setContentsMargins(10, 4, 10, 4);
-	dyn_layout->setSpacing(10);
-
-	auto *dyn_dot = new QLabel("●", m_preview_dynamic_overlay);
-	dyn_dot->setStyleSheet("color: #35D5A1; font-size: 13px; font-weight: 900;");
-	dyn_layout->addWidget(dyn_dot);
-
-	m_preview_dynamic_label = new QLabel("AKTYWNY PODGLĄD SCENY • 1920x1080 @ 60 FPS • D3D11 SWAPCHAIN LIVE • KLATKA: 1420", m_preview_dynamic_overlay); // PT_DEV_ONLY: capture-suite fixture
-	m_preview_dynamic_label->setStyleSheet("color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;");
-	m_preview_dynamic_label->setWordWrap(true);
-	dyn_layout->addWidget(m_preview_dynamic_label, 1);
-
-	auto *dyn_badge = new QLabel("DIRECTX 12 HOOK", m_preview_dynamic_overlay);
-	dyn_badge->setStyleSheet("background-color: #8B7BFF; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px;");
-	dyn_layout->addWidget(dyn_badge);
-
-	canvas_layout->addWidget(m_preview_dynamic_overlay, 0, Qt::AlignTop);
-	m_preview_dynamic_overlay->setVisible(false);
-
-	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
-
-	// Native PlayTape Audio Mixer Card (M2-D)
-	m_audio_mixer = new AudioMixerCard(canvas_and_mixer_container);
-	connect(m_audio_mixer, &AudioMixerCard::open_audio_settings_requested, this, &PlayTapeWorkspace::on_open_audio_settings_requested);
-	canvas_and_mixer_layout->addWidget(m_audio_mixer, 0);
-
-	m_studio_splitter->addWidget(canvas_and_mixer_container);
-
-	// Studio Sidebar (Sources, Selection, Controls)
-	m_studio_sidebar = new QFrame(m_studio_splitter);
-	m_studio_sidebar->setObjectName("StudioSidebar");
-	m_studio_sidebar->setMinimumWidth(285);
-	m_studio_sidebar->setMaximumWidth(520);
-	auto *side_layout = new QVBoxLayout(m_studio_sidebar);
-	side_layout->setContentsMargins(12, 12, 12, 12);
-	side_layout->setSpacing(10);
-
-	// Sidebar Title & Layer Quick Controls
-	auto *sidebar_title_row = new QHBoxLayout();
-	auto *sidebar_title = new QLabel(tr_text("PlayTape.Studio.LayersHeader", "Warstwy i Źródła"), m_studio_sidebar);
-	sidebar_title->setStyleSheet("font-size: 13px; font-weight: 700; color: #ffffff;");
-	sidebar_title_row->addWidget(sidebar_title);
-	sidebar_title_row->addStretch(1);
-
-	m_source_order_up_btn = new QPushButton(m_studio_sidebar);
-	m_source_order_up_btn->setIcon(IconHelper::arrow_up_icon(12, QColor("#cbd5e1")));
-	m_source_order_up_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_order_up_btn->setToolTip(tr_text("PlayTape.Studio.MoveUp", "Przesuń warstwę w górę"));
-	m_source_order_up_btn->setFixedWidth(32);
-	connect(m_source_order_up_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_order_up_clicked);
-	sidebar_title_row->addWidget(m_source_order_up_btn);
-
-	m_source_order_down_btn = new QPushButton(m_studio_sidebar);
-	m_source_order_down_btn->setIcon(IconHelper::arrow_down_icon(12, QColor("#cbd5e1")));
-	m_source_order_down_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_order_down_btn->setToolTip(tr_text("PlayTape.Studio.MoveDown", "Przesuń warstwę w dół"));
-	m_source_order_down_btn->setFixedWidth(32);
-	connect(m_source_order_down_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_order_down_clicked);
-	sidebar_title_row->addWidget(m_source_order_down_btn);
-
-	m_source_visible_btn = new QPushButton(m_studio_sidebar);
-	m_source_visible_btn->setIcon(IconHelper::eye_icon(true, 14, QColor("#cbd5e1")));
-	m_source_visible_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_visible_btn->setToolTip(tr_text("PlayTape.Studio.VisibleTip", "Przełącz widoczność źródła"));
-	m_source_visible_btn->setFixedWidth(32);
-	connect(m_source_visible_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_toggle_visible_clicked);
-	sidebar_title_row->addWidget(m_source_visible_btn);
-
-	m_source_lock_btn = new QPushButton(m_studio_sidebar);
-	m_source_lock_btn->setIcon(IconHelper::lock_icon(false, 14, QColor("#cbd5e1")));
-	m_source_lock_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_lock_btn->setToolTip(tr_text("PlayTape.Studio.LockTip", "Przełącz blokadę przekształceń"));
-	m_source_lock_btn->setFixedWidth(32);
-	connect(m_source_lock_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_toggle_lock_clicked);
-	sidebar_title_row->addWidget(m_source_lock_btn);
-
-	side_layout->addLayout(sidebar_title_row);
-
-	// Sources List
-	m_sources_list = new QListWidget(m_studio_sidebar);
-	m_sources_list->setProperty("class", "PlayTapeList");
-	connect(m_sources_list, &QListWidget::currentRowChanged, this, &PlayTapeWorkspace::on_source_item_selected);
-	connect(m_sources_list, &QListWidget::itemDoubleClicked, this, &PlayTapeWorkspace::on_source_item_double_clicked);
-	side_layout->addWidget(m_sources_list, 1);
-
-	// Onboarding Empty State Card
-	m_sources_empty_card = new QFrame(m_studio_sidebar);
-	m_sources_empty_card->setProperty("class", "PlayTapeCard");
-	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
-	m_sources_empty_card->setObjectName("PlayTapeScoped_sources_empty_card");
-	m_sources_empty_card->setStyleSheet("#PlayTapeScoped_sources_empty_card { background-color: #141720; border: 1px dashed #2d3748; border-radius: 8px; padding: 12px; }");
-	auto *empty_layout = new QVBoxLayout(m_sources_empty_card);
-	empty_layout->setSpacing(8);
-
-	auto *empty_title = new QLabel(tr_text("PlayTape.Studio.NoSourcesTitle", "Brak źródeł w kompozycji"), m_sources_empty_card);
-	empty_title->setStyleSheet("color: #ffffff; font-weight: 700; font-size: 13px;");
-	empty_layout->addWidget(empty_title);
-
-	auto *empty_desc = new QLabel(tr_text("PlayTape.Studio.NoSourcesDesc", "Dodaj źródła, aby przechwytywać gry lub ekran:"), m_sources_empty_card);
-	empty_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
-	empty_layout->addWidget(empty_desc);
-
-	auto *quick_grid = new QGridLayout();
-	quick_grid->setSpacing(6);
-
-	auto *btn_q_game = new QPushButton(tr_text("PlayTape.Studio.AddGame", "+ Przechwytywanie gry"), m_sources_empty_card);
-	btn_q_game->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_game, &QPushButton::clicked, [this]() { on_add_quick_source("game_capture", "Przechwytywanie gry"); });
-	quick_grid->addWidget(btn_q_game, 0, 0);
-
-	auto *btn_q_win = new QPushButton(tr_text("PlayTape.Studio.AddWindow", "+ Okno aplikacji"), m_sources_empty_card);
-	btn_q_win->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_win, &QPushButton::clicked, [this]() { on_add_quick_source("window_capture", "Przechwytywanie okna"); });
-	quick_grid->addWidget(btn_q_win, 0, 1);
-
-	auto *btn_q_mon = new QPushButton(tr_text("PlayTape.Studio.AddDisplay", "+ Cały ekran"), m_sources_empty_card);
-	btn_q_mon->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_mon, &QPushButton::clicked, [this]() { on_add_quick_source("monitor_capture", "Przechwytywanie ekranu"); });
-	quick_grid->addWidget(btn_q_mon, 1, 0);
-
-	auto *btn_q_cam = new QPushButton(tr_text("PlayTape.Studio.AddCamera", "+ Kamera"), m_sources_empty_card);
-	btn_q_cam->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_cam, &QPushButton::clicked, [this]() { on_add_quick_source("dshow_input", "Kamera"); });
-	quick_grid->addWidget(btn_q_cam, 1, 1);
-
-	auto *btn_q_img = new QPushButton(tr_text("PlayTape.Studio.AddImage", "+ Obraz"), m_sources_empty_card);
-	btn_q_img->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_img, &QPushButton::clicked, [this]() { on_add_quick_source("image_source", "Obraz"); });
-	quick_grid->addWidget(btn_q_img, 2, 0);
-
-	auto *btn_q_txt = new QPushButton(tr_text("PlayTape.Studio.AddText", "+ Tekst"), m_sources_empty_card);
-	btn_q_txt->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_txt, &QPushButton::clicked, [this]() { on_add_quick_source("text_gdiplus_v2", "Tekst"); });
-	quick_grid->addWidget(btn_q_txt, 2, 1);
-
-	empty_layout->addLayout(quick_grid);
-	side_layout->addWidget(m_sources_empty_card);
-	m_sources_empty_card->setVisible(false);
-
-	// Source Management Row (Prominent Add + Actions)
-	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło do sceny"), m_studio_sidebar);
-	add_source_btn->setProperty("class", "PlayTapePrimaryBtn");
-	add_source_btn->setMinimumHeight(32);
-	connect(add_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_add_menu_requested);
-	side_layout->addWidget(add_source_btn);
-
-	auto *src_mgmt_row = new QHBoxLayout();
-	src_mgmt_row->setSpacing(8);
-
-	m_source_rename_btn = new QPushButton(tr_text("PlayTape.Studio.RenameSource", "Zmień nazwę"), m_studio_sidebar);
-	m_source_rename_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_rename_btn->setToolTip(tr_text("PlayTape.Studio.RenameTooltip", "Zmień nazwę zaznaczonego źródła"));
-	connect(m_source_rename_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_rename_clicked);
-	src_mgmt_row->addWidget(m_source_rename_btn, 1);
-
-	m_remove_source_btn = new QPushButton(tr_text("PlayTape.Studio.RemoveSource", "Usuń"), m_studio_sidebar);
-	m_remove_source_btn->setProperty("class", "PlayTapeDangerBtn");
-	m_remove_source_btn->setToolTip(tr_text("PlayTape.Studio.RemoveTooltip", "Usuń zaznaczone źródło z kompozycji"));
-	connect(m_remove_source_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_remove_clicked);
-	src_mgmt_row->addWidget(m_remove_source_btn, 1);
-
-	side_layout->addLayout(src_mgmt_row);
-
-	// Selected Source Properties & Transform Card (A-01d1 widget)
-	m_selected_source_card = new SelectedSourceCard(m_studio_sidebar);
-	connect(m_selected_source_card, &SelectedSourceCard::fit_requested, this, &PlayTapeWorkspace::on_transform_fit_clicked);
-	connect(m_selected_source_card, &SelectedSourceCard::center_requested, this, &PlayTapeWorkspace::on_transform_center_clicked);
-	connect(m_selected_source_card, &SelectedSourceCard::stretch_requested, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
-	connect(m_selected_source_card, &SelectedSourceCard::reset_requested, this, &PlayTapeWorkspace::on_transform_reset_clicked);
-	connect(m_selected_source_card, &SelectedSourceCard::properties_requested, this, &PlayTapeWorkspace::on_source_properties_clicked);
-	connect(m_selected_source_card, &SelectedSourceCard::filters_requested, this, &PlayTapeWorkspace::on_source_filters_clicked);
-	side_layout->addWidget(m_selected_source_card);
-
-	m_studio_splitter->addWidget(m_studio_sidebar);
-	m_studio_splitter->setStretchFactor(0, 3);
-	m_studio_splitter->setStretchFactor(1, 1);
-	m_studio_splitter->setSizes({800, 380});
-
-	connect(m_studio_splitter, &QSplitter::splitterMoved, this, [this](int, int) {
+	connect(m_studio_view, &StudioView::audio_settings_requested, this, &PlayTapeWorkspace::on_open_audio_settings_requested);
+	connect(m_studio_view, &StudioView::source_up_requested, this, &PlayTapeWorkspace::on_source_order_up_clicked);
+	connect(m_studio_view, &StudioView::source_down_requested, this, &PlayTapeWorkspace::on_source_order_down_clicked);
+	connect(m_studio_view, &StudioView::source_visibility_requested, this, &PlayTapeWorkspace::on_source_toggle_visible_clicked);
+	connect(m_studio_view, &StudioView::source_lock_requested, this, &PlayTapeWorkspace::on_source_toggle_lock_clicked);
+	connect(m_studio_view, &StudioView::source_selected, this, &PlayTapeWorkspace::on_source_item_selected);
+	connect(m_studio_view, &StudioView::source_double_clicked, this, &PlayTapeWorkspace::on_source_item_double_clicked);
+	connect(m_studio_view, &StudioView::source_menu_requested, this, &PlayTapeWorkspace::on_source_add_menu_requested);
+	connect(m_studio_view, &StudioView::source_rename_requested, this, &PlayTapeWorkspace::on_source_rename_clicked);
+	connect(m_studio_view, &StudioView::source_remove_requested, this, &PlayTapeWorkspace::on_source_remove_clicked);
+	connect(m_studio_view, &StudioView::fit_requested, this, &PlayTapeWorkspace::on_transform_fit_clicked);
+	connect(m_studio_view, &StudioView::center_requested, this, &PlayTapeWorkspace::on_transform_center_clicked);
+	connect(m_studio_view, &StudioView::stretch_requested, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
+	connect(m_studio_view, &StudioView::reset_requested, this, &PlayTapeWorkspace::on_transform_reset_clicked);
+	connect(m_studio_view, &StudioView::properties_requested, this, &PlayTapeWorkspace::on_source_properties_clicked);
+	connect(m_studio_view, &StudioView::filters_requested, this, &PlayTapeWorkspace::on_source_filters_clicked);
+	connect(m_studio_view, &StudioView::quick_source_requested, this, &PlayTapeWorkspace::on_add_quick_source);
+	connect(m_studio_view, &StudioView::preview_requested, this, &PlayTapeWorkspace::set_preview_display_enabled);
+	connect(m_studio_view, &StudioView::preview_size_changed, this, []() {
 		if (s_main_window && Config::instance().data().preview_enabled) {
 			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
 		}
 	});
+}
 
-	layout->addWidget(m_studio_splitter, 1);
+QWidget *PlayTapeWorkspace::studio_canvas_container() const
+{
+	return m_studio_view ? m_studio_view->canvas_container() : nullptr;
+}
+
+StudioTestPatternCanvas *PlayTapeWorkspace::test_pattern_canvas() const
+{
+	return m_studio_view ? m_studio_view->test_pattern_canvas() : nullptr;
+}
+
+AudioMixerCard *PlayTapeWorkspace::audio_mixer() const
+{
+	return m_studio_view ? m_studio_view->audio_mixer() : nullptr;
+}
+
+QListWidget *PlayTapeWorkspace::sources_list() const
+{
+	return m_studio_view ? m_studio_view->sources_list() : nullptr;
 }
 
 void PlayTapeWorkspace::setup_settings_view()
@@ -1790,13 +1480,13 @@ void PlayTapeWorkspace::setup_settings_view()
 	// Card 3: Audio & Microphone Settings (M2-D) - A-01a page
 	m_audio_settings_page = new AudioSettingsPage(content);
 	connect(m_audio_settings_page, &AudioSettingsPage::mixer_changed, this, [this]() {
-		if (m_audio_mixer) {
-			m_audio_mixer->refresh_mixer_state();
+		if (auto *mixer = audio_mixer()) {
+			mixer->refresh_mixer_state();
 		}
 	});
 	connect(m_audio_settings_page, &AudioSettingsPage::advanced_filters_requested, this, [this]() {
-		if (m_audio_mixer) {
-			m_audio_mixer->on_mic_filters_clicked();
+		if (auto *mixer = audio_mixer()) {
+			mixer->on_mic_filters_clicked();
 		}
 	});
 
@@ -1888,8 +1578,8 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 
 	if (tab != WorkspaceTab::Studio) {
 		// Suspend preview rendering and audio peak meters when not on Studio tab to save CPU and GPU cycles
-		if (m_audio_mixer) {
-			m_audio_mixer->set_meter_updates_enabled(false);
+		if (auto *mixer = audio_mixer()) {
+			mixer->set_meter_updates_enabled(false);
 		}
 		if (s_main_window) {
 			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
@@ -1899,8 +1589,8 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 		}
 	} else {
 		// In Studio: resume audio peak meters and respect preview_enabled setting
-		if (m_audio_mixer) {
-			m_audio_mixer->set_meter_updates_enabled(true);
+		if (auto *mixer = audio_mixer()) {
+			mixer->set_meter_updates_enabled(true);
 		}
 		bool prev_enabled = Config::instance().data().preview_enabled;
 		if (s_main_window) {
@@ -1916,14 +1606,7 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 				s_canvas_editor->update();
 			}
 		}
-		if (m_preview_placeholder) {
-			m_preview_placeholder->setVisible(!prev_enabled);
-		}
-		if (m_studio_preview_toggle_btn) {
-			m_studio_preview_toggle_btn->setChecked(prev_enabled);
-			m_studio_preview_toggle_btn->setText(prev_enabled ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
-			m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(prev_enabled, 14, prev_enabled ? QColor("#8178FF") : QColor("#B0BACC")));
-		}
+		m_studio_view->set_preview_enabled(prev_enabled);
 	}
 
 	if (tab == WorkspaceTab::Clips) {
@@ -1960,9 +1643,6 @@ void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 			s_canvas_editor->update();
 		}
 	}
-	if (m_preview_placeholder) {
-		m_preview_placeholder->setVisible(!enable);
-	}
 	Config::instance().update([&](ConfigData &d) { d.preview_enabled = enable; });
 	if (m_preview_toggle_btn) {
 		m_preview_toggle_btn->setChecked(enable);
@@ -1970,10 +1650,8 @@ void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 		                                     : tr_text("PlayTape.Header.PreviewDisabled", "Podgląd wideo: Wył"));
 		m_preview_toggle_btn->setIcon(IconHelper::eye_icon(enable, 14, enable ? QColor("#8178FF") : QColor("#B0BACC")));
 	}
-	if (m_studio_preview_toggle_btn) {
-		m_studio_preview_toggle_btn->setChecked(enable);
-		m_studio_preview_toggle_btn->setText(enable ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
-		m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(enable, 14, enable ? QColor("#8178FF") : QColor("#B0BACC")));
+	if (m_studio_view) {
+		m_studio_view->set_preview_enabled(enable);
 	}
 }
 
@@ -1996,8 +1674,8 @@ void PlayTapeWorkspace::refresh_status()
 		m_diagnostics_page->refresh();
 	}
 	m_smart_clips_page->refresh_state();
-	if (m_audio_mixer) {
-		m_audio_mixer->refresh_mixer_state();
+	if (auto *mixer = audio_mixer()) {
+		mixer->refresh_mixer_state();
 	}
 }
 
@@ -2084,7 +1762,7 @@ void PlayTapeWorkspace::update_capture_status_ui()
 	}
 
 	// P1: Hide canvas waiting hint if frames are actively acquired or visible sources exist
-	if (m_studio_canvas_hint) {
+	if (m_studio_view) {
 		bool has_active_video = (cap_status.state == core::CaptureState::Capturing) ||
 		                        (cap_status.has_active_frames) ||
 		                        (cap_status.is_hooked && cap_status.width > 0 && cap_status.height > 0);
@@ -2099,7 +1777,7 @@ void PlayTapeWorkspace::update_capture_status_ui()
 				}
 			}
 		}
-		m_studio_canvas_hint->setVisible(!has_active_video);
+		m_studio_view->set_canvas_hint_visible(!has_active_video);
 	}
 	// Pin buttons
 	bool pinned = active_p.is_pinned;
@@ -2108,10 +1786,8 @@ void PlayTapeWorkspace::update_capture_status_ui()
 		? "background-color: rgba(234, 179, 8, 0.2); border: 1px solid #eab308; color: #facc15; font-weight: 700;"
 		: "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
 
-	if (m_profile_pin_btn) {
-		m_profile_pin_btn->setText(pin_text);
-		m_profile_pin_btn->setIcon(IconHelper::pin_icon(pinned, 13, pinned ? QColor("#facc15") : QColor("#94a3b8")));
-		m_profile_pin_btn->setStyleSheet(pin_style);
+	if (m_studio_view) {
+		m_studio_view->set_profile_pin(pinned, pin_text, pin_style);
 	}
 }
 
@@ -2174,13 +1850,14 @@ void PlayTapeWorkspace::update_replay_status_ui()
 }
 void PlayTapeWorkspace::refresh_profiles_list()
 {
-	if (m_syncing_profiles || !m_profile_combo) {
+	if (m_syncing_profiles || !m_studio_view) {
 		return;
 	}
 
 	m_syncing_profiles = true;
-	m_profile_combo->blockSignals(true);
-	m_profile_combo->clear();
+	auto *combo = m_studio_view->profile_combo();
+	combo->blockSignals(true);
+	combo->clear();
 
 	auto &mgr = ServiceManager::instance().profile_manager();
 	auto profiles = mgr.profiles();
@@ -2197,14 +1874,14 @@ void PlayTapeWorkspace::refresh_profiles_list()
 		}
 		display_text += QString(" (%1)").arg(QString::fromStdString(p.scene_name));
 
-		m_profile_combo->addItem(display_text, QString::fromStdString(p.profile_id));
+		combo->addItem(display_text, QString::fromStdString(p.profile_id));
 		if (p.profile_id == active_id) {
 			selected_idx = static_cast<int>(i);
 		}
 	}
 
-	m_profile_combo->setCurrentIndex(selected_idx);
-	m_profile_combo->blockSignals(false);
+	combo->setCurrentIndex(selected_idx);
+	combo->blockSignals(false);
 	m_syncing_profiles = false;
 }
 
@@ -2334,8 +2011,8 @@ void PlayTapeWorkspace::handle_scene_item_selected(obs_sceneitem_t *item)
 		}
 	}
 
-	if (found_row >= 0 && found_row != m_sources_list->currentRow()) {
-		m_sources_list->setCurrentRow(found_row);
+	if (found_row >= 0 && found_row != sources_list()->currentRow()) {
+		sources_list()->setCurrentRow(found_row);
 	}
 	update_selected_source_properties(item);
 	m_syncing_selection = false;
@@ -2359,7 +2036,7 @@ void PlayTapeWorkspace::handle_scene_item_deselected(obs_sceneitem_t *)
 
 void PlayTapeWorkspace::handle_scene_item_transformed(obs_sceneitem_t *item)
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		if (m_current_scene_items[row] == item) {
 			update_selected_source_properties(item);
@@ -2386,16 +2063,16 @@ void PlayTapeWorkspace::handle_scene_structure_changed()
 
 void PlayTapeWorkspace::refresh_sources_list()
 {
-	m_sources_list->blockSignals(true);
-	int prev_row = m_sources_list->currentRow();
+	sources_list()->blockSignals(true);
+	int prev_row = sources_list()->currentRow();
 
-	m_sources_list->clear();
+	sources_list()->clear();
 	m_current_scene_items.clear();
 
 	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
 	if (!current_scene_source) {
-		m_scene_name_label->setText(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  --");
-		m_sources_list->blockSignals(false);
+		m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  --");
+		sources_list()->blockSignals(false);
 		update_selected_source_properties(nullptr);
 		disconnect_scene_signals();
 		return;
@@ -2404,7 +2081,7 @@ void PlayTapeWorkspace::refresh_sources_list()
 	connect_scene_signals(current_scene_source);
 
 	const char *scene_name = obs_source_get_name(current_scene_source);
-	m_scene_name_label->setText(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  " + QString::fromUtf8(scene_name));
+	m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  " + QString::fromUtf8(scene_name));
 
 	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
 	obs_sceneitem_t *first_selected = nullptr;
@@ -2414,7 +2091,7 @@ void PlayTapeWorkspace::refresh_sources_list()
 			std::vector<obs_sceneitem_t *> *items;
 			QListWidget *list;
 			obs_sceneitem_t **selected_out;
-		} ctx{&m_current_scene_items, m_sources_list, &first_selected};
+		} ctx{&m_current_scene_items, sources_list(), &first_selected};
 
 		obs_scene_enum_items(
 			scene,
@@ -2450,60 +2127,30 @@ void PlayTapeWorkspace::refresh_sources_list()
 	if (first_selected) {
 		for (size_t i = 0; i < m_current_scene_items.size(); ++i) {
 			if (m_current_scene_items[i] == first_selected) {
-				m_sources_list->setCurrentRow(static_cast<int>(i));
+				sources_list()->setCurrentRow(static_cast<int>(i));
 				break;
 			}
 		}
 		update_selected_source_properties(first_selected);
 	} else if (prev_row >= 0 && prev_row < static_cast<int>(m_current_scene_items.size())) {
-		m_sources_list->setCurrentRow(prev_row);
+		sources_list()->setCurrentRow(prev_row);
 		update_selected_source_properties(m_current_scene_items[prev_row]);
 	} else if (!m_current_scene_items.empty()) {
-		m_sources_list->setCurrentRow(0);
+		sources_list()->setCurrentRow(0);
 		update_selected_source_properties(m_current_scene_items[0]);
 	} else {
 		update_selected_source_properties(nullptr);
 	}
 
 	bool has_sources = !m_current_scene_items.empty();
-	if (m_sources_empty_card) m_sources_empty_card->setVisible(!has_sources);
-	if (m_sources_list) m_sources_list->setVisible(has_sources);
+	m_studio_view->set_sources_available(has_sources);
 
-	m_sources_list->blockSignals(false);
+	sources_list()->blockSignals(false);
 }
 
 void PlayTapeWorkspace::update_selected_source_properties(obs_sceneitem_t *item)
 {
-	if (m_selected_source_card) {
-		m_selected_source_card->set_item(item);
-	}
-
-	if (!item) {
-		m_source_order_up_btn->setEnabled(false);
-		m_source_order_down_btn->setEnabled(false);
-		m_source_visible_btn->setEnabled(false);
-		m_source_visible_btn->setIcon(IconHelper::eye_icon(false, 14, QColor("#64748b")));
-		m_source_lock_btn->setEnabled(false);
-		m_source_lock_btn->setIcon(IconHelper::lock_icon(false, 14, QColor("#64748b")));
-		m_source_rename_btn->setEnabled(false);
-		if (m_remove_source_btn) m_remove_source_btn->setEnabled(false);
-		return;
-	}
-
-	obs_source_t *source = obs_sceneitem_get_source(item);
-	bool visible = obs_sceneitem_visible(item);
-	bool locked = obs_sceneitem_locked(item);
-
-	m_source_order_up_btn->setEnabled(true);
-	m_source_order_down_btn->setEnabled(true);
-	m_source_visible_btn->setEnabled(true);
-	m_source_visible_btn->setIcon(
-		IconHelper::eye_icon(visible, 14, visible ? QColor("#cbd5e1") : QColor("#ef4444")));
-	m_source_lock_btn->setEnabled(true);
-	m_source_lock_btn->setIcon(
-		IconHelper::lock_icon(locked, 14, locked ? QColor("#facc15") : QColor("#cbd5e1")));
-	m_source_rename_btn->setEnabled(source != nullptr);
-	if (m_remove_source_btn) m_remove_source_btn->setEnabled(true);
+	m_studio_view->set_selected_source(item);
 }
 void PlayTapeWorkspace::refresh_clips_library()
 {
@@ -2738,7 +2385,7 @@ void PlayTapeWorkspace::on_profile_combo_changed(int index)
 		return;
 	}
 
-	QString profile_id = m_profile_combo->itemData(index).toString();
+	QString profile_id = m_studio_view->profile_combo()->itemData(index).toString();
 	if (!profile_id.isEmpty()) {
 		ServiceManager::instance().profile_manager().apply_profile(profile_id.toStdString());
 		refresh_sources_list();
@@ -2762,10 +2409,7 @@ void PlayTapeWorkspace::on_profile_save_clicked()
 
 	obs_frontend_save();
 
-	m_profile_saved_indicator->setVisible(true);
-	QTimer::singleShot(2500, this, [this]() {
-		m_profile_saved_indicator->setVisible(false);
-	});
+	m_studio_view->show_profile_saved();
 
 	refresh_profiles_list();
 }
@@ -2838,7 +2482,7 @@ void PlayTapeWorkspace::on_source_item_double_clicked(QListWidgetItem *)
 
 void PlayTapeWorkspace::on_source_toggle_visible_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		if (item) {
@@ -2852,7 +2496,7 @@ void PlayTapeWorkspace::on_source_toggle_visible_clicked()
 
 void PlayTapeWorkspace::on_source_toggle_lock_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		if (item) {
@@ -2866,7 +2510,7 @@ void PlayTapeWorkspace::on_source_toggle_lock_clicked()
 
 void PlayTapeWorkspace::on_source_order_up_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		if (item) {
@@ -2879,7 +2523,7 @@ void PlayTapeWorkspace::on_source_order_up_clicked()
 
 void PlayTapeWorkspace::on_source_order_down_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		if (item) {
@@ -3018,7 +2662,7 @@ void PlayTapeWorkspace::on_source_add_menu_requested()
 
 void PlayTapeWorkspace::on_source_remove_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		if (item) {
@@ -3043,7 +2687,7 @@ void PlayTapeWorkspace::on_source_remove_clicked()
 
 void PlayTapeWorkspace::on_source_rename_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
@@ -3069,7 +2713,7 @@ void PlayTapeWorkspace::on_source_rename_clicked()
 
 void PlayTapeWorkspace::on_source_properties_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
@@ -3081,7 +2725,7 @@ void PlayTapeWorkspace::on_source_properties_clicked()
 
 void PlayTapeWorkspace::on_source_filters_clicked()
 {
-	int row = m_sources_list->currentRow();
+	int row = sources_list()->currentRow();
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
@@ -3093,7 +2737,7 @@ void PlayTapeWorkspace::on_source_filters_clicked()
 
 obs_sceneitem_t *PlayTapeWorkspace::get_active_or_selected_scene_item() const
 {
-	int row = m_sources_list ? m_sources_list->currentRow() : -1;
+	int row = sources_list() ? sources_list()->currentRow() : -1;
 	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
 		return m_current_scene_items[row];
 	}
@@ -3337,27 +2981,12 @@ void PlayTapeWorkspace::update_recent_clip_display()
 
 void PlayTapeWorkspace::set_preview_dynamic_overlay_visible(bool visible)
 {
-	if (m_preview_dynamic_overlay) {
-		m_preview_dynamic_overlay->setVisible(visible);
-		if (visible) {
-			m_preview_dynamic_overlay->raise();
-		}
-	}
-	set_dynamic_test_pattern_enabled(visible);
+	m_studio_view->set_preview_dynamic_overlay_visible(visible);
 }
 
 void PlayTapeWorkspace::set_dynamic_test_pattern_enabled(bool enabled)
 {
-	if (m_test_pattern_canvas) {
-		m_test_pattern_canvas->setVisible(enabled);
-		if (enabled) {
-			m_test_pattern_canvas->raise();
-			m_test_pattern_canvas->update();
-		}
-	}
-	if (m_preview_placeholder && enabled) {
-		m_preview_placeholder->setVisible(false);
-	}
+	m_studio_view->set_dynamic_test_pattern_enabled(enabled);
 }
 
 void PlayTapeWorkspace::apply_ui_state_snapshot(
@@ -3591,8 +3220,8 @@ void PlayTapeWorkspace::on_window_hidden_to_tray()
 	if (s_main_window) {
 		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
 	}
-	if (m_audio_mixer) {
-		m_audio_mixer->set_meter_updates_enabled(false);
+	if (auto *mixer = audio_mixer()) {
+		mixer->set_meter_updates_enabled(false);
 	}
 	if (m_clip_editor_widget) {
 		m_clip_editor_widget->unload_clip();
@@ -3614,8 +3243,8 @@ void PlayTapeWorkspace::on_window_restored_from_tray()
 			}
 		}
 	}
-	if (m_audio_mixer) {
-		m_audio_mixer->set_meter_updates_enabled(true);
+	if (auto *mixer = audio_mixer()) {
+		mixer->set_meter_updates_enabled(true);
 	}
 	if (m_refresh_timer) {
 		m_refresh_timer->setInterval(1000); // Restore normal 1 Hz refresh

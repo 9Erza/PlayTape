@@ -288,7 +288,11 @@
   cały widok Gier → `GamesView` (karta aktywnej gry, dashboard, puste stany, demo hooki).
 - **A-01d** `frontend/views/studio_view.cpp` (logika przenoszenia `canvasEditor`).
   **A-01d1 (zrobione, PR #10):** karta zaznaczonego źródła → `SelectedSourceCard`
-  (labelki, transformacje, właściwości/filtry). Reszta Studio w workspace.
+  (labelki, transformacje, właściwości/filtry).
+  **A-01d2 (zrobione, [PR #86](https://github.com/9Erza/PlayTape/pull/86)):** płótno, panel boczny
+  i pasek profilu → `StudioView`. Zrzuty przed i po są identyczne w 1280×720 i 1920×1080.
+  **A-01d3:** przenieść akcje dodawania, edycji i przekształceń źródła. W workspace pozostaje cykl
+  życia OBS i przekazywanie zdarzeń. Kryterium: `playtape_workspace.cpp` poniżej 3 000 linii.
 - **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
   `setStyleSheet` z kolorami; `objectName`/właściwości dynamiczne zamiast stylów w kodzie.
 - **Akceptacja:** [ ] `playtape_workspace.cpp` < 1 500 linii po całej serii; [ ] zrzuty przed/po

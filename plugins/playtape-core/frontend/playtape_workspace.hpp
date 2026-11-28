@@ -9,7 +9,6 @@
 
 #include "../core/capture_state_manager.hpp"
 #include "../core/replay_models.hpp"
-#include "studio_test_pattern_canvas.hpp"
 
 class QMainWindow;
 class QStackedWidget;
@@ -23,7 +22,6 @@ class QCheckBox;
 class QComboBox;
 class QTimer;
 class QAction;
-class QSplitter;
 
 namespace playtape::frontend {
 
@@ -39,7 +37,8 @@ class SmartClipsSettingsPage;
 class RecordingSettingsPage;
 class RecentClipCard;
 class GamesView;
-class SelectedSourceCard;
+class StudioView;
+class StudioTestPatternCanvas;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -77,11 +76,11 @@ public:
 	QSize minimumSizeHint() const override { return QSize(960, 540); }
 	QSize sizeHint() const override { return QSize(1280, 800); }
 
-	QWidget *studio_canvas_container() const { return m_canvas_holder; }
-	StudioTestPatternCanvas *test_pattern_canvas() const { return m_test_pattern_canvas; }
+	QWidget *studio_canvas_container() const;
+	StudioTestPatternCanvas *test_pattern_canvas() const;
 	void set_dynamic_test_pattern_enabled(bool enabled);
-	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
-	QListWidget *sources_list() const { return m_sources_list; }
+	AudioMixerCard *audio_mixer() const;
+	QListWidget *sources_list() const;
 
 	// M3-E Window control
 	void show_and_activate_window();
@@ -273,33 +272,9 @@ private:
 	// Clip Editor View (M3-A)
 	ClipEditorWidget *m_clip_editor_widget = nullptr;
 
-	// Studio View
-	QWidget *m_studio_view = nullptr;
-	QFrame *m_studio_top_bar = nullptr;
-	QComboBox *m_profile_combo = nullptr;
-	QPushButton *m_profile_save_btn = nullptr;
-	QPushButton *m_profile_new_btn = nullptr;
-	QPushButton *m_profile_pin_btn = nullptr;
-	QPushButton *m_composition_doctor_btn = nullptr;
-	QLabel *m_profile_saved_indicator = nullptr;
-
-	QSplitter *m_studio_splitter = nullptr;
-	QFrame *m_canvas_holder = nullptr;
-	QLabel *m_studio_canvas_hint = nullptr;
-	QFrame *m_studio_sidebar = nullptr;
-	QLabel *m_scene_name_label = nullptr;
-	QListWidget *m_sources_list = nullptr;
-	QFrame *m_sources_empty_card = nullptr;
-	QPushButton *m_source_order_up_btn = nullptr;
-	QPushButton *m_source_order_down_btn = nullptr;
-	QPushButton *m_source_visible_btn = nullptr;
-	QPushButton *m_source_lock_btn = nullptr;
-	QPushButton *m_source_rename_btn = nullptr;
-	QPushButton *m_remove_source_btn = nullptr;
+	// Studio view widgets live in StudioView. Workspace still owns OBS scene subscriptions.
+	StudioView *m_studio_view = nullptr;
 	std::vector<obs_sceneitem_t *> m_current_scene_items;
-
-	// Selected source properties card (A-01d1: extracted)
-	SelectedSourceCard *m_selected_source_card = nullptr;
 
 	// Settings View
 	QWidget *m_settings_view = nullptr;
@@ -308,13 +283,6 @@ private:
 
 	// Recording page (A-01a: page extracted to frontend/views/settings/)
 	RecordingSettingsPage *m_recording_page = nullptr;
-
-	// M4-E Studio Preview GPU Optimization Placeholder
-	QWidget *m_preview_placeholder = nullptr;
-	QPushButton *m_preview_enable_btn = nullptr;
-	QPushButton *m_studio_preview_toggle_btn = nullptr;
-	QFrame *m_preview_dynamic_overlay = nullptr;
-	QLabel *m_preview_dynamic_label = nullptr;
 
 	// M4-E Recording Engine & Profiles View (A-01a: moved to RecordingSettingsPage)
 
@@ -332,10 +300,6 @@ private:
 
 	// Hotkeys Settings (A-01a: page extracted to frontend/views/settings/)
 	HotkeysSettingsPage *m_hotkeys_page = nullptr;
-
-	// Studio Audio Mixer Card (M2-D)
-	AudioMixerCard *m_audio_mixer = nullptr;
-	StudioTestPatternCanvas *m_test_pattern_canvas = nullptr;
 
 	// Periodic timer & Fixture state
 	QTimer *m_refresh_timer = nullptr;
