@@ -9,6 +9,8 @@
 #include <QKeyEvent>
 #include "native_video_player.hpp"
 
+class QStackedWidget;
+
 namespace playtape::frontend {
 
 class ClipTimelineWidget;
@@ -71,6 +73,7 @@ private slots:
 private:
 	qint64 m_frame_ms = 17; // ED-01: one frame at the clip's FPS (default 60 FPS)
 	void setup_ui();
+	void update_controls();
 	void update_time_display();
 	void update_range_display();
 	void probe_media_info(const QString &file_path);
@@ -83,6 +86,10 @@ private:
 
 	// Native FFmpeg Player
 	NativeVideoPlayer *m_native_player = nullptr;
+	QStackedWidget *m_preview_stack = nullptr;
+	QLabel *m_preview_empty = nullptr;
+	QWidget *m_transport = nullptr;
+	QWidget *m_timeline_panel = nullptr;
 
 	// UI Controls
 	QPushButton *m_back_btn = nullptr;
@@ -105,6 +112,11 @@ private:
 	QPushButton *m_mark_out_btn = nullptr;
 	QPushButton *m_reset_range_btn = nullptr;
 	QLabel *m_range_label = nullptr;
+	QLabel *m_estimate_label = nullptr;
+	QPushButton *m_preview_range_btn = nullptr;
+	bool m_export_running = false;
+	bool m_cancel_requested = false;
+	QString m_exported_path;
 
 	// Export UI
 	QComboBox *m_export_preset_combo = nullptr;
@@ -113,6 +125,7 @@ private:
 	QProgressBar *m_export_progress = nullptr;
 	QLabel *m_export_status_lbl = nullptr;
 	QPushButton *m_export_cancel_btn = nullptr;
+	QPushButton *m_copy_export_btn = nullptr;
 };
 
 } // namespace playtape::frontend

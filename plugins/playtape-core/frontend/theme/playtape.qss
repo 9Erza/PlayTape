@@ -955,6 +955,91 @@ QPushButton.PlayTapeClipAction:hover {
 }
 
 /* Clip editor */
+QFrame#PlayTapeEditorScreen,
+QFrame#PlayTapeEditorTimeline,
+QFrame#PlayTapeEditorInspector {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 10px;
+}
+
+QFrame#PlayTapeEditorTransport {
+    background-color: @surface@;
+    border-top: 1px solid @stroke@;
+}
+
+QLabel#PlayTapeEditorEmptyPreview {
+    background-color: #14131B;
+    color: @textSecondary@;
+    font-size: 15px;
+    padding: 20px;
+}
+
+QFrame#PlayTapeEditorDivider {
+    background-color: @stroke@;
+}
+
+QLabel.PlayTapeEditorSectionHeading {
+    color: @text@;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+QLabel#PlayTapeEditorFileMeta,
+QLabel#PlayTapeEditorEstimate,
+QLabel#PlayTapeEditorExportStatus {
+    color: @textSecondary@;
+    font-size: 12px;
+}
+
+QPushButton.PlayTapeTransportButton,
+QPushButton.PlayTapeTransportPrimary {
+    color: @text@;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0;
+}
+
+QPushButton.PlayTapeTransportPrimary {
+    background-color: #6850CD;
+    border-color: #8D77EA;
+}
+
+QPushButton.PlayTapeTransportButton:hover,
+QPushButton.PlayTapeTransportPrimary:hover {
+    background-color: @hover@;
+    border-color: @strokeHover@;
+}
+
+QPushButton.PlayTapeTransportButton:focus,
+QPushButton.PlayTapeTransportPrimary:focus {
+    border-color: #CAB8FF;
+}
+
+QPushButton.PlayTapeTransportButton:disabled,
+QPushButton.PlayTapeTransportPrimary:disabled {
+    background-color: @surface@;
+    border-color: transparent;
+    color: @textMuted@;
+}
+
+QProgressBar#PlayTapeEditorExportProgress {
+    background-color: @control@;
+    color: @text@;
+    border: 1px solid @stroke@;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 11px;
+}
+
+QProgressBar#PlayTapeEditorExportProgress::chunk {
+    background-color: #6850CD;
+    border-radius: 4px;
+}
+
 QLabel#PlayTapeEditorHeading,
 QLabel#PlayTapeEditorPresetLabel,
 QLabel#PlayTapeEditorAudioLabel,
