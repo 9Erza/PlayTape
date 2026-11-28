@@ -107,7 +107,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | D-01b1 | Gry z GOG i Ubisoft Connect (rejestr) w katalogu (PR #62; na Eryk-PC brak takich gier → 0, wykrywanie NOT TESTED) | P1 | M | T-02 |
 | ⬜ | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX `GetPackageFamilyName`) | P2 | M | D-01b1 |
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
-| ⬜ | L-01 | Skan biblioteki w tle | P1 | M | R-04 |
+| 🧪 | L-01 | Skan biblioteki w tle: lista plików od razu, ffprobe asynchronicznie (max 2), zapis/odświeżenie partiami co 500 ms (PR #64; 200 plików: 22 ms; duży folder u właściciela NOT TESTED) | P1 | M | R-04 |
 | 🧪 | L-02a | Nazwy klipów z grą i datą (przełącznik w Ustawieniach → Nagrywanie) (PR #48; zmiana nazwy w grze NOT TESTED) | P2 | S | R-04 |
 | ⬜ | L-02b | Opcjonalne foldery per gra, zapis indeksu przez `QSaveFile`, kategoria „inne” jako klucz lokalizacji (migracja) | P2 | M | L-02a |
 | 🧪 | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) + „Kopiuj plik” po eksporcie (PR #47; polecenie ffmpeg sprawdzone ręcznie: 56 s → 5,4 MB) | P2 | M | E-01 |
