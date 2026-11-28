@@ -79,6 +79,8 @@
 #include <util/bmem.h>
 #include <util/config-file.h>
 
+#include <QApplication>
+#include <QDialog>
 #include <QMainWindow>
 #include <QSystemTrayIcon>
 #include <QDockWidget>
@@ -2802,6 +2804,15 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 
 	update_window_title();
 }
+void PlayTapeWorkspace::style_source_dialog(QDialog *dialog)
+{
+	dialog->setWindowIcon(qApp->windowIcon());
+	dialog->setStyleSheet(get_source_dialog_stylesheet());
+	if (property("playTapeGrabbingSourceDialogs").toBool()) {
+		dialog->setAttribute(Qt::WA_DontShowOnScreen);
+	}
+}
+
 void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)
 {
 	const QString message = output_error_text(replay, starting, code);

@@ -83,6 +83,14 @@ void OBSBasic::CreateInteractionWindow(obs_source_t *source)
 	interaction->setAttribute(Qt::WA_DeleteOnClose, true);
 }
 
+static void ApplyPlayTapeSourceDialogStyle(QWidget *window, QDialog *dialog)
+{
+	auto *workspace = window->findChild<QWidget *>(QStringLiteral("PlayTapeWorkspace"));
+	if (workspace && !workspace->isHidden()) {
+		QMetaObject::invokeMethod(workspace, "style_source_dialog", Qt::DirectConnection, Q_ARG(QDialog *, dialog));
+	}
+}
+
 void OBSBasic::CreatePropertiesWindow(obs_source_t *source)
 {
 	bool closed = true;
@@ -95,6 +103,7 @@ void OBSBasic::CreatePropertiesWindow(obs_source_t *source)
 	}
 
 	properties = new OBSBasicProperties(this, source);
+	ApplyPlayTapeSourceDialogStyle(this, properties);
 	properties->Init();
 	properties->setAttribute(Qt::WA_DeleteOnClose, true);
 }
@@ -111,6 +120,7 @@ void OBSBasic::CreateFiltersWindow(obs_source_t *source)
 	}
 
 	filters = new OBSBasicFilters(this, source);
+	ApplyPlayTapeSourceDialogStyle(this, filters);
 	filters->Init();
 	filters->setAttribute(Qt::WA_DeleteOnClose, true);
 }

@@ -1,0 +1,73 @@
+QDialog#OBSBasicProperties,
+QDialog#OBSBasicFilters {
+    background-color: @canvas@;
+    color: @text@;
+}
+
+QDialog#OBSBasicProperties QLabel,
+QDialog#OBSBasicFilters QLabel,
+QDialog#OBSBasicFilters QGroupBox {
+    color: @text@;
+}
+
+QDialog#OBSBasicFilters QListWidget {
+    background-color: @surface@;
+    alternate-background-color: @surface@;
+    color: @text@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    outline: 0;
+    padding: 3px;
+}
+
+QDialog#OBSBasicFilters QListWidget::item {
+    min-height: 28px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+}
+
+QDialog#OBSBasicFilters QListWidget::item:selected {
+    background-color: #32294B;
+    border-color: #68558F;
+    color: @text@;
+}
+
+QDialog#OBSBasicFilters QListWidget:focus {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QDialogButtonBox QPushButton,
+QDialog#OBSBasicFilters QDialogButtonBox QPushButton {
+    background-color: @control@;
+    color: @text@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    min-width: 64px;
+    min-height: 18px;
+    padding: 6px 14px;
+    font-weight: 600;
+}
+
+QDialog#OBSBasicProperties QDialogButtonBox QPushButton:hover,
+QDialog#OBSBasicFilters QDialogButtonBox QPushButton:hover {
+    background-color: @hover@;
+}
+
+QDialog#OBSBasicProperties QDialogButtonBox QPushButton:default,
+QDialog#OBSBasicFilters QDialogButtonBox QPushButton:default {
+    background-color: #6750C9;
+    color: #FFFFFF;
+    border-color: #8D75F1;
+}
+
+QDialog#OBSBasicProperties QDialogButtonBox QPushButton:focus,
+QDialog#OBSBasicFilters QDialogButtonBox QPushButton:focus {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QDialogButtonBox QPushButton:disabled,
+QDialog#OBSBasicFilters QDialogButtonBox QPushButton:disabled {
+    background-color: @surface@;
+    color: @textMuted@;
+    border-color: @stroke@;
+}

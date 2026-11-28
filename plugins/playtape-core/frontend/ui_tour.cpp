@@ -18,7 +18,8 @@
 #include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
 
-#include <obs-defs.h>
+#include <obs.h>
+#include <obs-frontend-api.h>
 
 #include <QComboBox>
 #include <QDialog>
@@ -74,6 +75,54 @@ int grab_dialog(QDialog &dlg, const QString &out_dir, const QString &name)
 	}
 	dlg.resize(dlg.sizeHint().expandedTo(dlg.minimumSize()));
 	return dlg.grab().save(QDir(out_dir).filePath("dialog_" + name + ".png"), "PNG") ? 1 : 0;
+}
+
+void finish(const std::shared_ptr<TourState> &state);
+
+void capture_source_dialogs(const std::shared_ptr<TourState> &state)
+{
+	// Private fixture: the real dialogs and plugin controls, without adding a scene item.
+	auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr);
+	if (!source || !obs_source_configurable(source)) {
+		obs_source_release(source);
+		Logger::warning("UI tour: could not create the source dialog fixture.");
+		finish(state);
+		return;
+	}
+
+	const char *filter_id = "color_filter_v2";
+	if (const char *filter_name = obs_source_get_display_name(filter_id)) {
+		if (auto *filter = obs_source_create_private(filter_id, filter_name, nullptr)) {
+			obs_source_filter_add(source, filter);
+			obs_source_release(filter);
+		}
+	}
+
+	state->workspace->setProperty("playTapeGrabbingSourceDialogs", true);
+	obs_frontend_open_source_properties(source);
+	obs_frontend_open_source_filters(source);
+	state->workspace->setProperty("playTapeGrabbingSourceDialogs", false);
+	obs_source_release(source);
+
+	// Dialogs own the source now. Let Qt populate the property widgets before drawing them.
+	QTimer::singleShot(180, state->workspace, [state]() {
+		const auto capture = [&state](const char *object_name, const char *file_name) {
+			auto *dialog = state->window->findChild<QDialog *>(QString::fromLatin1(object_name),
+									 Qt::FindDirectChildrenOnly);
+			if (!dialog || !dialog->testAttribute(Qt::WA_DontShowOnScreen)) {
+				Logger::warning(std::string("UI tour: could not open the off-screen dialog ") + object_name);
+				return;
+			}
+			if (auto *preview = dialog->findChild<QWidget *>("preview")) {
+				preview->hide(); // The GPU surface cannot be captured by QWidget::grab().
+			}
+			state->saved += grab_dialog(*dialog, state->out_dir, QString::fromLatin1(file_name));
+			dialog->close();
+		};
+		capture("OBSBasicProperties", "source_properties");
+		capture("OBSBasicFilters", "source_filters");
+		finish(state);
+	});
 }
 
 void finish(const std::shared_ptr<TourState> &state)
@@ -163,7 +212,7 @@ void finish_after_maximize(const std::shared_ptr<TourState> &state)
 					     returned ? "yes" : "no");
 				report.write(result.toUtf8());
 			}
-			finish(state);
+			capture_source_dialogs(state);
 		});
 	});
 }
