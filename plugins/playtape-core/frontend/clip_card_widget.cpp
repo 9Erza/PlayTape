@@ -31,17 +31,6 @@ ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *pare
 	setObjectName("PlayTapeClipCard");
 	setFixedSize(270, 275);
 	setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-	setStyleSheet(
-		"QFrame#PlayTapeClipCard {"
-		"  background-color: #161B26;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 12px;"
-		"}"
-		"QFrame#PlayTapeClipCard:hover {"
-		"  border: 1px solid #8B7BFF;"
-		"  background-color: #1D2431;"
-		"}"
-	);
 
 	setup_ui();
 	refresh_display();
@@ -62,11 +51,7 @@ void ClipCardWidget::setup_ui()
 	m_thumb_container->setFixedSize(250, 140);
 	m_thumb_container->setMouseTracking(true);
 	m_thumb_container->installEventFilter(this);
-	m_thumb_container->setStyleSheet(
-		"background-color: #0b0d11;"
-		"border: 1px solid #242936;"
-		"border-radius: 8px;"
-	);
+	m_thumb_container->setObjectName("PlayTapeClipPoster");
 
 	auto *thumb_layout = new QVBoxLayout(m_thumb_container);
 	thumb_layout->setContentsMargins(0, 0, 0, 0);
@@ -170,33 +155,21 @@ void ClipCardWidget::setup_ui()
 	// Game Badge row
 	m_game_badge = new QLabel(this);
 	m_game_badge->setFixedHeight(18);
-	m_game_badge->setStyleSheet(
-		"color: #8B7BFF;"
-		"font-size: 11px;"
-		"font-weight: 700;"
-		"text-transform: uppercase;"
-		"letter-spacing: 0.5px;"
-	);
+	m_game_badge->setObjectName("PlayTapeClipGame");
 	layout->addWidget(m_game_badge);
 
 	// Title Label
 	m_title_label = new QLabel(this);
 	m_title_label->setFixedHeight(20);
-	m_title_label->setStyleSheet(
-		"font-size: 13px;"
-		"font-weight: 700;"
-		"color: #F5F6FC;"
-	);
+	m_title_label->setObjectName("PlayTapeClipTitle");
 	m_title_label->setWordWrap(false);
+	m_title_label->setTextFormat(Qt::PlainText);
 	layout->addWidget(m_title_label);
 
 	// Metadata Row (Date • Size • Audio)
 	m_meta_label = new QLabel(this);
 	m_meta_label->setFixedHeight(16);
-	m_meta_label->setStyleSheet(
-		"color: #8995A9;"
-		"font-size: 11px;"
-	);
+	m_meta_label->setObjectName("PlayTapeClipMeta");
 	layout->addWidget(m_meta_label);
 
 	// Action buttons row
@@ -205,65 +178,25 @@ void ClipCardWidget::setup_ui()
 	btn_row->setSpacing(6);
 
 	m_play_btn = new QPushButton(tr_text("PlayTape.Clips.Play", "Odtwórz"), this);
-	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#FFFFFF")));
-	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#C4B8F5")));
+	m_play_btn->setProperty("class", "PlayTapeClipAction");
 	m_play_btn->setFixedHeight(30);
-	m_play_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #8B7BFF;"
-		"  color: #FFFFFF;"
-		"  font-weight: 700;"
-		"  font-size: 11px;"
-		"  padding: 6px 12px;"
-		"  border-radius: 6px;"
-		"  border: none;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #A095FF;"
-		"}"
-	);
 	connect(m_play_btn, &QPushButton::clicked, this, &ClipCardWidget::on_play_clicked);
 	btn_row->addWidget(m_play_btn, 1);
 
 	m_edit_btn = new QPushButton(tr_text("PlayTape.Clips.Edit", "Edytuj"), this);
 	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#E2E8F0")));
-	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_edit_btn->setProperty("class", "PlayTapeClipAction");
 	m_edit_btn->setFixedHeight(30);
-	m_edit_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  color: #E2E8F0;"
-		"  font-weight: 600;"
-		"  font-size: 11px;"
-		"  padding: 6px 10px;"
-		"  border-radius: 6px;"
-		"  border: 1px solid #303847;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #283244;"
-		"  border-color: #8B7BFF;"
-		"  color: #FFFFFF;"
-		"}"
-	);
 	connect(m_edit_btn, &QPushButton::clicked, this, &ClipCardWidget::on_edit_clicked);
 	btn_row->addWidget(m_edit_btn, 1);
 
 	m_menu_btn = new QPushButton(this);
 	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#8995A9")));
 	m_menu_btn->setFixedSize(30, 30);
+	m_menu_btn->setProperty("class", "PlayTapeClipAction");
 	m_menu_btn->setToolTip(tr_text("PlayTape.Clips.MoreOptions", "Więcej opcji..."));
-	m_menu_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  border-radius: 6px;"
-		"  border: 1px solid #303847;"
-		"  padding: 4px;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #283244;"
-		"  border-color: #8B7BFF;"
-		"}"
-	);
+	m_menu_btn->setAccessibleName(m_menu_btn->toolTip());
 	connect(m_menu_btn, &QPushButton::clicked, this, &ClipCardWidget::on_more_menu_requested);
 	btn_row->addWidget(m_menu_btn);
 

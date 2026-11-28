@@ -8,7 +8,6 @@ namespace playtape::frontend {
 
 ClipsView::ClipsView(QWidget *parent) : QWidget(parent)
 {
-	setStyleSheet("background-color: #0D1017;");
 	auto *layout = new QVBoxLayout(this);
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(0);

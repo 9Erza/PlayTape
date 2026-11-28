@@ -27,7 +27,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 8a | ~~A-01d3~~ ✅ [PR #87](https://github.com/9Erza/PlayTape/pull/87) | Akcje źródeł w Studio | M | workspace 2 984 linie, identyczne zrzuty |
 | 9 | ~~A-01e~~ ✅ [PR #88](https://github.com/9Erza/PlayTape/pull/88) | Wspólny QSS i paleta, migracja Studio i karty ostatniego klipu | M | bez inline QSS w tych plikach, identyczne zrzuty |
 | 10 | ~~D-01b2~~ 🧪 [PR #89](https://github.com/9Erza/PlayTape/pull/89) | EA app / Battle.net / Xbox (MSIX) w katalogu | M | testy parserów i log; sprawdzenie gier na żywo pozostaje na liście ręcznej |
-| 11 | UX-18 | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty w 1280 i 1920, nawigacja z klawiatury |
+| 11 | ~~UX-18~~ ✅ [PR #90](https://github.com/9Erza/PlayTape/pull/90) | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty PL i EN, akcje edytora dostępne przez Tab |
 | 12 | WEB-01 | Karta PlayTape na erza.studio | M | osobny PR w repo Erza Studio, podgląd desktop/mobile |
 
 Czeka na właściciela (nie rób): M6-T (test 0.18.x/0.19 w grze wg `MANUAL_TEST_CHECKLIST.md`), P-01 (FPS w CS2),

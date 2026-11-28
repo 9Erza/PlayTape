@@ -52,7 +52,6 @@ ClipLibraryWidget::ClipLibraryWidget(QWidget *parent)
 {
 	setObjectName("PlayTapeClipLibrary");
 	setAttribute(Qt::WA_StyledBackground, true);
-	setStyleSheet("QWidget#PlayTapeClipLibrary { background-color: #0D1017; }");
 
 	setup_ui();
 	m_preview_cache = new ClipPreviewCache(this);
@@ -134,32 +133,24 @@ void ClipLibraryWidget::setup_ui()
 	auto *header_row = new QHBoxLayout();
 	header_row->setSpacing(10);
 
-	m_title_label = new QLabel(tr_text("PlayTape.Clips.Header", "Biblioteka Nagrań i Klipów"), this);
-	m_title_label->setStyleSheet("font-size: 18px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.5px;");
-	header_row->addWidget(m_title_label);
+	m_title_label = new QLabel(tr_text("PlayTape.Clips.Header", "Biblioteka klipów"), this);
+	m_title_label->setObjectName("PlayTapeLibraryHeading");
+	auto *heading = new QVBoxLayout();
+	heading->setSpacing(2);
+	heading->addWidget(m_title_label);
+	auto *summary = new QHBoxLayout();
+	summary->setSpacing(12);
 
-	m_count_pill = new QLabel(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(0), this);
-	m_count_pill->setStyleSheet(
-		"background-color: rgba(129, 120, 255, 0.15);"
-		"color: #8178FF;"
-		"border: 1px solid #8178FF;"
-		"border-radius: 12px;"
-		"padding: 3px 10px;"
-		"font-size: 11px;"
-		"font-weight: 700;"
-	);
-	header_row->addWidget(m_count_pill);
+	m_visible_count_label = new QLabel(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(0), this);
+	m_visible_count_label->setObjectName("PlayTapeLibraryCount");
+	summary->addWidget(m_visible_count_label);
 
-	m_size_pill = new QLabel("0 MB", this);
-	m_size_pill->setStyleSheet(
-		"background-color: #171C27;"
-		"color: #B0BACC;"
-		"border: 1px solid #2B3545;"
-		"border-radius: 12px;"
-		"padding: 3px 10px;"
-		"font-size: 11px;"
-	);
-	header_row->addWidget(m_size_pill);
+	m_size_label = new QLabel("0 MB", this);
+	m_size_label->setObjectName("PlayTapeLibrarySize");
+	summary->addWidget(m_size_label);
+	summary->addStretch();
+	heading->addLayout(summary);
+	header_row->addLayout(heading);
 
 	header_row->addStretch(1);
 
@@ -179,14 +170,9 @@ void ClipLibraryWidget::setup_ui()
 
 	// Filters & Search Toolbar Card (Two Logical Rows)
 	auto *filter_card = new QFrame(this);
-	filter_card->setStyleSheet(
-		"background-color: #161B26;"
-		"border: 1px solid #303847;"
-		"border-radius: 12px;"
-		"padding: 10px 14px;"
-	);
+	filter_card->setObjectName("PlayTapeLibraryFilters");
 	auto *filter_layout = new QVBoxLayout(filter_card);
-	filter_layout->setContentsMargins(4, 4, 4, 4);
+	filter_layout->setContentsMargins(12, 10, 12, 10);
 	filter_layout->setSpacing(10);
 
 	// Row 1: Search Input + Category Pills
@@ -196,82 +182,32 @@ void ClipLibraryWidget::setup_ui()
 	m_search_input = new QLineEdit(filter_card);
 	m_search_input->setPlaceholderText(tr_text("PlayTape.Clips.SearchPlaceholder", "Szukaj nagrań (nazwa pliku, gra)..."));
 	m_search_input->setClearButtonEnabled(true);
-	m_search_input->setMinimumWidth(280);
-	m_search_input->setStyleSheet(
-		"QLineEdit {"
-		"  background-color: #1D2431;"
-		"  color: #F5F6FC;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 8px;"
-		"  padding: 7px 12px;"
-		"  font-size: 12px;"
-		"}"
-		"QLineEdit:focus {"
-		"  border: 1px solid #8B7BFF;"
-		"}"
-	);
+	m_search_input->setAccessibleName(tr_text("PlayTape.Clips.SearchPlaceholder", "Szukaj klipów"));
+	m_search_input->setMinimumWidth(230);
+	m_search_input->setObjectName("PlayTapeLibrarySearch");
 	connect(m_search_input, &QLineEdit::textChanged, this, &ClipLibraryWidget::on_search_text_changed);
 	row1->addWidget(m_search_input, 1);
-
-	// Category Pills Styling
-	const QString pill_style =
-		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 8px;"
-		"  color: #B9C2D1;"
-		"  padding: 6px 14px;"
-		"  font-size: 12px;"
-		"  font-weight: 600;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #252D3C;"
-		"  color: #F5F6FC;"
-		"}"
-		"QPushButton:checked {"
-		"  background-color: rgba(139, 123, 255, 0.18);"
-		"  border: 1px solid #8B7BFF;"
-		"  color: #8B7BFF;"
-		"  font-weight: 700;"
-		"}";
 
 	m_cat_all_btn = new QPushButton(tr_text("PlayTape.Clips.CatAll", "Wszystkie"), filter_card);
 	m_cat_all_btn->setCheckable(true);
 	m_cat_all_btn->setChecked(true);
-	m_cat_all_btn->setStyleSheet(pill_style);
+	m_cat_all_btn->setProperty("class", "PlayTapeLibraryCategory");
 	row1->addWidget(m_cat_all_btn);
 
 	m_fav_filter_btn = new QPushButton(tr_text("PlayTape.Clips.FavoritesBtn", "★ Ulubione"), filter_card);
 	m_fav_filter_btn->setCheckable(true);
-	m_fav_filter_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 8px;"
-		"  color: #B9C2D1;"
-		"  padding: 6px 14px;"
-		"  font-size: 12px;"
-		"  font-weight: 600;"
-		"}"
-		"QPushButton:hover { background-color: #252D3C; color: #F5F6FC; }"
-		"QPushButton:checked {"
-		"  background-color: rgba(240, 184, 97, 0.18);"
-		"  border: 1px solid #F0B861;"
-		"  color: #F0B861;"
-		"  font-weight: 700;"
-		"}"
-	);
+	m_fav_filter_btn->setProperty("class", "PlayTapeLibraryCategory");
 	connect(m_fav_filter_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_favorites_toggled);
 	row1->addWidget(m_fav_filter_btn);
 
 	m_cat_smart_btn = new QPushButton(tr_text("PlayTape.Clips.SmartClips", "⚡ Smart Clips"), filter_card);
 	m_cat_smart_btn->setCheckable(true);
-	m_cat_smart_btn->setStyleSheet(pill_style);
+	m_cat_smart_btn->setProperty("class", "PlayTapeLibraryCategory");
 	row1->addWidget(m_cat_smart_btn);
 
 	m_cat_manual_btn = new QPushButton(tr_text("PlayTape.Clips.ManualReplays", "Ręczne powtórki"), filter_card);
 	m_cat_manual_btn->setCheckable(true);
-	m_cat_manual_btn->setStyleSheet(pill_style);
+	m_cat_manual_btn->setProperty("class", "PlayTapeLibraryCategory");
 	row1->addWidget(m_cat_manual_btn);
 
 	// Connect pill exclusivity and source combo
@@ -308,10 +244,6 @@ void ClipLibraryWidget::setup_ui()
 	// Row 2: Secondary Filters (Game, Date, Sort) + Reset
 	auto *row2 = new QHBoxLayout();
 	row2->setSpacing(10);
-
-	auto *filter_lbl = new QLabel(tr_text("PlayTape.Clips.Filters", "Filtry:"), filter_card);
-	filter_lbl->setStyleSheet("color: #8995A9; font-size: 11px; font-weight: 600;");
-	row2->addWidget(filter_lbl);
 
 	// Game Filter Combo
 	m_game_filter_combo = new QComboBox(filter_card);
@@ -358,22 +290,7 @@ void ClipLibraryWidget::setup_ui()
 	// Reset Filters Button
 	m_reset_filters_btn = new QPushButton(tr_text("PlayTape.Clips.ResetFilters", "Wyczyść filtry"), filter_card);
 	m_reset_filters_btn->setIcon(IconHelper::refresh_icon(12, QColor("#8995A9")));
-	m_reset_filters_btn->setStyleSheet(
-		"QPushButton {"
-		"  background: transparent;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 6px;"
-		"  color: #8995A9;"
-		"  font-size: 11px;"
-		"  font-weight: 600;"
-		"  padding: 5px 12px;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #1D2431;"
-		"  color: #F5F6FC;"
-		"  border-color: #8B7BFF;"
-		"}"
-	);
+	m_reset_filters_btn->setObjectName("PlayTapeLibraryReset");
 	connect(m_reset_filters_btn, &QPushButton::clicked, this, &ClipLibraryWidget::reset_filters);
 	row2->addWidget(m_reset_filters_btn);
 
@@ -541,15 +458,15 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	// Update pills
 	size_t total_clips = core::ClipIndexManager::instance().total_clip_count();
 	size_t shown_clips = m_matching_clips.size();
-	m_count_pill->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(shown_clips).arg(total_clips));
+	m_visible_count_label->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(shown_clips).arg(total_clips));
 
 	uint64_t total_bytes = core::ClipIndexManager::instance().total_library_size_bytes();
 	double total_gb = static_cast<double>(total_bytes) / (1024.0 * 1024.0 * 1024.0);
 	if (total_gb >= 0.1) {
-		m_size_pill->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(total_gb, 0, 'f', 1));
+		m_size_label->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(total_gb, 0, 'f', 1));
 	} else {
 		double total_mb = static_cast<double>(total_bytes) / (1024.0 * 1024.0);
-		m_size_pill->setText(tr_text("PlayTape.Clips.TotalMB", "Łącznie: %1 MB").arg(total_mb, 0, 'f', 1));
+		m_size_label->setText(tr_text("PlayTape.Clips.TotalMB", "Łącznie: %1 MB").arg(total_mb, 0, 'f', 1));
 	}
 
 	// Clean out existing card widgets completely
@@ -919,8 +836,8 @@ void ClipLibraryWidget::show_search_no_results_state_for_demo(const QString &que
 		m_search_input->setText(query);
 		m_search_input->blockSignals(false);
 	}
-	m_count_pill->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(8));
-	m_size_pill->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(1.2, 0, 'f', 1));
+	m_visible_count_label->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(8));
+	m_size_label->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(1.2, 0, 'f', 1));
 	m_empty_state_frame->setVisible(true);
 	m_empty_state_title->setText(tr_text("PlayTape.Clips.NoMatchTitle", "Nie znaleziono nagrań"));
 	m_empty_state_desc->setText(tr_text("PlayTape.Clips.NoMatchText", "Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry."));
@@ -962,8 +879,8 @@ void ClipLibraryWidget::populate_fixture_clips_for_demo(int count)
 	}
 
 	int limit = std::min(count, m_visible_limit);
-	m_count_pill->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(limit).arg(count));
-	m_size_pill->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(count * 0.12, 0, 'f', 1));
+	m_visible_count_label->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(limit).arg(count));
+	m_size_label->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(count * 0.12, 0, 'f', 1));
 
 	m_empty_state_frame->setVisible(false);
 	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);

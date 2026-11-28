@@ -40,7 +40,8 @@ ClipEditorWidget::~ClipEditorWidget()
 
 void ClipEditorWidget::setup_ui()
 {
-	setStyleSheet("background-color: #0c0e12; color: #ffffff;");
+	setObjectName("PlayTapeClipEditor");
+	setAttribute(Qt::WA_StyledBackground);
 
 	auto *main_layout = new QVBoxLayout(this);
 	main_layout->setContentsMargins(16, 12, 16, 14);
@@ -53,8 +54,7 @@ void ClipEditorWidget::setup_ui()
 
 	m_back_btn = new QPushButton(tr_text("PlayTape.Editor.BackToLibrary", "← Wróć do biblioteki"), this);
 	m_back_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_back_btn->setStyleSheet(
-		"background-color: #1a1e27; border: 1px solid #2d3546; border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 13px; color: #cbd5e1;");
+	m_back_btn->setToolTip(tr_text("PlayTape.Editor.BackToLibrary", "Wróć do biblioteki"));
 	connect(m_back_btn, &QPushButton::clicked, [this]() {
 		unload_clip();
 		emit back_to_library_requested();
@@ -62,8 +62,10 @@ void ClipEditorWidget::setup_ui()
 	header_bar->addWidget(m_back_btn);
 
 	m_title_label = new QLabel(tr_text("PlayTape.Editor.TitleDefault", "Edytor Klipu"), this);
-	m_title_label->setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff;");
-	header_bar->addWidget(m_title_label);
+	m_title_label->setObjectName("PlayTapeEditorHeading");
+	m_title_label->setTextFormat(Qt::PlainText);
+	m_title_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	header_bar->addWidget(m_title_label, 1);
 
 	m_meta_badge = new QLabel(this);
 	m_meta_badge->setStyleSheet(
@@ -71,7 +73,6 @@ void ClipEditorWidget::setup_ui()
 	m_meta_badge->setText("1080p60 • MP4");
 	header_bar->addWidget(m_meta_badge);
 
-	header_bar->addStretch(1);
 	main_layout->addLayout(header_bar);
 
 	// 2. Video Player Area (Native FFmpeg Video Player - AV1 & H.264 supported)
@@ -141,7 +142,7 @@ void ClipEditorWidget::setup_ui()
 	controls_layout->addWidget(m_jump_out_btn);
 
 	m_time_label = new QLabel("00:00:00.000 / 00:00:00.000", controls_card);
-	m_time_label->setStyleSheet("font-family: Consolas, monospace; font-size: 12px; font-weight: 600; color: #38bdf8; padding: 0 8px;");
+	m_time_label->setObjectName("PlayTapeEditorTime");
 	controls_layout->addWidget(m_time_label);
 
 	controls_layout->addStretch(1);
@@ -181,22 +182,22 @@ void ClipEditorWidget::setup_ui()
 	trim_row->setSpacing(10);
 
 	m_mark_in_btn = new QPushButton(tr_text("PlayTape.Editor.SetIn", "Ustaw początek [IN] (I)"), this);
-	m_mark_in_btn->setStyleSheet("background-color: #14532d; border: 1px solid #16a34a; border-radius: 6px; padding: 5px 12px; color: #4ade80; font-weight: 600; font-size: 12px;");
+	m_mark_in_btn->setObjectName("PlayTapeEditorMarkIn");
 	connect(m_mark_in_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mark_in_clicked);
 	trim_row->addWidget(m_mark_in_btn);
 
 	m_mark_out_btn = new QPushButton(tr_text("PlayTape.Editor.SetOut", "Ustaw koniec [OUT] (O)"), this);
-	m_mark_out_btn->setStyleSheet("background-color: #4c0519; border: 1px solid #e11d48; border-radius: 6px; padding: 5px 12px; color: #fb7185; font-weight: 600; font-size: 12px;");
+	m_mark_out_btn->setObjectName("PlayTapeEditorMarkOut");
 	connect(m_mark_out_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mark_out_clicked);
 	trim_row->addWidget(m_mark_out_btn);
 
 	m_reset_range_btn = new QPushButton(tr_text("PlayTape.Editor.FullRange", "Pełny zakres"), this);
-	m_reset_range_btn->setStyleSheet("background-color: #1a1e27; border: 1px solid #2d3546; border-radius: 6px; padding: 5px 12px; color: #cbd5e1; font-size: 12px;");
+	m_reset_range_btn->setObjectName("PlayTapeEditorResetRange");
 	connect(m_reset_range_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_reset_range_clicked);
 	trim_row->addWidget(m_reset_range_btn);
 
 	m_range_label = new QLabel(this);
-	m_range_label->setStyleSheet("font-family: Consolas, monospace; font-size: 12px; color: #cbd5e1; background-color: #161a22; border: 1px solid #252c3c; border-radius: 6px; padding: 4px 10px;");
+	m_range_label->setObjectName("PlayTapeEditorRange");
 	trim_row->addWidget(m_range_label);
 
 	trim_row->addStretch(1);
@@ -207,44 +208,53 @@ void ClipEditorWidget::setup_ui()
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	export_card->setObjectName("PlayTapeScoped_export_card");
 	export_card->setStyleSheet("#PlayTapeScoped_export_card { background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 6px 10px; }");
-	auto *export_layout = new QHBoxLayout(export_card);
-	export_layout->setContentsMargins(10, 6, 10, 6);
+	auto *export_card_layout = new QVBoxLayout(export_card);
+	export_card_layout->setContentsMargins(10, 6, 10, 6);
+	export_card_layout->setSpacing(4);
+	auto *export_layout = new QHBoxLayout();
 	export_layout->setSpacing(12);
 
 	auto *preset_lbl = new QLabel(tr_text("PlayTape.Editor.ExportMode", "Tryb eksportu:"), export_card);
-	preset_lbl->setStyleSheet("font-weight: 600; font-size: 12px; color: #cbd5e1;");
+	preset_lbl->setObjectName("PlayTapeEditorPresetLabel");
 	export_layout->addWidget(preset_lbl);
 
 	m_export_preset_combo = new QComboBox(export_card);
-	m_export_preset_combo->setMinimumWidth(260);
+	m_export_preset_combo->setAccessibleName(preset_lbl->text());
+	m_export_preset_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+	m_export_preset_combo->setMinimumContentsLength(18);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetCopy", "Błyskawiczny (Stream Copy) — Bez ponownego kodowania, ~1s"), 0);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetH264Full", "Zgodny MP4 (H.264) — Dokładne klatki, wysoka zgodność"), 1);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetAV1Full", "Wysoka jakość (AV1) — Dokładne klatki, mały rozmiar pliku"), 2);
 	// L-06: size-limited presets for sharing.
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetDiscord", "Discord (do 10 MB)"), 3);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetDiscordNitro", "Discord Nitro / WhatsApp (do 50 MB)"), 4);
-	export_layout->addWidget(m_export_preset_combo);
+	export_layout->addWidget(m_export_preset_combo, 2);
 
 	auto *audio_lbl = new QLabel(tr_text("PlayTape.Editor.AudioLabel", "Dźwięk:"), export_card);
-	audio_lbl->setStyleSheet("font-weight: 600; font-size: 12px; color: #cbd5e1;");
+	audio_lbl->setObjectName("PlayTapeEditorAudioLabel");
 	export_layout->addWidget(audio_lbl);
 
 	m_audio_track_combo = new QComboBox(export_card);
-	m_audio_track_combo->setMinimumWidth(200);
+	m_audio_track_combo->setAccessibleName(audio_lbl->text());
+	m_audio_track_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+	m_audio_track_combo->setMinimumContentsLength(15);
 	m_audio_track_combo->addItem(tr_text("PlayTape.Editor.AudioMasterMix", "Domyślny miks stereo (Master Mix)"), 0);
 	m_audio_track_combo->addItem(tr_text("PlayTape.Editor.AudioAllTracks", "Wszystkie ścieżki (Multi-track)"), 1);
-	export_layout->addWidget(m_audio_track_combo);
+	export_layout->addWidget(m_audio_track_combo, 1);
 
 	m_export_btn = new QPushButton(tr_text("PlayTape.Editor.ExportBtn", "Eksportuj klip (Ctrl+E)"), export_card);
-	m_export_btn->setStyleSheet("background-color: #8178FF; color: #FFFFFF; font-weight: 700; font-size: 13px; border: none; border-radius: 6px; padding: 6px 18px;");
+	m_export_btn->setObjectName("PlayTapeEditorExport");
+	m_export_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_export_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_export_clicked);
 	export_layout->addWidget(m_export_btn);
+	export_card_layout->addLayout(export_layout);
 
-	// Progress UI (initially hidden)
+	auto *feedback = new QHBoxLayout();
+	feedback->setSpacing(10);
 	m_export_status_lbl = new QLabel(export_card);
 	m_export_status_lbl->setStyleSheet("color: #8178FF; font-weight: 600; font-size: 12px;");
 	m_export_status_lbl->setVisible(false);
-	export_layout->addWidget(m_export_status_lbl);
+	feedback->addWidget(m_export_status_lbl);
 
 	m_export_progress = new QProgressBar(export_card);
 	m_export_progress->setRange(0, 100);
@@ -255,28 +265,28 @@ void ClipEditorWidget::setup_ui()
 		"QProgressBar { background-color: #1e2430; border: 1px solid #2d3546; border-radius: 4px; text-align: center; font-size: 10px; color: #ffffff; }"
 		"QProgressBar::chunk { background-color: #8178FF; border-radius: 3px; }");
 	m_export_progress->setVisible(false);
-	export_layout->addWidget(m_export_progress);
+	feedback->addWidget(m_export_progress);
 
 	m_export_cancel_btn = new QPushButton(tr_text("PlayTape.Editor.CancelBtn", "Anuluj"), export_card);
 	m_export_cancel_btn->setStyleSheet("background-color: #be123c; color: #ffffff; font-weight: 600; font-size: 11px; border: none; border-radius: 4px; padding: 4px 10px;");
 	m_export_cancel_btn->setVisible(false);
 	connect(m_export_cancel_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_cancel_export_clicked);
-	export_layout->addWidget(m_export_cancel_btn);
+	feedback->addWidget(m_export_cancel_btn);
 
-	export_layout->addStretch(1);
+	feedback->addStretch();
+	export_card_layout->addLayout(feedback);
 	main_layout->addWidget(export_card);
 
-	// ED-01: shortcut legend, and buttons never take keyboard focus so Space/I/O/J/K/L keep working
-	// after a click (a focused QPushButton would swallow Space).
+	// Preserve editor shortcuts after pointer clicks and let keyboard users tab to the controls.
 	auto *keys_hint = new QLabel(tr_text("PlayTape.Editor.KeysHint",
 					     "Spacja: odtwórz/pauza • J / K / L: −5 s / pauza / odtwórz • ← →: 1 s (Shift: 5 s) • "
 					     ", .: klatka • I / O: początek / koniec • Home / End: skocz • Ctrl+E: eksport • Ctrl+kółko: zoom osi"),
 				     this);
-	keys_hint->setStyleSheet("color: #6B778C; font-size: 11px; padding: 2px 4px;");
+	keys_hint->setObjectName("PlayTapeEditorKeys");
 	keys_hint->setWordWrap(true);
 	main_layout->addWidget(keys_hint);
 	for (auto *btn : findChildren<QPushButton *>()) {
-		btn->setFocusPolicy(Qt::NoFocus);
+		btn->setFocusPolicy(Qt::TabFocus);
 	}
 
 	// Connect Export Service
