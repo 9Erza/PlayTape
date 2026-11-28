@@ -6,6 +6,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QMouseEvent>
+#include <QWheelEvent>
 #include <QFileInfo>
 #include <QDir>
 #include <QCryptographicHash>
@@ -28,7 +29,11 @@ ClipTimelineWidget::~ClipTimelineWidget()
 
 void ClipTimelineWidget::set_duration(qint64 ms)
 {
-	m_duration_ms = std::max<qint64>(1000, ms);
+	const qint64 new_duration = std::max<qint64>(1000, ms);
+	if (new_duration != m_view.duration_ms) {
+		m_view.reset(new_duration); // ED-01c: a new clip starts unzoomed
+	}
+	m_duration_ms = new_duration;
 	m_in_ms = std::clamp<qint64>(m_in_ms, 0, m_duration_ms);
 	m_out_ms = std::clamp<qint64>(m_out_ms, m_in_ms + 100, m_duration_ms);
 	m_position_ms = std::clamp<qint64>(m_position_ms, 0, m_duration_ms);
@@ -40,6 +45,9 @@ void ClipTimelineWidget::set_position(qint64 ms)
 	qint64 clamped = std::clamp<qint64>(ms, 0, m_duration_ms);
 	if (clamped != m_position_ms) {
 		m_position_ms = clamped;
+		if (m_drag_mode == DragMode::None) {
+			m_view.ensure_visible(m_position_ms); // ED-01c: playback pages a zoomed view
+		}
 		update();
 	}
 }
@@ -189,18 +197,53 @@ int ClipTimelineWidget::x_from_ms(qint64 ms) const
 	int track_width = width() - (2 * MARGIN_X);
 	if (track_width <= 0) return MARGIN_X;
 
-	double frac = static_cast<double>(ms) / static_cast<double>(m_duration_ms);
-	return MARGIN_X + static_cast<int>(frac * track_width);
+	// ED-01c: off-screen times land outside the track (painting is clipped to it).
+	const double x = m_view.x_of(ms, track_width);
+	return MARGIN_X + static_cast<int>(std::clamp(x, -10000.0, 10000.0 + track_width));
 }
 
 qint64 ClipTimelineWidget::ms_from_x(int x) const
 {
 	int track_width = width() - (2 * MARGIN_X);
 	if (track_width <= 0) return 0;
+	return m_view.ms_at(x - MARGIN_X, track_width);
+}
 
-	int rel_x = std::clamp(x - MARGIN_X, 0, track_width);
-	double frac = static_cast<double>(rel_x) / static_cast<double>(track_width);
-	return static_cast<qint64>(frac * m_duration_ms);
+void ClipTimelineWidget::reset_zoom()
+{
+	m_view.reset(m_duration_ms);
+	update();
+}
+
+void ClipTimelineWidget::wheelEvent(QWheelEvent *event)
+{
+	const int track_width = width() - (2 * MARGIN_X);
+	const QPoint delta = event->angleDelta();
+	const int notches_y = delta.y();
+	if (m_duration_ms <= 0 || track_width <= 0) {
+		event->ignore();
+		return;
+	}
+	if (event->modifiers() & Qt::ControlModifier) {
+		if (notches_y == 0) {
+			event->ignore();
+			return;
+		}
+		const qint64 anchor = ms_from_x(static_cast<int>(event->position().x()));
+		m_view.zoom_at(anchor, std::pow(1.25, notches_y / 120.0));
+		event->accept();
+		update();
+		return;
+	}
+	if (!m_view.zoomed()) {
+		event->ignore(); // let the page scroll
+		return;
+	}
+	// Vertical or horizontal wheel scrolls a zoomed timeline by a tenth of the view per notch.
+	const int notches = delta.x() != 0 ? delta.x() : notches_y;
+	m_view.scroll_by(-static_cast<qint64>(notches / 120.0 * m_view.span_ms / 10.0));
+	event->accept();
+	update();
 }
 
 QRect ClipTimelineWidget::in_handle_rect() const
@@ -239,15 +282,13 @@ void ClipTimelineWidget::paintEvent(QPaintEvent *)
 	p.setPen(QPen(QColor("#242a38"), 1));
 	p.drawLine(0, 18, w, 18);
 
-	// Major & minor ticks
-	qint64 step_sec = 5;
-	if (m_duration_ms > 120000) step_sec = 15;
-	if (m_duration_ms > 300000) step_sec = 30;
-
+	// ED-01c: ticks over the visible window, spaced so labels never overlap.
+	p.save();
+	p.setClipRect(QRect(0, 0, w, height()));
+	const qint64 step_ms = logic::ruler_step_ms(m_view.span_ms, track_w);
 	p.setFont(QFont("Segoe UI", 8));
-	qint64 num_steps = m_duration_ms / (step_sec * 1000);
-	for (qint64 i = 0; i <= num_steps; ++i) {
-		qint64 tick_ms = i * step_sec * 1000;
+	const qint64 first_tick = ((m_view.start_ms + step_ms - 1) / step_ms) * step_ms;
+	for (qint64 tick_ms = first_tick; tick_ms <= m_view.end_ms(); tick_ms += step_ms) {
 		int tx = x_from_ms(tick_ms);
 
 		p.setPen(QPen(QColor("#475569"), 1));
@@ -259,17 +300,34 @@ void ClipTimelineWidget::paintEvent(QPaintEvent *)
 		p.setPen(QColor("#94a3b8"));
 		p.drawText(QRect(tx - 20, 1, 40, 12), Qt::AlignCenter, label);
 	}
+	p.restore();
+
+	// ED-01c: while zoomed, a thin bar on the ruler shows which part of the clip is visible.
+	if (m_view.zoomed()) {
+		const double frac_start = static_cast<double>(m_view.start_ms) / m_duration_ms;
+		const double frac_span = static_cast<double>(m_view.span_ms) / m_duration_ms;
+		const int bar_x = MARGIN_X + static_cast<int>(frac_start * track_w);
+		const int bar_w = std::max(6, static_cast<int>(frac_span * track_w));
+		p.fillRect(QRect(MARGIN_X, 16, track_w, 2), QColor("#242a38"));
+		p.fillRect(QRect(bar_x, 16, bar_w, 2), QColor("#8178FF"));
+	}
+
+	// Track content is clipped so off-screen parts of a zoomed timeline never spill into the margins.
+	p.save();
+	p.setClipRect(QRect(MARGIN_X - 2, 0, track_w + 4, height()));
 
 	// 2. Filmstrip / Track Area
 	QRect track_rect(MARGIN_X, track_top(), track_w, track_height());
 	p.fillRect(track_rect, QColor("#13161c"));
 
 	if (!m_thumbnails.isEmpty()) {
-		int thumb_count = m_thumbnails.size();
-		int tile_w = track_w / thumb_count;
+		// Each frame covers an equal share of the clip (ED-03); placed by time so zooming stretches it.
+		const int thumb_count = m_thumbnails.size();
 		for (int i = 0; i < thumb_count; ++i) {
-			int tile_x = MARGIN_X + (i * tile_w);
-			QRect tile_rect(tile_x, track_top(), tile_w, track_height());
+			const int x0 = x_from_ms(m_duration_ms * i / thumb_count);
+			const int x1 = x_from_ms(m_duration_ms * (i + 1) / thumb_count);
+			if (x1 < MARGIN_X || x0 > MARGIN_X + track_w) continue;
+			QRect tile_rect(x0, track_top(), std::max(1, x1 - x0), track_height());
 			p.drawPixmap(tile_rect, m_thumbnails[i].pixmap);
 		}
 	} else {
@@ -347,6 +405,7 @@ void ClipTimelineWidget::paintEvent(QPaintEvent *)
 	p.fillPath(head_path, m_hover_playhead ? QColor("#9690FF") : QColor("#8178FF"));
 	p.setPen(QPen(QColor("#ffffff"), 1));
 	p.drawPath(head_path);
+	p.restore();
 }
 
 void ClipTimelineWidget::mousePressEvent(QMouseEvent *event)

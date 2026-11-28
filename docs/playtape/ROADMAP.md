@@ -165,7 +165,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | ED-01a | Edytor: J/K/L, klatka po klatce (`,` `.`), przyciski nie zabierają fokusu, legenda skrótów (PR #34; zbudowane, w aplikacji NOT TESTED) | P1 | S | — |
 | ✅ | ED-01b | Edytor: szacowany rozmiar wyniku na żywo, krótsza linia zakresu (PR #46) | P1 | S | ED-01a |
 | ✅ | ED-03 | Pasek klatek na osi czasu edytora: naprawiony wzorzec nazw ffmpeg (nigdy nie powstawał), 8 klatek ze środka kafelków przez osobne seeki (PR #65) | P1 | S | — |
-| ⬜ | ED-01c | Edytor: zoom osi czasu kółkiem myszy (Ctrl+kółko), przewijanie przybliżonej osi | P2 | M | ED-01b |
+| 🧪 | ED-01c | Edytor: zoom osi czasu kółkiem myszy (Ctrl+kółko, wokół kursora), przewijanie kółkiem, pasek widocznego fragmentu, odtwarzanie przewija widok (PR #66; test widgetu z syntetycznymi zdarzeniami; myszą u właściciela NOT TESTED) | P2 | M | ED-01b |
 | 🧪 | UX-11 | Uporządkowany nagłówek: jedna kompaktowa pigułka stanu, gra tylko gdy działa, skrót tylko na przycisku zapisu (PR #60; stan „w grze” NOT TESTED) | P1 | S | UX-09 |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
 | ✅ | L-08b | Biblioteka: nagłówki „Dziś / Wczoraj / Ostatnie 7 dni / 30 dni / Wcześniej” przy sortowaniu po dacie (PR #45) | P1 | M | L-08a |

@@ -6,6 +6,8 @@
 #include <QProcess>
 #include <cstdint>
 
+#include "playtape/logic/timeline_view.hpp"
+
 namespace playtape::frontend {
 
 struct FilmstripThumbnail {
@@ -36,6 +38,10 @@ public:
 	void load_filmstrip(const QString &clip_path, qint64 duration_ms);
 	void clear_filmstrip();
 
+	// ED-01c: Ctrl+wheel zooms around the cursor, the wheel scrolls a zoomed timeline.
+	bool is_zoomed() const { return m_view.zoomed(); }
+	void reset_zoom();
+
 signals:
 	void position_changed(qint64 ms);
 	void range_changed(qint64 in_ms, qint64 out_ms);
@@ -47,6 +53,7 @@ protected:
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseReleaseEvent(QMouseEvent *event) override;
 	void leaveEvent(QEvent *event) override;
+	void wheelEvent(QWheelEvent *event) override;
 
 private:
 	enum class DragMode {
@@ -74,6 +81,8 @@ private:
 	qint64 m_in_ms = 0;
 	qint64 m_out_ms = 60000;
 	qint64 m_highlight_marker_ms = -1;
+
+	logic::TimelineView m_view;
 
 	QVector<FilmstripThumbnail> m_thumbnails;
 	QProcess *m_thumbnail_proc = nullptr;
