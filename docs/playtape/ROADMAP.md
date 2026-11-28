@@ -8,9 +8,23 @@
 > bez kont, chmury i telemetrii, z zerowym narzutem w idle. Darmowy rdzeń, ewentualne Premium
 > później jako usługi (patrz M11).
 
+## Przebudowa produktu (priorytet)
+
+[Plan przebudowy PlayTape](PREMIUM_REDESIGN.md) opisuje przepływy, reguły układu i kryteria odbioru.
+Zadania UX-19–UX-24 mają pierwszeństwo przed rozszerzaniem listy funkcji.
+
+| ID | Zadanie | Zależy od | Stan |
+|---|---|---|---|
+| UX-19 | Główna nawigacja i ekran Przechwytywanie | — | 🧪 [PR #92](https://github.com/9Erza/PlayTape/pull/92) |
+| UX-20 | Edytor z dużym podglądem, panelem zakresu i eksportu | UX-19 | ⬜ |
+| UX-21 | Biblioteka do szybkiego przeglądania i organizowania klipów | UX-19 | ⬜ |
+| UX-22 | Ustawienia, kreator i Studio według wspólnych wzorców | UX-19 | ⬜ |
+| UX-23 | Pełna ścieżka od gry do klipu i testy wydajności | UX-20–UX-22 | ⬜ |
+| UX-24 | Aktualne zrzuty, README, strona i paczki po odbiorze UI | UX-23 | ⬜ |
+
 ## Next up (kolejność dla agenta, 2026-11-28)
 
-Rób od góry. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
+Po zadaniach z sekcji „Przebudowa produktu” wróć do tej listy. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
 karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 
 | # | ID | Zadanie (krótko) | Rozmiar | Gotowe, gdy |

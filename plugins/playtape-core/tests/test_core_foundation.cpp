@@ -4,6 +4,7 @@
 #include <QAction>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QUrl>
@@ -88,7 +89,7 @@ int main(int argc, char *argv[])
 		const auto &theme = playtape::frontend::get_workspace_stylesheet();
 		PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
 		PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
-		PT_CHECK(theme.contains("background-color: #0B0E14;"));
+		PT_CHECK(theme.contains("background-color: #101016;"));
 		PT_CHECK(!theme.contains('@'));
 	}
 
@@ -162,6 +163,31 @@ int main(int argc, char *argv[])
 	}
 	{
 		playtape::frontend::GamesView games;
+		auto *save_button = games.findChild<QPushButton *>("PlayTapeDashboardSave");
+		auto *library_button = games.findChild<QPushButton *>("PlayTapeDashboardLibrary");
+		auto *duration = games.findChild<QLabel *>("PlayTapeBufferDuration");
+		PT_CHECK(save_button && library_button && duration);
+		if (save_button && library_button && duration) {
+			int saved = 0;
+			int opened = 0;
+			QObject::connect(&games, &playtape::frontend::GamesView::save_replay_requested,
+					 &games, [&saved]() { ++saved; });
+			QObject::connect(&games, &playtape::frontend::GamesView::open_clips_requested,
+					 &games, [&opened]() { ++opened; });
+			games.set_hotkey(95, QStringLiteral("F8"));
+			games.set_replay_state(playtape::ReplayState::Idle, 95);
+			PT_CHECK(save_button->isHidden() && !save_button->isEnabled());
+			PT_CHECK(duration->text() == QStringLiteral("95 s"));
+			games.set_replay_state(playtape::ReplayState::Buffering, 95);
+			PT_CHECK(!save_button->isHidden() && save_button->isEnabled());
+			PT_CHECK(save_button->text().contains("F8"));
+			save_button->click();
+			games.set_replay_state(playtape::ReplayState::Saving, 95);
+			PT_CHECK(!save_button->isHidden() && !save_button->isEnabled());
+			save_button->click();
+			library_button->click();
+			PT_CHECK(saved == 1 && opened == 1);
+		}
 		auto *manual = games.findChild<QPushButton *>("PlayTapeManualReplay");
 		PT_CHECK(manual != nullptr);
 		if (manual) {
@@ -173,6 +199,8 @@ int main(int argc, char *argv[])
 			PT_CHECK(manual->isEnabled());
 			PT_CHECK(manual->text() == playtape::frontend::tr_text("PlayTape.Games.StopReplay",
 									   "Zatrzymaj bufor powtórek"));
+			games.set_replay_state(playtape::ReplayState::ExternallyControlled, 60);
+			PT_CHECK(!manual->isEnabled() && save_button && save_button->isEnabled());
 		}
 	}
 

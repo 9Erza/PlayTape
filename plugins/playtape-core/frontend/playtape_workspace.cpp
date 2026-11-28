@@ -935,9 +935,17 @@ bool PlayTapeWorkspace::is_playtape_mode()
 
 void PlayTapeWorkspace::setup_ui()
 {
-	auto *main_layout = new QVBoxLayout(this);
+	auto *shell = new QHBoxLayout(this);
+	shell->setContentsMargins(0, 0, 0, 0);
+	shell->setSpacing(0);
+
+	setup_nav_rail();
+	shell->addWidget(m_nav_rail);
+
+	auto *main_layout = new QVBoxLayout();
 	main_layout->setContentsMargins(0, 0, 0, 0);
 	main_layout->setSpacing(0);
+	shell->addLayout(main_layout, 1);
 
 	setup_header();
 	main_layout->addWidget(m_header_frame);
@@ -1014,13 +1022,6 @@ void PlayTapeWorkspace::setup_ui()
 
 	main_layout->addWidget(m_crash_recovery_banner);
 
-	auto *body_layout = new QHBoxLayout();
-	body_layout->setContentsMargins(0, 0, 0, 0);
-	body_layout->setSpacing(0);
-
-	setup_nav_rail();
-	body_layout->addWidget(m_nav_rail);
-
 	m_view_stack = new QStackedWidget(this);
 	m_view_stack->setObjectName("PlayTapeViewStack");
 
@@ -1050,8 +1051,7 @@ void PlayTapeWorkspace::setup_ui()
 	m_view_stack->addWidget(m_settings_view);       // Index 3
 	m_view_stack->addWidget(m_clip_editor_widget); // Index 4
 
-	body_layout->addWidget(m_view_stack, 1);
-	main_layout->addLayout(body_layout, 1);
+	main_layout->addWidget(m_view_stack, 1);
 
 	switch_tab(WorkspaceTab::Games);
 }
@@ -1062,25 +1062,20 @@ void PlayTapeWorkspace::setup_header()
 	m_header_frame->setObjectName("PlayTapeHeader");
 
 	auto *layout = new QHBoxLayout(m_header_frame);
-	layout->setContentsMargins(16, 0, 16, 0);
+	layout->setContentsMargins(24, 0, 24, 0);
 	layout->setSpacing(12);
 
-	auto *logo = new QLabel(m_header_frame);
-	logo->setObjectName("PlayTapeLogo");
-	logo->setAccessibleName(QStringLiteral("PlayTape"));
-	const QIcon wordmark(QStringLiteral(":/res/images/playtape-wordmark.png"));
-	if (wordmark.isNull()) {
-		logo->setText(QStringLiteral("PlayTape"));
-	} else {
-		logo->setPixmap(wordmark.pixmap(QSize(128, 30), devicePixelRatioF()));
-	}
-	layout->addWidget(logo, 0, Qt::AlignVCenter);
-	layout->addSpacing(12);
+	m_header_view_title = new QLabel(m_header_frame);
+	m_header_view_title->setObjectName("PlayTapeViewTitle");
+	layout->addWidget(m_header_view_title);
+	layout->addStretch(1);
 
 	// Active Game Pill
 	m_game_status_pill = new QLabel(tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"), m_header_frame);
 	m_game_status_pill->setProperty("class", "PlayTapePill");
 	m_game_status_pill->setFixedHeight(28);
+	m_game_status_pill->setMaximumWidth(224);
+	m_game_status_pill->setTextFormat(Qt::PlainText);
 	m_game_status_pill->setVisible(false); // UX-11: shown only while a game runs
 	layout->addWidget(m_game_status_pill, 0, Qt::AlignVCenter);
 
@@ -1097,12 +1092,11 @@ void PlayTapeWorkspace::setup_header()
 	m_header_hotkey_badge->setToolTip(tr_text("PlayTape.Ws.HotkeyBadgeTip", "Globalny skrót klawiszowy zapisu powtórki"));
 	layout->addWidget(m_header_hotkey_badge);
 
-	layout->addStretch(1);
-
-	// Save Replay Button (Single Primary Iris CTA!)
+	// Save Replay remains available from every view.
 	m_save_replay_btn = new QPushButton(tr_text("PlayTape.Header.SaveReplay", "Zapisz klip (F8)"), m_header_frame);
 	m_save_replay_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
 	m_save_replay_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_save_replay_btn->setObjectName("PlayTapeHeaderSave");
 	connect(m_save_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_save_replay_clicked);
 	layout->addWidget(m_save_replay_btn);
 
@@ -1110,7 +1104,9 @@ void PlayTapeWorkspace::setup_header()
 	auto *header_menu_btn = new QPushButton(m_header_frame);
 	header_menu_btn->setIcon(IconHelper::more_vert_icon(16, QColor("#B0BACC")));
 	header_menu_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	header_menu_btn->setFixedWidth(34);
+	header_menu_btn->setObjectName("PlayTapeHeaderMenu");
+	header_menu_btn->setFixedWidth(38);
+	header_menu_btn->setAccessibleName(tr_text("PlayTape.Ws.MenuTip", "Opcje nagrywania i akcje aplikacji"));
 	header_menu_btn->setToolTip(tr_text("PlayTape.Ws.MenuTip", "Opcje nagrywania i akcje aplikacji"));
 
 	auto *menu = new QMenu(header_menu_btn);
@@ -1152,7 +1148,8 @@ void PlayTapeWorkspace::setup_header()
 	});
 
 	connect(header_menu_btn, &QPushButton::clicked, [header_menu_btn, menu]() {
-		menu->exec(header_menu_btn->mapToGlobal(QPoint(0, header_menu_btn->height() + 4)));
+		menu->popup(header_menu_btn->mapToGlobal(
+			QPoint(header_menu_btn->width() - menu->sizeHint().width(), header_menu_btn->height() + 4)));
 	});
 	layout->addWidget(header_menu_btn);
 
@@ -1183,10 +1180,24 @@ void PlayTapeWorkspace::setup_nav_rail()
 	m_nav_rail->setObjectName("PlayTapeNavRail");
 
 	auto *layout = new QVBoxLayout(m_nav_rail);
-	layout->setContentsMargins(10, 16, 10, 16);
-	layout->setSpacing(6);
+	layout->setContentsMargins(12, 0, 12, 14);
+	layout->setSpacing(5);
 
-	m_nav_games_btn = new QPushButton(tr_text("PlayTape.Nav.Games", "  Gry"), m_nav_rail);
+	auto *logo = new QLabel(m_nav_rail);
+	logo->setObjectName("PlayTapeLogo");
+	logo->setAccessibleName(QStringLiteral("PlayTape"));
+	const QIcon wordmark(QStringLiteral(":/res/images/playtape-wordmark.png"));
+	if (wordmark.isNull()) {
+		logo->setText(QStringLiteral("PlayTape"));
+	} else {
+		logo->setPixmap(wordmark.pixmap(QSize(152, 36), devicePixelRatioF()));
+	}
+	logo->setFixedHeight(56);
+	logo->setAlignment(Qt::AlignCenter);
+	layout->addWidget(logo);
+	layout->addSpacing(14);
+
+	m_nav_games_btn = new QPushButton(tr_text("PlayTape.Nav.Capture", "Przechwytywanie"), m_nav_rail);
 	m_nav_games_btn->setIcon(IconHelper::gamepad_icon(18, QColor("#B0BACC")));
 	m_nav_games_btn->setIconSize(QSize(18, 18));
 	m_nav_games_btn->setProperty("class", "PlayTapeNavBtn");
@@ -1194,7 +1205,7 @@ void PlayTapeWorkspace::setup_nav_rail()
 	connect(m_nav_games_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_games_clicked);
 	layout->addWidget(m_nav_games_btn);
 
-	m_nav_clips_btn = new QPushButton(tr_text("PlayTape.Nav.Clips", "  Klipy"), m_nav_rail);
+	m_nav_clips_btn = new QPushButton(tr_text("PlayTape.Nav.Clips", "Klipy"), m_nav_rail);
 	m_nav_clips_btn->setIcon(IconHelper::film_icon(18, QColor("#B0BACC")));
 	m_nav_clips_btn->setIconSize(QSize(18, 18));
 	m_nav_clips_btn->setProperty("class", "PlayTapeNavBtn");
@@ -1202,7 +1213,7 @@ void PlayTapeWorkspace::setup_nav_rail()
 	connect(m_nav_clips_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_clips_clicked);
 	layout->addWidget(m_nav_clips_btn);
 
-	m_nav_studio_btn = new QPushButton(tr_text("PlayTape.Nav.Studio", "  Studio"), m_nav_rail);
+	m_nav_studio_btn = new QPushButton(tr_text("PlayTape.Nav.Studio", "Studio"), m_nav_rail);
 	m_nav_studio_btn->setIcon(IconHelper::studio_icon(18, QColor("#B0BACC")));
 	m_nav_studio_btn->setIconSize(QSize(18, 18));
 	m_nav_studio_btn->setProperty("class", "PlayTapeNavBtn");
@@ -1210,7 +1221,7 @@ void PlayTapeWorkspace::setup_nav_rail()
 	connect(m_nav_studio_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_studio_clicked);
 	layout->addWidget(m_nav_studio_btn);
 
-	m_nav_settings_btn = new QPushButton(tr_text("PlayTape.Nav.Settings", "  Ustawienia"), m_nav_rail);
+	m_nav_settings_btn = new QPushButton(tr_text("PlayTape.Nav.Settings", "Ustawienia"), m_nav_rail);
 	m_nav_settings_btn->setIcon(IconHelper::settings_icon(18, QColor("#B0BACC")));
 	m_nav_settings_btn->setIconSize(QSize(18, 18));
 	m_nav_settings_btn->setProperty("class", "PlayTapeNavBtn");
@@ -1221,7 +1232,7 @@ void PlayTapeWorkspace::setup_nav_rail()
 	layout->addStretch(1);
 
 	// Classic Mode Fallback Button
-	m_nav_classic_btn = new QPushButton(tr_text("PlayTape.Nav.ClassicOBS", "  Klasyczny OBS"), m_nav_rail);
+	m_nav_classic_btn = new QPushButton(tr_text("PlayTape.Nav.ClassicOBS", "Klasyczny OBS"), m_nav_rail);
 	m_nav_classic_btn->setIcon(IconHelper::back_icon(14, QColor("#8390A5")));
 	m_nav_classic_btn->setIconSize(QSize(14, 14));
 	m_nav_classic_btn->setProperty("class", "PlayTapeNavBottomBtn");
@@ -1287,7 +1298,10 @@ void PlayTapeWorkspace::setup_games_view()
 	connect(m_games_view_page, &GamesView::toggle_replay_requested, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
 	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
-	connect(m_games_view_page, &GamesView::open_settings_requested, this, &PlayTapeWorkspace::on_nav_settings_clicked);
+	connect(m_games_view_page, &GamesView::open_settings_requested, this, [this]() {
+		switch_tab(WorkspaceTab::Settings);
+		m_settings_nav_list->setCurrentRow(0);
+	});
 	// D-01a: the user decides about an unknown app in the foreground.
 	connect(m_games_view_page, &GamesView::mark_game_requested, this, []() {
 		ServiceManager::instance().discovery_service().mark_candidate_as_game();
@@ -1580,6 +1594,12 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 	m_nav_studio_btn->setIcon(IconHelper::studio_icon(18, tab == WorkspaceTab::Studio ? QColor("#8178FF") : QColor("#B0BACC")));
 	m_nav_settings_btn->setIcon(IconHelper::settings_icon(18, tab == WorkspaceTab::Settings ? QColor("#8178FF") : QColor("#B0BACC")));
 
+	const QString view_titles[] = {
+		tr_text("PlayTape.Nav.Capture", "Przechwytywanie"), tr_text("PlayTape.Nav.Clips", "Klipy"),
+		tr_text("PlayTape.Nav.Studio", "Studio"), tr_text("PlayTape.Nav.Settings", "Ustawienia"),
+		tr_text("PlayTape.Editor.TitleDefault", "Edytor klipów"),
+	};
+	m_header_view_title->setText(view_titles[static_cast<int>(tab)]);
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
 
 	if (tab != WorkspaceTab::Studio) {
@@ -1695,6 +1715,7 @@ void PlayTapeWorkspace::update_game_status_ui()
 			session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
 		m_game_status_pill->setVisible(true);
 		m_game_status_pill->setText("●  " + title);
+		m_game_status_pill->setToolTip(title);
 		m_game_status_pill->setStyleSheet(
 			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 	} else {
@@ -1806,7 +1827,8 @@ void PlayTapeWorkspace::update_replay_status_ui()
 
 	switch (state) {
 	case ReplayState::Buffering:
-		m_replay_status_pill->setText("●  " + replay_status_short(current_replay_status_kind(state)));
+	case ReplayState::ExternallyControlled:
+		m_replay_status_pill->setText("●  " + replay_activity_title(state));
 		m_replay_status_pill->setStyleSheet(
 			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 		m_save_replay_btn->setEnabled(true);
@@ -1819,7 +1841,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 		}
 		break;
 	case ReplayState::Saving:
-		m_replay_status_pill->setText("●  " + replay_status_short(current_replay_status_kind(state)));
+		m_replay_status_pill->setText("●  " + replay_activity_title(state));
 		m_replay_status_pill->setStyleSheet(
 			"background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 		m_save_replay_btn->setEnabled(false);
@@ -1828,7 +1850,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 	case ReplayState::Idle:
 	case ReplayState::Disabled:
 	default:
-		m_replay_status_pill->setText("○  " + replay_status_short(current_replay_status_kind(state)));
+		m_replay_status_pill->setText("○  " + replay_activity_title(state));
 		m_replay_status_pill->setStyleSheet(
 			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 		m_save_replay_btn->setEnabled(false);

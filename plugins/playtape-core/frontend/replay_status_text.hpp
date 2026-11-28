@@ -66,6 +66,22 @@ inline QString replay_status_short(logic::ReplayStatusKind kind)
 	}
 }
 
+inline QString replay_activity_title(ReplayState state)
+{
+	switch (state) {
+	case ReplayState::Preparing:
+		return tr_text("PlayTape.ReplayState.Preparing", "Przygotowywanie...");
+	case ReplayState::Starting:
+		return tr_text("PlayTape.ReplayState.Starting", "Uruchamianie...");
+	case ReplayState::Stopping:
+		return tr_text("PlayTape.ReplayState.Stopping", "Zatrzymywanie...");
+	case ReplayState::Error:
+		return tr_text("PlayTape.ReplayState.Error", "Błąd konfiguracji");
+	default:
+		return replay_status_short(current_replay_status_kind(state));
+	}
+}
+
 // "Save hotkey: Alt+0 — saves the last 120 s"
 inline QString save_hotkey_line(uint32_t duration_sec)
 {

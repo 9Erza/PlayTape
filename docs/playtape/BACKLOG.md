@@ -882,3 +882,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 `P2` · `S` · zależności: A-01d3
 - Zrzut Studio pokazuje ucięte etykiety części akcji przekształceń i kanałów miksera.
 - **Akceptacja:** [ ] pełne nazwy lub krótsze etykiety z podpowiedziami w EN/PL przy obu rozdzielczościach touru.
+
+## Przebudowa produktu
+
+Karty UX-19–UX-24 z kryteriami odbioru zawiera [plan przebudowy PlayTape](PREMIUM_REDESIGN.md).

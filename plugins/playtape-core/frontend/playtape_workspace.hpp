@@ -229,6 +229,7 @@ private:
 
 	// UI Elements
 	QFrame *m_header_frame = nullptr;
+	QLabel *m_header_view_title = nullptr;
 	QLabel *m_game_status_pill = nullptr;
 	QLabel *m_capture_status_pill = nullptr;
 	QLabel *m_replay_status_pill = nullptr;

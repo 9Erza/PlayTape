@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (BRAND-01, WEB-01)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-19)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,11 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-19 · [PR #92](https://github.com/9Erza/PlayTape/pull/92) · przebudowana
+  nawigacja i ekran Przechwytywanie, równy układ paneli, ostatni klip 16:9, skala powtórki
+  i akcje zależne od stanu bufora. Skompilowane: **tak**, pełna tura GREEN, test akcji widgetu PASS.
+  Przebieg w grze: **NOT TESTED**. Następne etapy w [planie przebudowy](PREMIUM_REDESIGN.md).
 
 - 2026-11-28 · BRAND-01 · [PR #91](https://github.com/9Erza/PlayTape/pull/91) · oficjalne logo w nagłówku,
   ikona w zasobach Windows i Qt, README ze zrzutem z klipem pokazowym i znakami na jasne i ciemne tło.

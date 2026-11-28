@@ -20,6 +20,7 @@ public:
 signals:
 	void play_requested(const QString &file_path);
 	void edit_requested(const QString &file_path);
+	void library_requested();
 
 protected:
 	void resizeEvent(QResizeEvent *event) override;
