@@ -1006,6 +1006,15 @@ QFrame#PlayTapeEditorInspector {
     border-radius: 10px;
 }
 
+QWidget#PlayTapeEditorInspectorContent {
+    background-color: @surface@;
+}
+
+QFrame#PlayTapeEditorExportActions {
+    background-color: @surface@;
+    border-top: 1px solid @stroke@;
+}
+
 QFrame#PlayTapeEditorTransport {
     background-color: @surface@;
     border-top: 1px solid @stroke@;

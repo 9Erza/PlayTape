@@ -49,6 +49,7 @@ struct TourState {
 	QString out_dir;
 	std::vector<QSize> sizes;
 	std::vector<TourStep> steps;
+	bool use_maximized_work_area = false;
 	size_t size_index = 0;
 	size_t step_index = 0;
 	int saved = 0;
@@ -115,6 +116,7 @@ void finish(const std::shared_ptr<TourState> &state)
 void finish_after_maximize(const std::shared_ptr<TourState> &state)
 {
 	auto *window = state->window.data();
+	window->showNormal();
 	const QRect work_area = window->screen()->availableGeometry();
 	window->resize(QSize(1120, 700).boundedTo(work_area.size() - QSize(48, 64)));
 	window->move(work_area.topLeft() + QPoint(24, 24));
@@ -126,7 +128,10 @@ void finish_after_maximize(const std::shared_ptr<TourState> &state)
 		const QRect work_area = window->screen()->availableGeometry();
 		const QRect maximized = window->geometry();
 		// Check the client rect. Win32 includes invisible resize borders in the outer rect.
-		const bool fits = window->isMaximized() && work_area.adjusted(-1, -1, 1, 1).contains(maximized);
+		const bool fits = window->isMaximized() && work_area.adjusted(-1, -1, 1, 1).contains(maximized) &&
+				  qAbs(work_area.left() - maximized.left()) <= 1 &&
+				  qAbs(work_area.right() - maximized.right()) <= 1 &&
+				  qAbs(work_area.bottom() - maximized.bottom()) <= 1;
 		if (window->grab().save(QDir(state->out_dir).filePath("window_maximized.png"), "PNG")) {
 			++state->saved;
 		}
@@ -162,8 +167,12 @@ void next_step(const std::shared_ptr<TourState> &state)
 		return;
 	}
 	if (state->step_index == 0) {
-		state->window->showNormal();
-		state->window->resize(state->sizes[state->size_index]);
+		if (state->use_maximized_work_area) {
+			state->window->showMaximized();
+		} else {
+			state->window->showNormal();
+			state->window->resize(state->sizes[state->size_index]);
+		}
 	}
 
 	const TourStep &step = state->steps[state->step_index];
@@ -213,7 +222,13 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 	state->workspace = workspace;
 	state->window = main_window;
 	state->out_dir = QDir(out_dir).absolutePath();
-	state->sizes = {QSize(1280, 720), QSize(1920, 1080)};
+	state->use_maximized_work_area = main_window->devicePixelRatioF() > 1.0;
+	if (state->use_maximized_work_area) {
+		// Screenshot the real usable viewport at this scale, not oversized logical test windows.
+		state->sizes = {main_window->screen()->availableGeometry().size()};
+	} else {
+		state->sizes = {QSize(1280, 720), QSize(1920, 1080)};
+	}
 
 	QPointer<PlayTapeWorkspace> ws = workspace;
 	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});

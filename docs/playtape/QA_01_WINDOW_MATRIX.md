@@ -24,7 +24,22 @@ skróty (Alt+Spacja, Alt+F4, Tab) na dostępnym sprzęcie.
 | Stopka projektu i menu linków | **PASS** | `project_footer.png`, `menu_project_links.png` |
 | Fokus klawiatury w formularzach ustawień | **PASS** | test `QA-01` w `test_core_foundation.cpp`: każdy przycisk/pole/suwak ma politykę fokusu inną niż `NoFocus` |
 | Motyw, brak nieznanych tokenów QSS | **PASS** | test motywu w `test_core_foundation.cpp` |
-| Natywny pasek tytułu w kolorze nagłówka | **PASS** | `window_maximized.png` (WIN-01) |
+| Kolor natywnego paska tytułu | **NOT TESTED** wizualnie | Zrzut Qt obejmuje obszar klienta. WIN-01 ustawia kolor przez DWM. |
+
+## Kontynuacja po STUDIO-01 i UX-15
+
+- Tura bazowa po PR #105 zawiera **38 PNG** w 1280×720 i 1920×1080, w tym Studio.
+- Tura ze skalowaniem używa rzeczywistego dostępnego widoku zmaksymalizowanego okna. Sam stan „maksymalizowane” jest niewystarczający. Kontrola wymaga dopasowania klienta do obu boków i dolnej krawędzi obszaru roboczego oraz przywrócenia wcześniejszego położenia i rozmiaru.
+- Testy klawiatury wysyłają zdarzenia Qt do własnych widgetów w środowisku headless. Sprawdzają pełne przejście Tab przez widoczne i aktywne elementy czterech formularzy ustawień, kolejność GitHub → wsparcie → menu, Enter w kreatorze, dialogu braku źródeł i dialogu Kosza oraz Esc w kreatorze.
+
+| Skala Qt | Obszar roboczy logiczny | Klient po maksymalizacji | Przywrócenie |
+|---|---|---|---|
+| 100% | 1920×1032 | 0,23 1920×1009 | PASS |
+| 125% | 1536×826 | 0,18 1536×807 | PASS |
+| 150% | 1280×688 | 0,15 1280×673 | PASS |
+| 200% | 960×516 | 0,12 960×505 | PASS |
+
+Skalowanie 125–200% było ustawione przez zmienną QT_SCALE_FACTOR dla poszczególnych procesów, na pojedynczym ekranie. Przy 200% pasek sterowania odtwarzaniem przechodzi do dwóch wierszy, a przycisk eksportu zostaje w stopce obok przewijalnych opcji.
 
 ## Czego automaty nie zastąpią — NOT TESTED (właściciel)
 
@@ -37,8 +52,7 @@ Nie były uruchamiane i nie są oznaczone jako zaliczone:
 - Minimalizacja do zasobnika, przywrócenie z zasobnika, powrót z Classic do PlayTape.
 - Skalowanie 125% i 150% na tym samym i na drugim monitorze.
 - Monitor po lewej stronie (ujemne współrzędne), pasek zadań z autoukrywaniem.
-- Rzeczywista kolejność Tab i widoczny pierścień fokusu w każdym formularzu (test
-  sprawdza politykę fokusu, nie przejście klawiszem przez całą stronę).
+- Przejście Tab przez całe okno, od nawigacji PlayTape przez formularz do stopki, oraz kontrast fokusu w fizycznym trybie wysokiego kontrastu.
 
 ## Następny krok właściciela
 

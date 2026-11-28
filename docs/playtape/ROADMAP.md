@@ -1,6 +1,6 @@
 # PlayTape — Roadmapa
 
-> Aktualizacja: 2026-11-28 (okno Windows, stopka i przekazanie do OpenCode). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
+> Aktualizacja: 2026-11-28 (DPI, klawiatura i kolejka po przebudowie). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
 > Szczegóły każdego zadania (pliki, kroki, kryteria akceptacji): [`BACKLOG.md`](BACKLOG.md).
 >
 > **Cel produktu:** lekka alternatywa dla ShadowPlay/Medal na Windows 11 — replay buffer
@@ -32,9 +32,19 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | UX-24a | Aktualne zrzuty i README po przebudowie UI | QA-01 | 🧪 [PR #104](https://github.com/9Erza/PlayTape/pull/104) |
 | UX-24 | Paczki i podstrona po odbiorze UI | UX-23, UX-24a | ⬜ |
 
+## Po przebudowie
+
+| Kolejność | ID | Następny wynik |
+|---|---|---|
+| 1 | UX-15 | 🧪 Skalowanie Qt i nawigacja klawiaturą w [PR #106](https://github.com/9Erza/PlayTape/pull/106). Macierz fizyczna w QA-01. |
+| 2 | UX-03 | Jeden stan zmian w Ustawieniach. Zacznij od Nagrywania z działającym „Zastosuj / Cofnij”. |
+| 3 | UX-14 | Przejrzyj dialogi scen i źródeł w PlayTape. Zachowaj widoczne Studio i odrębny tryb Classic. |
+| 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
+|  | UX-24 | Paczki i strona po UX-23. |
+
 ## Next up (kolejność dla agenta, 2026-11-28)
 
-Po zadaniach z sekcji „Przebudowa produktu” wróć do tej listy. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
+Po odblokowanych zadaniach z sekcji „Przebudowa produktu” i „Po przebudowie” wróć do tej listy. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
 karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 
 | # | ID | Zadanie (krótko) | Rozmiar | Gotowe, gdy |
@@ -238,7 +248,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
 | ✅ | L-09 | Podgląd po najechaniu na kartę klipu ([PR #85](https://github.com/9Erza/PlayTape/pull/85)) | P2 | M | L-07 |
-| ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
+| 🧪 | UX-15 | Skalowanie Qt 100–200% i testy klawiatury ([PR #106](https://github.com/9Erza/PlayTape/pull/106)). Fizyczna macierz w QA-01 | P2 | M | A-01e |
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |
 | ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |
 | ✅ | UX-16b | Karty wskazówek i banner przechwytywania w widoku Gier bez ramek wokół etykiet (PR #55) | P2 | S | UX-16 |
