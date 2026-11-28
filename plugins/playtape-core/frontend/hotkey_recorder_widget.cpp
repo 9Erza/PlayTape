@@ -223,16 +223,19 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 
 	m_title_label = new QLabel(title, this);
 	m_title_label->setStyleSheet("color: #ffffff; font-weight: 600; font-size: 13px;");
+	m_title_label->setWordWrap(true);
 	info_vbox->addWidget(m_title_label);
 
 	m_desc_label = new QLabel(description, this);
 	m_desc_label->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	m_desc_label->setWordWrap(true);
 	info_vbox->addWidget(m_desc_label);
 
 	hlayout->addLayout(info_vbox, 1);
 
 	// Key Recorder Button
 	m_record_btn = new HotkeyRecorderButton(this);
+	m_record_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	connect(m_record_btn, &HotkeyRecorderButton::combo_recorded, this, &HotkeyRowWidget::on_combo_recorded);
 	hlayout->addWidget(m_record_btn);
 
@@ -240,6 +243,7 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	m_clear_btn = new QPushButton(tr_text("PlayTape.HotkeyRec.Clear", "Wyczyść"), this);
 	m_clear_btn->setToolTip(tr_text("PlayTape.HotkeyRec.ClearTip", "Wyczyść skrót klawiszowy"));
 	m_clear_btn->setFixedHeight(32);
+	m_clear_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	m_clear_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1a1e28;"
@@ -263,6 +267,7 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	m_reset_btn = new QPushButton(tr_text("PlayTape.HotkeyRec.Default", "Domyślny"), this);
 	m_reset_btn->setToolTip(tr_text("PlayTape.HotkeyRec.DefaultTip", "Przywróć domyślny skrót klawiszowy"));
 	m_reset_btn->setFixedHeight(32);
+	m_reset_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	m_reset_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1a1e28;"
@@ -287,6 +292,7 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	// Conflict Label (hidden by default)
 	m_conflict_label = new QLabel(this);
 	m_conflict_label->setStyleSheet("color: #f87171; font-size: 11px; font-weight: 600; padding-left: 2px;");
+	m_conflict_label->setWordWrap(true);
 	m_conflict_label->setVisible(false);
 	main_vlayout->addWidget(m_conflict_label);
 
