@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-14c)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-14d)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,13 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-14d · [PR #110](https://github.com/9Erza/PlayTape/pull/110) · błędy startu
+  i przerwania nagrania lub bufora trafiają do PlayTape z przyciskiem do Nagrywania lub Diagnostyki.
+  Szczegóły silnika pozostają w logu. Classic zachowuje dotychczasowe komunikaty.
+  Niedostępny folder lub brak miejsca przed startem zwalnia stan oczekiwania bufora.
+  Kompilacja Windows tak, `agent-check.ps1 -Tour` GREEN (45 PNG), testy 0 FAIL.
+  Fizyczne błędy wyjść, powiadomienie Windows i ponowny start po podłączeniu dysku: **NOT TESTED**.
 
 - 2026-11-28 · UX-14c · [PR #109](https://github.com/9Erza/PlayTape/pull/109) · kamera i nakładka URL
   pokazują komunikat przy braku sceny, brakującym module lub błędzie tworzenia. Kafelki i menu
