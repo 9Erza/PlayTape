@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-21, UX-20, UX-19)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-20b, UX-21, UX-20, UX-19)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-20b · [PR #95](https://github.com/9Erza/PlayTape/pull/95) · pusty
+  edytor pokazuje komunikat i powrót do biblioteki. Transport, oś i panel eksportu pojawiają się
+  po otwarciu klipu. Test widgetu obejmuje stan przed otwarciem, w trakcie i po zamknięciu.
 
 - 2026-11-28 · UX-21 · [PR #94](https://github.com/9Erza/PlayTape/pull/94) · równe kolumny galerii
   z miniaturami 16:9, zachowany punkt przewinięcia po odświeżeniu tych samych wyników i osobne

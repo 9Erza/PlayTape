@@ -26,6 +26,11 @@ Po uruchomieniu PlayTape od razu widać stan przechwytywania, sposób zapisania 
 - Dokładny zakres i przewidywany rozmiar są widoczne przed eksportem. Kontrolki odzwierciedlają przebieg eksportu, anulowanie, błąd i sukces.
 - Odbiór na klipie z paskiem klatek i w pustym edytorze, w tym eksport, anulowanie, skróty i nawigacja klawiszem Tab. Przy 1280×720 oś czasu i główna akcja są dostępne bez przewijania poziomego.
 
+### UX-20b · Pusty edytor
+
+- Bez otwartego klipu edytor pokazuje komunikat i powrót do biblioteki. Oś, transport i panel zakresu pojawiają się po załadowaniu materiału.
+- Odbiór po otwarciu i zamknięciu klipu oraz w turze na pustej bibliotece.
+
 ### UX-21 · Biblioteka
 
 - Zbudować spójny nagłówek wyników, pasek filtrów i regularną siatkę klipów z miniaturami 16:9. Umieścić odtwarzanie i edycję przy materiale, a operacje na pliku w czytelnym menu.
