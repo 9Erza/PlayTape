@@ -28,7 +28,8 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 9 | ~~A-01e~~ ✅ [PR #88](https://github.com/9Erza/PlayTape/pull/88) | Wspólny QSS i paleta, migracja Studio i karty ostatniego klipu | M | bez inline QSS w tych plikach, identyczne zrzuty |
 | 10 | ~~D-01b2~~ 🧪 [PR #89](https://github.com/9Erza/PlayTape/pull/89) | EA app / Battle.net / Xbox (MSIX) w katalogu | M | testy parserów i log; sprawdzenie gier na żywo pozostaje na liście ręcznej |
 | 11 | ~~UX-18~~ ✅ [PR #90](https://github.com/9Erza/PlayTape/pull/90) | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty PL i EN, akcje edytora dostępne przez Tab |
-| 12 | WEB-01 | Karta PlayTape na erza.studio | M | osobny PR w repo Erza Studio, podgląd desktop/mobile |
+| 12 | ~~BRAND-01~~ ✅ [PR #91](https://github.com/9Erza/PlayTape/pull/91) | Oficjalna ikona i README | S | nagłówek, ikona Windows, obrazy README |
+| 13 | ~~WEB-01~~ ✅ | Lokalna karta PlayTape dla erza.studio | M | `codex/playtape-project-page`, EN/PL na desktopie i telefonie |
 
 Czeka na właściciela (nie rób): M6-T (test 0.18.x/0.19 w grze wg `MANUAL_TEST_CHECKLIST.md`), P-01 (FPS w CS2),
 REL-01 (decyzja: repo publiczne), REL-02 (certyfikat), B-01 (DEC-3), C-06 (wymaga testu anti-cheat po PR).
@@ -119,6 +120,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01d3 | Podział workspace: akcje źródeł i ich przekształcenia ([PR #87](https://github.com/9Erza/PlayTape/pull/87)) | P1 | M | A-01d2 |
 | ✅ | A-01e | Motyw z tokenów i selektory Studio oraz ostatniego klipu ([PR #88](https://github.com/9Erza/PlayTape/pull/88)) | P2 | M | A-01d3 |
 | ⬜ | ST-01 | Szybkie dodawanie tekstu i porównanie nazw źródeł | P2 | S | A-01d3 |
+| ⬜ | ST-02 | Studio przy 1280×720: etykiety przekształceń i miksera | P2 | S | A-01d3 |
 
 ## M8 — Pętla „graj → zapisz → udostępnij” (UX)
 

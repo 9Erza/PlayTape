@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-18)
+**Ostatnia aktualizacja:** 2026-11-28 (BRAND-01, WEB-01)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -42,7 +42,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | Gry inne niż CS2 / LoL; biblioteki GOG, Ubisoft, EA app, Battle.net i Xbox | **NOT TESTED** w grze |
 | Interfejs EN i PL | Biblioteka, edytor i skróty sprawdzone w oddzielnych turach z klipami demonstracyjnymi |
 | Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
-| Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja w katalogach tymczasowych |
+| Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja, sześć rozmiarów oficjalnej ikony. Aktualne paczki lokalne w `dist/0.19.0-branded/`. |
 
 ## Znane otwarte sprawy
 
@@ -55,6 +55,15 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · BRAND-01 · [PR #91](https://github.com/9Erza/PlayTape/pull/91) · oficjalne logo w nagłówku,
+  ikona w zasobach Windows i Qt, README ze zrzutem z klipem pokazowym i znakami na jasne i ciemne tło.
+  Skompilowane: **tak**, `agent-check -Tour` GREEN, render README na GitHubie sprawdzony. Aktualny ZIP
+  i instalator w `dist/0.19.0-branded/` przeszły `verify-package`. Sześć rozmiarów ICO w obu EXE porównano
+  bajt w bajt ze źródłem. Suma pliku integracji CS2 nie zmieniła się podczas weryfikacji paczek.
+- 2026-11-28 · WEB-01 · lokalna gałąź `codex/playtape-project-page` w repozytorium Erza Studio (commit `f021fa2`).
+  Karta w sekcji narzędzi Windows, strona `/playtape/`, oficjalne logo i favicon.
+  Sprawdzone desktop i mobile w EN/PL, przełączanie języka, nawigacja i powiększanie zrzutów. Status strony: lokalny podgląd.
 
 - 2026-11-28 · UX-18 · [PR #90](https://github.com/9Erza/PlayTape/pull/90) · doszlifowane karty i filtr biblioteki,
   krótsze opcje w edytorze, osobny wiersz postępu eksportu i spójne nagłówki ustawień. Skompilowane: **tak**,

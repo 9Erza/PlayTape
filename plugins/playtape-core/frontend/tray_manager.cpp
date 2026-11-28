@@ -85,12 +85,7 @@ void TrayManager::teardown()
 
 void TrayManager::create_tray_icon()
 {
-	QIcon icon(":/res/images/playtape.png");
-	if (icon.isNull()) {
-		icon = qApp->windowIcon();
-	}
-
-	m_tray_icon = new QSystemTrayIcon(icon, this);
+	m_tray_icon = new QSystemTrayIcon(qApp->windowIcon(), this);
 	m_tray_icon->setToolTip("PlayTape — Replay & Clipping");
 
 	connect(m_tray_icon, &QSystemTrayIcon::activated, this, &TrayManager::on_tray_activated);

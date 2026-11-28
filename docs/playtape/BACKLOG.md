@@ -856,15 +856,29 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 - Biblioteka: zdjęcie klipu, czytelna nazwa i zwięzłe metadane. Edytor: oś czasu i akcja eksportu widoczne w pierwszym planie. Ustawienia: powtarzalne nagłówki, sekcje i stany fokusu.
 - **Akceptacja:** [x] przegląd w `--ui-tour` przy 1280×720 i 1920×1080; [x] podstawowe działania widoczne w obu językach i dostępne z klawiatury.
 
+### BRAND-01 · Oficjalna ikona i README
+`P1` · `S` · zależności: UX-18
+- Oficjalny wielorozmiarowy ICO w aplikacji, zasobniku i instalatorze. Kolorowy znak w nagłówku PlayTape.
+- README na GitHub z wersją znaku na jasne i ciemne tło, zrzutem z klipem pokazowym, instrukcją budowania
+  i odnośnikami do Erza Studio, profilu 9Erza oraz Buy Me a Coffee.
+- **Akceptacja:** [x] `agent-check -Tour` GREEN; [x] aplikacja zawiera sześć oryginalnych rozmiarów ICO;
+  [x] instalator zawiera tę samą ikonę; [x] zrzut z oficjalnym logo i render README na GitHubie.
+
 ### WEB-01 · Karta PlayTape na erza.studio
 `P2` · `M` · zależności: UX-17
 - W repozytorium [Erza Studio](https://github.com/9Erza/erza-studio-pages) przygotować kartę w sekcji narzędzi Windows oraz ścieżkę `/playtape/`. Użyć wspólnego arkusza i skryptu oraz przełącznika EN/PL.
 - Opisać zapis powtórek, bibliotekę i przycinanie klipów jednym krótkim przebiegiem. Użyć zrzutów z neutralnym materiałem demonstracyjnym. Dodać Buy Me a Coffee oraz powrót do katalogu Erza Studio.
 - Na etapie prywatnego repo pokazać status rozwoju. Linki publicznego repo i pobierania dodać po REL-01.
-- **Akceptacja:** [ ] osobny PR z podglądem desktop/mobile w EN/PL; [ ] zweryfikowana nawigacja i adresy.
+- **Akceptacja:** [x] lokalna gałąź `codex/playtape-project-page` (commit `f021fa2`); [x] podgląd desktop/mobile
+  w EN/PL, działające odnośniki i powiększanie zrzutów.
 
 ### ST-01 · Szybkie dodawanie tekstu i zmiana nazwy źródła
 `P2` · `S` · zależności: A-01d3
 - Kafelek „Tekst” przekazuje `text_gdiplus_v2`, ale szybkie dodawanie obsługuje tylko gałąź `text_gdiplus`.
 - Zmiana nazwy źródła porównuje wskaźniki znaków zamiast treści, więc zatwierdzenie tej samej nazwy nadal zapisuje scenę.
 - **Akceptacja:** [ ] szybka akcja dodaje tekst; [ ] ta sama nazwa pomija zapis sceny.
+
+### ST-02 · Układ Studio przy 1280×720
+`P2` · `S` · zależności: A-01d3
+- Zrzut Studio pokazuje ucięte etykiety części akcji przekształceń i kanałów miksera.
+- **Akceptacja:** [ ] pełne nazwy lub krótsze etykiety z podpowiedziami w EN/PL przy obu rozdzielczościach touru.

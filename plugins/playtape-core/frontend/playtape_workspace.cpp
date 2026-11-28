@@ -489,8 +489,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	SetCurrentProcessExplicitAppUserModelID(L"PlayTape.Studio.Desktop.2026");
 #endif
 
-	mainWindow->setWindowIcon(QIcon(":/res/images/playtape.png"));
-	qApp->setWindowIcon(QIcon(":/res/images/playtape.png"));
+	mainWindow->setWindowIcon(qApp->windowIcon());
 
 	if (!force_classic && !Config::instance().data().classic_ui) {
 		set_playtape_mode(true);
@@ -1066,13 +1065,16 @@ void PlayTapeWorkspace::setup_header()
 	layout->setContentsMargins(16, 0, 16, 0);
 	layout->setSpacing(12);
 
-	auto *logo = new QLabel("PLAYTAPE", m_header_frame);
+	auto *logo = new QLabel(m_header_frame);
 	logo->setObjectName("PlayTapeLogo");
-	auto *logo_accent = new QLabel("•", m_header_frame);
-	logo_accent->setObjectName("PlayTapeLogoAccent");
-
-	layout->addWidget(logo);
-	layout->addWidget(logo_accent);
+	logo->setAccessibleName(QStringLiteral("PlayTape"));
+	const QIcon wordmark(QStringLiteral(":/res/images/playtape-wordmark.png"));
+	if (wordmark.isNull()) {
+		logo->setText(QStringLiteral("PlayTape"));
+	} else {
+		logo->setPixmap(wordmark.pixmap(QSize(128, 30), devicePixelRatioF()));
+	}
+	layout->addWidget(logo, 0, Qt::AlignVCenter);
 	layout->addSpacing(12);
 
 	// Active Game Pill

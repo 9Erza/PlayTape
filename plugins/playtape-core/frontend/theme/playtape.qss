@@ -28,12 +28,6 @@ QLabel#PlayTapeLogo {
     color: @text@;
 }
 
-QLabel#PlayTapeLogoAccent {
-    font-size: 22px;
-    font-weight: 900;
-    color: @accent@;
-}
-
 /* -------------------------------------------------------------------------
    Navigation Rail (Left Sidebar - 210px)
    ------------------------------------------------------------------------- */
