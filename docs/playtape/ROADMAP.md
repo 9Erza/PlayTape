@@ -37,7 +37,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | Kolejność | ID | Następny wynik |
 |---|---|---|
 | 1 | UX-15 | 🧪 Skalowanie Qt i nawigacja klawiaturą w [PR #106](https://github.com/9Erza/PlayTape/pull/106). Macierz fizyczna w QA-01. |
-| 2 | UX-03 | Jeden stan zmian w Ustawieniach. Zacznij od Nagrywania z działającym „Zastosuj / Cofnij”. |
+| 2 | UX-03 | 🧪 „Zastosuj / Cofnij” w Nagrywaniu, ze szkicem zachowanym między kartami ([PR #107](https://github.com/9Erza/PlayTape/pull/107)). Do sprawdzenia zmiana przy aktywnym buforze. |
 | 3 | UX-14 | Przejrzyj dialogi scen i źródeł w PlayTape. Zachowaj widoczne Studio i odrębny tryb Classic. |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
@@ -185,7 +185,8 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | I-01g | Lokalizacja: powiadomienia w zasobniku (`NotificationManager`) (PR #59) | P1 | S | I-01a |
 | 🧪 | I-01 | Pozostałe teksty UI w lokalizacji + `check-locale.py --strict` (PR #52–#59, #69–#71; 0 twardych polskich tekstów, CI z `--strict`; przełączenie OBS na English u właściciela NOT TESTED) | P1 | L | T-05 |
 | ✅ | UX-06 | „Klasyczny OBS” tylko w trybie zaawansowanym (nawigacja) i w Ustawienia → Aplikacja (PR #37) | P2 | S | A-04 |
-| ⬜ | UX-03..05 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA) | P2 | M | A-01, I-01 |
+| 🧪 | UX-03 | Zapis szkicu ustawień nagrywania ([PR #107](https://github.com/9Erza/PlayTape/pull/107)) | P2 | M | A-01, I-01 |
+| ⬜ | UX-04..05 | Dopracowanie układu (ucięte napisy, CTA) | P2 | M | A-01, I-01 |
 | ✅ | SC-04 | Polling LoL tylko podczas meczu (PR #11; provider startuje na sesji `League of Legends.exe`, stop po wyjściu) | P2 | S | R-04 |
 | 🧪 | AU-02 | Ostrzeżenie o podwójnym dźwięku gry przy włączonym dźwięku systemu (PR #15; opcja przechwytywania Discorda do weryfikacji) | P2 | S | AU-01 |
 | 🧪 | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie, przełącznik w Ustawieniach) (PR #21) | P2 | M | DEC-8, A-01d3 |
