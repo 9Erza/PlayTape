@@ -12,6 +12,8 @@
 #include <optional>
 #include <functional>
 
+class QByteArray;
+
 namespace playtape::core {
 
 enum class ClipSortMode {
@@ -106,6 +108,12 @@ public:
 
 	// Technical file probing
 	static ClipMetadata probe_file_technical_info(const std::string &file_path);
+	// L-01: size/date only, no ffprobe (used by scan_directory; ffprobe runs later in the background).
+	static ClipMetadata basic_file_info(const std::string &file_path);
+	// L-01: fills duration/resolution/codec/fps/audio tracks from `ffprobe -print_format json` output.
+	static bool apply_probe_json(ClipMetadata &meta, const QByteArray &json);
+	// L-01: files waiting for (or running) a background ffprobe.
+	size_t pending_probe_count() const;
 	static bool move_to_recycle_bin(const std::string &file_path);
 
 	// Persistence
@@ -124,6 +132,9 @@ private:
 	~ClipIndexManager();
 
 	void notify_changed();
+	void start_next_probes();
+	void on_probe_finished(const std::string &file_path, const QByteArray &json);
+	void schedule_batched_notify();
 	void notify_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
 	std::string generate_clip_id(const std::string &file_path, int64_t timestamp) const;
 
@@ -139,6 +150,15 @@ private:
 	// L-07: at most kMaxThumbnailJobs ffmpeg processes at a time; the rest wait here.
 	static constexpr size_t kMaxThumbnailJobs = 2;
 	std::deque<std::string> thumbnail_queue_;
+	// L-01: background ffprobe for clips found by scan_directory (file paths), at most
+	// kMaxProbeJobs processes at a time; results are saved and announced in batches.
+	static constexpr size_t kMaxProbeJobs = 2;
+	static constexpr int kProbeBatchMs = 500;
+	std::deque<std::string> probe_queue_;
+	std::unordered_set<std::string> probes_running_;
+	std::unordered_set<std::string> probed_paths_;     // probed this session (also failures)
+	std::unordered_set<std::string> thumbs_after_probe_; // clip ids whose thumbnail waits for the duration
+	bool batch_notify_scheduled_ = false;
 
 	std::mutex listeners_mutex_;
 	std::unordered_map<void *, ClipIndexChangeListener> change_listeners_;

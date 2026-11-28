@@ -1,5 +1,6 @@
 #include "../core/clip_metadata.hpp"
 #include "../core/clip_index_manager.hpp"
+#include "../core/clip_export_service.hpp"
 #include "../core/config.hpp"
 #include "../core/logger.hpp"
 #include "../core/replay_controller.hpp"
@@ -10,6 +11,7 @@
 #include <vector>
 #include <string>
 #include <QCoreApplication>
+#include <QProcess>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -599,6 +601,93 @@ void run_clip_library_tests()
 		// Leave the shared controller stopped for later suites
 		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
 		std::cout << "[PASS] Test 12: ReplayController concurrency safety verified" << std::endl;
+	}
+
+	// Test 13 (L-01): scanning a big folder returns quickly; ffprobe is queued, not run inline.
+	{
+		auto &mgr = ClipIndexManager::instance();
+		mgr.set_test_mode(true); // queue probes, start no ffprobe process
+		const QString dir = QDir::tempPath() + "/playtape_scan_test_" + QString::number(QDateTime::currentMSecsSinceEpoch());
+		QDir().mkpath(dir);
+		for (int i = 0; i < 200; ++i) {
+			QFile f(dir + QString("/Clip %1 \u0105\u0107.mp4").arg(i));
+			PT_CHECK(f.open(QIODevice::WriteOnly));
+			f.write("x");
+			f.close();
+		}
+		const size_t before = mgr.total_clip_count();
+		const size_t probes_before = mgr.pending_probe_count();
+		const auto t0 = std::chrono::steady_clock::now();
+		mgr.scan_directory(dir.toStdString());
+		const double scan_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		std::cout << "  scan_directory(200 files): " << scan_ms << " ms" << std::endl;
+		PT_CHECK(mgr.total_clip_count() == before + 200);
+		PT_CHECK(mgr.pending_probe_count() == probes_before + 200);
+		PT_CHECK(scan_ms < 200.0);
+
+		// A second scan does not queue the same files again.
+		mgr.scan_directory(dir.toStdString());
+		PT_CHECK(mgr.pending_probe_count() == probes_before + 200);
+
+		// The probe result is applied from ffprobe's JSON.
+		ClipMetadata m;
+		const QByteArray json = R"({"format":{"duration":"12.5","size":"1000"},"streams":[
+			{"codec_type":"video","width":2560,"height":1440,"codec_name":"av1","r_frame_rate":"120/1"},
+			{"codec_type":"audio"},{"codec_type":"audio"}]})";
+		PT_CHECK(ClipIndexManager::apply_probe_json(m, json));
+		PT_CHECK(m.duration_seconds > 12.4 && m.duration_seconds < 12.6);
+		PT_CHECK(m.width == 2560 && m.height == 1440 && m.fps == 120 && m.video_codec == "av1");
+		PT_CHECK(m.audio_track_count == 2);
+		PT_CHECK(!ClipIndexManager::apply_probe_json(m, QByteArray("not json")));
+
+		for (const auto &c : mgr.get_all_clips()) {
+			if (QString::fromStdString(c.file_path).startsWith(dir)) {
+				mgr.remove_from_index(c.id);
+			}
+		}
+		PT_CHECK(mgr.pending_probe_count() == probes_before);
+		PT_CHECK(mgr.total_clip_count() == before);
+		mgr.set_test_mode(false);
+		QDir(dir).removeRecursively();
+		std::cout << "[PASS] Test 13: background library scan (L-01)" << std::endl;
+	}
+
+	// Test 14 (L-01): the background ffprobe really fills in the duration (needs bundled ffmpeg/ffprobe).
+	{
+		const QString ffmpeg = ClipExportService::find_ffmpeg_executable();
+		const QString ffprobe = ClipExportService::find_ffprobe_executable();
+		if (ffmpeg.isEmpty() || ffprobe.isEmpty()) {
+			std::cout << "[SKIP] Test 14: ffmpeg/ffprobe not found" << std::endl;
+		} else {
+			auto &mgr = ClipIndexManager::instance();
+			const QString dir = QDir::tempPath() + "/playtape_probe_test_" + QString::number(QDateTime::currentMSecsSinceEpoch());
+			QDir().mkpath(dir);
+			const QString clip = dir + "/probe.mp4";
+			QProcess gen;
+			gen.start(ffmpeg, {"-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=30", "-t", "2", "-pix_fmt", "yuv420p", clip});
+			PT_CHECK(gen.waitForFinished(20000));
+			PT_CHECK(QFile::exists(clip));
+
+			const size_t probes_before = mgr.pending_probe_count();
+			mgr.scan_directory(dir.toStdString());
+			auto c = mgr.get_clip_by_path(QFileInfo(clip).absoluteFilePath().toStdString());
+			PT_CHECK(c.has_value());
+			const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+			double duration = 0.0;
+			while (std::chrono::steady_clock::now() < deadline) {
+				QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+				auto now = mgr.get_clip_by_path(QFileInfo(clip).absoluteFilePath().toStdString());
+				if (now && now->duration_seconds > 0.0 && mgr.pending_probe_count() == probes_before) {
+					duration = now->duration_seconds;
+					PT_CHECK(now->width == 320 && now->height == 240);
+					break;
+				}
+			}
+			PT_CHECK(duration > 1.5 && duration < 2.5);
+			if (c) mgr.remove_from_index(c->id);
+			QDir(dir).removeRecursively();
+			std::cout << "[PASS] Test 14: background ffprobe fills duration (" << duration << " s)" << std::endl;
+		}
 	}
 
 	std::cout << "All M3-C Clip Library tests PASSED successfully!\n" << std::endl;

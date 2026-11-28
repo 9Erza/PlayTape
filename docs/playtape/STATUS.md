@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-01 · PR #64 · `scan_directory` nie uruchamia już ffprobe synchronicznie dla każdego nowego pliku
+  (przy dużym folderze UI stało sekundami): wpisy powstają od razu z rozmiaru/daty, ffprobe działa w tle jako
+  asynchroniczny `QProcess` (max 2 naraz, limit 10 s), indeks zapisuje się i widok odświeża partiami co 500 ms;
+  miniatura czeka na długość klipu (kadr z 40 %); wpisy bez długości z przerwanego uruchomienia są doczytywane ·
+  skompilowane: **tak**, testy 0 FAIL (200 plików: `scan_directory` 22 ms; prawdziwy ffprobe na wygenerowanym
+  klipie: 2 s, 320×240) · test właściciela na folderze ≥ 300 klipów: **NOT TESTED**
+
 - 2026-11-28 · D-01b1 · PR #62 (+ docs PR #63) · katalog gier czyta też GOG (`HKLM\SOFTWARE\WOW6432Node\GOG.com\Games`:
   nazwa, folder, exe) i Ubisoft Connect (`...\Ubisoft\Launcher\Installs`: folder → nazwa z ostatniego członu,
   `logic::name_from_install_dir` z testem); dopasowanie po folderze instalacji lub exe; nowe `GameSource::Gog/Ubisoft` +

@@ -18,6 +18,7 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QCoreApplication>
+#include <QTimer>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -373,6 +374,9 @@ bool ClipIndexManager::remove_from_index(const std::string &id)
 		auto it = clips_by_id_.find(id);
 		if (it == clips_by_id_.end()) return false;
 		id_by_path_.erase(it->second.file_path);
+		probe_queue_.erase(std::remove(probe_queue_.begin(), probe_queue_.end(), it->second.file_path),
+				   probe_queue_.end());
+		thumbs_after_probe_.erase(id);
 		clips_by_id_.erase(it);
 	}
 	save_index();
@@ -398,8 +402,12 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 		std::lock_guard<std::mutex> lock(mutex_);
 		auto it = id_by_path_.find(abs_path);
 		if (it == id_by_path_.end()) {
-			// New clip discovered
-			ClipMetadata meta = probe_file_technical_info(abs_path);
+			// New clip discovered. L-01: no ffprobe here (it blocked the UI for seconds on big
+			// folders); duration/resolution come from the background probe queue.
+			ClipMetadata meta = basic_file_info(abs_path);
+			if (!probed_paths_.count(abs_path)) {
+				probe_queue_.push_back(abs_path);
+			}
 			meta.id = generate_clip_id(abs_path, meta.created_at);
 			meta.file_name = fi.fileName().toStdString();
 			if (meta.display_title.empty()) {
@@ -433,6 +441,11 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 		} else {
 			auto &existing = clips_by_id_[it->second];
 			existing.is_missing = false;
+			// L-01: an earlier run quit before its probe finished.
+			if (existing.duration_seconds <= 0.0 && !probed_paths_.count(abs_path) && !probes_running_.count(abs_path) &&
+			    std::find(probe_queue_.begin(), probe_queue_.end(), abs_path) == probe_queue_.end()) {
+				probe_queue_.push_back(abs_path);
+			}
 			uint64_t current_size = static_cast<uint64_t>(fi.size());
 			if (existing.file_size_bytes != current_size && current_size > 0) {
 				existing.file_size_bytes = current_size;
@@ -458,6 +471,107 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 		save_index();
 		notify_changed();
 	}
+	start_next_probes();
+}
+
+size_t ClipIndexManager::pending_probe_count() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return probe_queue_.size() + probes_running_.size();
+}
+
+void ClipIndexManager::start_next_probes()
+{
+	QString ffprobe_bin;
+	for (;;) {
+		std::string path;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if (test_mode_ || probe_queue_.empty() || probes_running_.size() >= kMaxProbeJobs) {
+				return;
+			}
+			path = probe_queue_.front();
+			probe_queue_.pop_front();
+			probes_running_.insert(path);
+			probed_paths_.insert(path);
+		}
+		if (ffprobe_bin.isEmpty()) {
+			ffprobe_bin = ClipExportService::find_ffprobe_executable();
+		}
+		if (ffprobe_bin.isEmpty() || !QCoreApplication::instance()) {
+			std::lock_guard<std::mutex> lock(mutex_);
+			probes_running_.clear();
+			probe_queue_.clear();
+			return;
+		}
+
+		auto *proc = new QProcess();
+		QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+				 [this, proc, path](int exit_code, QProcess::ExitStatus status) {
+					 const QByteArray out = (exit_code == 0 && status == QProcess::NormalExit)
+									? proc->readAllStandardOutput()
+									: QByteArray();
+					 proc->deleteLater();
+					 on_probe_finished(path, out);
+				 });
+		QObject::connect(proc, &QProcess::errorOccurred, [this, proc, path](QProcess::ProcessError err) {
+			if (err != QProcess::FailedToStart) {
+				return; // finished() follows for crashes/timeouts
+			}
+			proc->deleteLater();
+			on_probe_finished(path, QByteArray());
+		});
+		QStringList args;
+		args << "-v" << "quiet" << "-print_format" << "json" << "-show_format" << "-show_streams"
+		     << QString::fromStdString(path);
+		proc->start(ffprobe_bin, args);
+		// A hung ffprobe must not hold a slot forever; kill() ends in finished() above.
+		QTimer::singleShot(10000, proc, [proc]() { proc->kill(); });
+	}
+}
+
+void ClipIndexManager::on_probe_finished(const std::string &file_path, const QByteArray &json)
+{
+	std::string thumb_id;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		probes_running_.erase(file_path);
+		auto pit = id_by_path_.find(file_path);
+		if (pit != id_by_path_.end()) {
+			auto cit = clips_by_id_.find(pit->second);
+			if (cit != clips_by_id_.end() && !json.isEmpty()) {
+				apply_probe_json(cit->second, json);
+			}
+			if (thumbs_after_probe_.erase(pit->second)) {
+				thumb_id = pit->second;
+			}
+		}
+	}
+	if (!thumb_id.empty()) {
+		request_thumbnail(thumb_id, true);
+	}
+	schedule_batched_notify();
+	start_next_probes();
+}
+
+void ClipIndexManager::schedule_batched_notify()
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if (batch_notify_scheduled_) {
+			return;
+		}
+		batch_notify_scheduled_ = true;
+	}
+	// L-01: one save + one UI rebuild per batch instead of one per probed file.
+	QTimer::singleShot(kProbeBatchMs, QCoreApplication::instance(), [this]() {
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			batch_notify_scheduled_ = false;
+		}
+		save_index();
+		notify_changed();
+	});
 }
 
 ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path, const GameIdentity &identity)
@@ -586,6 +700,13 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 			return; // Thumbnail extraction already in flight
 		}
 		if (test_mode_ || file_path.empty()) return;
+		// L-01: the 40% seek needs the duration; the probe finishing re-requests this thumbnail.
+		if (it->second.duration_seconds <= 0.0 &&
+		    (probes_running_.count(file_path) ||
+		     std::find(probe_queue_.begin(), probe_queue_.end(), file_path) != probe_queue_.end())) {
+			thumbs_after_probe_.insert(clip_id);
+			return;
+		}
 		if (pending_thumbnails_.size() >= kMaxThumbnailJobs) {
 			// L-07: opening the library must not start one ffmpeg per clip.
 			if (std::find(thumbnail_queue_.begin(), thumbnail_queue_.end(), clip_id) == thumbnail_queue_.end()) {
@@ -674,7 +795,7 @@ void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priori
 	proc->start(ffmpeg_bin, args);
 }
 
-ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file_path)
+ClipMetadata ClipIndexManager::basic_file_info(const std::string &file_path)
 {
 	ClipMetadata meta;
 	meta.file_path = file_path;
@@ -684,6 +805,13 @@ ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file
 	meta.display_title = fi.completeBaseName().toStdString();
 	meta.file_size_bytes = static_cast<uint64_t>(fi.size());
 	meta.created_at = fi.lastModified().toSecsSinceEpoch();
+	return meta;
+}
+
+ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file_path)
+{
+	ClipMetadata meta = basic_file_info(file_path);
+	QFileInfo fi(QString::fromStdString(file_path));
 
 	QString ffprobe_bin = ClipExportService::find_ffprobe_executable();
 	if (ffprobe_bin.isEmpty() || !QFile::exists(ffprobe_bin) || !fi.exists()) {
@@ -701,10 +829,15 @@ ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file
 		return meta;
 	}
 
-	QByteArray out = proc.readAllStandardOutput();
-	QJsonDocument doc = QJsonDocument::fromJson(out);
+	apply_probe_json(meta, proc.readAllStandardOutput());
+	return meta;
+}
+
+bool ClipIndexManager::apply_probe_json(ClipMetadata &meta, const QByteArray &json)
+{
+	QJsonDocument doc = QJsonDocument::fromJson(json);
 	if (!doc.isObject()) {
-		return meta;
+		return false;
 	}
 
 	QJsonObject root = doc.object();
@@ -743,7 +876,7 @@ ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file
 		meta.audio_track_count = audio_tracks;
 	}
 
-	return meta;
+	return true;
 }
 
 bool ClipIndexManager::move_to_recycle_bin(const std::string &file_path)
