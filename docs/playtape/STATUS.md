@@ -56,6 +56,13 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · QA-01 · [PR #103](https://github.com/9Erza/PlayTape/pull/103) · macierz okna:
+  raport [QA_01_WINDOW_MATRIX.md](QA_01_WINDOW_MATRIX.md) z przebiegu 1920×1080 @ 100%
+  (obszar roboczy 1920×1032), `window_geometry.txt` PASS, 36 zrzutów 1280/1920 oraz test
+  polityki fokusu wszystkich kontrolek w Ustawieniach. Snap, przeciąganie nagłówka,
+  Alt+Spacja/F4, zasobnik, Classic, 125/150% DPI, drugi monitor i autoukrywanie paska:
+  **NOT TESTED** (właściciel).
+
 - 2026-11-28 · UX-27 · [PR #102](https://github.com/9Erza/PlayTape/pull/102) · Biblioteka:
   tryb zaznaczania (przycisk + Ctrl+klik), pasek akcji zbiorczych, ulubione jednym zapisem
   indeksu, kopiowanie plików zaznaczonych klipów, przenoszenie do Kosza z planem, który
