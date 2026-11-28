@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (A-01d3)
+**Ostatnia aktualizacja:** 2026-11-28 (A-01e)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · A-01e · [PR #88](https://github.com/9Erza/PlayTape/pull/88) · wspólny arkusz QSS w zasobie Qt
+  i jedna paleta. Studio i ostatni klip korzystają z selektorów. Skompilowane: **tak**, `agent-check -Tour`
+  GREEN, zrzuty Studio i Gier identyczne przy 1280 i 1920 px.
 
 - 2026-11-28 · A-01d3 · [PR #87](https://github.com/9Erza/PlayTape/pull/87) · akcje źródeł i przekształcenia
   w `StudioView`. Workspace ma 2 984 linie. Skompilowane: **tak**, `agent-check -Tour` GREEN,

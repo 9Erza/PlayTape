@@ -293,8 +293,9 @@
   i pasek profilu → `StudioView`. Zrzuty przed i po są identyczne w 1280×720 i 1920×1080.
   **A-01d3 (zrobione, [PR #87](https://github.com/9Erza/PlayTape/pull/87)):** akcje dodawania, edycji
   i przekształceń źródła są w `StudioView`. Workspace ma 2 984 linie i koordynuje zdarzenia OBS.
-- **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
-  `setStyleSheet` z kolorami; `objectName`/właściwości dynamiczne zamiast stylów w kodzie.
+- **A-01e (zrobione, [PR #88](https://github.com/9Erza/PlayTape/pull/88)):** osadzony
+  `frontend/theme/playtape.qss` z paletą w `workspace_theme.cpp`. Migracja Studio i karty ostatniego klipu
+  z inline `setStyleSheet` na selektory `objectName` i właściwości dynamiczne.
 - **Akceptacja:** [ ] `playtape_workspace.cpp` < 1 500 linii po całej serii; [ ] zrzuty przed/po
   (właściciel albo capture suite) bez różnic wizualnych poza zamierzonymi.
 
