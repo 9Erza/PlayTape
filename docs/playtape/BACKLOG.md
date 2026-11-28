@@ -291,8 +291,8 @@
   (labelki, transformacje, właściwości/filtry).
   **A-01d2 (zrobione, [PR #86](https://github.com/9Erza/PlayTape/pull/86)):** płótno, panel boczny
   i pasek profilu → `StudioView`. Zrzuty przed i po są identyczne w 1280×720 i 1920×1080.
-  **A-01d3:** przenieść akcje dodawania, edycji i przekształceń źródła. W workspace pozostaje cykl
-  życia OBS i przekazywanie zdarzeń. Kryterium: `playtape_workspace.cpp` poniżej 3 000 linii.
+  **A-01d3 (zrobione, [PR #87](https://github.com/9Erza/PlayTape/pull/87)):** akcje dodawania, edycji
+  i przekształceń źródła są w `StudioView`. Workspace ma 2 984 linie i koordynuje zdarzenia OBS.
 - **A-01e** `frontend/theme/playtape.qss` (z tokenów `workspace_theme.hpp`) i usunięcie inline
   `setStyleSheet` z kolorami; `objectName`/właściwości dynamiczne zamiast stylów w kodzie.
 - **Akceptacja:** [ ] `playtape_workspace.cpp` < 1 500 linii po całej serii; [ ] zrzuty przed/po
@@ -859,3 +859,9 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 - Opisać zapis powtórek, bibliotekę i przycinanie klipów jednym krótkim przebiegiem. Użyć zrzutów z neutralnym materiałem demonstracyjnym. Dodać Buy Me a Coffee oraz powrót do katalogu Erza Studio.
 - Na etapie prywatnego repo pokazać status rozwoju. Linki publicznego repo i pobierania dodać po REL-01.
 - **Akceptacja:** [ ] osobny PR z podglądem desktop/mobile w EN/PL; [ ] zweryfikowana nawigacja i adresy.
+
+### ST-01 · Szybkie dodawanie tekstu i zmiana nazwy źródła
+`P2` · `S` · zależności: A-01d3
+- Kafelek „Tekst” przekazuje `text_gdiplus_v2`, ale szybkie dodawanie obsługuje tylko gałąź `text_gdiplus`.
+- Zmiana nazwy źródła porównuje wskaźniki znaków zamiast treści, więc zatwierdzenie tej samej nazwy nadal zapisuje scenę.
+- **Akceptacja:** [ ] szybka akcja dodaje tekst; [ ] ta sama nazwa pomija zapis sceny.

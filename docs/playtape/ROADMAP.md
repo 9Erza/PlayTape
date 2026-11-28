@@ -24,7 +24,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 6a | ~~UX-17~~ ✅ [PR #84](https://github.com/9Erza/PlayTape/pull/84) | Ekran Gry i stopka z linkami projektu (priorytet właściciela) | M | zrzuty Gry i menu, test adresów |
 | 7 | ~~L-09~~ ✅ [PR #85](https://github.com/9Erza/PlayTape/pull/85) | Osiem klatek na miniaturze klipu, gotowych przed najechaniem | M | zrzut w tourze, najechanie i przewijanie nie uruchamiają dekodowania |
 | 8 | ~~A-01d2~~ ✅ [PR #86](https://github.com/9Erza/PlayTape/pull/86) | Oddzielny widok Studio i zrzuty w tourze | M | identyczne zrzuty w obu rozmiarach |
-| 8a | A-01d3 | Przenieść akcje źródeł do Studio | M | workspace < 3 000 linii, tour bez zmian wizualnych |
+| 8a | ~~A-01d3~~ ✅ [PR #87](https://github.com/9Erza/PlayTape/pull/87) | Akcje źródeł w Studio | M | workspace 2 984 linie, identyczne zrzuty |
 | 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
 | 10 | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX) w katalogu gier | M | testy parserów w `logic/`; log z liczbą tytułów |
 | 11 | UX-18 | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty w 1280 i 1920, nawigacja z klawiatury |
@@ -116,8 +116,9 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01c | Podział workspace: widok Gier (`frontend/views/games_view.*`: karta gry, dashboard, puste stany) (PR #9; zbudowane, testy PASS) | P1 | M | A-01c1 |
 | ✅ | A-01d1 | Podział workspace: karta zaznaczonego źródła → `frontend/views/selected_source_card.*` (PR #10; zbudowane, testy PASS) | P1 | M | A-01c |
 | ✅ | A-01d2 | Podział workspace: widok Studio (płótno, lista źródeł, pasek profilu, [PR #86](https://github.com/9Erza/PlayTape/pull/86)) | P1 | M | A-01d1 |
-| ⬜ | A-01d3 | Podział workspace: akcje źródeł i ich przekształcenia | P1 | M | A-01d2 |
-| ⬜ | A-01e | Motyw z tokenów (jeden QSS), koniec inline kolorów | P2 | M | A-01d |
+| ✅ | A-01d3 | Podział workspace: akcje źródeł i ich przekształcenia ([PR #87](https://github.com/9Erza/PlayTape/pull/87)) | P1 | M | A-01d2 |
+| ⬜ | A-01e | Motyw z tokenów (jeden QSS), koniec inline kolorów | P2 | M | A-01d3 |
+| ⬜ | ST-01 | Szybkie dodawanie tekstu i porównanie nazw źródeł | P2 | S | A-01d3 |
 
 ## M8 — Pętla „graj → zapisz → udostępnij” (UX)
 
@@ -151,7 +152,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ | UX-03..05 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA) | P2 | M | A-01, I-01 |
 | ✅ | SC-04 | Polling LoL tylko podczas meczu (PR #11; provider startuje na sesji `League of Legends.exe`, stop po wyjściu) | P2 | S | R-04 |
 | 🧪 | AU-02 | Ostrzeżenie o podwójnym dźwięku gry przy włączonym dźwięku systemu (PR #15; opcja przechwytywania Discorda do weryfikacji) | P2 | S | AU-01 |
-| 🧪 | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie, przełącznik w Ustawieniach) (PR #21) | P2 | M | DEC-8, A-01d |
+| 🧪 | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie, przełącznik w Ustawieniach) (PR #21) | P2 | M | DEC-8, A-01d3 |
 
 ## M9 — Lekkość i wydajność
 
