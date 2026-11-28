@@ -23,7 +23,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | UX-21 | Biblioteka do szybkiego przeglądania i organizowania klipów | UX-19 | ✅ [PR #94](https://github.com/9Erza/PlayTape/pull/94) |
 | UX-22a | Ustawienia nagrywania i aplikacji | WIN-01, UX-19 | 🧪 [PR #98](https://github.com/9Erza/PlayTape/pull/98) |
 | UX-22b | Dźwięk, skróty i kreator | UX-22a | 🧪 [PR #99](https://github.com/9Erza/PlayTape/pull/99) |
-| UX-22c | Studio, w tym ST-01 i ST-02 | UX-22a | ⬜ |
+| UX-22c | Studio, w tym ST-01 i ST-02 | UX-22a | 🧪 [PR #100](https://github.com/9Erza/PlayTape/pull/100) |
 | QA-01 | Okno, DPI, klawiatura i macierz monitorów | WIN-01, UX-25, UX-22a | ⬜ |
 | UX-26 | Odzyskiwanie po błędach zapisu i eksportu | UX-20, UX-22a | ⬜ |
 | UX-27 | Zarządzanie zaznaczeniem klipów w bibliotece | UX-21 | ⬜ |
@@ -141,8 +141,8 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01d2 | Podział workspace: widok Studio (płótno, lista źródeł, pasek profilu, [PR #86](https://github.com/9Erza/PlayTape/pull/86)) | P1 | M | A-01d1 |
 | ✅ | A-01d3 | Podział workspace: akcje źródeł i ich przekształcenia ([PR #87](https://github.com/9Erza/PlayTape/pull/87)) | P1 | M | A-01d2 |
 | ✅ | A-01e | Motyw z tokenów i selektory Studio oraz ostatniego klipu ([PR #88](https://github.com/9Erza/PlayTape/pull/88)) | P2 | M | A-01d3 |
-| ⬜ | ST-01 | Szybkie dodawanie tekstu i porównanie nazw źródeł | P2 | S | A-01d3 |
-| ⬜ | ST-02 | Studio przy 1280×720: etykiety przekształceń i miksera | P2 | S | A-01d3 |
+| 🧪 | ST-01 | Szybkie dodawanie tekstu i porównanie nazw źródeł ([PR #100](https://github.com/9Erza/PlayTape/pull/100)) | P2 | S | A-01d3 |
+| 🧪 | ST-02 | Studio przy 1280×720: etykiety przekształceń i miksera ([PR #100](https://github.com/9Erza/PlayTape/pull/100)) | P2 | S | A-01d3 |
 
 ## M8 — Pętla „graj → zapisz → udostępnij” (UX)
 

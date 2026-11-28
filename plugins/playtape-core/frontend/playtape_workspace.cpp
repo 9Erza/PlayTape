@@ -1903,11 +1903,14 @@ void PlayTapeWorkspace::refresh_profiles_list()
 		if (p.profile_id == "default") {
 			display_text = "★  " + tr_text("PlayTape.Profile.Default", "Domyślny profil gry");
 		} else {
+			// UX-22c: the combo shows the game; the scene stays in its own pill and the
+			// full profile/scene pair remains available as a tooltip.
 			display_text = "🎮  " + QString::fromStdString(p.game_name);
 		}
-		display_text += QString(" (%1)").arg(QString::fromStdString(p.scene_name));
+		const QString full_text = display_text + QString(" (%1)").arg(QString::fromStdString(p.scene_name));
 
 		combo->addItem(display_text, QString::fromStdString(p.profile_id));
+		combo->setItemData(combo->count() - 1, full_text, Qt::ToolTipRole);
 		if (p.profile_id == active_id) {
 			selected_idx = static_cast<int>(i);
 		}
@@ -1915,6 +1918,9 @@ void PlayTapeWorkspace::refresh_profiles_list()
 
 	combo->setCurrentIndex(selected_idx);
 	combo->blockSignals(false);
+	if (m_studio_view) {
+		m_studio_view->refresh_profile_tooltip();
+	}
 	m_syncing_profiles = false;
 }
 
@@ -2104,7 +2110,7 @@ void PlayTapeWorkspace::refresh_sources_list()
 
 	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
 	if (!current_scene_source) {
-		m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  --");
+		m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Scena:") + "  --");
 		sources_list()->blockSignals(false);
 		update_selected_source_properties(nullptr);
 		disconnect_scene_signals();
@@ -2114,7 +2120,7 @@ void PlayTapeWorkspace::refresh_sources_list()
 	connect_scene_signals(current_scene_source);
 
 	const char *scene_name = obs_source_get_name(current_scene_source);
-	m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Aktywna scena:") + "  " + QString::fromUtf8(scene_name));
+	m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Scena:") + "  " + QString::fromUtf8(scene_name));
 
 	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
 	obs_sceneitem_t *first_selected = nullptr;

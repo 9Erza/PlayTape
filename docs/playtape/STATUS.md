@@ -56,6 +56,16 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-22c / ST-01 / ST-02 · [PR #100](https://github.com/9Erza/PlayTape/pull/100) ·
+  Studio: krótkie etykiety przekształceń i miksera z pełnymi podpowiedziami, skrócone nazwy
+  kanałów (Gra / Mikrofon / System), profil bez zduplikowanej nazwy sceny, pełna nazwa profilu
+  w podpowiedzi, miksujące się etykiety przy 1280×720. Szybki kafelek „Tekst” obsługuje
+  `text_gdiplus_v3/v2/v1`; zmiana nazwy na tę samą nie zapisuje sceny (testy logiki).
+  Licznik miksera 25 Hz działa tylko, gdy Studio jest widoczne i mikser rozwinięty.
+  `agent-check.ps1 -Tour` GREEN (34 PNG, 1280/1920, maximize/restore PASS); testy 0 FAIL,
+  locale OK. Tworzenie/zmiana nazwy źródła w OBS, fokus, blokada, kolejność i ponowne
+  otwarcie profilu: **NOT TESTED** (właściciel).
+
 - 2026-11-28 · UX-22b · [PR #99](https://github.com/9Erza/PlayTape/pull/99) · Ustawienia Dźwięk:
   osobne karty gry / mikrofonu / systemu / ścieżek, głośność i wyciszenie dla każdego źródła,
   stan urządzenia, ostrzeżenie AU-02; wspólna kolumna formularza max 960 px. Test stanu

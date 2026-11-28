@@ -5,6 +5,7 @@
 #include "core/logger.hpp"
 #include "core/service_manager.hpp"
 #include "frontend/tr_text.hpp"
+#include "playtape/logic/studio_source.hpp"
 
 #include <obs-frontend-api.h>
 #include <obs.h>
@@ -106,10 +107,14 @@ void StudioView::add_quick_source(const QString &id, const QString &name)
 				obs_source_release(src);
 			}
 		}
-	} else if (id == "text_gdiplus") {
+	} else if (playtape::logic::is_text_source_id(id.toStdString())) {
 		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "text", "PlayTape Gaming");
-		src = obs_source_create("text_gdiplus_v2", unique_name.c_str(), settings, nullptr);
+		obs_data_set_string(settings, "text",
+				    tr_text("PlayTape.Studio.DefaultText", "PlayTape").toUtf8().constData());
+		src = obs_source_create("text_gdiplus_v3", unique_name.c_str(), settings, nullptr);
+		if (!src) {
+			src = obs_source_create("text_gdiplus_v2", unique_name.c_str(), settings, nullptr);
+		}
 		if (!src) {
 			src = obs_source_create("text_gdiplus", unique_name.c_str(), settings, nullptr);
 		}
@@ -276,18 +281,20 @@ void StudioView::rename_source(obs_sceneitem_t *item)
 {
 	obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
 	if (src) {
-		const char *current_name = obs_source_get_name(src);
+		const char *name = obs_source_get_name(src);
+		const std::string current_name = name ? name : "";
 		bool ok = false;
 		QString new_name = QInputDialog::getText(
 			this,
 			tr_text("PlayTape.Studio.RenameTitle", "Zmiana nazwy źródła"),
 			tr_text("PlayTape.Studio.RenamePrompt", "Nowa nazwa źródła:"),
 			QLineEdit::Normal,
-			QString::fromUtf8(current_name),
+			QString::fromUtf8(current_name.c_str()),
 			&ok);
 
-		if (ok && !new_name.trimmed().isEmpty() && new_name.toUtf8().constData() != current_name) {
-			obs_source_set_name(src, new_name.trimmed().toUtf8().constData());
+		if (ok && playtape::logic::source_rename_is_change(current_name, new_name.toStdString())) {
+			const QString trimmed = new_name.trimmed();
+			obs_source_set_name(src, trimmed.toUtf8().constData());
 			obs_frontend_save();
 			emit source_list_changed();
 		}

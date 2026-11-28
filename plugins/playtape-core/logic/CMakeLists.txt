@@ -36,6 +36,7 @@ add_library(
   include/playtape/logic/session_summary.hpp
   include/playtape/logic/share_export.hpp
   include/playtape/logic/short_clip.hpp
+  include/playtape/logic/studio_source.hpp
   include/playtape/logic/user_games.hpp
   include/playtape/logic/vdf_parser.hpp
   include/playtape/logic/version_compare.hpp

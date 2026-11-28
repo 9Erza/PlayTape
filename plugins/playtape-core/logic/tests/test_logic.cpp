@@ -22,6 +22,7 @@
 #include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/share_export.hpp"
 #include "playtape/logic/short_clip.hpp"
+#include "playtape/logic/studio_source.hpp"
 #include "playtape/logic/user_games.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
@@ -588,6 +589,26 @@ static void test_quality_preset()
 	std::cout << "[PASS] logic: first-run quality presets (UX-02)" << std::endl;
 }
 
+static void test_studio_source()
+{
+	// ST-01: the quick "Tekst" tile passes text_gdiplus_v2, all registered ids work.
+	PT_CHECK(is_text_source_id("text_gdiplus"));
+	PT_CHECK(is_text_source_id("text_gdiplus_v2"));
+	PT_CHECK(is_text_source_id("text_gdiplus_v3"));
+	PT_CHECK(!is_text_source_id("image_source"));
+	PT_CHECK(!is_text_source_id(""));
+
+	// ST-01: confirming the same name (or only whitespace) must not save the scene.
+	PT_CHECK(!source_rename_is_change("Gra", "Gra"));
+	PT_CHECK(!source_rename_is_change("Gra", "  Gra\t"));
+	PT_CHECK(!source_rename_is_change("Gra", "   "));
+	PT_CHECK(source_rename_is_change("Gra", "Gameplay"));
+	PT_CHECK(source_rename_is_change("Gra", " Gra 2 "));
+	PT_CHECK(trim_source_name("  Gra 2 \r\n") == "Gra 2");
+	PT_CHECK(trim_source_name("\t \n").empty());
+	std::cout << "[PASS] logic: studio text tiles and unchanged rename (ST-01)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -605,6 +626,7 @@ int main()
 	test_grid_layout();
 	test_session_summary();
 	test_quality_preset();
+	test_studio_source();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

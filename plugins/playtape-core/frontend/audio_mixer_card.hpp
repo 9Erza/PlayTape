@@ -1,8 +1,10 @@
 #pragma once
 
 #include <QFrame>
+#include <QHideEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QSlider>
 #include <QTimer>
 #include <QPointer>
@@ -20,6 +22,11 @@ public:
 
 	bool is_collapsed() const { return m_collapsed; }
 	void set_collapsed(bool collapsed);
+	bool meter_updates_active() const;
+
+protected:
+	void showEvent(QShowEvent *event) override;
+	void hideEvent(QHideEvent *event) override;
 
 public slots:
 	void refresh_mixer_state();
