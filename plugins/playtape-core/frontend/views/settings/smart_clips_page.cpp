@@ -24,19 +24,19 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	auto *layout = new QVBoxLayout(this);
 	layout->setSpacing(12);
 
-	auto *hdr = new QLabel("⚡ Smart Clips — Automatyczne powtórki zdarzeń", this);
+	auto *hdr = new QLabel(tr_text("PlayTape.Smart.Header", "⚡ Smart Clips — Automatyczne powtórki zdarzeń"), this);
 	hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
 	layout->addWidget(hdr);
 
 	auto *desc = new QLabel(
-		"Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych. Bezpieczne dla antycheatów (oficjalne API Valve GSI i Riot Live Client).",
+		tr_text("PlayTape.Smart.Desc", "Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych. Bezpieczne dla antycheatów (oficjalne API Valve GSI i Riot Live Client)."),
 		this);
 	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
 	desc->setWordWrap(true);
 	layout->addWidget(desc);
 
 	// Master opt-in
-	m_master_check = new QCheckBox("Włącz Smart Clips (automatyczne zapisywanie powtórek)", this);
+	m_master_check = new QCheckBox(tr_text("PlayTape.Smart.Enable", "Włącz Smart Clips (automatyczne zapisywanie powtórek)"), this);
 	m_master_check->setChecked(Config::instance().data().smart_clips_enabled);
 	m_master_check->setStyleSheet("font-weight: 700; color: #a855f7;");
 	connect(m_master_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_master_toggled);
@@ -61,7 +61,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	timing_grid->setSpacing(8);
 
 	// Pre-roll
-	auto *pre_lbl = new QLabel("Czas przed zdarzeniem (Pre-roll):", this);
+	auto *pre_lbl = new QLabel(tr_text("PlayTape.Smart.PreRoll", "Czas przed zdarzeniem (Pre-roll):"), this);
 	timing_grid->addWidget(pre_lbl, 0, 0);
 	m_pre_slider = new QSlider(Qt::Horizontal, this);
 	m_pre_slider->setRange(5, 30);
@@ -77,7 +77,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	connect(m_pre_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_pre_roll_changed);
 
 	// Post-roll
-	auto *post_lbl = new QLabel("Czas po zdarzeniu (Post-roll):", this);
+	auto *post_lbl = new QLabel(tr_text("PlayTape.Smart.PostRoll", "Czas po zdarzeniu (Post-roll):"), this);
 	timing_grid->addWidget(post_lbl, 1, 0);
 	m_post_slider = new QSlider(Qt::Horizontal, this);
 	m_post_slider->setRange(3, 20);
@@ -93,7 +93,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	connect(m_post_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_post_roll_changed);
 
 	// Cooldown
-	auto *cd_lbl = new QLabel("Minimalny odstęp (Cooldown):", this);
+	auto *cd_lbl = new QLabel(tr_text("PlayTape.Smart.Cooldown", "Minimalny odstęp (Cooldown):"), this);
 	timing_grid->addWidget(cd_lbl, 2, 0);
 	m_cooldown_slider = new QSlider(Qt::Horizontal, this);
 	m_cooldown_slider->setRange(10, 120);
@@ -109,7 +109,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	connect(m_cooldown_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_cooldown_changed);
 
 	// Max per session
-	auto *max_lbl = new QLabel("Limit klipów na sesję/mecz:", this);
+	auto *max_lbl = new QLabel(tr_text("PlayTape.Smart.MaxClips", "Limit klipów na sesję/mecz:"), this);
 	timing_grid->addWidget(max_lbl, 3, 0);
 	m_max_session_spin = new QSpinBox(this);
 	m_max_session_spin->setRange(5, 50);
@@ -120,19 +120,19 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	layout->addLayout(timing_grid);
 
 	// Notifications
-	m_notifications_check = new QCheckBox("Powiadamiaj w zasobniku po automatycznym zapisaniu Smart Clipa", this);
+	m_notifications_check = new QCheckBox(tr_text("PlayTape.Smart.Notify", "Powiadamiaj w zasobniku po automatycznym zapisaniu Smart Clipa"), this);
 	m_notifications_check->setChecked(Config::instance().data().smart_clip_notifications);
 	connect(m_notifications_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_notifications_toggled);
 	layout->addWidget(m_notifications_check);
 
 	// Status & CS2 install button row
 	auto *footer_row = new QHBoxLayout();
-	m_status_lbl = new QLabel("Status: Inicjalizacja modułów telemetrycznych...", this);
+	m_status_lbl = new QLabel(tr_text("PlayTape.Smart.StatusInit", "Status: Inicjalizacja modułów telemetrycznych..."), this);
 	m_status_lbl->setStyleSheet(
 		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #94a3b8; font-size: 11px;");
 	footer_row->addWidget(m_status_lbl, 1);
 
-	m_cs2_install_btn = new QPushButton("Instaluj cfg CS2 GSI", this);
+	m_cs2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallCs2", "Instaluj cfg CS2 GSI"), this);
 	m_cs2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_cs2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_cs2_gsi_clicked);
 	footer_row->addWidget(m_cs2_install_btn);
@@ -162,8 +162,8 @@ void SmartClipsSettingsPage::refresh_state()
 	m_cs2_install_btn->setEnabled(master_enabled);
 
 	auto &mgr = ServiceManager::instance().smart_clip_manager();
-	std::string status = master_enabled ? mgr.combined_telemetry_status() : "Wyłączone (Smart Clips są nieaktywne)";
-	QString status_qstr = QString::fromStdString(status);
+	QString status_qstr = master_enabled ? QString::fromStdString(mgr.combined_telemetry_status())
+					     : tr_text("PlayTape.Smart.Off", "Wyłączone (Smart Clips są nieaktywne)");
 	m_status_lbl->setText(status_qstr);
 	emit status_changed(status_qstr, master_enabled);
 }
@@ -230,12 +230,14 @@ void SmartClipsSettingsPage::on_install_cs2_gsi_clicked()
 		core::SmartClipManager::effective_cs2_gsi_port(), core::SmartClipManager::ensure_cs2_gsi_token());
 	if (ok) {
 		QMessageBox::information(this, "PlayTape - CS2 GSI",
-			"Plik konfiguracji 'gamestate_integration_playtape.cfg' został pomyślnie utworzony w katalogu CS2 cfg.\n\n"
-			"Gra Counter-Strike 2 będzie automatycznie przesyłać zdarzenia rozgrywki do PlayTape.");
+			tr_text("PlayTape.Smart.Cs2Installed",
+				"Plik 'gamestate_integration_playtape.cfg' został utworzony w katalogu cfg CS2.\n\n"
+				"Counter-Strike 2 będzie teraz wysyłać zdarzenia rozgrywki do PlayTape."));
 	} else {
 		QMessageBox::warning(this, "PlayTape - CS2 GSI",
-			"Nie odnaleziono automatycznie folderu instalacji gry Counter-Strike 2.\n"
-			"Uruchom grę CS2 chociaż raz przez platformę Steam lub utwórz plik 'gamestate_integration_playtape.cfg' ręcznie w folderze 'game/csgo/cfg'.");
+			tr_text("PlayTape.Smart.Cs2NotFound",
+				"Nie znaleziono folderu Counter-Strike 2.\n"
+				"Uruchom CS2 raz przez Steam albo utwórz plik 'gamestate_integration_playtape.cfg' ręcznie w folderze 'game/csgo/cfg'."));
 	}
 	refresh_state();
 }
