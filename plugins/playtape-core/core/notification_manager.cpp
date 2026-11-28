@@ -111,6 +111,15 @@ void NotificationManager::count_session_clip(const std::string &file_path)
 	}
 }
 
+void NotificationManager::request_marked_toast()
+{
+	if (m_test_mode || !Config::instance().data().ingame_toast_enabled) {
+		return;
+	}
+	emit toast_requested(QString(QChar(0x2691)) + "  " +
+			     tr_text("PlayTape.Toast.Marked", "Moment oznaczony — trafi do następnego klipu"));
+}
+
 void NotificationManager::request_saved_toast(const std::string &game_title, int duration_sec)
 {
 	if (m_test_mode || !Config::instance().data().ingame_toast_enabled) {

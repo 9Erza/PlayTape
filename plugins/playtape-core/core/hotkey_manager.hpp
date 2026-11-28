@@ -19,7 +19,8 @@ enum class PlayTapeHotkeyId {
 	PushToMute = 5,
 	ToggleRecording = 6,
 	SaveShortReplay = 7, // UX-07a: save only the last N seconds
-	Count = 8
+	MarkMoment = 8,      // UX-13: remember "this moment" for the next saved clip
+	Count = 9
 };
 
 inline const char *hotkey_id_to_action_name(PlayTapeHotkeyId id)
@@ -41,6 +42,8 @@ inline const char *hotkey_id_to_action_name(PlayTapeHotkeyId id)
 		return "ToggleRecording";
 	case PlayTapeHotkeyId::SaveShortReplay:
 		return "SaveShortReplay";
+	case PlayTapeHotkeyId::MarkMoment:
+		return "MarkMoment";
 	default:
 		return "Unknown";
 	}
@@ -56,6 +59,7 @@ inline PlayTapeHotkeyId hotkey_id_from_action_name(const std::string &name)
 	if (name == "PushToMute") return PlayTapeHotkeyId::PushToMute;
 	if (name == "ToggleRecording") return PlayTapeHotkeyId::ToggleRecording;
 	if (name == "SaveShortReplay") return PlayTapeHotkeyId::SaveShortReplay;
+	if (name == "MarkMoment") return PlayTapeHotkeyId::MarkMoment;
 	return PlayTapeHotkeyId::SaveReplay;
 }
 

@@ -13,6 +13,7 @@ namespace playtape::frontend {
 // Returns false when nothing was started (clip already short enough, ffmpeg missing, ...);
 // the full clip then simply stays as saved.
 bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_seconds, int keep_seconds,
-				     const GameIdentity &identity);
+				     const GameIdentity &identity,
+				     double mark_seconds_before_end = -1.0);
 
 } // namespace playtape::frontend

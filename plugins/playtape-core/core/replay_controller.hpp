@@ -1,6 +1,7 @@
 #pragma once
 
 #include "replay_models.hpp"
+#include "playtape/logic/bookmarks.hpp"
 #include "game_session.hpp"
 
 #include <obs-frontend-api.h>
@@ -45,6 +46,12 @@ public:
 		return ok;
 	}
 	int take_pending_short_seconds() { return pending_short_seconds_.exchange(0); }
+
+	// UX-13: "mark the moment" hotkey. Marks live in memory only and are dropped once they are older
+	// than the replay buffer. seconds_before_end_of_last_save() maps the newest mark onto the clip
+	// saved last (-1 = none inside its `duration_sec`).
+	void mark_moment();
+	double mark_seconds_before_end_of_last_save(double duration_sec) const;
 
 	// Automation control
 	void toggle_auto_replay();
@@ -127,6 +134,8 @@ private:
 	std::atomic<bool> pending_playtape_manual_start_{false};
 	std::atomic<bool> save_requested_{false};
 	std::atomic<int> pending_short_seconds_{0};
+	logic::BookmarkLog bookmarks_;                    // UX-13, guarded by mutex_
+	std::atomic<int64_t> last_save_request_ms_{0};   // wall clock of the last accepted save request
 	bool user_interrupted_session_ = false;
 
 	// Command queue / deferred stop handling
