@@ -4,6 +4,7 @@
 #include "core/logger.hpp"
 #include "frontend/clip_editor_widget.hpp"
 #include "frontend/overlay_toast.hpp"
+#include "frontend/first_run_wizard.hpp"
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
 
@@ -44,6 +45,11 @@ constexpr int kSettleMs = 900; // layout, thumbnails and timers settle before th
 
 void finish(const std::shared_ptr<TourState> &state)
 {
+	// UX-02: every page of the first-run wizard (rendered off-screen, never shown).
+	{
+		FirstRunWizard wizard(state->window);
+		state->saved += wizard.grab_pages(state->out_dir, "wizard");
+	}
 	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
 	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2");
 	if (QWidget *toast = OverlayToast::current()) {

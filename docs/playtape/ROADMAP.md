@@ -102,7 +102,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 |---|---|---|---|---|---|
 | 🧪 | UX-01 | Dźwięk potwierdzenia zapisu / błędu (PR #12; zbudowane, testy PASS; czeka na test w grze) | P1 | S | R-02 |
 | ✅ | E-01 | Domyślny kodek H.264 sprzętowo, AV1/HEVC jako opcja (PR #19; DEC-1) | P1 | S | DEC-1 |
-| ⬜ | UX-02 | Kreator pierwszego uruchomienia (DEC-1, DEC-2 podjęte) | P1 | M | R-01, R-05, E-04 |
+| 🧪 | UX-02 | Kreator pierwszego uruchomienia: skrót, dźwięk, folder + bufor, jakość (PR #41; zrzuty stron OK, przejście w aplikacji NOT TESTED) | P1 | M | R-01, R-05, E-04 |
 | ⬜ | D-01a | Wykrywanie nieznanych gier (pełny ekran) + „To gra / Nigdy” w UI | P1 | M | R-04 |
 | ⬜ | D-01b | Dostawcy GOG / EA / Ubisoft / Battle.net / Xbox | P1 | L | T-02 |
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |

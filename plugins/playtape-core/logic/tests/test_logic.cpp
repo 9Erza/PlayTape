@@ -9,6 +9,7 @@
 #include "playtape/logic/grid_layout.hpp"
 #include "playtape/logic/highlight_rules.hpp"
 #include "playtape/logic/obs_video_settings.hpp"
+#include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/recording_math.hpp"
 #include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/session_summary.hpp"
@@ -374,6 +375,23 @@ static void test_session_summary()
 	std::cout << "[PASS] logic: session summary formatting (S-01)" << std::endl;
 }
 
+static void test_quality_preset()
+{
+	auto o = preset_output(QualityPreset::Standard, 2560, 1440);
+	PT_CHECK(o.width == 1920 && o.height == 1080 && o.fps == 60);
+	o = preset_output(QualityPreset::Light, 2560, 1440);
+	PT_CHECK(o.width == 1920 && o.height == 1080 && o.fps == 30);
+	o = preset_output(QualityPreset::High, 2560, 1440);
+	PT_CHECK(o.width == 2560 && o.height == 1440 && o.fps == 60);
+	o = preset_output(QualityPreset::Standard, 3440, 1440); // ultrawide keeps aspect
+	PT_CHECK(o.height == 1080 && o.width == 2580);
+	o = preset_output(QualityPreset::Standard, 1366, 768); // smaller than 1080p stays native
+	PT_CHECK(o.width == 1366 && o.height == 768);
+	o = preset_output(QualityPreset::Standard, 0, 0);
+	PT_CHECK(o.width == 1920 && o.height == 1080);
+	std::cout << "[PASS] logic: first-run quality presets (UX-02)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -390,6 +408,7 @@ int main()
 	test_obs_video_settings();
 	test_grid_layout();
 	test_session_summary();
+	test_quality_preset();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

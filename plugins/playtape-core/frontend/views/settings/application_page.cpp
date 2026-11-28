@@ -216,6 +216,12 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	about_row->addWidget(ver_lbl);
 	about_row->addStretch(1);
 
+	auto *wizard_btn = new QPushButton(tr_text("PlayTape.Settings.RunWizard", "Uruchom kreator konfiguracji"), bg_card);
+	wizard_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	wizard_btn->setCursor(Qt::PointingHandCursor);
+	connect(wizard_btn, &QPushButton::clicked, this, &ApplicationSettingsPage::first_run_wizard_requested);
+	about_row->addWidget(wizard_btn);
+
 	auto *about_btn = new QPushButton(tr_text("PlayTape.Settings.AboutBtn", "O programie PlayTape..."), bg_card);
 	about_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	about_btn->setCursor(Qt::PointingHandCursor);

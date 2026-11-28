@@ -60,6 +60,15 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-02 · PR #41 · kreator pierwszego uruchomienia (`frontend/first_run_wizard.*`): 1) skrót zapisu z
+  wykrywaniem kolizji, 2) mikrofon (urządzenie) i dźwięk systemu z ostrzeżeniem o podwójnym dźwięku, 3) folder klipów i
+  długość bufora, 4) jakość Lekka/Standard/Wysoka (`logic::preset_output`, testy) w H.264 (DEC-1). Kreator tylko zbiera
+  wybory; workspace stosuje je przez `HotkeyManager`, `AudioManager` i `RecordingSettingsPage::apply_quick_preset` (ta
+  sama ścieżka co „Zastosuj”, z R-06). Flaga `first_run_completed`; pokazuje się raz (także obecnym użytkownikom przy
+  następnym starcie), „Pomiń” niczego nie zmienia; ponowne uruchomienie: Ustawienia → Aplikacja. `--ui-tour` zapisuje
+  4 strony kreatora · skompilowane: **tak**, testy 0 FAIL, logic PASS; zrzuty `screenshots/2026-11-28_wizard_*.png` ·
+  test właściciela: przejście kreatora i zastosowane ustawienia **NOT TESTED** (lista w `MANUAL_TEST_CHECKLIST.md`)
+
 - 2026-11-28 · UX-12 · PR #40 · `frontend/overlay_toast.*`: po zapisie klipu mały komunikat „✓ Klip zapisany · 120 s · gra”
   w prawym górnym rogu monitora z aktywnym oknem (gra), 2,5 s + wygaszenie; okno `Tool | StaysOnTop |
   WindowDoesNotAcceptFocus | WindowTransparentForInput`, `WA_ShowWithoutActivating` — nie zabiera fokusu ani kliknięć.

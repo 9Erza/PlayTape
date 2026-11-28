@@ -21,6 +21,7 @@ signals:
 	void notification_requested(const QString &text);
 	void ui_mode_changed(int index);
 	void studio_visible_changed(bool visible);
+	void first_run_wizard_requested();
 
 private slots:
 	void on_ui_mode_changed(int index);

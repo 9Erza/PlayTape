@@ -26,6 +26,7 @@ add_library(
   include/playtape/logic/game_session.hpp
   include/playtape/logic/grid_layout.hpp
   include/playtape/logic/obs_video_settings.hpp
+  include/playtape/logic/quality_preset.hpp
   include/playtape/logic/highlight_rules.hpp
   include/playtape/logic/recording_math.hpp
   include/playtape/logic/replay_status.hpp
