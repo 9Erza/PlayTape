@@ -1,6 +1,7 @@
 #include "tray_manager.hpp"
 #include "playtape_workspace.hpp"
 #include "clip_editor_widget.hpp"
+#include "tr_text.hpp"
 #include "../core/logger.hpp"
 #include "../core/config.hpp"
 #include "../core/replay_controller.hpp"
@@ -137,33 +138,33 @@ void TrayManager::create_tray_menu()
 	m_tray_menu = new QMenu();
 	apply_menu_styling();
 
-	m_action_toggle_window = m_tray_menu->addAction(tr("Otwórz PlayTape"), this, &TrayManager::on_action_open_triggered);
+	m_action_toggle_window = m_tray_menu->addAction(tr_text("PlayTape.Tray.Open", "Otwórz PlayTape"), this, &TrayManager::on_action_open_triggered);
 	QFont boldFont = m_action_toggle_window->font();
 	boldFont.setBold(true);
 	m_action_toggle_window->setFont(boldFont);
 
 	m_tray_menu->addSeparator();
 
-	m_action_replay_status = m_tray_menu->addAction(tr("Replay: Sprawdzanie..."));
+	m_action_replay_status = m_tray_menu->addAction(tr_text("PlayTape.Tray.ReplayChecking", "Replay: Sprawdzanie..."));
 	m_action_replay_status->setEnabled(false);
 
-	m_action_active_game = m_tray_menu->addAction(tr("Gra: Brak"));
+	m_action_active_game = m_tray_menu->addAction(tr_text("PlayTape.Tray.GameNone", "Gra: Brak"));
 	m_action_active_game->setEnabled(false);
 
 	m_tray_menu->addSeparator();
 
-	m_action_save_replay = m_tray_menu->addAction(tr("Zapisz powtórkę (Alt+0)"), this, &TrayManager::on_action_save_replay_triggered);
-	m_action_toggle_replay = m_tray_menu->addAction(tr("Włącz Replay Buffer"), this, &TrayManager::on_action_toggle_replay_triggered);
+	m_action_save_replay = m_tray_menu->addAction(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"), this, &TrayManager::on_action_save_replay_triggered);
+	m_action_toggle_replay = m_tray_menu->addAction(tr_text("PlayTape.Tray.StartBuffer", "Włącz Replay Buffer"), this, &TrayManager::on_action_toggle_replay_triggered);
 
 	m_tray_menu->addSeparator();
 
-	m_action_open_last_clip = m_tray_menu->addAction(tr("Otwórz ostatni klip"), this, &TrayManager::on_action_open_last_clip_triggered);
-	m_action_open_recordings = m_tray_menu->addAction(tr("Otwórz folder nagrań"), this, &TrayManager::on_action_open_recordings_folder_triggered);
-	m_action_settings = m_tray_menu->addAction(tr("Ustawienia"), this, &TrayManager::on_action_settings_triggered);
+	m_action_open_last_clip = m_tray_menu->addAction(tr_text("PlayTape.Tray.OpenLastClip", "Otwórz ostatni klip"), this, &TrayManager::on_action_open_last_clip_triggered);
+	m_action_open_recordings = m_tray_menu->addAction(tr_text("PlayTape.Tray.OpenFolder", "Otwórz folder nagrań"), this, &TrayManager::on_action_open_recordings_folder_triggered);
+	m_action_settings = m_tray_menu->addAction(tr_text("PlayTape.Tray.Settings", "Ustawienia"), this, &TrayManager::on_action_settings_triggered);
 
 	m_tray_menu->addSeparator();
 
-	m_action_exit = m_tray_menu->addAction(tr("Zakończ PlayTape"), this, &TrayManager::on_action_exit_triggered);
+	m_action_exit = m_tray_menu->addAction(tr_text("PlayTape.Tray.Exit", "Zakończ PlayTape"), this, &TrayManager::on_action_exit_triggered);
 
 	m_tray_icon->setContextMenu(m_tray_menu);
 	connect(m_tray_menu, &QMenu::aboutToShow, this, &TrayManager::update_menu_state);
@@ -173,7 +174,7 @@ void TrayManager::update_menu_state()
 {
 	bool is_visible = m_main_window && m_main_window->isVisible() && !m_main_window->isMinimized();
 	if (m_action_toggle_window) {
-		m_action_toggle_window->setText(is_visible ? tr("Ukryj PlayTape") : tr("Otwórz PlayTape"));
+		m_action_toggle_window->setText(is_visible ? tr_text("PlayTape.Tray.Hide", "Ukryj PlayTape") : tr_text("PlayTape.Tray.Open", "Otwórz PlayTape"));
 	}
 
 	// Update Replay status
@@ -184,20 +185,20 @@ void TrayManager::update_menu_state()
 		QString status_str;
 		switch (replay_state) {
 		case playtape::ReplayState::Buffering:
-			status_str = tr("Replay Buffer: Aktywny (1080p60)");
+			status_str = tr_text("PlayTape.Tray.BufferActive", "Replay Buffer: Aktywny");
 			break;
 		case playtape::ReplayState::Saving:
-			status_str = tr("Replay Buffer: Zapisywanie klipu...");
+			status_str = tr_text("PlayTape.Tray.BufferSaving", "Replay Buffer: Zapisywanie klipu...");
 			break;
 		case playtape::ReplayState::Stopping:
-			status_str = tr("Replay Buffer: Zatrzymywanie...");
+			status_str = tr_text("PlayTape.Tray.BufferStopping", "Replay Buffer: Zatrzymywanie...");
 			break;
 		case playtape::ReplayState::Error:
-			status_str = tr("Replay Buffer: Błąd");
+			status_str = tr_text("PlayTape.Tray.BufferError", "Replay Buffer: Błąd");
 			break;
 		case playtape::ReplayState::Idle:
 		default:
-			status_str = tr("Replay Buffer: Gotowy");
+			status_str = tr_text("PlayTape.Tray.BufferReady", "Replay Buffer: Gotowy");
 			break;
 		}
 		m_action_replay_status->setText(status_str);
@@ -208,9 +209,9 @@ void TrayManager::update_menu_state()
 		auto session = playtape::ServiceManager::instance().discovery_service().current_session();
 		if (session.has_active_game()) {
 			std::string name = session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name;
-			m_action_active_game->setText(tr("Gra: %1").arg(QString::fromStdString(name)));
+			m_action_active_game->setText(tr_text("PlayTape.Tray.Game", "Gra: %1").arg(QString::fromStdString(name)));
 		} else {
-			m_action_active_game->setText(tr("Gra: Brak aktywnej gry"));
+			m_action_active_game->setText(tr_text("PlayTape.Tray.NoGame", "Gra: Brak aktywnej gry"));
 		}
 	}
 
@@ -218,14 +219,14 @@ void TrayManager::update_menu_state()
 		m_action_save_replay->setEnabled(is_buffering);
 		std::string hk = playtape::core::HotkeyManager::instance().get_hotkey_combo(playtape::core::PlayTapeHotkeyId::SaveReplay);
 		if (!hk.empty()) {
-			m_action_save_replay->setText(tr("Zapisz powtórkę (%1)").arg(QString::fromStdString(hk)));
+			m_action_save_replay->setText(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)").arg(QString::fromStdString(hk)));
 		} else {
-			m_action_save_replay->setText(tr("Zapisz powtórkę"));
+			m_action_save_replay->setText(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"));
 		}
 	}
 
 	if (m_action_toggle_replay) {
-		m_action_toggle_replay->setText(is_buffering ? tr("Wyłącz Replay Buffer") : tr("Włącz Replay Buffer"));
+		m_action_toggle_replay->setText(is_buffering ? tr_text("PlayTape.Tray.StopBuffer", "Wyłącz Replay Buffer") : tr_text("PlayTape.Tray.StartBuffer", "Włącz Replay Buffer"));
 	}
 
 	// Check if any clip exists for "Open last clip"
@@ -271,8 +272,8 @@ void TrayManager::hide_to_tray()
 	auto &cfg = Config::instance().data();
 	if (!cfg.close_action_prompted && m_tray_icon && m_tray_icon->isVisible()) {
 		m_tray_icon->showMessage(
-			tr("PlayTape działa w tle"),
-			tr("Aplikacja została zminimalizowana do zasobnika systemowego. Kliknij ikonę, aby przywrócić okno."),
+			tr_text("PlayTape.Tray.MinimizedTitle", "PlayTape działa w tle"),
+			tr_text("PlayTape.Tray.MinimizedText", "Aplikacja została zminimalizowana do zasobnika systemowego. Kliknij ikonę, aby przywrócić okno."),
 			QSystemTrayIcon::Information,
 			4000
 		);
