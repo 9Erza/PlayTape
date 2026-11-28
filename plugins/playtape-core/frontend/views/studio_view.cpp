@@ -17,6 +17,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QSplitter>
+#include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -26,7 +27,6 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("PlayTapeStudioView");
 	setAttribute(Qt::WA_StyledBackground, true);
-	setStyleSheet("QWidget#PlayTapeStudioView { background-color: #0D1017; }");
 	auto *layout = new QVBoxLayout(this);
 	layout->setContentsMargins(12, 10, 12, 12);
 	layout->setSpacing(10);
@@ -36,14 +36,13 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	studio_top_bar->setProperty("class", "PlayTapeCard");
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	studio_top_bar->setObjectName("PlayTapeScoped_studio_top_bar");
-	studio_top_bar->setStyleSheet("#PlayTapeScoped_studio_top_bar { padding: 8px 14px; background-color: #13161c; border: 1px solid #232834; border-radius: 8px; }");
 	studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 	auto *top_bar_layout = new QHBoxLayout(studio_top_bar);
 	top_bar_layout->setContentsMargins(0, 0, 0, 0);
 	top_bar_layout->setSpacing(8);
 
 	auto *profile_lbl = new QLabel(tr_text("PlayTape.Profile.Header", "Profil:"), studio_top_bar);
-	profile_lbl->setStyleSheet("font-weight: 700; color: #cbd5e1; font-size: 12px;");
+	profile_lbl->setObjectName("PlayTapeStudioProfileLabel");
 	top_bar_layout->addWidget(profile_lbl);
 
 	m_profile_combo = new QComboBox(studio_top_bar);
@@ -63,6 +62,8 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	top_bar_layout->addWidget(profile_save_btn);
 
 	m_profile_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "Przypnij"), studio_top_bar);
+	m_profile_pin_btn->setObjectName("PlayTapeStudioProfilePin");
+	m_profile_pin_btn->setProperty("profilePinned", false);
 	m_profile_pin_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#cbd5e1")));
 	m_profile_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_profile_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
@@ -84,7 +85,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 #endif
 
 	m_profile_saved_indicator = new QLabel(tr_text("PlayTape.Profile.SavedNotice", "Profil zapisany!"), studio_top_bar);
-	m_profile_saved_indicator->setStyleSheet("color: #4ade80; font-weight: 700; font-size: 11px;");
+	m_profile_saved_indicator->setObjectName("PlayTapeStudioSaved");
 	m_profile_saved_indicator->setVisible(false);
 	top_bar_layout->addWidget(m_profile_saved_indicator);
 
@@ -110,14 +111,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	// Main Studio Area: Canvas + Sidebar using QSplitter (M3-D)
 	auto *studio_splitter = new QSplitter(Qt::Horizontal, this);
 	studio_splitter->setHandleWidth(4);
-	studio_splitter->setStyleSheet(
-		"QSplitter::handle:horizontal {"
-		"  background-color: #232A38;"
-		"}"
-		"QSplitter::handle:horizontal:hover {"
-		"  background-color: #8178FF;"
-		"}"
-	);
+	studio_splitter->setObjectName("PlayTapeStudioSplitter");
 
 	// Canvas & Audio Mixer Column (M2-D)
 	auto *canvas_and_mixer_container = new QWidget(studio_splitter);
@@ -135,7 +129,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	// Studio Preview GPU Optimization Placeholder (Default OFF)
 	m_preview_placeholder = new QWidget(m_canvas_holder);
-	m_preview_placeholder->setStyleSheet("background-color: #0D1017; border: 1px solid #232A38; border-radius: 10px;");
+	m_preview_placeholder->setObjectName("PlayTapeStudioPreviewPlaceholder");
 	auto *ph_layout = new QVBoxLayout(m_preview_placeholder);
 	ph_layout->setAlignment(Qt::AlignCenter);
 	ph_layout->setSpacing(12);
@@ -146,13 +140,13 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	ph_layout->addWidget(ph_icon);
 
 	auto *ph_title = new QLabel(tr_text("PlayTape.Studio.PreviewPausedTitle", "Podgląd sceny wstrzymany (oszczędzanie zasobów GPU)"), m_preview_placeholder);
-	ph_title->setStyleSheet("color: #F3F5FC; font-size: 14px; font-weight: 700;");
+	ph_title->setObjectName("PlayTapeStudioPreviewTitle");
 	ph_title->setAlignment(Qt::AlignCenter);
 	ph_title->setWordWrap(true);
 	ph_layout->addWidget(ph_title);
 
 	auto *ph_desc = new QLabel(tr_text("PlayTape.Studio.PreviewPausedDesc", "Przechwytywanie gry, bufor powtórek i sprzętowy enkoder działają w tle z pełną wydajnością."), m_preview_placeholder);
-	ph_desc->setStyleSheet("color: #8390A5; font-size: 12px;");
+	ph_desc->setObjectName("PlayTapeStudioPreviewDescription");
 	ph_desc->setAlignment(Qt::AlignCenter);
 	ph_desc->setWordWrap(true);
 	ph_layout->addWidget(ph_desc);
@@ -181,36 +175,27 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 		m_canvas_holder
 	);
 	m_studio_canvas_hint->setAlignment(Qt::AlignCenter);
-	m_studio_canvas_hint->setStyleSheet(
-		"color: #64748b; font-size: 13px; font-weight: 600; line-height: 1.5; "
-		"background-color: rgba(13, 16, 23, 0.85); border: 1px dashed #2d3748; "
-		"border-radius: 8px; padding: 18px 24px; margin: 24px;"
-	);
+	m_studio_canvas_hint->setObjectName("PlayTapeStudioCanvasHint");
 	canvas_layout->addWidget(m_studio_canvas_hint, 0, Qt::AlignCenter);
 
 	// Dynamic Studio Preview Active HUD & Test Pattern (M4-F.2)
 	m_preview_dynamic_overlay = new QFrame(m_canvas_holder);
-	m_preview_dynamic_overlay->setStyleSheet(
-		"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(13, 16, 23, 0.95), stop:1 rgba(22, 27, 38, 0.95));"
-		"border: 1px solid #35D5A1;"
-		"border-radius: 8px;"
-		"padding: 6px 14px;"
-	);
+	m_preview_dynamic_overlay->setObjectName("PlayTapeStudioPreviewOverlay");
 	auto *dyn_layout = new QHBoxLayout(m_preview_dynamic_overlay);
 	dyn_layout->setContentsMargins(10, 4, 10, 4);
 	dyn_layout->setSpacing(10);
 
 	auto *dyn_dot = new QLabel("●", m_preview_dynamic_overlay);
-	dyn_dot->setStyleSheet("color: #35D5A1; font-size: 13px; font-weight: 900;");
+	dyn_dot->setObjectName("PlayTapeStudioPreviewDot");
 	dyn_layout->addWidget(dyn_dot);
 
 	auto *preview_dynamic_label = new QLabel("AKTYWNY PODGLĄD SCENY • 1920x1080 @ 60 FPS • D3D11 SWAPCHAIN LIVE • KLATKA: 1420", m_preview_dynamic_overlay); // PT_DEV_ONLY: capture-suite fixture
-	preview_dynamic_label->setStyleSheet("color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;");
+	preview_dynamic_label->setObjectName("PlayTapeStudioPreviewData");
 	preview_dynamic_label->setWordWrap(true);
 	dyn_layout->addWidget(preview_dynamic_label, 1);
 
 	auto *dyn_badge = new QLabel("DIRECTX 12 HOOK", m_preview_dynamic_overlay);
-	dyn_badge->setStyleSheet("background-color: #8B7BFF; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px;");
+	dyn_badge->setObjectName("PlayTapeStudioPreviewBadge");
 	dyn_layout->addWidget(dyn_badge);
 
 	canvas_layout->addWidget(m_preview_dynamic_overlay, 0, Qt::AlignTop);
@@ -237,7 +222,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	// Sidebar Title & Layer Quick Controls
 	auto *sidebar_title_row = new QHBoxLayout();
 	auto *sidebar_title = new QLabel(tr_text("PlayTape.Studio.LayersHeader", "Warstwy i Źródła"), studio_sidebar);
-	sidebar_title->setStyleSheet("font-size: 13px; font-weight: 700; color: #ffffff;");
+	sidebar_title->setObjectName("PlayTapeStudioSourcesTitle");
 	sidebar_title_row->addWidget(sidebar_title);
 	sidebar_title_row->addStretch(1);
 
@@ -287,16 +272,15 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	m_sources_empty_card->setProperty("class", "PlayTapeCard");
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	m_sources_empty_card->setObjectName("PlayTapeScoped_sources_empty_card");
-	m_sources_empty_card->setStyleSheet("#PlayTapeScoped_sources_empty_card { background-color: #141720; border: 1px dashed #2d3748; border-radius: 8px; padding: 12px; }");
 	auto *empty_layout = new QVBoxLayout(m_sources_empty_card);
 	empty_layout->setSpacing(8);
 
 	auto *empty_title = new QLabel(tr_text("PlayTape.Studio.NoSourcesTitle", "Brak źródeł w kompozycji"), m_sources_empty_card);
-	empty_title->setStyleSheet("color: #ffffff; font-weight: 700; font-size: 13px;");
+	empty_title->setObjectName("PlayTapeStudioEmptyTitle");
 	empty_layout->addWidget(empty_title);
 
 	auto *empty_desc = new QLabel(tr_text("PlayTape.Studio.NoSourcesDesc", "Dodaj źródła, aby przechwytywać gry lub ekran:"), m_sources_empty_card);
-	empty_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	empty_desc->setObjectName("PlayTapeStudioEmptyDescription");
 	empty_layout->addWidget(empty_desc);
 
 	auto *quick_grid = new QGridLayout();
@@ -410,11 +394,16 @@ void StudioView::set_sources_available(bool available)
 	m_sources_list->setVisible(available);
 }
 
-void StudioView::set_profile_pin(bool pinned, const QString &text, const QString &style)
+void StudioView::set_profile_pin(bool pinned, const QString &text)
 {
 	m_profile_pin_btn->setText(text);
 	m_profile_pin_btn->setIcon(IconHelper::pin_icon(pinned, 13, pinned ? QColor("#facc15") : QColor("#94a3b8")));
-	m_profile_pin_btn->setStyleSheet(style);
+	if (m_profile_pin_btn->property("profilePinned").toBool() != pinned) {
+		m_profile_pin_btn->setProperty("profilePinned", pinned);
+		m_profile_pin_btn->style()->unpolish(m_profile_pin_btn);
+		m_profile_pin_btn->style()->polish(m_profile_pin_btn);
+		m_profile_pin_btn->update();
+	}
 }
 
 void StudioView::show_profile_saved()

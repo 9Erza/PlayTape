@@ -96,6 +96,8 @@ target_sources(
     frontend/foundation_dock.hpp
     frontend/foundation_dock.cpp
     frontend/workspace_theme.hpp
+    frontend/workspace_theme.cpp
+    frontend/theme/playtape_theme.qrc
     frontend/icon_helper.hpp
     frontend/icon_helper.cpp
     frontend/audio_meter_widget.hpp
@@ -238,6 +240,7 @@ set_target_properties(
   PROPERTIES
     FOLDER plugins/playtape-core
     AUTOMOC ON
+    AUTORCC ON
     POSITION_INDEPENDENT_CODE ON
 )
 

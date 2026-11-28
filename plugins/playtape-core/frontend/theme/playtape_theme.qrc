@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/playtape/theme">
+    <file>playtape.qss</file>
+  </qresource>
+</RCC>

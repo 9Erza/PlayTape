@@ -1785,12 +1785,8 @@ void PlayTapeWorkspace::update_capture_status_ui()
 	// Pin buttons
 	bool pinned = active_p.is_pinned;
 	QString pin_text = pinned ? tr_text("PlayTape.Profile.Pinned", "Przypięty") : tr_text("PlayTape.Profile.Pin", "Przypnij profil");
-	QString pin_style = pinned
-		? "background-color: rgba(234, 179, 8, 0.2); border: 1px solid #eab308; color: #facc15; font-weight: 700;"
-		: "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
-
 	if (m_studio_view) {
-		m_studio_view->set_profile_pin(pinned, pin_text, pin_style);
+		m_studio_view->set_profile_pin(pinned, pin_text);
 	}
 }
 

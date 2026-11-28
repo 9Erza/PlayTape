@@ -16,6 +16,7 @@
 #include "../frontend/views/games_view.hpp"
 #include "../frontend/views/project_links_button.hpp"
 #include "../frontend/views/studio_view.hpp"
+#include "../frontend/workspace_theme.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
 #include "test_replay_controller.hpp"
@@ -82,6 +83,15 @@ int main(int argc, char *argv[])
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
+	// A-01e: load the same embedded and token-resolved stylesheet as the plugin.
+	{
+		const auto &theme = playtape::frontend::get_workspace_stylesheet();
+		PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
+		PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
+		PT_CHECK(theme.contains("background-color: #0B0E14;"));
+		PT_CHECK(!theme.contains('@'));
+	}
+
 	// A-01d2: the extracted view owns the native canvas and forwards source selection.
 	{
 		playtape::frontend::StudioView studio;
@@ -98,6 +108,14 @@ int main(int argc, char *argv[])
 		PT_CHECK(studio.sources_list()->isHidden());
 		studio.set_sources_available(true);
 		PT_CHECK(!studio.sources_list()->isHidden());
+		auto *pin = studio.findChild<QPushButton *>("PlayTapeStudioProfilePin");
+		PT_CHECK(pin != nullptr);
+		if (pin) {
+			studio.set_profile_pin(true, QStringLiteral("Pinned"));
+			PT_CHECK(pin->property("profilePinned").toBool());
+			studio.set_profile_pin(false, QStringLiteral("Pin"));
+			PT_CHECK(!pin->property("profilePinned").toBool());
+		}
 		int source_actions = 0;
 		const auto record_action = [&source_actions]() { ++source_actions; };
 		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
