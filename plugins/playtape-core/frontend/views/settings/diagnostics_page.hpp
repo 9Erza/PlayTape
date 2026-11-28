@@ -28,7 +28,6 @@ signals:
 private slots:
 	void on_update_channel_changed(int index);
 	void on_check_updates_clicked();
-	void on_apply_update_clicked();
 	void on_export_diagnostics_clicked();
 	void on_open_logs_clicked();
 
