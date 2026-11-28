@@ -195,6 +195,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 					}
 					ws->switch_tab(WorkspaceTab::ClipEditor);
 				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
+	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }});
 
 	Logger::info("UI tour: starting, output " + state->out_dir.toStdString());
 	next_step(state);
