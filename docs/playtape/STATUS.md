@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (L-09)
+**Ostatnia aktualizacja:** 2026-11-28 (A-01d2)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -35,7 +35,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
 | Pełny build | PASS (2026-11-28) |
-| Zrzuty UI (`--ui-tour`, 30 PNG z klipami w bibliotece) | Sprawdzone Gry, menu projektu, Skróty i podgląd klipu po najechaniu (2026-11-28) |
+| Zrzuty UI (`--ui-tour`, 32 PNG z klipami w bibliotece) | Sprawdzone Gry, menu projektu, Skróty, podgląd klipu i Studio (2026-11-28) |
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · A-01d2 · [PR #86](https://github.com/9Erza/PlayTape/pull/86) · `StudioView` przejmuje płótno,
+  pasek profili i panel źródeł. Workspace ma 3 425 linii. Skompilowane: **tak**, `agent-check -Tour` GREEN,
+  PNG Studio identyczne w 1280×720 i 1920×1080. Przechwytywanie w grze: **NOT TESTED**.
 
 - 2026-11-28 · L-09 · [PR #85](https://github.com/9Erza/PlayTape/pull/85) · podgląd na miniaturze wybiera klatkę
   z arkusza JPEG przygotowanego w tle. Zamknięcie widoku Klipy zatrzymuje kolejkę. Skompilowane: **tak**,
