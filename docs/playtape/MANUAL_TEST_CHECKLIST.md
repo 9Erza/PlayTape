@@ -231,3 +231,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] 'Kopiuj pliki' wkleja pliki w Eksploratorze/Discordzie; przy brakujacym pliku komunikat mowi, ile pominieto.
 - [ ] 'Do Kosza...' pokazuje liczbe, przenosi tylko pliki akceptowane przez Kosz, pomija brakujace i raportuje czesciowy blad.
 - [ ] 125% DPI: pasek akcji i checkboxy sa czytelne, nic nie jest uciete.
+
+## STUDIO-01 - Studio, sceny, kamera i nakladki (2026-11-28)
+- [ ] Studio jest widoczne w nawigacji bez wlaczania trybu zaawansowanego; F3 otwiera Studio.
+- [ ] Wybierz scene z listy: podglad i lista zrodel przelaczaja sie; PPM na liscie pozwala zmienic nazwe i usunac scene.
+- [ ] Kliknij '+ Nowa scena': dialog OBS tworzy scene, lista od razu ja pokazuje.
+- [ ] '+ Dodaj zrodlo' -> Kamera: wybierz urzadzenie we wlasciwosciach, obraz pojawia sie w PiP.
+- [ ] '+ Dodaj zrodlo' -> Nakladka (URL): podaj adres, nakladka pojawia sie na scenie i przezywa restart profilu.
+- [ ] 1280x720: karta wybranego zrodla i przyciski transformacji sa w calosci widoczne.

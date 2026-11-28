@@ -103,6 +103,7 @@ public slots:
 	void refresh_sources_list();
 	void refresh_clips_library();
 	void refresh_profiles_list();
+	void refresh_scenes_list();
 
 	// M3-E Background Runtime & System Tray Slots
 	void on_window_hidden_to_tray();
@@ -129,6 +130,10 @@ private slots:
 	void on_preview_toggle_clicked();
 	void on_auto_replay_toggle_clicked();
 	void on_settings_category_changed(int index);
+	void on_scene_name_selected(const QString &name);
+	void on_scene_new_requested();
+	void on_scene_rename_requested();
+	void on_scene_delete_requested();
 
 	// Profile Slots
 	void on_profile_combo_changed(int index);

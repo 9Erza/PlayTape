@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QWidget>
+#include <QStringList>
 
 struct obs_scene_item;
 using obs_sceneitem_t = obs_scene_item;
@@ -11,6 +12,7 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
+class QToolButton;
 
 namespace playtape::frontend {
 
@@ -29,6 +31,8 @@ public:
 	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
 	QListWidget *sources_list() const { return m_sources_list; }
 	QComboBox *profile_combo() const { return m_profile_combo; }
+	QComboBox *scene_combo() const { return m_scene_combo; }
+	void set_scenes(const QStringList &names, const QString &current);
 	void refresh_profile_tooltip();
 	void set_canvas_hint_visible(bool visible);
 	void set_preview_enabled(bool enabled);
@@ -66,6 +70,10 @@ signals:
 	void source_double_clicked(QListWidgetItem *item);
 	void source_rename_requested();
 	void source_remove_requested();
+	void scene_name_selected(const QString &name);
+	void scene_new_requested();
+	void scene_rename_requested();
+	void scene_delete_requested();
 	void fit_requested();
 	void center_requested();
 	void stretch_requested();
@@ -79,6 +87,8 @@ private:
 	void add_quick_source(const QString &id, const QString &name);
 
 	QComboBox *m_profile_combo = nullptr;
+	QComboBox *m_scene_combo = nullptr;
+	QPushButton *m_scene_new_btn = nullptr;
 	QPushButton *m_profile_pin_btn = nullptr;
 	QLabel *m_profile_saved_indicator = nullptr;
 	QFrame *m_canvas_holder = nullptr;

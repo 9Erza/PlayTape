@@ -56,6 +56,14 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · STUDIO-01 · [PR #105](https://github.com/9Erza/PlayTape/pull/105) · Studio
+  znów jest stałym ekranem (bez trybu zaawansowanego): wybór sceny, „+ Nowa scena”,
+  zmiana nazwy/usunięcie z menu podręcznego, szybki kafelek i pozycja menu „Nakładka (URL)”
+  (`browser_source`), kamera/tekst/obraz bez zmian, kompaktowa karta źródła mieści się przy
+  1280×720. Przełącznik w Ustawieniach dotyczy już tylko skrótu do klasycznego OBS.
+  `agent-check.ps1 -Tour` GREEN (38 PNG, nowy zrzut Studio); testy 0 FAIL, locale OK.
+  Tworzenie sceny w OBS, wybór kamery i rzeczywista nakładka URL: **NOT TESTED** (właściciel).
+
 - 2026-11-28 · UX-24a · [PR #104](https://github.com/9Erza/PlayTape/pull/104) · README:
   aktualny zrzut ekranu Gry (prawdziwy build, 1280×720, PL) zamiast makiety oraz nowy
   zrzut biblioteki z zaznaczaniem zbiorczym; źródła PNG w `docs/playtape/screenshots/`.

@@ -330,6 +330,7 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 		    event == OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED) {
 			QMetaObject::invokeMethod(this, "refresh_sources_list", Qt::QueuedConnection);
 			QMetaObject::invokeMethod(this, "refresh_profiles_list", Qt::QueuedConnection);
+			QMetaObject::invokeMethod(this, "refresh_scenes_list", Qt::QueuedConnection);
 		} else if (event == OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED) {
 			QMetaObject::invokeMethod(this, "handle_replay_saved_feedback", Qt::QueuedConnection);
 			QMetaObject::invokeMethod(this, "refresh_clips_library", Qt::QueuedConnection);
@@ -881,6 +882,7 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 
 		s_instance->refresh_status();
 		s_instance->refresh_profiles_list();
+		s_instance->refresh_scenes_list();
 		s_instance->refresh_sources_list();
 		s_instance->refresh_clips_library();
 		s_instance->update_hotkey_labels();
@@ -1254,11 +1256,7 @@ void PlayTapeWorkspace::setup_nav_rail()
 	// Navigation shortcuts for instant view switching (F1: Games, F2: Clips, F3: Studio, F4: Settings, F6: Editor)
 	new QShortcut(QKeySequence(Qt::Key_F1), this, [this]() { switch_tab(WorkspaceTab::Games); });
 	new QShortcut(QKeySequence(Qt::Key_F2), this, [this]() { switch_tab(WorkspaceTab::Clips); });
-	new QShortcut(QKeySequence(Qt::Key_F3), this, [this]() {
-		if (Config::instance().data().studio_advanced_visible) {
-			switch_tab(WorkspaceTab::Studio);
-		}
-	});
+	new QShortcut(QKeySequence(Qt::Key_F3), this, [this]() { switch_tab(WorkspaceTab::Studio); });
 	new QShortcut(QKeySequence(Qt::Key_F4), this, [this]() { switch_tab(WorkspaceTab::Settings); });
 	new QShortcut(QKeySequence(Qt::Key_F6), this, [this]() {
 		char *rec_path_c = obs_frontend_get_current_record_output_path();
@@ -1281,20 +1279,16 @@ void PlayTapeWorkspace::setup_nav_rail()
 
 void PlayTapeWorkspace::apply_studio_visibility()
 {
-	const bool visible = Config::instance().data().studio_advanced_visible;
+	// Studio is a core screen now (scenes, sources, camera, overlays), always visible.
 	if (m_nav_studio_btn) {
-		m_nav_studio_btn->setVisible(visible);
+		m_nav_studio_btn->setVisible(true);
 	}
 	if (m_nav_classic_btn) {
-		// UX-06: the shortcut back to classic OBS is an advanced-mode tool too (also in Settings → Application).
-		m_nav_classic_btn->setVisible(visible);
+		// UX-06: the shortcut back to classic OBS stays an optional advanced tool.
+		m_nav_classic_btn->setVisible(Config::instance().data().studio_advanced_visible);
 	}
 	if (m_games_view_page) {
-		m_games_view_page->set_studio_available(visible);
-	}
-	if (!visible && m_view_stack &&
-	    m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
-		switch_tab(WorkspaceTab::Games);
+		m_games_view_page->set_studio_available(true);
 	}
 }
 
@@ -1324,7 +1318,7 @@ void PlayTapeWorkspace::setup_games_view()
 			m_settings_nav_list->setCurrentRow(1); // Audio page
 		}
 	});
-	m_games_view_page->set_studio_available(Config::instance().data().studio_advanced_visible);
+	m_games_view_page->set_studio_available(true);
 	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
 	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
 }
@@ -1386,6 +1380,10 @@ void PlayTapeWorkspace::setup_studio_view()
 		}
 	});
 	connect(m_studio_view, &StudioView::preview_requested, this, &PlayTapeWorkspace::set_preview_display_enabled);
+	connect(m_studio_view, &StudioView::scene_name_selected, this, &PlayTapeWorkspace::on_scene_name_selected);
+	connect(m_studio_view, &StudioView::scene_new_requested, this, &PlayTapeWorkspace::on_scene_new_requested);
+	connect(m_studio_view, &StudioView::scene_rename_requested, this, &PlayTapeWorkspace::on_scene_rename_requested);
+	connect(m_studio_view, &StudioView::scene_delete_requested, this, &PlayTapeWorkspace::on_scene_delete_requested);
 	connect(m_studio_view, &StudioView::preview_size_changed, this, []() {
 		if (s_main_window && Config::instance().data().preview_enabled) {
 			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
@@ -1648,6 +1646,7 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 		refresh_clips_library();
 	} else if (tab == WorkspaceTab::Studio) {
 		refresh_profiles_list();
+		refresh_scenes_list();
 		refresh_sources_list();
 	} else if (tab == WorkspaceTab::ClipEditor && m_clip_editor_widget) {
 		m_clip_editor_widget->setFocus();
@@ -1881,6 +1880,73 @@ void PlayTapeWorkspace::update_replay_status_ui()
 
 	update_window_title();
 }
+void PlayTapeWorkspace::refresh_scenes_list()
+{
+	if (!m_studio_view) {
+		return;
+	}
+
+	struct obs_frontend_source_list scenes = {};
+	obs_frontend_get_scenes(&scenes);
+	obs_source_t *current = obs_frontend_get_current_scene();
+
+	QStringList names;
+	QString current_name;
+	for (size_t i = 0; i < scenes.sources.num; ++i) {
+		obs_source_t *source = scenes.sources.array[i];
+		const char *name = source ? obs_source_get_name(source) : nullptr;
+		if (!name) {
+			continue;
+		}
+		const QString scene_name = QString::fromUtf8(name);
+		names.append(scene_name);
+		if (source == current) {
+			current_name = scene_name;
+		}
+	}
+
+	obs_frontend_source_list_free(&scenes);
+	if (current) {
+		obs_source_release(current);
+	}
+
+	m_studio_view->set_scenes(names, current_name);
+}
+
+void PlayTapeWorkspace::on_scene_name_selected(const QString &name)
+{
+	obs_source_t *source = obs_get_source_by_name(name.toUtf8().constData());
+	if (!source) {
+		return;
+	}
+	obs_frontend_set_current_scene(source);
+	obs_source_release(source);
+}
+
+void PlayTapeWorkspace::on_scene_new_requested()
+{
+	if (s_main_window &&
+	    !QMetaObject::invokeMethod(s_main_window, "on_actionAddScene_triggered", Qt::QueuedConnection)) {
+		Logger::warning("PlayTape: OBS add-scene action is not available.");
+	}
+}
+
+void PlayTapeWorkspace::on_scene_rename_requested()
+{
+	if (s_main_window &&
+	    !QMetaObject::invokeMethod(s_main_window, "EditSceneName", Qt::QueuedConnection)) {
+		Logger::warning("PlayTape: OBS rename-scene action is not available.");
+	}
+}
+
+void PlayTapeWorkspace::on_scene_delete_requested()
+{
+	if (s_main_window &&
+	    !QMetaObject::invokeMethod(s_main_window, "on_actionRemoveScene_triggered", Qt::QueuedConnection)) {
+		Logger::warning("PlayTape: OBS remove-scene action is not available.");
+	}
+}
+
 void PlayTapeWorkspace::refresh_profiles_list()
 {
 	if (m_syncing_profiles || !m_studio_view) {
@@ -2211,9 +2277,6 @@ void PlayTapeWorkspace::on_nav_clips_clicked()
 
 void PlayTapeWorkspace::on_nav_studio_clicked()
 {
-	if (!Config::instance().data().studio_advanced_visible) {
-		return; // A-04b: Studio is hidden (advanced mode off)
-	}
 	switch_tab(WorkspaceTab::Studio);
 }
 

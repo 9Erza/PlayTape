@@ -10,15 +10,19 @@
 #include <obs.h>
 
 #include <QComboBox>
+#include <QAction>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QMenu>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStyle>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace playtape::frontend {
@@ -223,6 +227,47 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	side_layout->setContentsMargins(12, 12, 12, 12);
 	side_layout->setSpacing(10);
 
+	// Scene selection: the user picks, creates, renames or removes a scene here.
+	auto *scene_row = new QHBoxLayout();
+	scene_row->setSpacing(6);
+	auto *scene_lbl = new QLabel(tr_text("PlayTape.Studio.SceneLabel", "Scena:"), studio_sidebar);
+	scene_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	scene_row->addWidget(scene_lbl);
+
+	m_scene_combo = new QComboBox(studio_sidebar);
+	m_scene_combo->setObjectName("PlayTapeStudioSceneCombo");
+	m_scene_combo->setMinimumWidth(130);
+	m_scene_combo->setMaximumWidth(300);
+	m_scene_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	m_scene_combo->setToolTip(
+		tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę (PPM: zmień nazwę lub usuń)"));
+	m_scene_combo->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(m_scene_combo, &QComboBox::currentTextChanged, this, [this](const QString &name) {
+		if (!name.isEmpty()) {
+			emit scene_name_selected(name);
+		}
+	});
+	connect(m_scene_combo, &QComboBox::customContextMenuRequested, this, [this](const QPoint &pos) {
+		QMenu menu(m_scene_combo);
+		auto *rename_scene =
+			menu.addAction(tr_text("PlayTape.Studio.SceneRename", "Zmień nazwę sceny..."));
+		connect(rename_scene, &QAction::triggered, this, &StudioView::scene_rename_requested);
+		auto *delete_scene =
+			menu.addAction(tr_text("PlayTape.Studio.SceneDelete", "Usuń scenę..."));
+		connect(delete_scene, &QAction::triggered, this, &StudioView::scene_delete_requested);
+		menu.exec(m_scene_combo->mapToGlobal(pos));
+	});
+	scene_row->addWidget(m_scene_combo, 1);
+
+	m_scene_new_btn = new QPushButton("+", studio_sidebar);
+	m_scene_new_btn->setObjectName("PlayTapeStudioSceneNew");
+	m_scene_new_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_scene_new_btn->setFixedWidth(32);
+	m_scene_new_btn->setToolTip(tr_text("PlayTape.Studio.SceneNewTip", "Utwórz nową scenę"));
+	connect(m_scene_new_btn, &QPushButton::clicked, this, &StudioView::scene_new_requested);
+	scene_row->addWidget(m_scene_new_btn);
+	side_layout->addLayout(scene_row);
+
 	// Sidebar Title & Layer Quick Controls
 	auto *sidebar_title_row = new QHBoxLayout();
 	auto *sidebar_title = new QLabel(tr_text("PlayTape.Studio.LayersHeader", "Warstwy i Źródła"), studio_sidebar);
@@ -320,6 +365,14 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	connect(btn_q_txt, &QPushButton::clicked, this, [this]() { add_quick_source("text_gdiplus_v2", "Tekst"); });
 	quick_grid->addWidget(btn_q_txt, 2, 1);
 
+	auto *btn_q_overlay = new QPushButton(tr_text("PlayTape.Studio.AddOverlay", "+ Nakładka"), m_sources_empty_card);
+	btn_q_overlay->setProperty("class", "PlayTapeSecondaryBtn");
+	btn_q_overlay->setToolTip(
+		tr_text("PlayTape.Studio.AddOverlayTip", "Dodaj nakładkę z adresu URL (Browser Source)"));
+	connect(btn_q_overlay, &QPushButton::clicked, this,
+		[this]() { add_quick_source("browser_source", tr_text("PlayTape.Studio.OverlayName", "Nakładka")); });
+	quick_grid->addWidget(btn_q_overlay, 3, 0, 1, 2);
+
 	empty_layout->addLayout(quick_grid);
 	side_layout->addWidget(m_sources_empty_card);
 	m_sources_empty_card->setVisible(false);
@@ -391,6 +444,21 @@ void StudioView::set_scene_caption(const QString &caption)
 {
 	m_scene_name_label->setText(caption);
 	m_scene_name_label->setToolTip(caption);
+}
+
+void StudioView::set_scenes(const QStringList &names, const QString &current)
+{
+	if (!m_scene_combo) {
+		return;
+	}
+	const QSignalBlocker blocker(m_scene_combo);
+	m_scene_combo->clear();
+	m_scene_combo->addItems(names);
+	const int index = m_scene_combo->findText(current);
+	if (index >= 0) {
+		m_scene_combo->setCurrentIndex(index);
+	}
+	m_scene_combo->setEnabled(m_scene_combo->count() > 0);
 }
 
 void StudioView::refresh_profile_tooltip()
