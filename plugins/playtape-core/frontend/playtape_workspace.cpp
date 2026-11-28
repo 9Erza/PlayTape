@@ -1563,7 +1563,7 @@ void PlayTapeWorkspace::setup_settings_view()
 		});
 
 	// Add category pages to stacked widget
-	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageRecording", "Ustawienia Nagrywania i Akceleracji GPU"), {m_recording_page}));
+	m_settings_stack->addWidget(m_recording_page);
 	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageAudio", "Dźwięk, Mikrofon i Miksowanie"), {m_audio_settings_page}));
 	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageHotkeys", "Globalne Skróty Klawiszowe"), {m_hotkeys_page}));
 	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageSmart", "Smart Clips — Automatyczne Zdarzenia z Gier"), {m_smart_clips_page}));

@@ -25,6 +25,9 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QPointer>
+#include <QScrollArea>
+#include <algorithm>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
@@ -33,20 +36,49 @@
 
 namespace playtape::frontend {
 
+namespace {
+
+QString active_profile_name()
+{
+	char *name = obs_frontend_get_current_profile();
+	const QString result = QString::fromUtf8(name);
+	bfree(name);
+	return result;
+}
+
+} // namespace
+
 RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 {
 	auto *outer = new QVBoxLayout(this);
 	outer->setContentsMargins(0, 0, 0, 0);
 	outer->setSpacing(16);
-	outer->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+	auto *scroll = new QScrollArea(this);
+	scroll->setWidgetResizable(true);
+	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	scroll->setFrameShape(QFrame::NoFrame);
+	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
+	outer->addWidget(scroll, 1);
 
-	auto *form_host = new QWidget(this);
+	auto *page = new QWidget(scroll);
+	auto *page_layout = new QVBoxLayout(page);
+	page_layout->setContentsMargins(0, 0, 16, 0);
+	page_layout->setSpacing(16);
+	auto *heading = new QLabel(tr_text("PlayTape.Ws.PageRecording", "Ustawienia Nagrywania i Akceleracji GPU"), page);
+	heading->setObjectName("PlayTapeSettingsHeading");
+	heading->setWordWrap(true);
+	page_layout->addWidget(heading);
+	scroll->setWidget(page);
+
+	auto *form_host = new QWidget(page);
+	m_form_host = form_host;
 	form_host->setMaximumWidth(960);
 	form_host->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 	auto *form_layout = new QVBoxLayout(form_host);
 	form_layout->setContentsMargins(0, 0, 0, 0);
 	form_layout->setSpacing(16);
-	outer->addWidget(form_host);
+	page_layout->addWidget(form_host);
+	page_layout->addStretch(1);
 
 	// --- Recording parameters card (M4-E) ---
 	auto *recording_card = new QFrame(this);
@@ -71,7 +103,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	hw_badges_row->addWidget(m_hardware_gpu_label);
 
 	m_hardware_encoder_label =
-		new QLabel(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + recording_encoder_label() + " • Hybrid MP4", recording_card);
+		new QLabel(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + recording_encoder_label(), recording_card);
 	m_hardware_encoder_label->setStyleSheet(
 		"background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; padding: 6px 10px; color: #34d399; font-size: 11px; font-weight: 600;");
 	hw_badges_row->addWidget(m_hardware_encoder_label);
@@ -131,6 +163,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	param_grid->addWidget(fps_lbl, 3, 0);
 
 	m_fps_combo = new QComboBox(recording_card);
+	m_fps_combo->setObjectName("PlayTapeRecordingFps");
 	m_fps_combo->setMaximumWidth(480);
 	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps60", "60 FPS (Zalecane dla gier)"), 60);
 	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps30", "30 FPS (Oszczędne dla słabszych GPU)"), 30);
@@ -183,6 +216,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	param_grid->addWidget(m_cbr_lbl, 6, 0);
 
 	m_cbr_spin = new QSpinBox(recording_card);
+	m_cbr_spin->setObjectName("PlayTapeRecordingBitrate");
 	m_cbr_spin->setRange(2000, 150000);
 	m_cbr_spin->setMaximumWidth(220);
 	m_cbr_spin->setSingleStep(500);
@@ -280,72 +314,25 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	m_adv_fps_spin->setValue(60);
 	adv_layout->addWidget(m_adv_fps_spin, 1, 1);
 
-	// CQP quality factor
-	auto *c_cqp_lbl = new QLabel(tr_text("PlayTape.Rec.CqpValue", "Wartość CQP (stała jakość, niższa = lepsza):"), m_advanced_container);
-	adv_layout->addWidget(c_cqp_lbl, 2, 0);
-	auto *c_cqp_box = new QHBoxLayout();
-	m_adv_cqp_slider = new QSlider(Qt::Horizontal, m_advanced_container);
-	m_adv_cqp_slider->setRange(15, 35);
-	m_adv_cqp_slider->setValue(22);
-	c_cqp_box->addWidget(m_adv_cqp_slider, 1);
-	m_adv_cqp_spin = new QSpinBox(m_advanced_container);
-	m_adv_cqp_spin->setRange(15, 35);
-	m_adv_cqp_spin->setValue(22);
-	c_cqp_box->addWidget(m_adv_cqp_spin);
-	connect(m_adv_cqp_slider, &QSlider::valueChanged, m_adv_cqp_spin, &QSpinBox::setValue);
-	connect(m_adv_cqp_spin, &QSpinBox::valueChanged, m_adv_cqp_slider, &QSlider::setValue);
-	adv_layout->addLayout(c_cqp_box, 2, 1);
-
-	// Keyframe interval
-	auto *key_lbl = new QLabel(tr_text("PlayTape.Rec.Keyframe", "Interwał klatek kluczowych (Keyframe):"), m_advanced_container);
-	adv_layout->addWidget(key_lbl, 3, 0);
-	m_adv_keyint_spin = new QSpinBox(m_advanced_container);
-	m_adv_keyint_spin->setRange(1, 5);
-	m_adv_keyint_spin->setValue(2);
-	m_adv_keyint_spin->setSuffix(" s");
-	adv_layout->addWidget(m_adv_keyint_spin, 3, 1);
-
-	// Encoder Preset
-	auto *preset_lbl = new QLabel(tr_text("PlayTape.Rec.GpuPreset", "Preset kodowania GPU:"), m_advanced_container);
-	adv_layout->addWidget(preset_lbl, 4, 0);
-	m_adv_preset_combo = new QComboBox(m_advanced_container);
-	m_adv_preset_combo->addItem(tr_text("PlayTape.Rec.PresetQuality", "Jakość (Quality — zalecana)"), "quality");
-	m_adv_preset_combo->addItem(tr_text("PlayTape.Rec.PresetBalanced", "Zrównoważony (Balanced)"), "balanced");
-	m_adv_preset_combo->addItem(tr_text("PlayTape.Rec.PresetSpeed", "Szybkość (Speed / Low Latency)"), "speed");
-	adv_layout->addWidget(m_adv_preset_combo, 4, 1);
-
 	// Downscale filter
 	auto *scale_lbl = new QLabel(tr_text("PlayTape.Rec.ScaleFilter", "Filtr skalowania downscale:"), m_advanced_container);
-	adv_layout->addWidget(scale_lbl, 5, 0);
+	adv_layout->addWidget(scale_lbl, 2, 0);
 	m_adv_scale_combo = new QComboBox(m_advanced_container);
 	m_adv_scale_combo->addItem(tr_text("PlayTape.Rec.ScaleLanczos", "Lanczos (36 próbek, najwyższa ostrość detali)"), "lanczos");
 	m_adv_scale_combo->addItem(tr_text("PlayTape.Rec.ScaleBicubic", "Bicubic (16 próbek, standardowy)"), "bicubic");
-	adv_layout->addWidget(m_adv_scale_combo, 5, 1);
+	adv_layout->addWidget(m_adv_scale_combo, 2, 1);
+	auto *encoder_note = new QLabel(tr_text("PlayTape.Rec.EncoderOptionsClassic",
+		"Ustawienia jakości enkodera i klatek kluczowych są dostępne w trybie Klasyczny OBS."), m_advanced_container);
+	encoder_note->setWordWrap(true);
+	adv_layout->addWidget(encoder_note, 3, 0, 1, 2);
 
 	rec_layout->addWidget(m_advanced_container);
 
-	// Action buttons row: [Przywróć zalecane] and [Zastosuj parametry nagrywania]
-	auto *action_btn_row = new QHBoxLayout();
-	action_btn_row->setSpacing(10);
-
-	m_reset_btn = new QPushButton(tr_text("PlayTape.Settings.RestoreRecommended", "Przywróć zalecane"),
+	auto *reset_btn = new QPushButton(tr_text("PlayTape.Settings.RestoreRecommended", "Przywróć zalecane"),
 				      recording_card);
-	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_reset_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_reset_clicked);
-	action_btn_row->addWidget(m_reset_btn);
-
-	action_btn_row->addStretch(1);
-
-	m_status_msg = new QLabel("", recording_card);
-	m_status_msg->setStyleSheet("color: #4ade80; font-weight: 600; font-size: 11px;");
-	action_btn_row->addWidget(m_status_msg);
-
-	m_apply_btn = new QPushButton(tr_text("PlayTape.Rec.Apply", "Zastosuj parametry nagrywania"), recording_card);
-	m_apply_btn->setProperty("class", "PlayTapePrimaryBtn");
-	connect(m_apply_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_apply_clicked);
-	action_btn_row->addWidget(m_apply_btn);
-
-	rec_layout->addLayout(action_btn_row);
+	reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(reset_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_reset_clicked);
+	rec_layout->addWidget(reset_btn, 0, Qt::AlignLeft);
 
 	// --- Output folder card ---
 	auto *folder_card = new QFrame(this);
@@ -445,14 +432,67 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	form_layout->addWidget(folder_card);
 	form_layout->addWidget(recording_card);
 
+	auto *actions = new QFrame(this);
+	actions->setObjectName("PlayTapeRecordingActions");
+	actions->setMaximumWidth(960);
+	actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	auto *action_row = new QHBoxLayout(actions);
+	action_row->setContentsMargins(12, 6, 12, 6);
+	action_row->setSpacing(8);
+	auto *messages = new QVBoxLayout();
+	messages->setSpacing(2);
+	m_draft_state = new QLabel(actions);
+	m_draft_state->setWordWrap(true);
+	messages->addWidget(m_draft_state);
+	m_status_msg = new QLabel(actions);
+	m_status_msg->setObjectName("PlayTapeRecordingSaveStatus");
+	m_status_msg->setWordWrap(true);
+	m_status_msg->hide();
+	messages->addWidget(m_status_msg);
+	action_row->addLayout(messages, 1);
+
+	m_discard_btn = new QPushButton(tr_text("PlayTape.Rec.DiscardDraft", "Cofnij"), actions);
+	m_discard_btn->setObjectName("PlayTapeRecordingDiscard");
+	m_discard_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_discard_btn, &QPushButton::clicked, this, &RecordingSettingsPage::discard_draft);
+	action_row->addWidget(m_discard_btn);
+
+	m_apply_btn = new QPushButton(tr_text("PlayTape.Rec.CommitDraft", "Zastosuj"), actions);
+	m_apply_btn->setObjectName("PlayTapeRecordingApply");
+	m_apply_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(m_apply_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_apply_clicked);
+	action_row->addWidget(m_apply_btn);
+	outer->addWidget(actions);
+
+	for (auto *spin : {m_adv_width_spin, m_adv_height_spin, m_adv_fps_spin}) {
+		connect(spin, &QSpinBox::valueChanged, this, &RecordingSettingsPage::update_summary);
+	}
+	connect(m_adv_scale_combo, &QComboBox::currentIndexChanged, this, &RecordingSettingsPage::update_draft_status);
 	refresh_displays();
 }
 
 void RecordingSettingsPage::load_from_obs()
 {
-	config_t *cfg = obs_frontend_get_profile_config();
+	if (!has_draft() && !m_apply_pending) {
+		load_from_profile(obs_frontend_get_profile_config());
+	}
+}
+
+void RecordingSettingsPage::load_from_profile(config_t *cfg)
+{
+	const QString name = cfg ? active_profile_name() : QString();
+	if (cfg != m_baseline_profile || name != m_baseline_profile_name) {
+		m_status_msg->clear();
+		m_show_saved_message = false;
+	}
+	m_baseline_profile = cfg;
+	m_baseline_profile_name = name;
+	m_advanced_obs_profile = false;
 	if (!cfg) {
-		return; // tests / no profile: keep the defaults
+		m_applied = read_draft();
+		m_draft_ready = true;
+		update_draft_status();
+		return;
 	}
 
 	m_updating = true;
@@ -498,7 +538,23 @@ void RecordingSettingsPage::load_from_obs()
 	// Rate control: Simple mode "Stream" quality = CBR, anything else = constant quality.
 	const char *mode = config_get_string(cfg, "Output", "Mode");
 	const bool advanced_mode = mode && QString::fromUtf8(mode).compare("Advanced", Qt::CaseInsensitive) == 0;
+	m_advanced_obs_profile = advanced_mode;
+	for (auto *control : {static_cast<QWidget *>(m_codec_combo), static_cast<QWidget *>(m_rc_combo),
+			     static_cast<QWidget *>(m_cbr_spin)}) {
+		control->setEnabled(!advanced_mode);
+		control->setToolTip(advanced_mode ? tr_text("PlayTape.Rec.AdvancedObsOutput",
+			"Zaawansowany profil OBS. Zmień kodek i kontrolę przepływności w trybie Klasyczny OBS.") : QString());
+	}
 	if (m_rc_combo && !advanced_mode) {
+		const QString codec = QString::fromStdString(logic::codec_of_encoder_id(
+			QString::fromUtf8(config_get_string(cfg, "SimpleOutput", "RecEncoder")).toStdString()));
+		if (const int index = m_codec_combo->findData(codec); index >= 0) {
+			m_codec_combo->setCurrentIndex(index);
+		}
+		const auto bitrate = config_get_uint(cfg, "SimpleOutput", "VBitrate");
+		if (bitrate > 0) {
+			m_cbr_spin->setValue(static_cast<int>(bitrate));
+		}
 		const char *quality = config_get_string(cfg, "SimpleOutput", "RecQuality");
 		const bool cbr = quality && QString::fromUtf8(quality) == "Stream";
 		m_rc_combo->setCurrentIndex(cbr ? 1 : 0);
@@ -518,24 +574,38 @@ void RecordingSettingsPage::load_from_obs()
 		m_duration_slider->blockSignals(false);
 	}
 
+	const QString scale = QString::fromUtf8(config_get_string(cfg, "Video", "ScaleType"));
+	if (!scale.isEmpty()) {
+		if (m_adv_scale_combo->findData(scale) < 0) {
+			m_adv_scale_combo->addItem(scale, scale);
+		}
+		m_adv_scale_combo->setCurrentIndex(m_adv_scale_combo->findData(scale));
+	}
+	m_applied = read_draft();
+	m_draft_ready = true;
 	m_updating = false;
 	update_summary();
 }
 
 void RecordingSettingsPage::refresh_displays()
 {
+	if (m_apply_pending || has_draft()) {
+		return;
+	}
+
 	if (m_display_combo) {
 		m_display_combo->blockSignals(true);
-		int prev_data = m_display_combo->currentData().toInt();
+		const QString previous = m_display_combo->currentData().toString();
 
 		m_display_combo->clear();
-		m_display_combo->addItem(tr_text("PlayTape.Rec.DisplayAuto", "Automatycznie — monitor główny (zalecane)"), -1);
+		m_display_combo->addItem(tr_text("PlayTape.Rec.DisplayAuto", "Automatycznie — monitor główny (zalecane)"), QString());
 
 		auto displays = core::RecordingProfileService::detect_displays();
 		int select_index = 0; // Default to "Automatycznie — monitor główny"
 		for (size_t i = 0; i < displays.size(); ++i) {
-			m_display_combo->addItem(QString::fromStdString(displays[i].name), static_cast<int>(i));
-			if (prev_data >= 0 && prev_data == static_cast<int>(i)) {
+			const QString device = QString::fromStdString(displays[i].device_id);
+			m_display_combo->addItem(QString::fromStdString(displays[i].name), device);
+			if (!device.isEmpty() && previous == device) {
 				select_index = static_cast<int>(i + 1);
 			}
 		}
@@ -543,8 +613,8 @@ void RecordingSettingsPage::refresh_displays()
 		m_display_combo->setCurrentIndex(select_index);
 		m_display_combo->blockSignals(false);
 	}
-	on_display_changed(m_display_combo ? m_display_combo->currentIndex() : 0);
-	load_from_obs();
+	on_display_changed(m_display_combo->currentIndex());
+	load_from_profile(obs_frontend_get_profile_config());
 }
 
 void RecordingSettingsPage::on_display_changed(int combo_index)
@@ -553,13 +623,11 @@ void RecordingSettingsPage::on_display_changed(int combo_index)
 	auto displays = core::RecordingProfileService::detect_displays();
 	if (displays.empty()) return;
 
-	int chosen_data = m_display_combo ? m_display_combo->itemData(combo_index).toInt() : -1;
-	core::DisplayInfo disp;
-	if (chosen_data < 0 || chosen_data >= static_cast<int>(displays.size())) {
-		disp = core::RecordingProfileService::get_primary_display();
-	} else {
-		disp = displays[chosen_data];
-	}
+	const auto device = m_display_combo->itemData(combo_index).toString().toStdString();
+	const auto selected = std::find_if(displays.begin(), displays.end(), [&device](const core::DisplayInfo &item) {
+		return item.device_id == device;
+	});
+	const auto disp = selected == displays.end() ? core::RecordingProfileService::get_primary_display() : *selected;
 
 	if (m_res_combo) {
 		m_res_combo->blockSignals(true);
@@ -664,7 +732,9 @@ void RecordingSettingsPage::on_advanced_toggled(bool checked)
 
 void RecordingSettingsPage::update_summary()
 {
-	m_updating = true;
+	if (m_updating) {
+		return;
+	}
 
 	uint32_t width = 1920;
 	uint32_t height = 1080;
@@ -680,7 +750,9 @@ void RecordingSettingsPage::update_summary()
 	}
 
 	uint32_t fps = 60;
-	if (m_fps_combo) {
+	if (m_advanced_toggle->isChecked()) {
+		fps = static_cast<uint32_t>(m_adv_fps_spin->value());
+	} else if (m_fps_combo) {
 		fps = m_fps_combo->currentData().toUInt();
 	}
 
@@ -693,18 +765,12 @@ void RecordingSettingsPage::update_summary()
 	bool is_cbr = (m_rc_combo && m_rc_combo->currentIndex() == 1);
 	auto rc_enum = is_cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP;
 
-	// Calculate canonical or interpolated CBR bitrate
-	uint32_t calc_cbr = core::RecordingProfileService::calculate_cbr_bitrate_kbps(width, height, fps, codec_enum);
-	if (m_cbr_spin) {
-		m_cbr_spin->blockSignals(true);
-		m_cbr_spin->setValue(calc_cbr);
-		m_cbr_spin->blockSignals(false);
-	}
+	const uint32_t bitrate = static_cast<uint32_t>(m_cbr_spin->value());
 
 	// Calculate dynamic RAM limit for Replay Buffer
 	uint32_t dur = m_duration_spin ? static_cast<uint32_t>(m_duration_spin->value()) : 60;
 	uint32_t ram_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
-		dur, calc_cbr, rc_enum, width, height, fps, codec_enum);
+		dur, bitrate, rc_enum, width, height, fps, codec_enum);
 
 	if (m_ram_calc_lbl) {
 		m_ram_calc_lbl->setText(
@@ -725,173 +791,228 @@ void RecordingSettingsPage::update_summary()
 			enc_disp += " — " + tr_text("PlayTape.Encoder.CodecUnavailable",
 						     "wybrany kodek nie jest dostępny sprzętowo");
 		}
-		m_hardware_encoder_label->setText(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + enc_disp + " • Format: Hybrid MP4");
+		m_hardware_encoder_label->setText(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + enc_disp);
 	}
 
+	update_draft_status();
+}
+
+bool RecordingSettingsPage::Draft::operator==(const Draft &other) const
+{
+	return display == other.display && output_resolution() == other.output_resolution() &&
+	       output_fps() == other.output_fps() && codec == other.codec && rate_control == other.rate_control &&
+	       (rate_control != 1 || bitrate == other.bitrate) && scale_filter == other.scale_filter;
+}
+
+RecordingSettingsPage::Draft RecordingSettingsPage::read_draft() const
+{
+	const bool custom = m_advanced_toggle->isChecked();
+	return {m_display_combo->currentData().toString(), m_res_combo->currentData().toPoint(),
+		m_fps_combo->currentData().toUInt(), m_codec_combo->currentData().toString(),
+		m_rc_combo->currentIndex(), m_cbr_spin->value(), custom,
+		QPoint(m_adv_width_spin->value(), m_adv_height_spin->value()), m_adv_fps_spin->value(),
+		m_adv_scale_combo->currentData().toString()};
+}
+
+bool RecordingSettingsPage::has_draft() const
+{
+	return m_draft_ready && read_draft() != m_applied;
+}
+
+void RecordingSettingsPage::update_draft_status()
+{
+	if (m_updating || !m_apply_btn) {
+		return;
+	}
+	const bool dirty = has_draft();
+	if (dirty && m_show_saved_message) {
+		m_status_msg->clear();
+		m_show_saved_message = false;
+	}
+	m_draft_state->setText(m_apply_pending ? tr_text("PlayTape.Rec.ApplyingDraft", "Zapisywanie ustawień…")
+			       : dirty ? tr_text("PlayTape.Rec.UnsavedDraft", "Niezapisane zmiany")
+				       : tr_text("PlayTape.Rec.CleanDraft", "Ustawienia nagrywania"));
+	m_status_msg->setVisible(!m_status_msg->text().isEmpty());
+	m_apply_btn->setEnabled(dirty && !m_apply_pending);
+	m_discard_btn->setEnabled(dirty && !m_apply_pending);
+	m_form_host->setEnabled(!m_apply_pending);
+}
+
+void RecordingSettingsPage::discard_draft()
+{
+	if (m_apply_pending) {
+		return;
+	}
+	m_status_msg->clear();
+	if (obs_frontend_get_profile_config() != m_baseline_profile ||
+	    (m_baseline_profile && active_profile_name() != m_baseline_profile_name)) {
+		m_draft_ready = false;
+		refresh_displays();
+		return;
+	}
+	const Draft saved = m_applied;
+	m_updating = true;
+	m_display_combo->setCurrentIndex(qMax(0, m_display_combo->findData(saved.display)));
 	m_updating = false;
+	on_display_changed(m_display_combo->currentIndex());
+	m_updating = true;
+	int resolution = m_res_combo->findData(saved.resolution);
+	if (resolution < 0 && !saved.resolution.isNull()) {
+		m_res_combo->addItem(QString("%1 × %2").arg(saved.resolution.x()).arg(saved.resolution.y()), saved.resolution);
+		resolution = m_res_combo->count() - 1;
+	}
+	m_res_combo->setCurrentIndex(resolution);
+	m_fps_combo->setCurrentIndex(m_fps_combo->findData(saved.fps));
+	m_codec_combo->setCurrentIndex(m_codec_combo->findData(saved.codec));
+	m_rc_combo->setCurrentIndex(saved.rate_control);
+	m_cbr_lbl->setVisible(saved.rate_control == 1);
+	m_cbr_spin->setVisible(saved.rate_control == 1);
+	m_cbr_spin->setValue(saved.bitrate);
+	m_advanced_toggle->setChecked(saved.custom_video);
+	m_adv_width_spin->setValue(saved.custom_resolution.x());
+	m_adv_height_spin->setValue(saved.custom_resolution.y());
+	m_adv_fps_spin->setValue(saved.custom_fps);
+	m_adv_scale_combo->setCurrentIndex(m_adv_scale_combo->findData(saved.scale_filter));
+	m_updating = false;
+	update_summary();
 }
 
 void RecordingSettingsPage::on_reset_clicked()
 {
-	m_updating = true;
-	auto defaults = core::RecordingProfileService::get_recommended_settings();
-
-	if (m_display_combo) m_display_combo->setCurrentIndex(0); // tr_text("PlayTape.Rec.DisplayAuto", "Automatycznie — monitor główny (zalecane)")
-	on_display_changed(0);
-
-	if (m_fps_combo) m_fps_combo->setCurrentIndex(0);     // 60 FPS
-	if (m_codec_combo) m_codec_combo->setCurrentIndex(0); // H.264 (DEC-1)
-	if (m_rc_combo) {
-		m_rc_combo->setCurrentIndex(0); // CQP
-		if (m_cbr_lbl) m_cbr_lbl->setVisible(false);
-		if (m_cbr_spin) m_cbr_spin->setVisible(false);
+	m_status_msg->clear();
+	m_display_combo->setCurrentIndex(0);
+	m_res_combo->setCurrentIndex(0);
+	m_fps_combo->setCurrentIndex(0);
+	if (!m_advanced_obs_profile) {
+		m_codec_combo->setCurrentIndex(0);
+		m_rc_combo->setCurrentIndex(0);
+		m_cbr_spin->setValue(12000);
 	}
-	if (m_duration_slider) m_duration_slider->setValue(60);
-	if (m_duration_spin) m_duration_spin->setValue(60);
-	if (m_advanced_toggle) {
-		m_advanced_toggle->setChecked(false);
-		if (m_advanced_container) m_advanced_container->setVisible(false);
+	m_advanced_toggle->setChecked(false);
+	const QPoint resolution = m_res_combo->currentData().toPoint();
+	if (!resolution.isNull()) {
+		m_adv_width_spin->setValue(resolution.x());
+		m_adv_height_spin->setValue(resolution.y());
 	}
-	if (m_adv_cqp_slider) m_adv_cqp_slider->setValue(22);
-	if (m_adv_cqp_spin) m_adv_cqp_spin->setValue(22);
-	if (m_adv_keyint_spin) m_adv_keyint_spin->setValue(2);
-	if (m_adv_preset_combo) m_adv_preset_combo->setCurrentIndex(0);
-	if (m_adv_scale_combo) m_adv_scale_combo->setCurrentIndex(0);
-
-	m_updating = false;
+	m_adv_fps_spin->setValue(m_fps_combo->currentData().toInt());
+	m_adv_scale_combo->setCurrentIndex(0);
 	update_summary();
-
-	if (m_status_msg) {
-		m_status_msg->setText(tr_text("PlayTape.Settings.RestoredRecommended",
-					      "Przywrócono zalecane parametry. Kliknij „Zastosuj”, aby je zapisać."));
-		QTimer::singleShot(3000, this, [this]() {
-			if (m_status_msg) m_status_msg->clear();
-		});
-	}
 }
 
 void RecordingSettingsPage::on_apply_clicked()
 {
-	core::RecordingSettings s;
-	auto displays = core::RecordingProfileService::detect_displays();
-	int chosen_data = m_display_combo ? m_display_combo->currentData().toInt() : -1;
-	core::DisplayInfo disp;
-	if (chosen_data < 0 || chosen_data >= static_cast<int>(displays.size())) {
-		disp = core::RecordingProfileService::get_primary_display();
-		s.monitor_id = disp.id;
-	} else {
-		disp = displays[chosen_data];
-		s.monitor_id = disp.id;
+	apply_draft(false);
+}
+
+void RecordingSettingsPage::apply_draft(bool from_wizard)
+{
+	if (m_apply_pending || (!from_wizard && !has_draft())) {
+		return;
+	}
+	auto *profile = obs_frontend_get_profile_config();
+	const auto fail = [this](const QString &message) {
+		m_status_msg->setText(message);
+		update_draft_status();
+	};
+	const QString profile_name = profile ? active_profile_name() : QString();
+	if (!profile || profile != m_baseline_profile || profile_name != m_baseline_profile_name) {
+		fail(tr_text("PlayTape.Rec.DraftProfileChanged", "Profil nagrywania jest niedostępny lub się zmienił. Cofnij zmiany i wybierz ustawienia ponownie."));
+		return;
+	}
+	if (obs_frontend_recording_active() || obs_frontend_streaming_active()) {
+		fail(tr_text("PlayTape.Rec.DraftOutputBusy", "Zatrzymaj nagrywanie lub transmisję, aby zastosować zmiany."));
+		return;
 	}
 
-	s.base_width = disp.width;
-	s.base_height = disp.height;
-
-	if (m_advanced_toggle && m_advanced_toggle->isChecked() && m_adv_width_spin && m_adv_height_spin) {
-		s.output_width = static_cast<uint32_t>(m_adv_width_spin->value());
-		s.output_height = static_cast<uint32_t>(m_adv_height_spin->value());
-		s.fps = static_cast<uint32_t>(m_adv_fps_spin ? m_adv_fps_spin->value() : 60);
-		s.quality_cqp = m_adv_cqp_spin ? m_adv_cqp_spin->value() : 22;
-		s.keyframe_interval_sec = m_adv_keyint_spin ? m_adv_keyint_spin->value() : 2;
-		s.preset = m_adv_preset_combo
-			? core::encoder_preset_from_string(m_adv_preset_combo->currentData().toString().toStdString())
-			: core::EncoderPreset::Quality;
-		s.advanced_mode_enabled = true;
-	} else {
-		QPoint pt = m_res_combo ? m_res_combo->currentData().toPoint() : QPoint(disp.width, disp.height);
-		s.output_width = (pt.x() > 0) ? pt.x() : disp.width;
-		s.output_height = (pt.y() > 0) ? pt.y() : disp.height;
-		s.fps = m_fps_combo ? m_fps_combo->currentData().toUInt() : 60;
-		s.quality_cqp = 22;
-		s.keyframe_interval_sec = 2;
-		s.preset = core::EncoderPreset::Quality;
-		s.advanced_mode_enabled = false;
+	const Draft draft = read_draft();
+	const auto displays = core::RecordingProfileService::detect_displays();
+	const auto selected = std::find_if(displays.begin(), displays.end(), [&draft](const core::DisplayInfo &display) {
+		return display.device_id == draft.display.toStdString();
+	});
+	if (!draft.display.isEmpty() && selected == displays.end()) {
+		fail(tr_text("PlayTape.Rec.DraftDisplayMissing", "Wybrany ekran jest niedostępny. Cofnij zmiany lub podłącz ekran ponownie."));
+		return;
 	}
-
-	std::string codec_str = m_codec_combo ? m_codec_combo->currentData().toString().toStdString() : "h264";
-	s.codec = core::video_codec_from_string(codec_str);
-	s.rate_control = (m_rc_combo && m_rc_combo->currentIndex() == 1) ? core::RateControlMode::CBR
-									  : core::RateControlMode::CQP;
-	s.target_bitrate_kbps = m_cbr_spin ? static_cast<uint32_t>(m_cbr_spin->value()) : 12000;
-	s.replay_duration_sec = m_duration_spin ? static_cast<uint32_t>(m_duration_spin->value()) : 60;
-	s.replay_memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
-		s.replay_duration_sec, s.target_bitrate_kbps, s.rate_control, s.output_width, s.output_height, s.fps,
-		s.codec);
-
-	auto enc = EncoderManager::instance().find_best_for_codec(codec_str);
-	s.encoder_id = enc ? enc->simple_name : "x264";
-
-	if (m_output_folder_label) {
-		s.output_path = m_output_folder_label->text().toStdString();
+	const auto display = selected == displays.end() ? core::RecordingProfileService::get_primary_display() : *selected;
+	const QPoint resolution = draft.output_resolution();
+	if (draft.custom_video && (resolution.x() % 2 != 0 || resolution.y() % 2 != 0)) {
+		fail(tr_text("PlayTape.Rec.DraftEvenDimensions", "Podaj parzystą szerokość i wysokość obrazu."));
+		return;
 	}
-
-	// Safe Change Check: If Replay buffer is active, warn and gracefully restart
-	auto &replay = ServiceManager::instance().replay_controller();
-	bool replay_active = (replay.state() == ReplayState::Buffering) || obs_frontend_replay_buffer_active();
-
-	auto apply_routine = [this, s]() {
-		core::RecordingProfileService::apply_settings_to_obs(s);
-
-		config_t *cfg = obs_frontend_get_profile_config();
-		if (cfg) {
-			config_set_uint(cfg, "Video", "BaseCX", s.base_width);
-			config_set_uint(cfg, "Video", "BaseCY", s.base_height);
-			config_set_uint(cfg, "Video", "OutputCX", s.output_width);
-			config_set_uint(cfg, "Video", "OutputCY", s.output_height);
-			config_set_uint(cfg, "Video", "FPSCommon", s.fps);
-			config_set_uint(cfg, "Video", "FPSInt", s.fps);
-			config_set_uint(cfg, "Video", "FPSNum", s.fps);
-			config_set_uint(cfg, "Video", "FPSDen", 1);
-			config_set_string(cfg, "Video", "ScaleType", "lanczos");
-
-			config_set_string(cfg, "SimpleOutput", "RecFormat2", "hybrid_mp4");
-			config_set_string(cfg, "SimpleOutput", "RecEncoder", s.encoder_id.c_str());
-			config_set_string(cfg, "SimpleOutput", "RecQuality",
-					  (s.rate_control == core::RateControlMode::CBR) ? "Stream" : "HQ");
-			if (s.rate_control == core::RateControlMode::CBR) {
-				config_set_uint(cfg, "SimpleOutput", "VBitrate", s.target_bitrate_kbps);
-			}
-			config_set_uint(cfg, "SimpleOutput", "RecRBTime", s.replay_duration_sec);
-			config_set_uint(cfg, "SimpleOutput", "RecRBSize", s.replay_memory_mb);
-			config_save(cfg);
-		}
-
-		if (m_status_msg) {
-			m_status_msg->setText(tr_text("PlayTape.Rec.Applied", "Zastosowano parametry nagrywania!"));
-			QTimer::singleShot(3500, this, [this]() {
-				if (m_status_msg) m_status_msg->clear();
-			});
-		}
+	core::RecordingSettings settings;
+	settings.base_width = display.width;
+	settings.base_height = display.height;
+	settings.output_width = resolution.x() > 0 ? static_cast<uint32_t>(resolution.x()) : display.width;
+	settings.output_height = resolution.y() > 0 ? static_cast<uint32_t>(resolution.y()) : display.height;
+	settings.fps = draft.output_fps();
+	settings.codec = core::video_codec_from_string(draft.codec.toStdString());
+	settings.rate_control = draft.rate_control == 1 ? core::RateControlMode::CBR : core::RateControlMode::CQP;
+	settings.target_bitrate_kbps = static_cast<uint32_t>(draft.bitrate);
+	settings.scale_type = draft.scale_filter.toStdString();
+	settings.replay_duration_sec = static_cast<uint32_t>(m_duration_spin->value());
+	settings.replay_memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+		settings.replay_duration_sec, settings.target_bitrate_kbps, settings.rate_control,
+		settings.output_width, settings.output_height, settings.fps, settings.codec);
+	const auto encoder = EncoderManager::instance().find_best_for_codec(draft.codec.toStdString());
+	settings.encoder_id = encoder ? encoder->simple_name : "x264";
+	const Draft &saved = m_applied;
+	const core::RecordingProfileChanges changes{
+		.base_dimensions = from_wizard || draft.display != saved.display,
+		.output_dimensions = from_wizard || resolution != saved.output_resolution(),
+		.fps = from_wizard || settings.fps != saved.output_fps(),
+		.scale = from_wizard || draft.scale_filter != saved.scale_filter,
+		.encoder = from_wizard || draft.codec != saved.codec,
+		.rate_control = from_wizard || draft.rate_control != saved.rate_control,
+		.bitrate = from_wizard || draft.bitrate != saved.bitrate,
 	};
 
-	if (replay_active) {
-		auto reply = QMessageBox::question(
-			this, tr_text("PlayTape.Rec.RestartTitle", "Aktywny bufor powtórek"),
-			tr_text("PlayTape.Rec.RestartText",
-				"Bufor powtórek działa. Aby zastosować nowe ustawienia (rozdzielczość, FPS, kodek), zostanie on "
-				"bezpiecznie uruchomiony ponownie.\n\nUruchomić go ponownie teraz?"),
-			QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-		if (reply != QMessageBox::Yes) {
+	auto &replay = ServiceManager::instance().replay_controller();
+	const auto state = replay.state();
+	const bool active = obs_frontend_replay_buffer_active();
+	const bool external = state == ReplayState::ExternallyControlled ||
+			      (active && (state == ReplayState::Idle || state == ReplayState::Disabled || state == ReplayState::Error));
+	if (active && !external && QMessageBox::question(
+		this, tr_text("PlayTape.Rec.RestartTitle", "Aktywny bufor powtórek"),
+		tr_text("PlayTape.Rec.RestartText", "Uruchomić ponownie bufor powtórek, aby zastosować nowe ustawienia?"),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+		return;
+	}
+
+	m_status_msg->clear();
+	m_show_saved_message = false;
+	m_apply_pending = true;
+	update_draft_status();
+	const auto save = [page = QPointer<RecordingSettingsPage>(this), profile, profile_name, draft, settings, changes, external]() {
+		if (!page) {
 			return;
 		}
-
-		// R-06: stop -> wait for REPLAY_BUFFER_STOPPED -> apply -> ResetVideo/ResetOutputs
-		// -> start again with the same ownership. Never a fixed sleep.
-		if (!replay.restart_with(apply_routine)) {
-			// Buffer is controlled outside PlayTape: save settings, but do not touch it.
-			apply_routine();
-			if (m_status_msg) {
-				m_status_msg->setText(
-					tr_text("PlayTape.Rec.SavedExternal", "Zapisano ustawienia. Bufor powtórek jest kontrolowany poza PlayTape — zrestartuj go ręcznie."));
-			}
+		page->m_apply_pending = false;
+		if (profile != obs_frontend_get_profile_config() || profile_name != active_profile_name() ||
+		    !core::RecordingProfileService::save_settings(profile, settings, changes)) {
+			page->m_status_msg->setText(tr_text("PlayTape.Rec.DraftSaveFailed", "Zapis nie powiódł się. Zmiany robocze zostały zachowane."));
+		} else {
+			page->m_applied = draft;
+			page->m_show_saved_message = true;
+			page->m_status_msg->setText(external
+				? tr_text("PlayTape.Rec.SavedExternal", "Zapisano ustawienia. Uruchom ponownie zewnętrzny bufor.")
+				: tr_text("PlayTape.Rec.Applied", "Zastosowano parametry nagrywania!"));
 		}
-	} else {
-		replay.restart_with(apply_routine);
+		page->update_draft_status();
+	};
+	if (external) {
+		save();
+	} else if (!replay.restart_with(save)) {
+		m_apply_pending = false;
+		fail(tr_text("PlayTape.Rec.DraftReplayBusy", "Bufor zmienia stan. Spróbuj zastosować ustawienia ponownie."));
 	}
 }
 
 void RecordingSettingsPage::on_duration_changed(int value)
 {
+	if (m_updating) {
+		return;
+	}
+	update_summary();
 	Config::instance().update([&](ConfigData &d) { d.replay_buffer_seconds = static_cast<uint32_t>(value); });
 	emit replay_duration_changed(value);
 
@@ -920,6 +1041,10 @@ void RecordingSettingsPage::on_auto_replay_toggled(bool checked)
 void RecordingSettingsPage::showEvent(QShowEvent *event)
 {
 	QWidget::showEvent(event);
+	if (obs_frontend_get_profile_config() != m_baseline_profile ||
+	    (m_baseline_profile && active_profile_name() != m_baseline_profile_name)) {
+		load_from_obs();
+	}
 	update_limit_preview(Config::instance().data().library_limit_gb);
 }
 
@@ -1017,7 +1142,7 @@ void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t f
 		const int idx = m_codec_combo->findData("h264"); // DEC-1
 		if (idx >= 0) m_codec_combo->setCurrentIndex(idx);
 	}
-	if (m_rc_combo) {
+	if (m_rc_combo && !m_advanced_obs_profile) {
 		m_rc_combo->setCurrentIndex(0); // constant quality
 		if (m_cbr_lbl) m_cbr_lbl->setVisible(false);
 		if (m_cbr_spin) m_cbr_spin->setVisible(false);
@@ -1026,8 +1151,11 @@ void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t f
 		m_duration_spin->setValue(buffer_seconds);
 	}
 	m_updating = false;
+	if (buffer_seconds > 0) {
+		on_duration_changed(m_duration_spin->value());
+	}
 	update_summary();
-	on_apply_clicked();
+	apply_draft(true);
 }
 
 void RecordingSettingsPage::on_reset_folder_clicked()

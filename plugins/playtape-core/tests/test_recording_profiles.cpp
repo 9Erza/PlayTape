@@ -2,6 +2,8 @@
 #include "core/obs_profile_migration.hpp"
 #include "pt_check.hpp"
 #include <util/config-file.h>
+#include <QDir>
+#include <QTemporaryDir>
 #include <filesystem>
 #include <string>
 #include <cmath>
@@ -15,6 +17,57 @@ void run_recording_profiles_tests()
 	std::cout << "\n=== Running M4-E Universal Recording Engine & Profiles Tests ===" << std::endl;
 
 	using namespace playtape::core;
+
+	// UX-03: save only staged values and roll back the active config on a disk failure.
+	{
+		const QTemporaryDir directory;
+		const QByteArray filename = directory.filePath("basic.ini").toUtf8();
+		config_t *profile = nullptr;
+		PT_CHECK(directory.isValid());
+		PT_CHECK(config_open(&profile, filename.constData(), CONFIG_OPEN_ALWAYS) == CONFIG_SUCCESS);
+		if (profile) {
+			config_set_uint(profile, "Video", "BaseCX", 2560);
+			config_set_uint(profile, "Video", "FPSType", 2);
+			config_set_uint(profile, "Video", "FPSNum", 60000);
+			config_set_uint(profile, "Video", "FPSDen", 1001);
+			config_set_string(profile, "SimpleOutput", "RecFormat2", "mkv");
+			config_set_uint(profile, "SimpleOutput", "RecRBTime", 90);
+
+			RecordingSettings settings;
+			settings.encoder_id = "x264";
+			settings.rate_control = RateControlMode::CBR;
+			settings.target_bitrate_kbps = 14500;
+			settings.output_width = 1280;
+			const RecordingProfileChanges output_changes{
+				.output_dimensions = true, .encoder = true, .rate_control = true, .bitrate = true};
+
+			PT_CHECK(RecordingProfileService::save_settings(profile, settings, output_changes));
+			PT_CHECK(config_get_uint(profile, "Video", "BaseCX") == 2560);
+			PT_CHECK(config_get_uint(profile, "Video", "OutputCX") == 1280);
+			PT_CHECK(config_get_uint(profile, "Video", "FPSType") == 2);
+			PT_CHECK(config_get_uint(profile, "Video", "FPSNum") == 60000);
+			PT_CHECK(config_get_uint(profile, "Video", "FPSDen") == 1001);
+			PT_CHECK(std::string(config_get_string(profile, "SimpleOutput", "RecFormat2")) == "mkv");
+			PT_CHECK(config_get_uint(profile, "SimpleOutput", "RecRBTime") == 90);
+			PT_CHECK(config_get_uint(profile, "SimpleOutput", "VBitrate") == 14500);
+
+			config_t *saved = nullptr;
+			PT_CHECK(config_open(&saved, filename.constData(), CONFIG_OPEN_EXISTING) == CONFIG_SUCCESS);
+			if (saved) {
+				PT_CHECK(config_get_uint(saved, "SimpleOutput", "VBitrate") == 14500);
+				config_close(saved);
+			}
+
+			PT_CHECK(QDir(directory.path()).mkdir("basic.ini.playtape-tmp"));
+			settings.target_bitrate_kbps = 18000;
+			settings.fps = 120;
+			PT_CHECK(!RecordingProfileService::save_settings(profile, settings, {.fps = true, .bitrate = true}));
+			PT_CHECK(config_get_uint(profile, "SimpleOutput", "VBitrate") == 14500);
+			PT_CHECK(config_get_uint(profile, "Video", "FPSType") == 2);
+			PT_CHECK(!config_has_user_value(profile, "Video", "FPSInt"));
+			config_close(profile);
+		}
+	}
 
 	// 1. Verify Canonical 36-entry CBR Table
 	struct CanonicalEntry {

@@ -3,6 +3,10 @@
 // A-01a: "Nagrywanie" settings page + output folder card, extracted from PlayTapeWorkspace.
 
 #include <QWidget>
+#include <QPoint>
+#include <QString>
+
+struct config_data;
 
 class QCheckBox;
 class QComboBox;
@@ -48,12 +52,45 @@ private slots:
 	void on_reset_folder_clicked();
 	void on_apply_clicked();
 	void on_reset_clicked();
+	void discard_draft();
 	void update_summary();
 
 protected:
 	void showEvent(QShowEvent *event) override; // UX-07b: fresh library-size preview
 
 private:
+	struct Draft {
+		QString display;
+		QPoint resolution;
+		unsigned fps;
+		QString codec;
+		int rate_control;
+		int bitrate;
+		bool custom_video;
+		QPoint custom_resolution;
+		int custom_fps;
+		QString scale_filter;
+
+		QPoint output_resolution() const { return custom_video ? custom_resolution : resolution; }
+		unsigned output_fps() const { return custom_video ? static_cast<unsigned>(custom_fps) : fps; }
+		bool operator==(const Draft &other) const;
+	};
+
+	Draft read_draft() const;
+	bool has_draft() const;
+	void update_draft_status();
+	void apply_draft(bool from_wizard);
+	void load_from_profile(config_data *profile);
+	QWidget *m_form_host = nullptr;
+	QPushButton *m_discard_btn = nullptr;
+	QLabel *m_draft_state = nullptr;
+	Draft m_applied{};
+	config_data *m_baseline_profile = nullptr;
+	QString m_baseline_profile_name;
+	bool m_draft_ready = false;
+	bool m_apply_pending = false;
+	bool m_show_saved_message = false;
+	bool m_advanced_obs_profile = false;
 	QComboBox *m_display_combo = nullptr;
 	QComboBox *m_res_combo = nullptr;
 	QComboBox *m_fps_combo = nullptr;
@@ -71,13 +108,8 @@ private:
 	QSpinBox *m_adv_width_spin = nullptr;
 	QSpinBox *m_adv_height_spin = nullptr;
 	QSpinBox *m_adv_fps_spin = nullptr;
-	QSlider *m_adv_cqp_slider = nullptr;
-	QSpinBox *m_adv_cqp_spin = nullptr;
-	QSpinBox *m_adv_keyint_spin = nullptr;
-	QComboBox *m_adv_preset_combo = nullptr;
 	QComboBox *m_adv_scale_combo = nullptr;
 	QPushButton *m_apply_btn = nullptr;
-	QPushButton *m_reset_btn = nullptr;
 	QLabel *m_status_msg = nullptr;
 
 	QSlider *m_duration_slider = nullptr;

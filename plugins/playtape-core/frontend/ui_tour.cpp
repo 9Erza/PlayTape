@@ -14,8 +14,11 @@
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
 #include "frontend/views/project_links_footer.hpp"
+#include "frontend/views/settings/recording_page.hpp"
 
+#include <QComboBox>
 #include <QDialog>
+#include <QPushButton>
 #include <QDir>
 #include <QLayout>
 #include <QFile>
@@ -255,6 +258,24 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 						if (auto *nav = ws->settings_nav()) nav->setCurrentRow(i);
 					}});
 	}
+	// UX-03: preview the pending actions with a reversible edit in the portable UI tour.
+	state->steps.push_back({"recording-draft", [ws]() {
+					 if (!ws) return;
+					 ws->switch_tab(WorkspaceTab::Settings);
+					 if (auto *nav = ws->settings_nav()) nav->setCurrentRow(0);
+					 if (auto *page = ws->findChild<RecordingSettingsPage *>()) {
+						 auto *fps = page->findChild<QComboBox *>("PlayTapeRecordingFps");
+						 if (fps && fps->isEnabled() && fps->count() > 1) {
+							 fps->setCurrentIndex((fps->currentIndex() + 1) % fps->count());
+						 }
+					 }
+				 }, 400, [ws]() {
+					 if (ws) {
+						 if (auto *discard = ws->findChild<QPushButton *>("PlayTapeRecordingDiscard")) {
+							 discard->click();
+						 }
+					 }
+				 }});
 	state->steps.push_back({"editor", [ws]() {
 					if (!ws) return;
 					auto clips = core::ClipIndexManager::instance().get_all_clips();

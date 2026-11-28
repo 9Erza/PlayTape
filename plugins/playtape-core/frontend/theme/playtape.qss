@@ -848,6 +848,16 @@ QLabel#PlayTapeSettingsHeading {
     font-weight: 700;
 }
 
+QFrame#PlayTapeRecordingActions {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+}
+
+QLabel#PlayTapeRecordingSaveStatus {
+    color: @textSecondary@;
+}
+
 QLabel#PlayTapeLibraryCount,
 QLabel#PlayTapeLibrarySize,
 QLabel#PlayTapeHotkeysDescription {

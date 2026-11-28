@@ -2,10 +2,12 @@
 #include "core_text.hpp"
 #include "encoder_manager.hpp"
 #include "logger.hpp"
+#include <util/config-file.h>
 
 #include <cmath>
 #include <algorithm>
-#include <filesystem>
+#include <optional>
+#include <string_view>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -194,33 +196,74 @@ RecordingSettings RecordingProfileService::get_recommended_settings()
 	return s;
 }
 
-bool RecordingProfileService::apply_settings_to_obs(const RecordingSettings &settings)
+bool RecordingProfileService::save_settings(config_t *profile, const RecordingSettings &settings,
+					    const RecordingProfileChanges &changes)
 {
-	EncoderProfileOptions options;
-	options.base_width = make_even(settings.base_width);
-	options.base_height = make_even(settings.base_height);
-	options.output_width = make_even(settings.output_width);
-	options.output_height = make_even(settings.output_height);
-	options.fps = settings.fps;
-	options.recording_format = "hybrid_mp4";
-	options.recording_quality = (settings.rate_control == RateControlMode::CBR) ? "Stream" : "HQ";
-	options.encoder_simple_id = settings.encoder_id;
-	options.replay_buffer_seconds = settings.replay_duration_sec;
-	options.replay_buffer_max_mb = settings.replay_memory_mb;
-	options.output_path = settings.output_path;
-
-	// In OBS profile directory
-	std::string profile_dir = "config/obs-studio/basic/profiles/PlayTape-Default";
-	char *app_data = nullptr;
-#ifdef _WIN32
-	size_t len = 0;
-	if (_dupenv_s(&app_data, &len, "APPDATA") == 0 && app_data) {
-		profile_dir = std::string(app_data) + "/PlayTape/basic/profiles/PlayTape-Default";
-		free(app_data);
+	if (!profile) {
+		return false;
 	}
-#endif
 
-	return EncoderManager::write_profile_ini(profile_dir, "PlayTape-Default", options, true);
+	struct ProfileValue {
+		const char *section;
+		const char *key;
+		std::string value;
+		std::optional<std::string> previous = {};
+	};
+	std::vector<ProfileValue> values;
+	if (changes.base_dimensions) {
+		values.push_back({"Video", "BaseCX", std::to_string(make_even(settings.base_width))});
+		values.push_back({"Video", "BaseCY", std::to_string(make_even(settings.base_height))});
+	}
+	if (changes.output_dimensions) {
+		values.push_back({"Video", "OutputCX", std::to_string(make_even(settings.output_width))});
+		values.push_back({"Video", "OutputCY", std::to_string(make_even(settings.output_height))});
+	}
+	if (changes.fps) {
+		values.push_back({"Video", "FPSType", "1"});
+		values.push_back({"Video", "FPSInt", std::to_string(settings.fps)});
+		values.push_back({"Video", "FPSCommon", std::to_string(settings.fps)});
+	}
+	if (changes.scale) {
+		values.push_back({"Video", "ScaleType", settings.scale_type});
+	}
+	const char *mode = config_get_string(profile, "Output", "Mode");
+	if (!mode || std::string_view(mode) != "Advanced") {
+		const bool cbr = settings.rate_control == RateControlMode::CBR;
+		if (changes.encoder) {
+			values.push_back({"SimpleOutput", "RecEncoder", settings.encoder_id});
+		}
+		if (changes.rate_control) {
+			values.push_back({"SimpleOutput", "RecQuality", cbr ? "Stream" : "HQ"});
+		}
+		if (cbr && (changes.bitrate || changes.rate_control)) {
+			values.push_back({"SimpleOutput", "VBitrate", std::to_string(settings.target_bitrate_kbps)});
+		}
+		if (!values.empty() && (changes.output_dimensions || changes.fps || changes.encoder || changes.rate_control || changes.bitrate)) {
+			values.push_back({"SimpleOutput", "RecRBSize", std::to_string(settings.replay_memory_mb)});
+		}
+	}
+	if (values.empty()) {
+		return true;
+	}
+	for (auto &entry : values) {
+		if (config_has_user_value(profile, entry.section, entry.key)) {
+			entry.previous = config_get_string(profile, entry.section, entry.key);
+		}
+		config_set_string(profile, entry.section, entry.key, entry.value.c_str());
+	}
+	if (config_save_safe(profile, "playtape-tmp", nullptr) == CONFIG_SUCCESS) {
+		return true;
+	}
+
+	for (const auto &entry : values) {
+		if (entry.previous) {
+			config_set_string(profile, entry.section, entry.key, entry.previous->c_str());
+		} else {
+			config_remove_value(profile, entry.section, entry.key);
+		}
+	}
+	Logger::error("PlayTape: could not save recording settings to the active OBS profile.");
+	return false;
 }
 
 } // namespace playtape::core

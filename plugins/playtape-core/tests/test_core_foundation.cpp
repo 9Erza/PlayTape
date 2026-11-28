@@ -328,6 +328,38 @@ int main(int argc, char *argv[])
 		}
 	}
 
+	// UX-03: a draft survives navigation and a failed Apply. Revert restores the saved fields.
+	{
+		QStackedWidget settings;
+		auto *recording = new playtape::frontend::RecordingSettingsPage(&settings);
+		auto *other = new QWidget(&settings);
+		settings.addWidget(recording);
+		settings.addWidget(other);
+		auto *fps = recording->findChild<QComboBox *>("PlayTapeRecordingFps");
+		auto *apply = recording->findChild<QPushButton *>("PlayTapeRecordingApply");
+		auto *discard = recording->findChild<QPushButton *>("PlayTapeRecordingDiscard");
+		auto *status = recording->findChild<QLabel *>("PlayTapeRecordingSaveStatus");
+		PT_CHECK(fps && apply && discard && status);
+		if (fps && apply && discard && status && fps->count() > 1) {
+			const int original = fps->currentIndex();
+			const int changed = (original + 1) % fps->count();
+			PT_CHECK(!apply->isEnabled() && !discard->isEnabled());
+			fps->setCurrentIndex(changed);
+			PT_CHECK(apply->isEnabled() && discard->isEnabled());
+			fps->setCurrentIndex(original);
+			PT_CHECK(!apply->isEnabled() && !discard->isEnabled());
+			fps->setCurrentIndex(changed);
+			settings.setCurrentWidget(other);
+			recording->refresh_displays();
+			settings.setCurrentWidget(recording);
+			PT_CHECK(fps->currentIndex() == changed && apply->isEnabled());
+			apply->click();
+			PT_CHECK(!status->text().isEmpty() && apply->isEnabled() && fps->currentIndex() == changed);
+			discard->click();
+			PT_CHECK(fps->currentIndex() == original && !apply->isEnabled() && !discard->isEnabled());
+		}
+	}
+
 	// UX-17: project destinations and About are available without a network request.
 	{
 		playtape::frontend::ProjectLinksFooter button;
