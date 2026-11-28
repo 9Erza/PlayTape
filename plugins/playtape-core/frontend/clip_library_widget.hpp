@@ -11,6 +11,7 @@
 #include <QHBoxLayout>
 #include <QTimer>
 #include <vector>
+#include <QPointer>
 
 #include "../core/clip_metadata.hpp"
 #include "../core/clip_index_manager.hpp"
@@ -106,6 +107,8 @@ private:
 	core::ClipFilterOptions m_current_filter;
 	std::vector<core::ClipMetadata> m_matching_clips;
 	std::vector<ClipCardWidget *> m_card_widgets;
+	// L-08b: "Today", "Yesterday", ... rows. QPointer: the grid rebuild may delete them first.
+	std::vector<QPointer<QWidget>> m_group_headers;
 	QTimer *m_search_debounce_timer = nullptr;
 };
 
