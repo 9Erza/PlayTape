@@ -47,8 +47,8 @@ QLabel#PlayTapeLogoAccent {
    Navigation Rail (Left Sidebar - 210px)
    ------------------------------------------------------------------------- */
 QFrame#PlayTapeNavRail {
-    background-color: #10141D;
-    border-right: 1px solid #303847;
+    background-color: #11131A;
+    border-right: 1px solid #252832;
     min-width: 210px;
     max-width: 210px;
     padding: 16px 8px;
@@ -72,10 +72,56 @@ QPushButton.PlayTapeNavBtn:hover {
 }
 
 QPushButton.PlayTapeNavBtn:checked {
-    background-color: #1D2431;
-    color: #FFFFFF;
-    border-left: 4px solid #8B7BFF;
+    background-color: #242138;
+    color: #E6DEFF;
     font-weight: 700;
+}
+
+QPushButton#PlayTapeProjectLinksButton {
+    background-color: #191C24;
+    border: 1px solid #2A2D37;
+    border-radius: 8px;
+    color: #BFC1D0;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 28px 8px 12px;
+}
+
+QPushButton#PlayTapeProjectLinksButton:hover, QPushButton#PlayTapeProjectLinksButton:open {
+    background-color: #242138;
+    color: #F5F2FF;
+}
+
+QPushButton#PlayTapeProjectLinksButton:focus {
+    border-color: #A998FF;
+}
+
+QPushButton#PlayTapeProjectLinksButton::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: right center;
+}
+
+QMenu#PlayTapeProjectLinksMenu {
+    background-color: #1A1C25;
+    border: 1px solid #373543;
+    padding: 6px;
+}
+
+QMenu#PlayTapeProjectLinksMenu::item {
+    color: #ECEAF4;
+    padding: 8px 20px 8px 12px;
+    border-radius: 5px;
+}
+
+QMenu#PlayTapeProjectLinksMenu::item:selected {
+    background-color: #322B49;
+}
+
+QMenu#PlayTapeProjectLinksMenu::separator {
+    height: 1px;
+    background-color: #343540;
+    margin: 5px 8px;
 }
 
 QPushButton.PlayTapeNavBottomBtn {
@@ -99,6 +145,40 @@ QPushButton.PlayTapeNavBottomBtn:hover {
    ------------------------------------------------------------------------- */
 QStackedWidget#PlayTapeViewStack {
     background-color: #0B0E14;
+}
+
+QWidget#PlayTapeGamesView {
+    background-color: #0F1016;
+}
+
+QFrame#PlayTapeCaptureOverview {
+    background-color: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 1,
+        stop: 0 #251D3A, stop: 0.68 #191B25, stop: 1 #161923);
+    border: 1px solid #373048;
+    border-radius: 12px;
+}
+
+QLabel#PlayTapeCaptureMode {
+    color: #BEAEFF;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QLabel#PlayTapeCaptureTitle {
+    color: #F5F2FF;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+QLabel#PlayTapeCaptureHint {
+    color: #BEC0D1;
+    font-size: 13px;
+}
+
+QLabel#PlayTapeCaptureHardware {
+    color: #BEAEFF;
+    font-size: 11px;
+    font-weight: 600;
 }
 
 /* Cards & Surfaces */
