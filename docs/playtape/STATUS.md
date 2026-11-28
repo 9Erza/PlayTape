@@ -56,6 +56,12 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-22b · [PR #99](https://github.com/9Erza/PlayTape/pull/99) · Ustawienia Dźwięk:
+  osobne karty gry / mikrofonu / systemu / ścieżek, głośność i wyciszenie dla każdego źródła,
+  stan urządzenia, ostrzeżenie AU-02; wspólna kolumna formularza max 960 px. Test stanu
+  mute/głośności systemu. `agent-check.ps1 -Tour` GREEN (34 PNG). 125% DPI i urządzenia
+  audio: **NOT TESTED** (właściciel).
+
 - 2026-11-28 · UX-22a · [PR #98](https://github.com/9Erza/PlayTape/pull/98) · Ustawienia
   Nagrywanie i Aplikacja: wspólna kolumna formularza max 960 px, pola max 480 px, folder
   nagrań i długość bufora przed enkoderem, podpowiedzi o momencie działania zmian.
