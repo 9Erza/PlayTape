@@ -9,6 +9,7 @@
 #include <iostream>
 #include <chrono>
 #include <vector>
+#include <algorithm>
 #include <string>
 #include <QCoreApplication>
 #include <QProcess>
@@ -764,6 +765,37 @@ void run_clip_library_tests()
 		mgr.set_test_mode(false);
 		QDir(dir).removeRecursively();
 		std::cout << "[PASS] Test 15: index persistence, legacy category migration, per-game folders (L-02b)" << std::endl;
+	}
+
+	// Test 16 (UX-07b): the size limit plans from the index and never touches files in test mode.
+	{
+		auto &mgr = ClipIndexManager::instance();
+		mgr.set_test_mode(true);
+		const uint64_t GB = 1024ULL * 1024ULL * 1024ULL;
+		const auto baseline = mgr.plan_size_limit(0).total_bytes;
+		std::vector<std::string> ids;
+		for (int i = 0; i < 3; ++i) {
+			ClipMetadata m;
+			m.id = "ux07b_" + std::to_string(i);
+			m.file_path = "C:/PlayTapeLimitTest/clip" + std::to_string(i) + ".mp4";
+			m.file_size_bytes = 2 * GB;
+			m.created_at = 1000 + i;
+			m.is_favorite = (i == 0);
+			PT_CHECK(mgr.add_or_update_clip(m));
+			ids.push_back(m.id);
+		}
+		const auto plan = mgr.plan_size_limit(baseline + 3 * GB, "ux07b_2");
+		PT_CHECK(plan.total_bytes == baseline + 6 * GB);
+		// The favorite (oldest) and the protected newest stay; the middle one goes.
+		PT_CHECK(std::find(plan.ids.begin(), plan.ids.end(), "ux07b_1") != plan.ids.end());
+		PT_CHECK(std::find(plan.ids.begin(), plan.ids.end(), "ux07b_0") == plan.ids.end());
+		PT_CHECK(std::find(plan.ids.begin(), plan.ids.end(), "ux07b_2") == plan.ids.end());
+		PT_CHECK(mgr.enforce_size_limit(baseline + 3 * GB, "ux07b_2") == 0); // test mode: nothing moved
+		PT_CHECK(mgr.get_clip_by_id("ux07b_1").has_value());
+		PT_CHECK(!ClipIndexManager::recycle_bin_accepts("Z:/does/not/exist.mp4", 1));
+		for (const auto &id : ids) mgr.remove_from_index(id);
+		mgr.set_test_mode(false);
+		std::cout << "[PASS] Test 16: library size limit plan (UX-07b)" << std::endl;
 	}
 
 	std::cout << "All M3-C Clip Library tests PASSED successfully!\n" << std::endl;

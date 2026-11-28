@@ -50,6 +50,9 @@ private slots:
 	void on_reset_clicked();
 	void update_summary();
 
+protected:
+	void showEvent(QShowEvent *event) override; // UX-07b: fresh library-size preview
+
 private:
 	QComboBox *m_display_combo = nullptr;
 	QComboBox *m_res_combo = nullptr;
@@ -59,6 +62,8 @@ private:
 	QLabel *m_cbr_lbl = nullptr;
 	QSpinBox *m_cbr_spin = nullptr;
 	QLabel *m_ram_calc_lbl = nullptr;
+	QLabel *m_limit_preview = nullptr; // UX-07b
+	void update_limit_preview(int gb);
 	QLabel *m_hardware_gpu_label = nullptr;
 	QLabel *m_hardware_encoder_label = nullptr;
 	QCheckBox *m_advanced_toggle = nullptr;

@@ -112,7 +112,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | L-02b | Opcjonalne foldery per gra (domyślnie wył.), indeks przez `QSaveFile` z pełnymi metadanymi (Smart Clips przeżywają restart), kategoria „inne” jako klucz lokalizacji + migracja (PR #67; przeniesienie po zapisie w grze NOT TESTED) | P2 | M | L-02a |
 | 🧪 | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) + „Kopiuj plik” po eksporcie (PR #47; polecenie ffmpeg sprawdzone ręcznie: 56 s → 5,4 MB) | P2 | M | E-01 |
 | 🧪 | UX-07a | Skrót „Zapisz krótki klip” (Shift+F8, ostatnie 30 s; pełny zapis do Kosza po udanym cięciu) (PR #49; polecenie ffmpeg sprawdzone, w grze NOT TESTED) | P2 | M | R-01 |
-| ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
+| 🧪 | UX-07b | Limit rozmiaru biblioteki (domyślnie wył.): najstarsze nie-ulubione → Kosz tylko gdy Windows naprawdę je przeniesie; podgląd w Ustawieniach (PR #68; przeniesienie do Kosza w realnym użyciu NOT TESTED) | P2 | M | L-02 |
 | 🧪 | I-01a | Lokalizacja: biblioteka klipów (`clip_library_widget.cpp`) + prawdziwy skrót w pustym stanie zamiast „Alt+0” (PR #52) | P1 | S | T-05 |
 | 🧪 | I-01b | Lokalizacja: strona Ustawienia → Nagrywanie (~40 napisów) (PR #53) | P1 | S | I-01a |
 | 🧪 | I-01c | Lokalizacja: widok Gier i karta ostatniego klipu; usunięte nieprawdziwe „64-bit Direct3D 11/12” i „Alt+0” na sztywno (PR #54) | P1 | S | I-01a |

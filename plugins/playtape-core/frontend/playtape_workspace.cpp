@@ -3514,6 +3514,17 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 
 		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
 		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
+		// UX-07b: keep the library under the optional size limit (oldest non-favorites -> Recycle Bin).
+		QString cleanup_note;
+		if (const int limit_gb = Config::instance().data().library_limit_gb; limit_gb > 0) {
+			const int moved = core::ClipIndexManager::instance().enforce_size_limit(
+				logic::gigabytes_to_bytes(limit_gb), registered_meta.id);
+			if (moved > 0) {
+				cleanup_note = " " + tr_text("PlayTape.Ws.LibraryCleaned",
+							     "Limit biblioteki: %1 najstarszych klipów przeniesiono do Kosza.")
+							     .arg(moved);
+			}
+		}
 		// UX-07a: the "short clip" hotkey keeps only the last N seconds of this save.
 		if (const int keep = ServiceManager::instance().replay_controller().take_pending_short_seconds(); keep > 0) {
 			trim_saved_clip_to_last_seconds(QString::fromStdString(clip.path), registered_meta.duration_seconds, keep,
@@ -3536,7 +3547,7 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 			: QString(tr_text("PlayTape.Ws.ReplaySaved", "Powtórka zapisana pomyślnie (%1)!")).arg(filename);
 
 		show_notification(
-			notif_text,
+			notif_text + cleanup_note,
 			false,
 			"Edytuj klip",
 			[this, path = QString::fromStdString(clip.path)]() {
