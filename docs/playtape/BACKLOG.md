@@ -883,6 +883,16 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 - Zrzut Studio pokazuje ucięte etykiety części akcji przekształceń i kanałów miksera.
 - **Akceptacja:** [ ] pełne nazwy lub krótsze etykiety z podpowiedziami w EN/PL przy obu rozdzielczościach touru.
 
+### STUDIO-01 · Studio zawsze dostępne: sceny, kamera i nakładki
+`P0` · `M` · zależności: UX-22c
+- Studio było ukryte za `studio_advanced_visible=false`, więc zniknęły sceny, kamera i
+  nakładki. Studio ma być stałym elementem nawigacji, a przełącznik w Ustawieniach ma
+  dotyczyć tylko skrótu do klasycznego OBS.
+- Dodać wybór sceny, tworzenie nowej sceny, zmianę nazwy i usunięcie (PPM na liście scen).
+- Dodać nakładkę URL (`browser_source`) do szybkich kafelków i menu „Dodaj źródło”.
+- **Akceptacja:** [ ] Studio widoczne bez trybu zaawansowanego; [ ] scena przełącza się i
+  tworzy; [ ] kamera i nakładka dodają się do sceny; [ ] zrzuty 1280/1920.
+
 ## Przebudowa produktu
 
 Karty WIN-01, QA-01 i UX-19–UX-27 z kryteriami odbioru zawiera [plan przebudowy PlayTape](PREMIUM_REDESIGN.md).

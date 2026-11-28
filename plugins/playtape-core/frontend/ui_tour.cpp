@@ -229,6 +229,8 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 						ws->clip_library()->set_selection_mode_for_demo(false);
 					}
 				}});
+	// Studio is always available: scenes, sources, camera and overlays.
+	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }, 1400});
 	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
 			       "settings-smartclips", "settings-application", "settings-diagnostics"};
 	for (int i = 0; i < 6; ++i) {

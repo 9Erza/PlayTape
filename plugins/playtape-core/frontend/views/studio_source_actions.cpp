@@ -123,6 +123,33 @@ void StudioView::add_quick_source(const QString &id, const QString &name)
 			obs_scene_add(scene, src);
 			obs_source_release(src);
 		}
+	} else if (id == "browser_source") {
+		bool ok = false;
+		QString url = QInputDialog::getText(
+			this, tr_text("PlayTape.Studio.OverlayUrlTitle", "Dodaj nakładkę"),
+			tr_text("PlayTape.Studio.OverlayUrlPrompt", "Adres nakładki (URL):"), QLineEdit::Normal,
+			"https://", &ok);
+		if (ok && !url.trimmed().isEmpty()) {
+			obs_data_t *settings = obs_data_create();
+			obs_data_set_string(settings, "url", url.trimmed().toUtf8().constData());
+			obs_video_info ovi;
+			if (obs_get_video_info(&ovi)) {
+				obs_data_set_int(settings, "width", ovi.base_width);
+				obs_data_set_int(settings, "height", ovi.base_height);
+			}
+			src = obs_source_create("browser_source", unique_name.c_str(), settings, nullptr);
+			obs_data_release(settings);
+			if (src) {
+				obs_sceneitem_t *item = obs_scene_add(scene, src);
+				if (item) {
+					struct vec2 pos = {0.0f, 0.0f};
+					struct vec2 scale = {1.0f, 1.0f};
+					obs_sceneitem_set_pos(item, &pos);
+					obs_sceneitem_set_scale(item, &scale);
+				}
+				obs_source_release(src);
+			}
+		}
 	}
 
 	obs_source_release(current_scene_source);
@@ -139,6 +166,7 @@ void StudioView::show_add_source_menu()
 	auto *act_cam = menu.addAction("📹  " + tr_text("PlayTape.Studio.SourceWebcam", "Kamera internetowa"));
 	auto *act_img = menu.addAction("🖼  " + tr_text("PlayTape.Studio.SourceImage", "Obraz / Logo"));
 	auto *act_text = menu.addAction("✍  " + tr_text("PlayTape.Studio.SourceText", "Tekst / Napis"));
+	auto *act_overlay = menu.addAction("🌐  " + tr_text("PlayTape.Studio.SourceOverlay", "Nakładka (URL)"));
 	auto *act_color = menu.addAction("🎨  " + tr_text("PlayTape.Studio.SourceColor", "Źródło koloru"));
 
 	QAction *selected = menu.exec(QCursor::pos());
@@ -242,6 +270,10 @@ void StudioView::show_add_source_menu()
 				obs_source_release(src);
 			}
 		}
+	} else if (selected == act_overlay) {
+		obs_source_release(current_scene_source);
+		add_quick_source("browser_source", tr_text("PlayTape.Studio.OverlayName", "Nakładka"));
+		return;
 	} else if (selected == act_color) {
 		std::string name = get_unique_source_name(tr_text("PlayTape.Studio.ColorSourceName", "Źródło koloru").toStdString());
 		obs_source_t *src = obs_source_create("color_source_v3", name.c_str(), nullptr, nullptr);

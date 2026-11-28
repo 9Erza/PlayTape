@@ -141,6 +141,15 @@ int main(int argc, char *argv[])
 			studio.set_profile_pin(false, QStringLiteral("Pin"));
 			PT_CHECK(!pin->property("profilePinned").toBool());
 		}
+		// UX-22c/Studio: the scene selector exposes existing scenes without changing the current one.
+		studio.set_scenes({QStringLiteral("Main"), QStringLiteral("Gaming")}, QStringLiteral("Gaming"));
+		PT_CHECK(studio.scene_combo() != nullptr);
+		if (studio.scene_combo()) {
+			PT_CHECK(studio.scene_combo()->count() == 2);
+			PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
+		}
+		auto *new_scene = studio.findChild<QPushButton *>("PlayTapeStudioSceneNew");
+		PT_CHECK(new_scene != nullptr);
 		int source_actions = 0;
 		const auto record_action = [&source_actions]() { ++source_actions; };
 		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
@@ -328,7 +337,7 @@ int main(int argc, char *argv[])
 	PT_CHECK(cfg.game_discovery_enabled == true);
 	PT_CHECK(cfg.classic_ui == false);
 	PT_CHECK(cfg.preview_enabled == false);
-	PT_CHECK(cfg.studio_advanced_visible == false); // A-04/A-04b: Studio hidden by default
+	PT_CHECK(cfg.studio_advanced_visible == false); // UX-06: Classic OBS shortcut stays opt-in
 	PT_CHECK(cfg.recordings_path.empty());
 	PT_CHECK(cfg.minimize_to_tray_on_close == true);
 	PT_CHECK(cfg.start_minimized_to_tray == false);

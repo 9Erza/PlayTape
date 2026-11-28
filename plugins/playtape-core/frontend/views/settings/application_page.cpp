@@ -66,7 +66,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	// A-04: Studio is an advanced mode, hidden by default.
 	m_studio_visible_check = new QCheckBox(
 		tr_text("PlayTape.Settings.StudioVisible",
-			"Tryb zaawansowany: pokaż Studio (sceny i źródła) i skrót do klasycznego OBS"),
+			"Pokaż skrót do klasycznego OBS (tryb zaawansowany)"),
 		ui_card);
 	m_studio_visible_check->setChecked(Config::instance().data().studio_advanced_visible);
 	connect(m_studio_visible_check, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_studio_visible_toggled);

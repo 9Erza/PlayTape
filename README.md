@@ -29,6 +29,7 @@ PlayTape buffers your game in the background so you can save the last few second
 - **Save a replay or record a full session.** Set a buffer length, choose your shortcuts, and let game detection start the buffer when a supported game opens.
 - **Find the clip you want.** Search by title or game, go through favorites and Smart Clips, and move across a thumbnail to preview a recording.
 - **Trim and export.** Set in and out points, adjust with keyboard controls, and use the 10 MB or 50 MB presets when sharing size matters.
+- **Build your scene.** Switch or create scenes in Studio, add game/window/display capture, a camera, text, an image, or a URL overlay.
 - **Set up capture for your PC.** Choose per-game profiles, configure game and microphone audio, and use NVENC, AMF, or QSV when supported.
 
 The interface is available in English and Polish. PlayTape works without a PlayTape account, cloud storage, or telemetry. [Privacy details (PL)](docs/playtape/PRIVACY.md)
