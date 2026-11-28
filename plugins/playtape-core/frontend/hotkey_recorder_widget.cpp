@@ -1,4 +1,5 @@
 #include "hotkey_recorder_widget.hpp"
+#include "tr_text.hpp"
 #include "icon_helper.hpp"
 #include "../core/logger.hpp"
 
@@ -74,7 +75,7 @@ void HotkeyRecorderButton::set_current_combo(const QString &combo)
 void HotkeyRecorderButton::update_display()
 {
 	if (m_recording) {
-		setText("● Naciśnij klawisze...");
+		setText(tr_text("PlayTape.HotkeyRec.Press", "● Naciśnij klawisze..."));
 		setStyleSheet(
 			"QPushButton {"
 			"  background-color: #1D2431;"
@@ -87,7 +88,7 @@ void HotkeyRecorderButton::update_display()
 			"}"
 		);
 	} else if (m_combo.isEmpty()) {
-		setText("(Brak skrótu)");
+		setText(tr_text("PlayTape.HotkeyRec.None", "(Brak skrótu)"));
 		setStyleSheet(
 			"QPushButton {"
 			"  background-color: #171C27;"
@@ -236,8 +237,8 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	hlayout->addWidget(m_record_btn);
 
 	// Clear Button
-	m_clear_btn = new QPushButton("Wyczyść", this);
-	m_clear_btn->setToolTip("Wyczyść skrót klawiszowy");
+	m_clear_btn = new QPushButton(tr_text("PlayTape.HotkeyRec.Clear", "Wyczyść"), this);
+	m_clear_btn->setToolTip(tr_text("PlayTape.HotkeyRec.ClearTip", "Wyczyść skrót klawiszowy"));
 	m_clear_btn->setFixedHeight(32);
 	m_clear_btn->setStyleSheet(
 		"QPushButton {"
@@ -259,8 +260,8 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	hlayout->addWidget(m_clear_btn);
 
 	// Reset to Default Button
-	m_reset_btn = new QPushButton("Domyślny", this);
-	m_reset_btn->setToolTip("Przywróć domyślny skrót klawiszowy");
+	m_reset_btn = new QPushButton(tr_text("PlayTape.HotkeyRec.Default", "Domyślny"), this);
+	m_reset_btn->setToolTip(tr_text("PlayTape.HotkeyRec.DefaultTip", "Przywróć domyślny skrót klawiszowy"));
 	m_reset_btn->setFixedHeight(32);
 	m_reset_btn->setStyleSheet(
 		"QPushButton {"
@@ -307,7 +308,7 @@ void HotkeyRowWidget::refresh_display()
 	// Conflict detection
 	core::PlayTapeHotkeyId conflict_id;
 	if (!cur.empty() && core::HotkeyManager::instance().check_conflict(m_id, cur, conflict_id)) {
-		m_conflict_label->setText(QString("⚠️ Konflikt: skrót [%1] jest już przypisany do innej akcji!").arg(QString::fromStdString(cur)));
+		m_conflict_label->setText(QString(tr_text("PlayTape.HotkeyRec.ConflictOther", "⚠️ Konflikt: skrót [%1] jest już przypisany do innej akcji!")).arg(QString::fromStdString(cur)));
 		m_conflict_label->setVisible(true);
 	} else {
 		m_conflict_label->setVisible(false);
@@ -319,7 +320,7 @@ void HotkeyRowWidget::on_combo_recorded(const QString &combo)
 	std::string combo_str = combo.toStdString();
 	core::PlayTapeHotkeyId conflict_id;
 	if (!combo_str.empty() && core::HotkeyManager::instance().check_conflict(m_id, combo_str, conflict_id)) {
-		m_conflict_label->setText(QString("⚠️ Konflikt: skrót [%1] jest już zajęty! Wybierz inną kombinację.").arg(combo));
+		m_conflict_label->setText(QString(tr_text("PlayTape.HotkeyRec.ConflictTaken", "⚠️ Konflikt: skrót [%1] jest już zajęty! Wybierz inną kombinację.")).arg(combo));
 		m_conflict_label->setVisible(true);
 		m_record_btn->set_current_combo(QString::fromStdString(core::HotkeyManager::instance().get_hotkey_combo(m_id)));
 		return;

@@ -78,14 +78,22 @@ def dev_only(src, off):
     return bool(funcs) and re.search(r"simulate|demo", funcs[-1].group(1)) is not None
 
 
+# Developer tools (capture suite, scene cleanup of its synthetic sources). Lines marked
+# "PT_DEV_ONLY" are dev-only too.
+DEV_FILES = {"capture_suite_m4f3.cpp", "composition_doctor.cpp"}
+
+
 def hardcoded_polish():
     hits = []
     for p in sorted(ROOT.rglob("*")):
-        if p.suffix not in (".cpp", ".hpp") or "tests" in p.parts or "logic" in p.parts:
+        if p.suffix not in (".cpp", ".hpp") or "tests" in p.parts or "logic" in p.parts or p.name in DEV_FILES:
             continue
         src = p.read_text(encoding="utf-8", errors="replace")
         for off, text in cpp_literals(src):
             if not PL_CHARS.search(text) or ALLOWED_BEFORE.search(src[max(0, off - 600):off]) or dev_only(src, off):
+                continue
+            line_end = src.find("\n", off)
+            if "PT_DEV_ONLY" in src[src.rfind("\n", 0, off) + 1:line_end if line_end >= 0 else None]:
                 continue
             hits.append(f"{p.relative_to(ROOT)}:{src.count(chr(10), 0, off) + 1}: {text[:60]}")
     return hits

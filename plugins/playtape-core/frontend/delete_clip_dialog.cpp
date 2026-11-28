@@ -1,4 +1,5 @@
 #include "delete_clip_dialog.hpp"
+#include "tr_text.hpp"
 #include "icon_helper.hpp"
 
 #include <QVBoxLayout>
@@ -17,7 +18,7 @@ DeleteClipDialog::DeleteClipDialog(const QString &clip_title, const QString &fil
 
 void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_path)
 {
-	setWindowTitle("Przenieś nagranie do Kosza");
+	setWindowTitle(tr_text("PlayTape.DeleteClip.WindowTitle", "Przenieś nagranie do Kosza"));
 	setModal(true);
 	setFixedWidth(480);
 	setStyleSheet(
@@ -55,7 +56,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	auto *title_box = new QVBoxLayout();
 	title_box->setSpacing(2);
 
-	auto *title_lbl = new QLabel("Przenieść to nagranie do Kosza?", this);
+	auto *title_lbl = new QLabel(tr_text("PlayTape.DeleteClip.Title", "Przenieść to nagranie do Kosza?"), this);
 	title_lbl->setStyleSheet("font-size: 16px; font-weight: 800; color: #F5F6FC;");
 	title_box->addWidget(title_lbl);
 
@@ -87,7 +88,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	clip_name_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_name_lbl);
 
-	auto *clip_path_lbl = new QLabel(QString("<b>Ścieżka:</b> <span style='color: #8995A9;'>%1</span>").arg(file_path), details_card);
+	auto *clip_path_lbl = new QLabel(QString(tr_text("PlayTape.DeleteClip.Path", "<b>Ścieżka:</b> <span style='color: #8995A9;'>%1</span>")).arg(file_path), details_card);
 	clip_path_lbl->setStyleSheet("font-size: 11px;");
 	clip_path_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_path_lbl);
@@ -116,7 +117,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
 	btn_row->addWidget(cancel_btn);
 
-	auto *delete_btn = new QPushButton("Przenieś do Kosza", this);
+	auto *delete_btn = new QPushButton(tr_text("PlayTape.DeleteClip.Confirm", "Przenieś do Kosza"), this);
 	delete_btn->setFixedHeight(36);
 	delete_btn->setIcon(IconHelper::trash_icon(14, QColor("#FFFFFF")));
 	delete_btn->setStyleSheet(

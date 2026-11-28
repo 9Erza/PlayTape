@@ -172,6 +172,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | L-08c | Biblioteka: ikona gry przy nazwie gry na karcie klipu (z exe, zapamiętywana przy zapisie klipu) (PR #51; wygląd sprawdzony na ikonie CS2, zapamiętywanie w grze NOT TESTED) | P2 | S | L-08b |
 | 🧪 | UX-12 | Toast „Klip zapisany” nad grą bez kradzieży fokusu, przełącznik w Ustawieniach (PR #40; zrzut toastu OK, w grze NOT TESTED) | P1 | M | — |
 | 🧪 | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze (razem z L-06, PR #47) | P1 | M | L-06 |
+| ⬜ | DEV-01 | „Doktor kompozycji” (czyszczenie syntetycznych źródeł z capture suite, ścieżka `build_x64/...` na sztywno) tylko w buildzie `PLAYTAPE_DEV_TOOLS`; dziś dostępny skrótem w zwykłym buildzie | P2 | S | — |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | ⬜ | UX-13 | Znacznik momentu (bookmark) widoczny w edytorze | P2 | M | L-02 |

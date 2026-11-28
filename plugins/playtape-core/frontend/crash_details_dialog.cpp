@@ -1,4 +1,5 @@
 #include "crash_details_dialog.hpp"
+#include "tr_text.hpp"
 #include "../core/crash_recovery_manager.hpp"
 
 #include <QVBoxLayout>
@@ -11,7 +12,7 @@ namespace playtape::frontend {
 CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	: QDialog(parent)
 {
-	setWindowTitle("Szczegóły nieoczekiwanego zamknięcia PlayTape");
+	setWindowTitle(tr_text("PlayTape.Crash.WindowTitle", "Szczegóły nieoczekiwanego zamknięcia PlayTape"));
 	setFixedSize(540, 420);
 	setStyleSheet(
 		"QDialog { background-color: #171C27; color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; border: 1px solid #303B4C; border-radius: 14px; }"
@@ -25,14 +26,14 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	layout->setContentsMargins(20, 20, 20, 20);
 	layout->setSpacing(12);
 
-	auto *hdr = new QLabel("Diagnostyka Ostatniej Awarii / Zamknięcia", this);
+	auto *hdr = new QLabel(tr_text("PlayTape.Crash.Header", "Diagnostyka Ostatniej Awarii / Zamknięcia"), this);
 	hdr->setStyleSheet("font-size: 15px; font-weight: 700; color: #f87171;");
 	layout->addWidget(hdr);
 
 	const auto &info = core::CrashRecoveryManager::instance().last_crash_info();
 
 	m_reason_label = new QLabel(this);
-	m_reason_label->setText(QString("Powód: %1\nCzas rejestracji: %2 • Sesja: %3")
+	m_reason_label->setText(QString(tr_text("PlayTape.Crash.Reason", "Powód: %1\nCzas rejestracji: %2 • Sesja: %3"))
 					.arg(QString::fromStdString(info.reason))
 					.arg(QString::fromStdString(info.crash_time_iso))
 					.arg(QString::fromStdString(info.session_id.empty() ? "nieznana" : info.session_id)));
@@ -59,7 +60,7 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	layout->addWidget(m_breadcrumbs_text, 1);
 
 	auto *btn_layout = new QHBoxLayout();
-	auto *open_folder_btn = new QPushButton("Otwórz katalog awarii...", this);
+	auto *open_folder_btn = new QPushButton(tr_text("PlayTape.Crash.OpenFolder", "Otwórz katalog awarii..."), this);
 	open_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(open_folder_btn, &QPushButton::clicked, this, &CrashDetailsDialog::on_open_folder_clicked);
 	btn_layout->addWidget(open_folder_btn);

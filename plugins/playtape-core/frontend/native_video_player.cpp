@@ -1,4 +1,5 @@
 #include "native_video_player.hpp"
+#include "tr_text.hpp"
 #include "../core/logger.hpp"
 
 extern "C" {
@@ -141,13 +142,13 @@ bool NativeVideoPlayer::load(const QString &file_path)
 	if (ret < 0) {
 		char err[256];
 		av_strerror(ret, err, sizeof(err));
-		emit error_occurred(QString("Błąd otwarcia pliku: %1").arg(err));
+		emit error_occurred(QString(tr_text("PlayTape.VideoPlayer.OpenError", "Błąd otwarcia pliku: %1")).arg(err));
 		return false;
 	}
 
 	ret = avformat_find_stream_info(m_fmt_ctx, nullptr);
 	if (ret < 0) {
-		emit error_occurred("Nie udało się odczytać strumieni wideo.");
+		emit error_occurred(tr_text("PlayTape.VideoPlayer.NoStreams", "Nie udało się odczytać strumieni wideo."));
 		free_ffmpeg_resources();
 		return false;
 	}

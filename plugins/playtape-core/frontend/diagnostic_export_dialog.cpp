@@ -1,4 +1,5 @@
 #include "diagnostic_export_dialog.hpp"
+#include "tr_text.hpp"
 #include "../core/diagnostic_bundle_service.hpp"
 #include "../core/playtape_version.hpp"
 
@@ -39,8 +40,8 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	layout->addWidget(hdr);
 
 	auto *desc = new QLabel(
-		"Wygenerowany raport zawiera zanonimizowane logi, parametry sprzętowe oraz stan potoków wideo i audio. "
-		"Pliki nie zawierają nagrań wideo, haseł ani prywatnych danych. Raport jest zapisywany wyłącznie na Twoim dysku lokalnym.",
+		tr_text("PlayTape.DiagExport.Desc", "Wygenerowany raport zawiera zanonimizowane logi, parametry sprzętowe oraz stan potoków wideo i audio. "
+		"Pliki nie zawierają nagrań wideo, haseł ani prywatnych danych. Raport jest zapisywany wyłącznie na Twoim dysku lokalnym."),
 		this
 	);
 	desc->setWordWrap(true);
@@ -55,7 +56,7 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	m_files_summary_label->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 11px;");
 	layout->addWidget(m_files_summary_label);
 
-	m_include_dumps_check = new QCheckBox("Dołącz zrzuty pamięci awarii (minidump, opcjonalne)", this);
+	m_include_dumps_check = new QCheckBox(tr_text("PlayTape.DiagExport.IncludeDumps", "Dołącz zrzuty pamięci awarii (minidump, opcjonalne)"), this);
 	m_include_dumps_check->setChecked(false);
 	connect(m_include_dumps_check, &QCheckBox::toggled, this, &DiagnosticExportDialog::on_include_dumps_toggled);
 	layout->addWidget(m_include_dumps_check);
@@ -97,7 +98,7 @@ void DiagnosticExportDialog::refresh_preview()
 
 	size_t kb = preview.estimated_size_bytes / 1024;
 	m_files_summary_label->setText(
-		QString("Zawartość: %1 plików • Szacowany rozmiar paczki: ~%2 KB")
+		QString(tr_text("PlayTape.DiagExport.Summary", "Zawartość: %1 plików • Szacowany rozmiar paczki: ~%2 KB"))
 			.arg(preview.file_entries.size())
 			.arg(kb)
 	);
@@ -133,11 +134,11 @@ void DiagnosticExportDialog::on_save_clicked()
 
 	if (ok) {
 		QMessageBox msg(this);
-		msg.setWindowTitle("Eksport zakończony sukcesem");
-		msg.setText("Raport diagnostyczny został pomyślnie wygenerowany i zapisany na dysku.");
+		msg.setWindowTitle(tr_text("PlayTape.DiagExport.DoneTitle", "Eksport zakończony sukcesem"));
+		msg.setText(tr_text("PlayTape.DiagExport.DoneText", "Raport diagnostyczny został pomyślnie wygenerowany i zapisany na dysku."));
 		msg.setInformativeText(save_path);
 		msg.setIcon(QMessageBox::Information);
-		auto *open_folder_btn = msg.addButton("Pokaż w folderze", QMessageBox::ActionRole);
+		auto *open_folder_btn = msg.addButton(tr_text("PlayTape.Player.ShowInFolder", "Pokaż w folderze"), QMessageBox::ActionRole);
 		msg.addButton("Zamknij", QMessageBox::AcceptRole);
 		msg.exec();
 
@@ -146,7 +147,7 @@ void DiagnosticExportDialog::on_save_clicked()
 		}
 		accept();
 	} else {
-		QMessageBox::critical(this, "Błąd eksportu", QString::fromStdString(error));
+		QMessageBox::critical(this, tr_text("PlayTape.DiagExport.ErrorTitle", "Błąd eksportu"), QString::fromStdString(error));
 	}
 }
 

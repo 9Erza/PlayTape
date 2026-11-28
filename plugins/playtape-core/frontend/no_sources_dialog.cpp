@@ -1,4 +1,5 @@
 #include "no_sources_dialog.hpp"
+#include "tr_text.hpp"
 #include "icon_helper.hpp"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -10,7 +11,7 @@ namespace playtape::frontend {
 NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	: QDialog(parent)
 {
-	setWindowTitle(tr("Brak źródeł wideo — PlayTape"));
+	setWindowTitle((tr_text("PlayTape.NoSources.WindowTitle", "Brak źródeł wideo — PlayTape")));
 	setModal(true);
 	setFixedWidth(480);
 
@@ -38,11 +39,11 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	auto *title_vbox = new QVBoxLayout();
 	title_vbox->setSpacing(2);
 
-	auto *title_lbl = new QLabel(tr("Brak źródeł wideo w kompozycji"), this);
+	auto *title_lbl = new QLabel((tr_text("PlayTape.NoSources.Title", "Brak źródeł wideo w kompozycji")), this);
 	title_lbl->setStyleSheet("font-size: 16px; font-weight: 800; color: #FFFFFF;");
 	title_vbox->addWidget(title_lbl);
 
-	auto *sub_lbl = new QLabel(tr("Oczekiwanie na uruchomienie gry lub dodanie źródła"), this);
+	auto *sub_lbl = new QLabel((tr_text("PlayTape.NoSources.Subtitle", "Oczekiwanie na uruchomienie gry lub dodanie źródła")), this);
 	sub_lbl->setStyleSheet("font-size: 12px; color: #8390A5;");
 	title_vbox->addWidget(sub_lbl);
 
@@ -51,9 +52,9 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 
 	// Description body
 	auto *desc_lbl = new QLabel(
-		tr("W obecnej scenie nie skonfigurowano jeszcze żadnego źródła przechwytywania (gry, okna ani ekranu) "
+		(tr_text("PlayTape.NoSources.Desc", "W obecnej scenie nie skonfigurowano jeszcze żadnego źródła przechwytywania (gry, okna ani ekranu) "
 		   "oraz nie wykryto uruchomionej gry.\n\n"
-		   "Możesz przejść do widoku Studio, aby dodać źródło, albo uruchomić bufor w tle."), this);
+		   "Możesz przejść do widoku Studio, aby dodać źródło, albo uruchomić bufor w tle.")), this);
 	desc_lbl->setWordWrap(true);
 	desc_lbl->setStyleSheet("font-size: 12px; color: #B0BACC; line-height: 1.4;");
 	main_layout->addWidget(desc_lbl);
@@ -62,7 +63,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	auto *btn_layout = new QVBoxLayout();
 	btn_layout->setSpacing(8);
 
-	auto *add_src_btn = new QPushButton(tr("+ Dodaj źródło do kompozycji"), this);
+	auto *add_src_btn = new QPushButton((tr_text("PlayTape.NoSources.AddSource", "+ Dodaj źródło do kompozycji")), this);
 	add_src_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(add_src_btn, &QPushButton::clicked, this, [this]() {
 		m_action = NoSourcesAction::AddSource;
@@ -70,7 +71,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	});
 	btn_layout->addWidget(add_src_btn);
 
-	auto *studio_btn = new QPushButton(tr("Otwórz Studio i dostosuj scenę"), this);
+	auto *studio_btn = new QPushButton((tr_text("PlayTape.NoSources.OpenStudio", "Otwórz Studio i dostosuj scenę")), this);
 	studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#E2E8F0")));
 	studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(studio_btn, &QPushButton::clicked, this, [this]() {
@@ -82,7 +83,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	auto *bottom_row = new QHBoxLayout();
 	bottom_row->setSpacing(8);
 
-	auto *start_anyway_btn = new QPushButton(tr("Uruchom mimo to"), this);
+	auto *start_anyway_btn = new QPushButton((tr_text("PlayTape.NoSources.StartAnyway", "Uruchom mimo to")), this);
 	start_anyway_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	start_anyway_btn->setStyleSheet("font-size: 11px; padding: 6px 10px; color: #8390A5;");
 	connect(start_anyway_btn, &QPushButton::clicked, this, [this]() {
@@ -93,7 +94,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 
 	bottom_row->addStretch(1);
 
-	auto *cancel_btn = new QPushButton(tr("Anuluj"), this);
+	auto *cancel_btn = new QPushButton((tr_text("PlayTape.NoSources.Cancel", "Anuluj")), this);
 	cancel_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(cancel_btn, &QPushButton::clicked, this, [this]() {
 		m_action = NoSourcesAction::Cancel;
