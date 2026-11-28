@@ -28,7 +28,8 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | UX-26 | Odzyskiwanie po błędach zapisu i eksportu | UX-20, UX-22a | 🧪 [PR #101](https://github.com/9Erza/PlayTape/pull/101) |
 | UX-27 | Zarządzanie zaznaczeniem klipów w bibliotece | UX-21 | 🧪 [PR #102](https://github.com/9Erza/PlayTape/pull/102) |
 | UX-23 | Pełna ścieżka od gry do klipu i testy wydajności | UX-22a–c, QA-01 | ⬜ |
-| UX-24 | Aktualne zrzuty, README, strona i paczki po odbiorze UI | UX-23 | ⬜ |
+| UX-24a | Aktualne zrzuty i README po przebudowie UI | QA-01 | 🧪 [PR #104](https://github.com/9Erza/PlayTape/pull/104) |
+| UX-24 | Paczki i podstrona po odbiorze UI | UX-23, UX-24a | ⬜ |
 
 ## Next up (kolejność dla agenta, 2026-11-28)
 
