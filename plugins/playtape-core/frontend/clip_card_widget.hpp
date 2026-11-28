@@ -24,8 +24,11 @@ public:
 	bool show_preview_at(double progress);
 	void clear_preview();
 
-	QSize sizeHint() const override { return QSize(270, 275); }
-	QSize minimumSizeHint() const override { return QSize(270, 275); }
+	void set_card_width(int width);
+	QSize sizeHint() const override { return QSize(m_card_width, cover_height(m_card_width) + 135); }
+
+private:
+	static int cover_height(int card_width);
 
 signals:
 	void play_requested(const QString &file_path);
@@ -53,11 +56,13 @@ protected:
 private:
 	void setup_ui();
 	void refresh_display();
+	void update_display_title();
 	void set_still_thumbnail(const QPixmap &pixmap);
 	QPoint m_press_pos;
 	bool m_press_active = false;
 
 	core::ClipMetadata m_meta;
+	int m_card_width = 0;
 	QString m_loaded_thumbnail_path;
 	QString m_preview_path;
 	QPixmap m_still_thumbnail;
@@ -69,6 +74,7 @@ private:
 	QLabel *m_duration_badge = nullptr;
 	QLabel *m_codec_badge = nullptr;
 	QLabel *m_export_badge = nullptr;
+	QLabel *m_missing_badge = nullptr;
 	QLabel *m_smart_badge = nullptr;
 	QPushButton *m_fav_btn = nullptr;
 

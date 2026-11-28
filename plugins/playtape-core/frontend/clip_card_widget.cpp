@@ -1,4 +1,5 @@
 #include "clip_card_widget.hpp"
+#include "clip_cover.hpp"
 #include "clip_preview_cache.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
@@ -29,15 +30,41 @@ ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *pare
 	, m_meta(metadata)
 {
 	setObjectName("PlayTapeClipCard");
-	setFixedSize(270, 275);
 	setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
 	setup_ui();
+	set_card_width(270);
 	refresh_display();
 	// L-10: right-click anywhere on the card opens the same menu as the ⋮ button.
 	setContextMenuPolicy(Qt::CustomContextMenu);
 	connect(this, &QWidget::customContextMenuRequested, this, [this](const QPoint &) { on_more_menu_requested(); });
 	setToolTip(tr_text("PlayTape.Clips.CardHint", "Dwuklik: odtwórz • Przeciągnij: wyślij plik do Discorda lub folderu"));
+}
+
+int ClipCardWidget::cover_height(int card_width)
+{
+	return qRound((card_width - 22) * 9.0 / 16.0);
+}
+
+void ClipCardWidget::set_card_width(int width)
+{
+	if (m_card_width == width) {
+		return;
+	}
+	m_card_width = width;
+	setFixedSize(sizeHint());
+	const int media_height = cover_height(width);
+	m_thumb_container->setFixedSize(width - 22, media_height);
+	m_thumb_label->setFixedSize(width - 24, media_height - 2);
+	update_display_title();
+}
+
+void ClipCardWidget::update_display_title()
+{
+	const QString title = QString::fromStdString(m_meta.display_title.empty() ? m_meta.file_name : m_meta.display_title);
+	const QFontMetrics metrics(m_title_label->font());
+	m_title_label->setText(metrics.elidedText(title, Qt::ElideRight, qMax(0, m_card_width - 24)));
+	m_title_label->setToolTip(title);
 }
 
 void ClipCardWidget::setup_ui()
@@ -48,20 +75,17 @@ void ClipCardWidget::setup_ui()
 
 	// Thumbnail Container Frame
 	m_thumb_container = new QFrame(this);
-	m_thumb_container->setFixedSize(250, 140);
 	m_thumb_container->setMouseTracking(true);
 	m_thumb_container->installEventFilter(this);
 	m_thumb_container->setObjectName("PlayTapeClipPoster");
 
 	auto *thumb_layout = new QVBoxLayout(m_thumb_container);
-	thumb_layout->setContentsMargins(0, 0, 0, 0);
+	thumb_layout->setContentsMargins(1, 1, 1, 1);
 
-	m_thumb_label = new QLabel(m_thumb_container);
+	m_thumb_label = new ClipCover(m_thumb_container);
 	m_thumb_label->setObjectName("PlayTapeClipArt");
 	m_thumb_label->setMouseTracking(true);
 	m_thumb_label->installEventFilter(this);
-	m_thumb_label->setFixedSize(248, 138);
-	m_thumb_label->setScaledContents(true);
 	m_thumb_label->setAlignment(Qt::AlignCenter);
 	m_thumb_label->setStyleSheet("border-radius: 7px; background: transparent;");
 	thumb_layout->addWidget(m_thumb_label);
@@ -81,6 +105,9 @@ void ClipCardWidget::setup_ui()
 	);
 	m_export_badge->setVisible(false);
 	top_overlay->addWidget(m_export_badge);
+	m_missing_badge = new QLabel(tr_text("PlayTape.Clips.BadgeMissing", "Brak pliku"), m_thumb_container);
+	m_missing_badge->setObjectName("PlayTapeClipMissing");
+	top_overlay->addWidget(m_missing_badge);
 
 	m_smart_badge = new QLabel("⚡ SMART", m_thumb_container);
 	m_smart_badge->setStyleSheet(
@@ -178,6 +205,7 @@ void ClipCardWidget::setup_ui()
 	btn_row->setSpacing(6);
 
 	m_play_btn = new QPushButton(tr_text("PlayTape.Clips.Play", "Odtwórz"), this);
+	m_play_btn->setObjectName("PlayTapeClipPlay");
 	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#C4B8F5")));
 	m_play_btn->setProperty("class", "PlayTapeClipAction");
 	m_play_btn->setFixedHeight(30);
@@ -185,6 +213,7 @@ void ClipCardWidget::setup_ui()
 	btn_row->addWidget(m_play_btn, 1);
 
 	m_edit_btn = new QPushButton(tr_text("PlayTape.Clips.Edit", "Edytuj"), this);
+	m_edit_btn->setObjectName("PlayTapeClipEdit");
 	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#E2E8F0")));
 	m_edit_btn->setProperty("class", "PlayTapeClipAction");
 	m_edit_btn->setFixedHeight(30);
@@ -193,7 +222,7 @@ void ClipCardWidget::setup_ui()
 
 	m_menu_btn = new QPushButton(this);
 	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#8995A9")));
-	m_menu_btn->setFixedSize(30, 30);
+	m_menu_btn->setFixedSize(32, 30);
 	m_menu_btn->setProperty("class", "PlayTapeClipAction");
 	m_menu_btn->setToolTip(tr_text("PlayTape.Clips.MoreOptions", "Więcej opcji..."));
 	m_menu_btn->setAccessibleName(m_menu_btn->toolTip());
@@ -218,11 +247,7 @@ void ClipCardWidget::refresh_display()
 		m_game_badge->setText(game);
 	}
 
-	// Title
-	QString disp = QString::fromStdString(m_meta.display_title.empty() ? m_meta.file_name : m_meta.display_title);
-	QFontMetrics fm(m_title_label->font());
-	m_title_label->setText(fm.elidedText(disp, Qt::ElideRight, 245));
-	m_title_label->setToolTip(disp);
+	update_display_title();
 
 	// Metadata
 	QStringList meta_parts{QString::fromStdString(m_meta.formatted_date()),
@@ -239,9 +264,12 @@ void ClipCardWidget::refresh_display()
 	const QString quality = QString::fromStdString(m_meta.quality_badge());
 	m_codec_badge->setText(quality);
 	m_codec_badge->setVisible(!quality.isEmpty());
-	m_export_badge->setVisible(m_meta.is_exported);
+	m_missing_badge->setVisible(m_meta.is_missing);
+	m_play_btn->setEnabled(!m_meta.is_missing);
+	m_edit_btn->setEnabled(!m_meta.is_missing);
+	m_export_badge->setVisible(m_meta.is_exported && !m_meta.is_missing);
 
-	if (m_meta.is_smart_clip) {
+	if (m_meta.is_smart_clip && !m_meta.is_missing) {
 		m_smart_badge->setVisible(true);
 		if (!m_meta.smart_event_type.empty()) {
 			m_smart_badge->setText(QString("⚡ %1").arg(QString::fromStdString(m_meta.smart_event_type)));
@@ -288,7 +316,7 @@ void ClipCardWidget::refresh_display()
 		}
 		QPixmap pm(current_thumb);
 		if (!pm.isNull()) {
-			set_still_thumbnail(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			set_still_thumbnail(pm);
 			m_loaded_thumbnail_path = current_thumb;
 			return;
 		}
@@ -304,18 +332,14 @@ void ClipCardWidget::refresh_display()
 		QPainter p(&placeholder);
 		p.setRenderHint(QPainter::Antialiasing);
 		QLinearGradient grad(0, 0, placeholder.width(), placeholder.height());
-		grad.setColorAt(0, QColor("#121620"));
-		grad.setColorAt(1, QColor("#1a202c"));
+		grad.setColorAt(0, QColor("#17151E"));
+		grad.setColorAt(1, QColor("#252031"));
 		p.setBrush(grad);
-		p.setPen(QPen(QColor("#242b38"), 1));
+		p.setPen(QPen(QColor("#373340"), 1));
 		p.drawRoundedRect(placeholder.rect().adjusted(1, 1, -1, -1), 6, 6);
 
-		QPixmap icon_pm = IconHelper::film_icon(36, QColor("#475569")).pixmap(36, 36);
-		p.drawPixmap((placeholder.width() - 36) / 2, (placeholder.height() - 36) / 2 - 10, icon_pm);
-
-		p.setPen(QColor("#64748b"));
-		p.setFont(QFont("Segoe UI Variable Text", 9, QFont::DemiBold));
-		p.drawText(QRect(0, placeholder.height() / 2 + 14, placeholder.width(), 20), Qt::AlignCenter, "Klip wideo");
+		QPixmap icon_pm = IconHelper::film_icon(32, QColor("#75658D")).pixmap(32, 32);
+		p.drawPixmap((placeholder.width() - 32) / 2, (placeholder.height() - 32) / 2, icon_pm);
 	}
 	set_still_thumbnail(placeholder);
 }
@@ -326,7 +350,7 @@ void ClipCardWidget::update_thumbnail(const QString &thumb_path)
 	if (QFileInfo::exists(thumb_path)) {
 		QPixmap pm(thumb_path);
 		if (!pm.isNull()) {
-			set_still_thumbnail(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			set_still_thumbnail(pm);
 			m_loaded_thumbnail_path = thumb_path;
 		}
 	}
@@ -396,7 +420,9 @@ bool ClipCardWidget::eventFilter(QObject *watched, QEvent *event)
 
 void ClipCardWidget::on_play_clicked()
 {
-	emit play_requested(QString::fromStdString(m_meta.file_path));
+	if (!m_meta.is_missing) {
+		emit play_requested(QString::fromStdString(m_meta.file_path));
+	}
 }
 
 void ClipCardWidget::on_edit_clicked()
@@ -415,25 +441,6 @@ void ClipCardWidget::on_favorite_clicked()
 void ClipCardWidget::on_more_menu_requested()
 {
 	QMenu menu(this);
-	menu.setStyleSheet(
-		"QMenu {"
-		"  background-color: #1a1e28;"
-		"  border: 1px solid #282f3e;"
-		"  border-radius: 6px;"
-		"  padding: 4px;"
-		"}"
-		"QMenu::item {"
-		"  color: #cbd5e1;"
-		"  padding: 6px 20px;"
-		"  border-radius: 4px;"
-		"  font-size: 12px;"
-		"}"
-		"QMenu::item:selected {"
-		"  background-color: #8B7BFF;"
-		"  color: #FFFFFF;"
-		"}"
-		"QMenu::separator { height: 1px; background: #282f3e; margin: 4px 8px; }"
-	);
 
 	auto *act_copy_file =
 		menu.addAction(tr_text("PlayTape.Clips.CopyFile", "Kopiuj plik (wklej w Discordzie lub folderze)"));
@@ -447,7 +454,11 @@ void ClipCardWidget::on_more_menu_requested()
 	menu.addSeparator();
 	auto *act_del = menu.addAction(tr_text("PlayTape.Clips.Delete", "Przenieś do Kosza..."));
 
-	QAction *selected = menu.exec(QCursor::pos());
+	act_copy_file->setEnabled(!m_meta.is_missing);
+	act_ext_play->setEnabled(!m_meta.is_missing);
+	const QPoint position = m_menu_btn->hasFocus() && !rect().contains(mapFromGlobal(QCursor::pos()))
+		? m_menu_btn->mapToGlobal(QPoint(0, m_menu_btn->height())) : QCursor::pos();
+	QAction *selected = menu.exec(position);
 	if (!selected) return;
 
 	if (selected == act_rename) {

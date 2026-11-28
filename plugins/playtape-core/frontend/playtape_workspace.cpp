@@ -1325,6 +1325,7 @@ void PlayTapeWorkspace::setup_clips_view()
 	auto *clips_view = new ClipsView(this);
 	m_clips_view = clips_view;
 	m_clip_library = clips_view->library();
+	connect(m_clip_library, &ClipLibraryWidget::capture_requested, this, &PlayTapeWorkspace::on_nav_games_clicked);
 	connect(clips_view, &ClipsView::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
 	connect(clips_view, &ClipsView::play_clip_requested, this, &PlayTapeWorkspace::open_clip_player);
 }

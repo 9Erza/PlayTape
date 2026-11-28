@@ -52,6 +52,8 @@ struct ClipFilterOptions {
 	ClipSourceFilter source_filter = ClipSourceFilter::All;
 	ClipSortMode sort_mode = ClipSortMode::NewestFirst;
 	bool favorites_only = false;
+
+	bool operator==(const ClipFilterOptions &) const = default;
 };
 
 using ClipIndexChangeListener = std::function<void()>;
