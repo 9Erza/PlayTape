@@ -222,6 +222,14 @@ QStringList ClipExportService::build_ffmpeg_args(const ClipExportOptions &option
 			args << "-b:v" << QString("%1k").arg(options.video_bitrate_kbps);
 		}
 
+		if (options.cap_bitrate) {
+			args << "-maxrate" << QString("%1k").arg(options.video_bitrate_kbps);
+			args << "-bufsize" << QString("%1k").arg(options.video_bitrate_kbps);
+		}
+		if (options.max_height > 0) {
+			args << "-vf" << QString("scale=-2:'min(%1,ih)'").arg(options.max_height);
+		}
+
 		args << "-c:a" << "aac";
 		args << "-b:a" << QString("%1k").arg(options.audio_bitrate_kbps);
 	}

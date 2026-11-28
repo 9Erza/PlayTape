@@ -14,6 +14,7 @@
 #include "playtape/logic/recording_math.hpp"
 #include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/session_summary.hpp"
+#include "playtape/logic/share_export.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
@@ -391,6 +392,21 @@ static void test_session_summary()
 	PT_CHECK(estimate_trimmed_bytes(100, 0, 0, 1000) == 0);
 	PT_CHECK(estimate_trimmed_bytes(10ULL * 1024 * 1024 * 1024, 120000, 0, 60000) == 5ULL * 1024 * 1024 * 1024);
 	std::cout << "[PASS] logic: trimmed clip size estimate (ED-01b)" << std::endl;
+
+	auto plan = plan_share_export(kDiscordLimitBytes, 30000); // 30 s into 10 MB
+	PT_CHECK(plan.feasible);
+	PT_CHECK(plan.video_kbps > 1500 && plan.video_kbps < 2500);
+	PT_CHECK(plan.max_height == 720);
+	const double total_kbits = (plan.video_kbps + plan.audio_kbps) * 30.0;
+	PT_CHECK(total_kbits * 1000.0 / 8.0 <= static_cast<double>(kDiscordLimitBytes));
+	plan = plan_share_export(kDiscordNitroLimitBytes, 30000); // 30 s into 50 MB -> 1080p
+	PT_CHECK(plan.feasible && plan.max_height == 0 && plan.video_kbps <= 12000);
+	plan = plan_share_export(kDiscordLimitBytes, 600000); // 10 min cannot fit 10 MB
+	PT_CHECK(!plan.feasible);
+	PT_CHECK(plan.max_duration_ms > 100000 && plan.max_duration_ms < 200000);
+	plan = plan_share_export(kDiscordLimitBytes, 0);
+	PT_CHECK(!plan.feasible);
+	std::cout << "[PASS] logic: share export plan (L-06)" << std::endl;
 }
 
 static void test_quality_preset()

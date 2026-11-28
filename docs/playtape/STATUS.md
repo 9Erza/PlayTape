@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-06 + ED-02 · PR #47 · edytor: presety „Discord (do 10 MB)” i „Discord Nitro / WhatsApp (do 50 MB)” —
+  `logic::plan_share_export` (testy) liczy bitrate z długości zakresu (zapas 8 %, audio 128 kb/s), przy niskim bitrate
+  skaluje do 720p, za długi klip → komunikat „skróć do ok. N s”; eksport H.264 z `-maxrate/-bufsize`. Po eksporcie
+  przycisk „Kopiuj plik (wklej w Discordzie)” · skompilowane: **tak**, testy 0 FAIL, logic PASS; ręcznie uruchomione to
+  samo polecenie ffmpeg (h264_amf, 56 s klipu 1440p → 5,4 MB < 10 MB) · test właściciela: eksport z UI i wysłanie na
+  Discord **NOT TESTED**
+
 - 2026-11-28 · ED-01b · PR #46 · edytor: linia zakresu „IN → OUT • długość • rozmiar ok. N MB” (szacunek proporcjonalny do
   zakresu, `logic::estimate_trimmed_bytes`, test), krótszy tekst mieści się w 1280 px, klucze EN/PL. Zoom osi → ED-01c ·
   skompilowane: **tak**, testy 0 FAIL, logic PASS; `--ui-tour` OK · test właściciela: nie wymaga

@@ -108,7 +108,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
 | ⬜ | L-01 | Skan biblioteki w tle | P1 | M | R-04 |
 | ⬜ | L-02 | Nazwy plików z grą/datą, foldery per gra, `QSaveFile` | P2 | M | R-04 |
-| ⬜ | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) | P2 | M | E-01 |
+| 🧪 | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) + „Kopiuj plik” po eksporcie (PR #47; polecenie ffmpeg sprawdzone ręcznie: 56 s → 5,4 MB) | P2 | M | E-01 |
 | ⬜ | UX-07a | Kilka skrótów zapisu o różnej długości | P2 | M | R-01 |
 | ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
 | ⬜ | I-01 | Wszystkie teksty UI w lokalizacji (PR per plik) | P1 | L | T-05 |
@@ -161,7 +161,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ✅ | L-08b | Biblioteka: nagłówki „Dziś / Wczoraj / Ostatnie 7 dni / 30 dni / Wcześniej” przy sortowaniu po dacie (PR #45) | P1 | M | L-08a |
 | ⬜ | L-08c | Biblioteka: ikony gier (z exe przez `SHGetFileInfoW` lub katalogu Steam) na kartach i w filtrze | P2 | M | L-08b |
 | 🧪 | UX-12 | Toast „Klip zapisany” nad grą bez kradzieży fokusu, przełącznik w Ustawieniach (PR #40; zrzut toastu OK, w grze NOT TESTED) | P1 | M | — |
-| ⬜ | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze | P1 | M | L-06 |
+| 🧪 | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze (razem z L-06, PR #47) | P1 | M | L-06 |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | ⬜ | UX-13 | Znacznik momentu (bookmark) widoczny w edytorze | P2 | M | L-02 |

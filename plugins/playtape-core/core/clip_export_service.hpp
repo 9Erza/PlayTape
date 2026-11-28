@@ -29,6 +29,8 @@ struct ClipExportOptions {
 	ClipAudioExportMode audio_mode = ClipAudioExportMode::MasterMixOnly;
 	int video_bitrate_kbps = 12000;
 	int audio_bitrate_kbps = 192;
+	int max_height = 0;          // L-06: >0 downscales (keeping aspect) when re-encoding
+	bool cap_bitrate = false;    // L-06: hard cap (-maxrate/-bufsize) so size-limited presets fit
 	QString custom_video_encoder; // optional override
 };
 
