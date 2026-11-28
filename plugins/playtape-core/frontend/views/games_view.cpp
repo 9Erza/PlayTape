@@ -68,14 +68,14 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	active_layout->addWidget(m_game_details_label);
 
 	auto *meta_row = new QHBoxLayout();
-	m_game_duration_label = new QLabel("Czas sesji: 00:00:00", m_game_active_card);
+	m_game_duration_label = new QLabel(tr_text("PlayTape.Games.SessionTimeInit", "Czas sesji: 00:00:00"), m_game_active_card);
 	m_game_duration_label->setStyleSheet("color: #38D6A2; font-size: 13px; font-weight: 600;");
 	m_game_duration_label->setWordWrap(true);
 	meta_row->addWidget(m_game_duration_label);
 
 	meta_row->addSpacing(24);
 
-	m_game_profile_label = new QLabel("Przypisany profil: --", m_game_active_card);
+	m_game_profile_label = new QLabel(tr_text("PlayTape.Games.ProfileInit", "Przypisany profil: --"), m_game_active_card);
 	m_game_profile_label->setStyleSheet("color: #8178FF; font-size: 13px; font-weight: 600;");
 	m_game_profile_label->setWordWrap(true);
 	meta_row->addWidget(m_game_profile_label);
@@ -253,7 +253,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	hw_icon->setPixmap(IconHelper::settings_icon(16, QColor("#8B7BFF")).pixmap(16, 16));
 	hw_header_row->addWidget(hw_icon);
 
-	auto *dash_replay_hdr = new QLabel("Stan Nagrywania & Sprzęt", dash_replay_card);
+	auto *dash_replay_hdr = new QLabel(tr_text("PlayTape.Games.RecordingHeader", "Stan Nagrywania & Sprzęt"), dash_replay_card);
 	dash_replay_hdr->setStyleSheet("font-weight: 800; color: #F5F6FC; font-size: 14px;");
 	hw_header_row->addWidget(dash_replay_hdr);
 	hw_header_row->addStretch(1);
@@ -285,7 +285,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	m_game_encoder_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_encoder_lbl);
 
-	m_game_audio_status_lbl = new QLabel("Dźwięk: Gra (WASAPI) • Mikrofon: Wyciszony (Prywatność)", hw_box);
+	m_game_audio_status_lbl = new QLabel(tr_text("PlayTape.Games.AudioInit", "Dźwięk: Gra (WASAPI) • Mikrofon: Wyciszony (Prywatność)"), hw_box);
 	m_game_audio_status_lbl->setStyleSheet("color: #8995A9; font-size: 11px;");
 	m_game_audio_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_audio_status_lbl);
@@ -295,7 +295,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	m_game_hotkey_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_hotkey_lbl);
 
-	m_game_smart_status_lbl = new QLabel("⚡ Smart Clips: Wyłączone (Opt-in)", hw_box);
+	m_game_smart_status_lbl = new QLabel(tr_text("PlayTape.Games.SmartInit", "⚡ Smart Clips: Wyłączone (Opt-in)"), hw_box);
 	m_game_smart_status_lbl->setStyleSheet("color: #8995A9; font-size: 11px; font-weight: 600;");
 	m_game_smart_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_smart_status_lbl);
@@ -305,7 +305,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	auto *hw_btn_row = new QHBoxLayout();
 	hw_btn_row->setSpacing(8);
 
-	auto *goto_rec_btn = new QPushButton("⚙ Ustawienia nagrywania", dash_replay_card);
+	auto *goto_rec_btn = new QPushButton(tr_text("PlayTape.Games.RecordingSettings", "⚙ Ustawienia nagrywania"), dash_replay_card);
 	goto_rec_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(goto_rec_btn, &QPushButton::clicked, this, &GamesView::open_settings_requested);
 	hw_btn_row->addWidget(goto_rec_btn);
@@ -360,14 +360,14 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 		return card;
 	};
 
-	shelf_layout->addWidget(make_tip_card(shelf_row, "⚡", "Zapis Powtórki",
-					      "Naciśnij skrót klawiszowy podczas gry, aby natychmiast zapisać bufor powtórki do pliku MP4."),
+	shelf_layout->addWidget(make_tip_card(shelf_row, "⚡", tr_text("PlayTape.Games.TipSaveTitle", "Zapis Powtórki"),
+					      tr_text("PlayTape.Games.TipSaveText", "Naciśnij skrót klawiszowy podczas gry, aby natychmiast zapisać bufor powtórki do pliku MP4.")),
 				1);
-	shelf_layout->addWidget(make_tip_card(shelf_row, "🚀", "Akceleracja Sprzętowa",
-					      "Sprzętowe kodowanie wideo minimalizuje obciążenie procesora podczas intensywnej rozgrywki."),
+	shelf_layout->addWidget(make_tip_card(shelf_row, "🚀", tr_text("PlayTape.Games.TipHwTitle", "Akceleracja Sprzętowa"),
+					      tr_text("PlayTape.Games.TipHwText", "Sprzętowe kodowanie wideo minimalizuje obciążenie procesora podczas intensywnej rozgrywki.")),
 				1);
-	shelf_layout->addWidget(make_tip_card(shelf_row, "🔒", "Prywatność i Audio",
-					      "Domyślnie nagrywany jest dźwięk gry. Wyciszenie mikrofonu i wielościeżkowe audio można skonfigurować w Ustawieniach."),
+	shelf_layout->addWidget(make_tip_card(shelf_row, "🔒", tr_text("PlayTape.Games.TipPrivacyTitle", "Prywatność i Audio"),
+					      tr_text("PlayTape.Games.TipPrivacyText", "Domyślnie nagrywany jest dźwięk gry. Wyciszenie mikrofonu i wielościeżkowe audio można skonfigurować w Ustawieniach.")),
 				1);
 
 	layout->addWidget(shelf_row);
@@ -384,13 +384,13 @@ void GamesView::update_mic_status()
 	bool mic_enabled = core::AudioManager::instance().is_mic_enabled();
 	bool mic_muted = core::AudioManager::instance().is_mic_muted();
 	if (!mic_enabled) {
-		m_game_mic_status_lbl->setText("Mikrofon: Wyłączony (brak urządzenia)");
+		m_game_mic_status_lbl->setText(tr_text("PlayTape.Games.MicNoDevice", "Mikrofon: Wyłączony (brak urządzenia)"));
 		m_game_mic_status_lbl->setStyleSheet("color: #64748b; font-size: 12px;");
 	} else if (mic_muted) {
-		m_game_mic_status_lbl->setText("Mikrofon: Wyciszony (Prywatność)");
+		m_game_mic_status_lbl->setText(tr_text("PlayTape.Games.MicMuted", "Mikrofon: Wyciszony (Prywatność)"));
 		m_game_mic_status_lbl->setStyleSheet("color: #facc15; font-size: 12px;");
 	} else {
-		m_game_mic_status_lbl->setText("Mikrofon: Aktywny (Nagrywanie w toku)");
+		m_game_mic_status_lbl->setText(tr_text("PlayTape.Games.MicActive", "Mikrofon: Aktywny (Nagrywanie w toku)"));
 		m_game_mic_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
 	}
 }
@@ -400,7 +400,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 	if (session.has_active_game()) {
 		QString title = QString::fromStdString(
 			session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
-		QString details = QString("Wykryto proces %1 • Gotowy do zapisu powtórek")
+		QString details = QString(tr_text("PlayTape.Games.ProcessDetected", "Wykryto proces %1 • Gotowy do zapisu powtórek"))
 					  .arg(QString::fromStdString(session.identity.exe_name));
 		QString duration = QString::fromStdString(session.duration_formatted());
 
@@ -412,13 +412,13 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 				.arg(QString::fromStdString(active_profile.game_name)));
 
 		m_game_audio_status_lbl->setText(
-			QString("Dźwięk gry: Przechwytywanie z procesu (%1)").arg(QString::fromStdString(session.identity.exe_name)));
+			QString(tr_text("PlayTape.Games.GameAudioProcess", "Dźwięk gry: Przechwytywanie z procesu (%1)")).arg(QString::fromStdString(session.identity.exe_name)));
 		m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
 
 		m_game_active_card->setVisible(true);
 		m_game_empty_card->setVisible(false);
 	} else {
-		m_game_audio_status_lbl->setText("Dźwięk gry: Oczekiwanie na uruchomienie gry...");
+		m_game_audio_status_lbl->setText(tr_text("PlayTape.Games.GameAudioWaiting", "Dźwięk gry: Oczekiwanie na uruchomienie gry..."));
 		m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
 		m_game_active_card->setVisible(false);
 		m_game_empty_card->setVisible(true);
@@ -450,7 +450,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 	if (cap_status.width > 0 && cap_status.height > 0 &&
 	    (cap_status.width != out_w || cap_status.height != out_h)) {
 		float scale_factor = static_cast<float>(out_w) / static_cast<float>(cap_status.width);
-		scale_info = QString(" (Skalowanie ze źródła %1x%2: %3x)")
+		scale_info = QString(tr_text("PlayTape.Games.Scaling", " (Skalowanie ze źródła %1x%2: %3x)"))
 				     .arg(cap_status.width)
 				     .arg(cap_status.height)
 				     .arg(QString::number(scale_factor, 'f', 2));
@@ -540,7 +540,7 @@ void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 	case ReplayState::Buffering:
 		m_save_clip_card_btn->setEnabled(true);
 		m_game_toggle_replay_btn->setEnabled(true);
-		m_game_toggle_replay_btn->setText("Zatrzymaj Replay");
+		m_game_toggle_replay_btn->setText(tr_text("PlayTape.Games.StopReplay", "Zatrzymaj Replay"));
 		m_game_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
 		m_game_toggle_replay_btn->setStyleSheet(
 			"background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
@@ -554,7 +554,7 @@ void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 	default:
 		m_save_clip_card_btn->setEnabled(false);
 		m_game_toggle_replay_btn->setEnabled(true);
-		m_game_toggle_replay_btn->setText("Uruchom Replay");
+		m_game_toggle_replay_btn->setText(tr_text("PlayTape.Games.StartReplay", "Uruchom Replay"));
 		m_game_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
 		m_game_toggle_replay_btn->setStyleSheet("");
 		m_game_replay_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
@@ -604,17 +604,17 @@ void GamesView::apply_snapshot(bool active_game, const QString &game_title, cons
 		m_game_empty_card->setVisible(false);
 		m_game_title_label->setText(game_title);
 		m_game_details_label->setText(
-			QString("Proces: %1 (PID %2) • 64-bit Direct3D 11/12").arg(game_exe).arg(pid));
-		m_game_details_label->setToolTip(QString("Plik wykonywalny: %1 (PID: %2)").arg(game_exe).arg(pid));
-		m_game_duration_label->setText("Czas sesji: " + duration_str);
-		m_game_profile_label->setText("Przypisany profil: " + profile_name);
+			tr_text("PlayTape.Games.ProcessLine", "Proces: %1 (PID %2)").arg(game_exe).arg(pid));
+		m_game_details_label->setToolTip(tr_text("PlayTape.Games.ExeTooltip", "Plik wykonywalny: %1 (PID: %2)").arg(game_exe).arg(pid));
+		m_game_duration_label->setText(tr_text("PlayTape.Games.SessionTime", "Czas sesji: ") + duration_str);
+		m_game_profile_label->setText(tr_text("PlayTape.Games.Profile", "Przypisany profil: ") + profile_name);
 		m_game_audio_status_lbl->setText(
-			QString("Dźwięk gry: Przechwytywanie z procesu (%1)").arg(game_exe));
+			QString(tr_text("PlayTape.Games.GameAudioProcess", "Dźwięk gry: Przechwytywanie z procesu (%1)")).arg(game_exe));
 		m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
 	} else {
 		m_game_active_card->setVisible(false);
 		m_game_empty_card->setVisible(true);
-		m_game_audio_status_lbl->setText("Dźwięk gry: Oczekiwanie na uruchomienie gry...");
+		m_game_audio_status_lbl->setText(tr_text("PlayTape.Games.GameAudioWaiting", "Dźwięk gry: Oczekiwanie na uruchomienie gry..."));
 		m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
 	}
 
