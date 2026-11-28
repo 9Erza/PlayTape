@@ -38,7 +38,7 @@ ProjectLinksFooter::ProjectLinksFooter(QWidget *parent) : QFrame(parent)
 	add_link(QStringLiteral("erza.studio"), QUrl(QStringLiteral("https://erza.studio/")));
 	auto *repository = add_link(tr_text("PlayTape.ProjectLinks.Repository", "Repozytorium projektu"),
 				    QUrl(QStringLiteral("https://github.com/9Erza/PlayTape")),
-				    QIcon(QStringLiteral(":/playtape/theme/github.svg")));
+				    QIcon(QStringLiteral(":/playtape/theme/github.png")));
 	add_link(tr_text("PlayTape.ProjectLinks.Profile", "9Erza na GitHubie"),
 		 QUrl(QStringLiteral("https://github.com/9Erza")));
 	m_menu->addSeparator();
