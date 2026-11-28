@@ -135,10 +135,10 @@ runs exactly these on every push.
 
 ## How to work autonomously
 
-1. Read `STATUS.md`, then `ROADMAP.md`. Pick the **first unchecked task in the
-   lowest milestone** whose dependencies are done and which is not marked 👤
-   (owner only) or ❓ (waiting for an owner decision). If the owner named a
-   task, do that one instead.
+1. Read STATUS.md and ROADMAP.md. Take the first unfinished, unblocked card in
+   the **Przebudowa produktu** priority table. Once those cards are done, take
+   the first unchecked task in the lowest remaining milestone. Skip 👤 and ❓.
+   If the owner named a task, do that one first.
 2. Open its card in `BACKLOG.md` and the referenced finding in the audit. The
    card lists files, steps and acceptance criteria — treat acceptance criteria
    as the definition of done. If the code no longer matches the card (someone
