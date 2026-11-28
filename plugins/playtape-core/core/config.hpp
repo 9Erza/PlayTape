@@ -23,6 +23,7 @@ struct ConfigData {
 	bool classic_ui = false;
 	bool preview_enabled = false;
 	bool studio_advanced_visible = false; // A-04: Studio hidden by default (advanced mode)
+	bool first_run_completed = false;     // UX-02: first-run wizard shown (finished or skipped)
 
 	// Audio settings (M2-D)
 	std::string mic_device_id = "default";

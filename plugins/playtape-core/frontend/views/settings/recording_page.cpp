@@ -849,6 +849,11 @@ void RecordingSettingsPage::on_browse_folder_clicked()
 {
 	QString dir =
 		QFileDialog::getExistingDirectory(this, tr_text("PlayTape.Settings.FolderGroup", "Katalog Nagrań"));
+	set_output_folder(dir);
+}
+
+void RecordingSettingsPage::set_output_folder(const QString &dir)
+{
 	if (!dir.isEmpty()) {
 		m_output_folder_label->setText(dir);
 		QDir().mkpath(dir);
@@ -868,6 +873,46 @@ void RecordingSettingsPage::on_browse_folder_clicked()
 			m_folder_warning_badge->setVisible(is_test);
 		}
 	}
+}
+
+void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds)
+{
+	m_updating = true;
+	if (m_advanced_toggle) {
+		m_advanced_toggle->setChecked(false);
+		if (m_advanced_container) m_advanced_container->setVisible(false);
+	}
+	if (m_res_combo) {
+		int idx = m_res_combo->findData(QPoint(width, height));
+		if (idx < 0) {
+			m_res_combo->addItem(QString("%1 × %2").arg(width).arg(height), QPoint(width, height));
+			idx = m_res_combo->count() - 1;
+		}
+		m_res_combo->setCurrentIndex(idx);
+	}
+	if (m_fps_combo) {
+		int idx = m_fps_combo->findData(fps);
+		if (idx < 0) {
+			m_fps_combo->addItem(QString("%1 FPS").arg(fps), fps);
+			idx = m_fps_combo->count() - 1;
+		}
+		m_fps_combo->setCurrentIndex(idx);
+	}
+	if (m_codec_combo) {
+		const int idx = m_codec_combo->findData("h264"); // DEC-1
+		if (idx >= 0) m_codec_combo->setCurrentIndex(idx);
+	}
+	if (m_rc_combo) {
+		m_rc_combo->setCurrentIndex(0); // constant quality
+		if (m_cbr_lbl) m_cbr_lbl->setVisible(false);
+		if (m_cbr_spin) m_cbr_spin->setVisible(false);
+	}
+	if (m_duration_spin && buffer_seconds > 0) {
+		m_duration_spin->setValue(buffer_seconds);
+	}
+	m_updating = false;
+	update_summary();
+	on_apply_clicked();
 }
 
 void RecordingSettingsPage::on_reset_folder_clicked()

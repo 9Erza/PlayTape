@@ -2,6 +2,8 @@
 #include "frontend/replay_status_text.hpp"
 #include "frontend/ui_tour.hpp"
 #include "frontend/overlay_toast.hpp"
+#include "frontend/first_run_wizard.hpp"
+#include "playtape/logic/quality_preset.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -606,6 +608,13 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 					s_instance->switch_to_tab(4);
 				}
 			}
+		});
+	}
+
+	if (!args.contains("--ui-tour") && !Config::instance().data().first_run_completed) {
+		// UX-02: once, after the window is up.
+		QTimer::singleShot(1200, []() {
+			if (s_instance) s_instance->run_first_run_wizard();
 		});
 	}
 
@@ -1780,6 +1789,8 @@ void PlayTapeWorkspace::setup_settings_view()
 			PlayTapeWorkspace::set_playtape_mode(false);
 		}
 	});
+	connect(m_application_settings_page, &ApplicationSettingsPage::first_run_wizard_requested, this,
+		&PlayTapeWorkspace::run_first_run_wizard);
 	connect(m_application_settings_page, &ApplicationSettingsPage::studio_visible_changed, this,
 		[this](bool visible) {
 			Q_UNUSED(visible);
@@ -3525,6 +3536,40 @@ void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, cons
 			QDesktopServices::openUrl(QUrl::fromLocalFile(target_path));
 		}
 	}
+}
+
+void PlayTapeWorkspace::run_first_run_wizard()
+{
+	FirstRunWizard wizard(this);
+	const bool accepted = wizard.exec() == QDialog::Accepted;
+	Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
+	if (!accepted) {
+		Logger::info("UX-02: first-run wizard skipped, keeping recommended defaults.");
+		return;
+	}
+
+	const FirstRunChoices c = wizard.choices();
+	if (!c.save_hotkey.isEmpty()) {
+		core::HotkeyManager::instance().set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay, c.save_hotkey.toStdString());
+	}
+	auto &audio = core::AudioManager::instance();
+	if (!c.mic_device_id.isEmpty()) {
+		audio.set_mic_device(c.mic_device_id.toStdString());
+	}
+	audio.set_mic_enabled(c.mic_enabled);
+	audio.set_system_audio_enabled(c.system_audio);
+	Config::instance().update([&](ConfigData &d) { d.system_audio_enabled = c.system_audio; });
+
+	if (m_recording_page) {
+		m_recording_page->set_output_folder(c.clips_folder);
+		const auto display = core::RecordingProfileService::get_primary_display();
+		const auto out = logic::preset_output(c.quality, display.width, display.height);
+		m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height), out.fps,
+						     c.buffer_seconds);
+	}
+	update_hotkey_labels();
+	update_replay_status_ui();
+	Logger::info("UX-02: first-run wizard applied (hotkey, audio, folder, quality preset).");
 }
 
 void PlayTapeWorkspace::on_about_playtape_clicked()

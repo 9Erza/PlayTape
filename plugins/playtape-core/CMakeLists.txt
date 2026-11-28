@@ -156,6 +156,8 @@ target_sources(
     frontend/ui_tour.cpp
     frontend/overlay_toast.hpp
     frontend/overlay_toast.cpp
+    frontend/first_run_wizard.hpp
+    frontend/first_run_wizard.cpp
 )
 
 if(PLAYTAPE_DEV_TOOLS)

@@ -197,6 +197,7 @@ private:
 	void update_replay_status_ui();
 	void update_window_title();
 	void update_hotkey_labels();
+	void run_first_run_wizard(); // UX-02
 	void refresh_display_settings();
 	void validate_window_geometry();
 	bool eventFilter(QObject *watched, QEvent *event) override;

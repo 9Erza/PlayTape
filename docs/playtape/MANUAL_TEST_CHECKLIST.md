@@ -178,3 +178,12 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## A-04 — Studio ukryte domyślnie (dopisane przez agenta)
 - [ ] Świeży config: brak przycisku Studio w nawigacji, F3 nic nie robi.
 - [ ] Ustawienia → Aplikacja → „Pokaż Studio”: przycisk wraca bez restartu; po wyłączeniu zakładka Studio znika, a aktywny widok wraca do Gier.
+
+## 2026-11-28 — zmiany z PR #23–#41 (dopisane przez agenta)
+- [ ] **E-04/R-09:** Ustawienia → Nagrywanie pokazuje Twój enkoder (AMF/NVENC/QSV) i Twoją rozdzielczość/FPS; „Zastosuj” bez zmian nie zmienia `basic.ini`; klip nagrany po „Zastosuj” ma enkoder sprzętowy (MediaInfo).
+- [ ] **UX-02:** pierwsze uruchomienie (lub Ustawienia → Aplikacja → „Uruchom kreator konfiguracji”): 4 kroki; po „Gotowe” skrót, mikrofon, folder, długość bufora i jakość są ustawione; „Pomiń” nic nie zmienia i kreator nie wraca.
+- [ ] **UX-12:** gra w oknie bez ramek → zapis klipu → w prawym górnym rogu na ~2,5 s „✓ Klip zapisany”, gra nie traci fokusu ani klawiatury.
+- [ ] **S-01:** zapisz 2 klipy w grze i wyjdź z gry → jedno powiadomienie z czasem sesji i liczbą klipów; kliknięcie otwiera Klipy.
+- [ ] **L-10:** menu klipu → „Kopiuj plik” → Ctrl+V w Discordzie wysyła klip; przeciągnięcie karty do Discorda też.
+- [ ] **ED-01a:** w edytorze kliknij „-5s”, potem Spacja (pauza/odtwarzanie), J/K/L, `,` `.` (klatka).
+- [ ] **AU-03:** mikrofon i dźwięk gry są w nagranym klipie (źródła audio PlayTape są teraz prywatne).
