@@ -703,8 +703,11 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 
 ### L-09 · Podgląd po najechaniu na kartę
 `P2` · `M` · zależności: L-07
-- Ruch myszy po miniaturze przewija 6–10 wcześniej wygenerowanych klatek (sprite generowany w tle przy
-  skanie, cache obok indeksu). Zero kosztu, gdy okno ukryte.
+- Ruch myszy po miniaturze wybiera jedną z ośmiu wcześniej wygenerowanych klatek. Biblioteka przygotowuje
+  arkusz JPEG podczas wyświetlania wyników, pojedynczym zadaniem w tle. Zmiana zakładki lub ukrycie okna
+  zatrzymuje generowanie. Najechanie i przewijanie nie uruchamiają dekodowania.
+- **Akceptacja:** [x] test klatek i przywracania miniatury; [x] podgląd w `--ui-tour`; [x] klucz cache
+  zmienia się po zmianie pliku.
 
 ### L-10 · Szybkie akcje na klipie
 `P1` · `S` · zależności: brak
