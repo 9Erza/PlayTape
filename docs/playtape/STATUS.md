@@ -48,8 +48,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 - Kolejność pracy: lista **„Next up”** na górze `ROADMAP.md`.
 - 51 zadań 🧪 czeka na jeden przebieg testów właściciela w grze (M6-T) — to największe ryzyko projektu.
-- `NotificationManager::notify_replay_error` / `notify_capture_lost` nie są podłączone (N-01, N-02): nieudany
-  zapis nie daje sygnału w grze.
+- `notify_capture_lost` nie jest podłączone (N-02); nieudany zapis ma już sygnał (N-01).
 - „Doktor kompozycji” (narzędzie dev) dostępny w zwykłym buildzie (DEV-01).
 - Licencja GPL, repo prywatne: przed publiczną dystrybucją binarek trzeba udostępnić źródła (REL-01, decyzja właściciela).
 - Folder repo może zostać przemianowany z `PlayTape-OBS` na `PlayTape`; repo nie zależy od nazwy folderu
@@ -58,6 +57,11 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · N-01 · PR #78 · nieudany zapis powtórki był „cichy” (`notify_replay_error` nigdy nie wołane): teraz
+  `ReplayController::report_save_error()` po odrzuceniu zapisu, wyjątku OBS i timeoucie watchdoga → dźwięk błędu, toast
+  nad grą (`PlayTape.Toast.SaveFailed`), tray (z debounce) · skompilowane: **tak**, `agent-check` GREEN (case 27) ·
+  w grze: **NOT TESTED**
 
 - 2026-11-28 · HANDOFF · PR #77 · przygotowanie do przejęcia pracy przez innego agenta: `scriptsgent-check.ps1 [-Tour]`
   (build + testy + logika + `check-locale --strict` + zrzuty, wynik GREEN/RED), sekcja „Quick start” i nowe pułapki w

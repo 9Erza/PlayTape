@@ -40,6 +40,8 @@ public:
 	void session_started(const std::string &game_name);
 	void session_ended(const std::string &game_name, int64_t duration_sec);
 	int session_clip_count() const { return m_session_clips; }
+	// N-01: how many failed replay saves were reported (tests).
+	int replay_error_count() const { return m_replay_errors; }
 
 	// Periodic check for recording drive capacity
 	void check_disk_space(const std::string &recordings_path);
@@ -66,6 +68,7 @@ private:
 	std::string m_last_notification_type;
 	std::string m_session_game;
 	int m_session_clips = 0;
+	int m_replay_errors = 0;
 	uint64_t m_session_bytes = 0;
 	void count_session_clip(const std::string &file_path);
 	void request_saved_toast(const std::string &game_title, int duration_sec);

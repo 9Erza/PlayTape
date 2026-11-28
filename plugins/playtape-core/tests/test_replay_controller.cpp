@@ -3,6 +3,7 @@
 #include "../core/replay_models.hpp"
 #include "../core/config.hpp"
 #include "../core/game_session.hpp"
+#include "../core/notification_manager.hpp"
 
 #include "pt_check.hpp"
 #include <iostream>
@@ -510,7 +511,27 @@ void run_replay_controller_tests()
 		std::cout << "[PASS] Case 26: UX-13 marked moment inside the saved clip" << std::endl;
 	}
 
-	std::cout << "All 26 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 27 (N-01): a save that OBS never confirms is reported to the user (sound/toast/tray).
+	{
+		auto &nm = core::NotificationManager::instance();
+		nm.set_test_mode(true); // no QSoundEffect, no toast in headless tests
+		const int before = nm.replay_error_count();
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		PT_CHECK(rc.RequestSaveReplay("unit_test_timeout"));
+		PT_CHECK(nm.replay_error_count() == before); // nothing reported while the save is pending
+		rc.on_save_timeout(rc.save_generation());
+		PT_CHECK(nm.replay_error_count() == before + 1);
+		// A save that completes normally reports nothing.
+		PT_CHECK(rc.RequestSaveReplay("unit_test_ok"));
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		rc.on_save_timeout(rc.save_generation()); // late watchdog after success: no-op
+		PT_CHECK(nm.replay_error_count() == before + 1);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		std::cout << "[PASS] Case 27: N-01 failed save is reported" << std::endl;
+	}
+
+	std::cout << "All 27 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests
