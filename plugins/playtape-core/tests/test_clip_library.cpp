@@ -4,6 +4,8 @@
 #include "../core/config.hpp"
 #include "../core/logger.hpp"
 #include "../core/replay_controller.hpp"
+#include "../frontend/clip_card_widget.hpp"
+#include "../frontend/clip_preview_cache.hpp"
 
 #include "pt_check.hpp"
 #include <iostream>
@@ -20,6 +22,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QImage>
+#include <QLabel>
+#include <QPainter>
+#include <QTemporaryDir>
 
 using namespace playtape;
 using namespace playtape::core;
@@ -27,6 +33,49 @@ using namespace playtape::core;
 void run_clip_library_tests()
 {
 	std::cout << "\n=== Running M3-C Clip Library 2.0 & Recording Experience Tests ===" << std::endl;
+
+	// L-09: scrubbing uses only the cached sprite and restores the still when done.
+	{
+		using namespace playtape::frontend;
+		const QTemporaryDir temp;
+		PT_CHECK(temp.isValid());
+		QImage sprite(clip_preview_frame_width * clip_preview_frames, clip_preview_frame_height, QImage::Format_RGB32);
+		sprite.fill(Qt::black);
+		{
+			QPainter painter(&sprite);
+			painter.fillRect(0, 0, clip_preview_frame_width, clip_preview_frame_height, Qt::red);
+			painter.fillRect(sprite.width() - clip_preview_frame_width, 0,
+					 clip_preview_frame_width, clip_preview_frame_height, Qt::blue);
+		}
+		const QString path = temp.filePath("fixture.png");
+		PT_CHECK(sprite.save(path));
+		ClipCardWidget card(ClipMetadata{});
+		auto *cover = card.findChild<QLabel *>("PlayTapeClipArt");
+		PT_CHECK(cover != nullptr);
+		if (cover) {
+			const auto still = cover->pixmap().cacheKey();
+			card.set_preview_path(temp.filePath("missing.jpg"));
+			PT_CHECK(!card.show_preview_at(0.5));
+			PT_CHECK(cover->pixmap().cacheKey() == still);
+			card.set_preview_path(path);
+			PT_CHECK(card.show_preview_at(0.0));
+			PT_CHECK(cover->pixmap().toImage().pixelColor(5, 5) == QColor(Qt::red));
+			PT_CHECK(card.show_preview_at(1.0));
+			PT_CHECK(cover->pixmap().toImage().pixelColor(5, 5) == QColor(Qt::blue));
+			card.clear_preview();
+			PT_CHECK(cover->pixmap().cacheKey() == still);
+		}
+		const auto original_cache_key = clip_preview_path(path);
+		PT_CHECK(!original_cache_key.isEmpty());
+		QFile file(path);
+		const bool opened = file.open(QIODevice::Append);
+		PT_CHECK(opened);
+		if (opened) {
+			PT_CHECK(file.write("x", 1) == 1);
+			file.close();
+			PT_CHECK(clip_preview_path(path) != original_cache_key);
+		}
+	}
 
 	// Test 1: Clip metadata formatting helpers
 	{

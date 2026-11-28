@@ -1,4 +1,5 @@
 #include "clip_card_widget.hpp"
+#include "clip_preview_cache.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
 #include "game_icon_cache.hpp"
@@ -18,6 +19,8 @@
 #include <QFile>
 #include <QMimeData>
 #include <QMouseEvent>
+
+#include <algorithm>
 
 namespace playtape::frontend {
 
@@ -57,6 +60,8 @@ void ClipCardWidget::setup_ui()
 	// Thumbnail Container Frame
 	m_thumb_container = new QFrame(this);
 	m_thumb_container->setFixedSize(250, 140);
+	m_thumb_container->setMouseTracking(true);
+	m_thumb_container->installEventFilter(this);
 	m_thumb_container->setStyleSheet(
 		"background-color: #0b0d11;"
 		"border: 1px solid #242936;"
@@ -67,6 +72,9 @@ void ClipCardWidget::setup_ui()
 	thumb_layout->setContentsMargins(0, 0, 0, 0);
 
 	m_thumb_label = new QLabel(m_thumb_container);
+	m_thumb_label->setObjectName("PlayTapeClipArt");
+	m_thumb_label->setMouseTracking(true);
+	m_thumb_label->installEventFilter(this);
 	m_thumb_label->setFixedSize(248, 138);
 	m_thumb_label->setScaledContents(true);
 	m_thumb_label->setAlignment(Qt::AlignCenter);
@@ -342,12 +350,12 @@ void ClipCardWidget::refresh_display()
 	// Thumbnail
 	QString current_thumb = QString::fromStdString(m_meta.thumbnail_path);
 	if (!current_thumb.isEmpty() && QFileInfo::exists(current_thumb)) {
-		if (m_loaded_thumbnail_path == current_thumb && !m_thumb_label->pixmap().isNull()) {
+		if (m_loaded_thumbnail_path == current_thumb && !m_still_thumbnail.isNull()) {
 			return; // Thumbnail already loaded and active
 		}
 		QPixmap pm(current_thumb);
 		if (!pm.isNull()) {
-			m_thumb_label->setPixmap(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			set_still_thumbnail(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
 			m_loaded_thumbnail_path = current_thumb;
 			return;
 		}
@@ -376,7 +384,7 @@ void ClipCardWidget::refresh_display()
 		p.setFont(QFont("Segoe UI Variable Text", 9, QFont::DemiBold));
 		p.drawText(QRect(0, placeholder.height() / 2 + 14, placeholder.width(), 20), Qt::AlignCenter, "Klip wideo");
 	}
-	m_thumb_label->setPixmap(placeholder);
+	set_still_thumbnail(placeholder);
 }
 
 void ClipCardWidget::update_thumbnail(const QString &thumb_path)
@@ -385,10 +393,72 @@ void ClipCardWidget::update_thumbnail(const QString &thumb_path)
 	if (QFileInfo::exists(thumb_path)) {
 		QPixmap pm(thumb_path);
 		if (!pm.isNull()) {
-			m_thumb_label->setPixmap(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			set_still_thumbnail(pm.scaled(m_thumb_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
 			m_loaded_thumbnail_path = thumb_path;
 		}
 	}
+}
+
+void ClipCardWidget::set_still_thumbnail(const QPixmap &pixmap)
+{
+	m_still_thumbnail = pixmap;
+	if (m_preview_frame < 0) {
+		m_thumb_label->setPixmap(m_still_thumbnail);
+	}
+}
+
+void ClipCardWidget::set_preview_path(const QString &path)
+{
+	if (m_preview_path != path) {
+		clear_preview();
+		m_preview_path = path;
+	}
+}
+
+bool ClipCardWidget::show_preview_at(double progress)
+{
+	if (m_preview_sprite.isNull()) {
+		if (m_preview_path.isEmpty()) {
+			return false;
+		}
+		QPixmap sprite(m_preview_path);
+		if (sprite.size() != QSize(clip_preview_frames * clip_preview_frame_width, clip_preview_frame_height)) {
+			return false;
+		}
+		m_preview_sprite = sprite;
+	}
+	const int frame = std::min(clip_preview_frames - 1,
+				   static_cast<int>(std::clamp(progress, 0.0, 1.0) * clip_preview_frames));
+	if (frame != m_preview_frame) {
+		m_preview_frame = frame;
+		m_thumb_label->setPixmap(m_preview_sprite.copy(frame * clip_preview_frame_width, 0,
+							       clip_preview_frame_width, clip_preview_frame_height));
+	}
+	return true;
+}
+
+void ClipCardWidget::clear_preview()
+{
+	if (m_preview_frame >= 0) {
+		m_preview_frame = -1;
+		m_preview_sprite = QPixmap();
+		m_thumb_label->setPixmap(m_still_thumbnail);
+	}
+}
+
+bool ClipCardWidget::eventFilter(QObject *watched, QEvent *event)
+{
+	if (watched == m_thumb_container && event->type() == QEvent::Enter) {
+		const auto *enter = static_cast<QEnterEvent *>(event);
+		show_preview_at(enter->position().x() / m_thumb_container->width());
+	} else if (event->type() == QEvent::MouseMove && !m_preview_sprite.isNull()) {
+		const auto *move = static_cast<QMouseEvent *>(event);
+		const auto *surface = static_cast<QWidget *>(watched);
+		show_preview_at(move->position().x() / surface->width());
+	} else if (watched == m_thumb_container && (event->type() == QEvent::Leave || event->type() == QEvent::Hide)) {
+		clear_preview();
+	}
+	return QFrame::eventFilter(watched, event);
 }
 
 void ClipCardWidget::on_play_clicked()
