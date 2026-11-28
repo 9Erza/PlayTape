@@ -22,6 +22,12 @@ const char *game_source_to_string(GameSource source)
 		return "GOG";
 	case GameSource::Ubisoft:
 		return "Ubisoft";
+	case GameSource::EaApp:
+		return "EAApp";
+	case GameSource::BattleNet:
+		return "BattleNet";
+	case GameSource::Xbox:
+		return "Xbox";
 	case GameSource::None:
 	default:
 		return "None";
@@ -45,6 +51,12 @@ const char *game_source_to_locale_key(GameSource source)
 		return "PlayTape.GameSource.Gog";
 	case GameSource::Ubisoft:
 		return "PlayTape.GameSource.Ubisoft";
+	case GameSource::EaApp:
+		return "PlayTape.GameSource.EaApp";
+	case GameSource::BattleNet:
+		return "PlayTape.GameSource.BattleNet";
+	case GameSource::Xbox:
+		return "PlayTape.GameSource.Xbox";
 	case GameSource::None:
 	default:
 		return "PlayTape.GameSource.None";
