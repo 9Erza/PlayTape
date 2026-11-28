@@ -64,7 +64,7 @@ Get-ChildItem -Path $binSource -File | Where-Object {
 }
 
 # Copy Qt plugin subdirectories from bin/64bit
-$qtDirs = @("platforms", "styles", "imageformats", "iconengines", "multimedia")
+$qtDirs = @("platforms", "styles", "imageformats", "iconengines", "multimedia", "tls")
 foreach ($qDir in $qtDirs) {
     $srcSub = Join-Path $binSource $qDir
     if (Test-Path $srcSub) {
