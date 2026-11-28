@@ -20,8 +20,8 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 	auto *header_row = new QHBoxLayout();
 	auto *hdr = new QLabel(tr_text("PlayTape.Settings.HotkeysGroup", "Skróty Klawiszowe (Globalne Hotkeye)"), this);
 	hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	header_row->addWidget(hdr);
-	header_row->addStretch(1);
+	hdr->setWordWrap(true);
+	header_row->addWidget(hdr, 1);
 
 	auto *reset_all_btn = new QPushButton(tr_text("PlayTape.Settings.ResetAllHotkeys", "Przywróć domyślne"), this);
 	reset_all_btn->setProperty("class", "PlayTapeSecondaryBtn");
@@ -34,6 +34,7 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 			"Globalne skróty klawiszowe działają w trakcie gry oraz przy zminimalizowanej aplikacji."),
 		this);
 	sub->setStyleSheet("color: #64748b; font-size: 11px; margin-bottom: 4px;");
+	sub->setWordWrap(true);
 	layout->addWidget(sub);
 
 	struct HotkeyInfo {

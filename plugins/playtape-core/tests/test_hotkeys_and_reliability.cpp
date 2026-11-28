@@ -5,12 +5,17 @@
 #include <chrono>
 #include <thread>
 
+#include <QLabel>
+#include <QLayout>
+#include <QPushButton>
+
 #include "../core/hotkey_manager.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/replay_models.hpp"
 #include "../core/playtape_version.hpp"
 #include "../core/config.hpp"
 #include "../core/game_session.hpp"
+#include "../frontend/hotkey_recorder_widget.hpp"
 
 namespace playtape::tests {
 
@@ -45,6 +50,22 @@ void run_hotkeys_and_reliability_tests()
 		auto all = hkm.get_all_hotkeys();
 		PT_CHECK(all.size() == static_cast<size_t>(core::PlayTapeHotkeyId::Count));
 		std::cout << "[PASS] Case 2: HotkeyManager registered all 7 default actions" << std::endl;
+	}
+
+	// UX-15a: a long description must wrap without pushing actions outside the row.
+	{
+		frontend::HotkeyRowWidget row(
+			core::PlayTapeHotkeyId::MarkMoment, "Mark moment",
+			QString("Adds a marker to the next saved clip at the current point in the recording. ").repeated(4));
+		constexpr int available_width = 600;
+		PT_CHECK(row.minimumSizeHint().width() <= available_width);
+		row.resize(available_width, row.heightForWidth(available_width));
+		row.layout()->activate();
+		const auto actions = row.findChildren<QPushButton *>();
+		PT_CHECK(actions.size() == 3);
+		for (auto *action : actions) {
+			PT_CHECK(row.rect().contains(action->geometry()));
+		}
 	}
 
 	// Case 3: Key Combination Parser and Formatter Roundtrip

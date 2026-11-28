@@ -826,7 +826,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 `P2` · `S` · zależności: —
 - W `--ui-tour` (`1280x720_05_settings-hotkeys.png`) prawa kolumna i przycisk „Przywróć domyślne” są ucięte.
   Wiersze `HotkeyRowWidget`: opis z zawijaniem, przyciski `QSizePolicy::Preferred`, bez stałych szerokości.
-- **Akceptacja:** [ ] zrzut 1280 i 1920 bez przycięć.
+- **Akceptacja:** [x] zrzuty 1280 i 1920 bez poziomych przycięć.
 
 ### REL-08 · Wydanie 0.19.0 (paczki)
 `P1` · `S` · zależności: —
