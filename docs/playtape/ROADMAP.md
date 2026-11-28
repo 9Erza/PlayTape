@@ -1,12 +1,33 @@
 # PlayTape — Roadmapa
 
-> Aktualizacja: 2026-11-27, po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
+> Aktualizacja: 2026-11-28 (przekazanie pracy). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
 > Szczegóły każdego zadania (pliki, kroki, kryteria akceptacji): [`BACKLOG.md`](BACKLOG.md).
 >
 > **Cel produktu:** lekka alternatywa dla ShadowPlay/Medal na Windows 11 — replay buffer
 > startujący sam z grą, zapis klipu jednym skrótem, biblioteka i szybkie przycinanie/udostępnianie,
 > bez kont, chmury i telemetrii, z zerowym narzutem w idle. Darmowy rdzeń, ewentualne Premium
 > później jako usługi (patrz M11).
+
+## Next up (kolejność dla agenta, 2026-11-28)
+
+Rób od góry. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
+karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
+
+| # | ID | Zadanie (krótko) | Rozmiar | Gotowe, gdy |
+|---|---|---|---|---|
+| 1 | N-01 | Nieudany zapis powtórki → dźwięk błędu + toast/tray (`notify_replay_error` z `ReplayController`) | S | test: odrzucony/timeout zapis w trybie testowym wywołuje powiadomienie (licznik/typ), klucze EN/PL |
+| 2 | N-02 | Utrata przechwytywania → `notify_capture_lost` (debounce 60 s) | S | test w `test_capture_state.cpp`; brak powiadomień przy normalnym wyjściu z gry |
+| 3 | DEV-01 | „Doktor kompozycji” tylko w buildzie `PLAYTAPE_DEV_TOOLS` (skrót i menu znikają w zwykłym) | S | zwykły build bez `composition_doctor.cpp`; dev build kompiluje się |
+| 4 | SC-07 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; instalator usuwa przy deinstalacji | S | test z katalogiem tymczasowym; wpis w `.iss` |
+| 5 | UX-15a | Strona Skróty przy 1280×720: przycięta prawa kolumna i przycisk „Przywróć” | S | zrzut `1280x720_05_settings-hotkeys.png` bez przycięć |
+| 6 | REL-08 | Podbić wersję do `0.19.0` (`scripts\bump-version.ps1`), zbudować portable + instalator, `verify-package.ps1` PASS | S | paczki w `dist\`, wpis w tabeli wersji `STATUS.md`; testu w grze nie deklarować |
+| 7 | L-09 | Podgląd po najechaniu na kartę klipu (krótka pętla klatek, bez ffmpeg na każdy hover) | M | zrzut w tourze, brak procesów ffmpeg przy przewijaniu |
+| 8 | A-01d | Wydzielić resztę Studio z `playtape_workspace.cpp` do `frontend/views/studio_view.*` | M | workspace < 3 000 linii, tour bez zmian wizualnych |
+| 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
+| 10 | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX) w katalogu gier | M | testy parserów w `logic/`; log z liczbą tytułów |
+
+Czeka na właściciela (nie rób): M6-T (test 0.18.x/0.19 w grze wg `MANUAL_TEST_CHECKLIST.md`), P-01 (FPS w CS2),
+REL-01 (decyzja: repo publiczne), REL-02 (certyfikat), B-01 (DEC-3), C-06 (wymaga testu anti-cheat po PR).
 
 ## Jak agent wybiera zadanie
 
@@ -179,6 +200,8 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | N-01 | Błąd zapisu powtórki (timeout, bufor nieaktywny, brak miejsca) nie daje żadnego sygnału w grze: podłączyć `NotificationManager::notify_replay_error` (dźwięk błędu + toast/tray) do `ReplayController` | P1 | S | — |
 | ⬜ | N-02 | Utrata przechwytywania w trakcie gry: podłączyć `notify_capture_lost` do `CaptureStateManager` (z debounce), test w trybie testowym | P2 | S | — |
 | ⬜ | SC-07 | Wyłączenie Smart Clips dla CS2 / odinstalowanie: usuwać `gamestate_integration_playtape.cfg` (`CS2GameEventProvider::uninstall_gsi_config`, dziś nieużywane); instalator: krok usuwania | P2 | S | — |
+| ⬜ | UX-15a | Strona Skróty przy 1280×720 przycina prawą kolumnę i przycisk „Przywróć” (widać w `--ui-tour`) | P2 | S | — |
+| ⬜ | REL-08 | Wersja 0.19.0 + paczki portable/instalator + `verify-package.ps1` (bez deklarowania testów w grze) | P1 | S | — |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
