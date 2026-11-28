@@ -82,7 +82,6 @@
 #include <QApplication>
 #include <QDialog>
 #include <QMainWindow>
-#include <QSystemTrayIcon>
 #include <QDockWidget>
 #include <QMenuBar>
 #include <QStatusBar>
@@ -2831,11 +2830,8 @@ void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)
 	});
 	m_notification_timer->stop(); // Keep the recovery action available on return from the tray.
 
-	const auto &config = Config::instance().data();
-	auto *tray = TrayManager::instance().tray_icon();
-	if (!repeated && (!window()->isVisible() || window()->isMinimized()) &&
-	    config.notifications_enabled && config.notify_on_errors && tray && tray->isVisible()) {
-		tray->showMessage(QStringLiteral("PlayTape"), message, QSystemTrayIcon::Warning, 6000);
+	if (!repeated && (!window()->isVisible() || window()->isMinimized())) {
+		core::NotificationManager::instance().notify_output_error(message);
 	}
 }
 

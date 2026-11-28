@@ -793,6 +793,12 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   podgląd i operacje filtrów. W Classic używają standardowej oprawy.
 - **Akceptacja:** zrzuty rzeczywistych okien z prywatnym źródłem testowym i sprawdzenie zasobu QSS.
 
+### UX-14f · Kliknięcie błędu w zasobniku przywraca PlayTape
+`P1` · `S` · poprawka UX-14d
+- Komunikat o błędzie wyjścia przechodzi przez menedżer powiadomień i zastępuje cel kliknięcia.
+- **Akceptacja:** po komunikacie o zapisanym klipie kliknięcie błędu nie otwiera edytora klipu,
+  tylko przywraca okno PlayTape. Wyłączenie powiadomień o błędach nie zmienia poprzedniego celu.
+
 ### UX-15 · Skalowanie DPI i klawiatura
 `P2` · `M` · zależności: A-01e
 - Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny

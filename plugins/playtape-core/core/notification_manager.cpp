@@ -300,6 +300,21 @@ void NotificationManager::notify_replay_error(const std::string &error_msg)
 	}
 }
 
+void NotificationManager::notify_output_error(const QString &message)
+{
+	const auto &config = Config::instance().data();
+	if (!config.notifications_enabled || !config.notify_on_errors ||
+	    (!m_test_mode && (!m_tray_icon || !m_tray_icon->isVisible()))) {
+		return;
+	}
+
+	m_last_notification_type = "output_error";
+	m_last_saved_clip_path.clear();
+	if (!m_test_mode) {
+		m_tray_icon->showMessage(QStringLiteral("PlayTape"), message, QSystemTrayIcon::Warning, 6000);
+	}
+}
+
 void NotificationManager::notify_low_disk(uint64_t free_mb, const std::string &folder_path)
 {
 	auto &cfg = Config::instance().data();
