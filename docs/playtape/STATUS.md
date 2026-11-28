@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01f · PR #58 · `playtape_workspace.cpp`: ~38 napisów głównego okna (menu ⋮, nawigacja i tytuły stron
+  Ustawień, stan obrazu, komunikaty zapisu/eksportu) przez `tr_text` (`PlayTape.Ws.*`); stan obrazu nie pokazuje już
+  stałego „[1920x1080]”. Napisy Studio (ukryte, zawiera nieprawdziwe „DIRECTX 12 HOOK”/„KLATKA: 1420”) zostają do I-01 ·
+  skompilowane: **tak**, testy 0 FAIL, `check-locale` OK, `--ui-tour` OK
+
 - 2026-11-28 · I-01e · PR #57 · strony Ustawień Aplikacja, Aktualizacje i diagnostyka, Smart Clips, Skróty: ~30 napisów i
   komunikatów przez `tr_text` (`PlayTape.App.*`, `PlayTape.Diag.*`, `PlayTape.Smart.*`) EN/PL · skompilowane: **tak**,
   testy 0 FAIL, `check-locale` OK, `--ui-tour` OK

@@ -1059,7 +1059,7 @@ void PlayTapeWorkspace::setup_ui()
 		std::string game_name = meta ? meta->game_name : "";
 		core::ClipIndexManager::instance().register_exported_clip(exported_path.toStdString(), src_id, game_name);
 		refresh_clips_library();
-		show_notification("Klip został pomyślnie wyeksportowany!", false, "Otwórz folder");
+		show_notification(tr_text("PlayTape.Ws.Exported", "Klip został pomyślnie wyeksportowany!"), false, tr_text("PlayTape.Ws.OpenFolder", "Otwórz folder"));
 	});
 
 	m_view_stack->addWidget(m_games_view);          // Index 0
@@ -1105,7 +1105,7 @@ void PlayTapeWorkspace::setup_header()
 	// Hotkey Badge
 	m_header_hotkey_badge = new QLabel(m_header_frame);
 	m_header_hotkey_badge->setProperty("class", "PlayTapeHotkeyBadge");
-	m_header_hotkey_badge->setToolTip("Globalny skrót klawiszowy zapisu powtórki");
+	m_header_hotkey_badge->setToolTip(tr_text("PlayTape.Ws.HotkeyBadgeTip", "Globalny skrót klawiszowy zapisu powtórki"));
 	layout->addWidget(m_header_hotkey_badge);
 
 	layout->addStretch(1);
@@ -1122,7 +1122,7 @@ void PlayTapeWorkspace::setup_header()
 	header_menu_btn->setIcon(IconHelper::more_vert_icon(16, QColor("#B0BACC")));
 	header_menu_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	header_menu_btn->setFixedWidth(34);
-	header_menu_btn->setToolTip("Opcje nagrywania i akcje aplikacji");
+	header_menu_btn->setToolTip(tr_text("PlayTape.Ws.MenuTip", "Opcje nagrywania i akcje aplikacji"));
 
 	auto *menu = new QMenu(header_menu_btn);
 	menu->setStyleSheet(
@@ -1149,16 +1149,16 @@ void PlayTapeWorkspace::setup_header()
 		"  margin: 4px 8px;"
 		"}"
 	);
-	menu->addAction("▶ / ⏹  Uruchom / Zatrzymaj bufor powtórek", this, &PlayTapeWorkspace::on_toggle_replay_clicked);
-	menu->addAction("⚡  Przełącz Auto-Replay", this, &PlayTapeWorkspace::on_auto_replay_toggle_clicked);
-	menu->addAction("👁  Przełącz podgląd wideo", this, &PlayTapeWorkspace::on_preview_toggle_clicked);
+	menu->addAction(tr_text("PlayTape.Ws.MenuToggleBuffer", "▶ / ⏹  Uruchom / Zatrzymaj bufor powtórek"), this, &PlayTapeWorkspace::on_toggle_replay_clicked);
+	menu->addAction(tr_text("PlayTape.Ws.MenuAutoReplay", "⚡  Przełącz Auto-Replay"), this, &PlayTapeWorkspace::on_auto_replay_toggle_clicked);
+	menu->addAction(tr_text("PlayTape.Ws.MenuPreview", "👁  Przełącz podgląd wideo"), this, &PlayTapeWorkspace::on_preview_toggle_clicked);
 	menu->addSeparator();
-	menu->addAction("📁  Otwórz folder nagrań", this, &PlayTapeWorkspace::on_clips_open_folder_clicked);
-	menu->addAction("⚙  Ustawienia PlayTape", this, &PlayTapeWorkspace::on_nav_settings_clicked);
-	menu->addAction("🔄  Przełącz do Classic OBS Studio", [this]() { set_playtape_mode(false); });
+	menu->addAction(tr_text("PlayTape.Ws.MenuFolder", "📁  Otwórz folder nagrań"), this, &PlayTapeWorkspace::on_clips_open_folder_clicked);
+	menu->addAction(tr_text("PlayTape.Ws.MenuSettings", "⚙  Ustawienia PlayTape"), this, &PlayTapeWorkspace::on_nav_settings_clicked);
+	menu->addAction(tr_text("PlayTape.Ws.MenuClassic", "🔄  Przełącz do Classic OBS Studio"), [this]() { set_playtape_mode(false); });
 	menu->addSeparator();
-	menu->addAction("ℹ  O programie PlayTape", this, &PlayTapeWorkspace::on_about_playtape_clicked);
-	menu->addAction("🚪  Zakończ PlayTape", []() {
+	menu->addAction(tr_text("PlayTape.Ws.MenuAbout", "ℹ  O programie PlayTape"), this, &PlayTapeWorkspace::on_about_playtape_clicked);
+	menu->addAction(tr_text("PlayTape.Ws.MenuQuit", "🚪  Zakończ PlayTape"), []() {
 		if (s_main_window) s_main_window->close();
 	});
 
@@ -1721,12 +1721,12 @@ void PlayTapeWorkspace::setup_settings_view()
 		"}"
 	);
 
-	m_settings_nav_list->addItem("🎥  Nagrywanie");
-	m_settings_nav_list->addItem("🔊  Dźwięk");
-	m_settings_nav_list->addItem("⌨  Skróty klawiszowe");
-	m_settings_nav_list->addItem("⚡  Smart Clips");
-	m_settings_nav_list->addItem("⚙  Aplikacja");
-	m_settings_nav_list->addItem("🛠  Aktualizacje i diagnostyka");
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavRecording", "🎥  Nagrywanie"));
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavAudio", "🔊  Dźwięk"));
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavHotkeys", "⌨  Skróty klawiszowe"));
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavSmart", "⚡  Smart Clips"));
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavApp", "⚙  Aplikacja"));
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavDiag", "🛠  Aktualizacje i diagnostyka"));
 
 	outer_layout->addWidget(m_settings_nav_list);
 
@@ -1826,18 +1826,18 @@ void PlayTapeWorkspace::setup_settings_view()
 		[this](const QString &status, bool enabled) {
 			if (m_games_view_page) {
 				m_games_view_page->set_smart_status(
-					enabled ? QString("⚡ %1").arg(status) : "⚡ Smart Clips: Wyłączone",
+					enabled ? QString("⚡ %1").arg(status) : tr_text("PlayTape.Ws.SmartOff", "⚡ Smart Clips: Wyłączone"),
 					"color: #8995A9; font-size: 11px; font-weight: 600;");
 			}
 		});
 
 	// Add category pages to stacked widget
-	m_settings_stack->addWidget(make_scroll_page("Ustawienia Nagrywania i Akceleracji GPU", {m_recording_page}));
-	m_settings_stack->addWidget(make_scroll_page("Dźwięk, Mikrofon i Miksowanie", {m_audio_settings_page}));
-	m_settings_stack->addWidget(make_scroll_page("Globalne Skróty Klawiszowe", {m_hotkeys_page}));
-	m_settings_stack->addWidget(make_scroll_page("Smart Clips — Automatyczne Zdarzenia z Gier", {m_smart_clips_page}));
-	m_settings_stack->addWidget(make_scroll_page("Ustawienia Aplikacji i Działanie w Tle", {m_application_settings_page}));
-	m_settings_stack->addWidget(make_scroll_page("Aktualizacje, Diagnostyka i Stan Systemu", {m_diagnostics_page}));
+	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageRecording", "Ustawienia Nagrywania i Akceleracji GPU"), {m_recording_page}));
+	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageAudio", "Dźwięk, Mikrofon i Miksowanie"), {m_audio_settings_page}));
+	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageHotkeys", "Globalne Skróty Klawiszowe"), {m_hotkeys_page}));
+	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageSmart", "Smart Clips — Automatyczne Zdarzenia z Gier"), {m_smart_clips_page}));
+	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageApp", "Ustawienia Aplikacji i Działanie w Tle"), {m_application_settings_page}));
+	m_settings_stack->addWidget(make_scroll_page(tr_text("PlayTape.Ws.PageDiag", "Aktualizacje, Diagnostyka i Stan Systemu"), {m_diagnostics_page}));
 
 	outer_layout->addWidget(m_settings_stack, 1);
 	m_settings_nav_list->setCurrentRow(0);
@@ -2110,7 +2110,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 		m_save_replay_btn->setEnabled(true);
 		if (m_toggle_replay_btn) {
 			m_toggle_replay_btn->setEnabled(true);
-			m_toggle_replay_btn->setText("Zatrzymaj Replay");
+			m_toggle_replay_btn->setText(tr_text("PlayTape.Games.StopReplay", "Zatrzymaj Replay"));
 			m_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
 			m_toggle_replay_btn->setStyleSheet(
 				"background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
@@ -2132,7 +2132,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 		m_save_replay_btn->setEnabled(false);
 		if (m_toggle_replay_btn) {
 			m_toggle_replay_btn->setEnabled(true);
-			m_toggle_replay_btn->setText("Uruchom Replay");
+			m_toggle_replay_btn->setText(tr_text("PlayTape.Games.StartReplay", "Uruchom Replay"));
 			m_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
 			m_toggle_replay_btn->setStyleSheet("");
 		}
@@ -2686,9 +2686,9 @@ void PlayTapeWorkspace::on_save_replay_clicked()
 	if (!ok) {
 		auto state = ServiceManager::instance().replay_controller().state();
 		if (state != ReplayState::Buffering) {
-			show_notification("Nie można zapisać powtórki: bufor Replay nie jest aktywny.", true);
+			show_notification(tr_text("PlayTape.Ws.SaveNoBuffer", "Nie można zapisać powtórki: bufor Replay nie jest aktywny."), true);
 		} else {
-			show_notification("Zapisywanie powtórki jest już w toku...", false);
+			show_notification(tr_text("PlayTape.Ws.SaveInProgress", "Zapisywanie powtórki jest już w toku..."), false);
 		}
 	}
 }
@@ -3281,9 +3281,9 @@ void PlayTapeWorkspace::update_hotkey_labels()
 
 	if (m_save_replay_btn) {
 		if (!key_text.isEmpty()) {
-			m_save_replay_btn->setText(QString("Zapisz powtórkę (%1)").arg(key_text));
+			m_save_replay_btn->setText(QString(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)")).arg(key_text));
 		} else {
-			m_save_replay_btn->setText("Zapisz powtórkę");
+			m_save_replay_btn->setText(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"));
 		}
 	}
 
@@ -3363,23 +3363,23 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 	QString cap_style;
 	switch (capture_state) {
 	case core::CaptureState::Capturing:
-		cap_text = "●  Obraz: Aktywny [1920x1080]";
+		cap_text = tr_text("PlayTape.Ws.CapActive", "●  Obraz: aktywny");
 		cap_style = "background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;";
 		break;
 	case core::CaptureState::Preparing:
-		cap_text = "◌  Obraz: Łączenie...";
+		cap_text = tr_text("PlayTape.Ws.CapConnecting", "◌  Obraz: Łączenie...");
 		cap_style = "background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;";
 		break;
 	case core::CaptureState::TemporarilyUnavailable:
-		cap_text = "◌  Obraz: W tle (Alt+Tab)";
+		cap_text = tr_text("PlayTape.Ws.CapBackground", "◌  Obraz: W tle (Alt+Tab)");
 		cap_style = "background-color: rgba(249, 115, 22, 0.15); border: 1px solid #f97316; color: #fb923c;";
 		break;
 	case core::CaptureState::CaptureFailed:
-		cap_text = "✕  Obraz: Błąd";
+		cap_text = tr_text("PlayTape.Ws.CapError", "✕  Obraz: Błąd");
 		cap_style = "background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #f87171;";
 		break;
 	default:
-		cap_text = "○  Obraz: Oczekiwanie";
+		cap_text = tr_text("PlayTape.Ws.CapWaiting", "○  Obraz: Oczekiwanie");
 		cap_style = "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
 		break;
 	}
@@ -3398,8 +3398,8 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 		m_header_hotkey_badge->setVisible(!hk_str.isEmpty());
 	}
 	if (m_save_replay_btn) {
-		m_save_replay_btn->setText(hk_str.isEmpty() ? QString("Zapisz powtórkę")
-							    : QString("Zapisz powtórkę (%1)").arg(hk_str));
+		m_save_replay_btn->setText(hk_str.isEmpty() ? QString(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"))
+							    : QString(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)")).arg(hk_str));
 	}
 
 	update_window_title();
@@ -3499,8 +3499,8 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 		update_recent_clip_display();
 
 		QString notif_text = registered_meta.is_smart_clip
-			? QString("⚡ Smart Clip zapisany: %1!").arg(QString::fromStdString(registered_meta.smart_event_description.empty() ? filename.toStdString() : registered_meta.smart_event_description))
-			: QString("Powtórka zapisana pomyślnie (%1)!").arg(filename);
+			? QString(tr_text("PlayTape.Ws.SmartSaved", "⚡ Smart Clip zapisany: %1!")).arg(QString::fromStdString(registered_meta.smart_event_description.empty() ? filename.toStdString() : registered_meta.smart_event_description))
+			: QString(tr_text("PlayTape.Ws.ReplaySaved", "Powtórka zapisana pomyślnie (%1)!")).arg(filename);
 
 		show_notification(
 			notif_text,
