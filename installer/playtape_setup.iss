@@ -2,10 +2,13 @@
 ; M5-F: Per-Game Capture Profiles, 4:3 Stretched Fix & Responsive Game UI
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.18.2"
+#define MyAppVersion "0.19.0"
 #define MyAppPublisher "PlayTape Authors"
-#define MyAppURL "https://github.com/playtape-project"
+#define MyAppURL "https://erza.studio/"
 #define MyAppExeName "PlayTape.exe"
+#ifndef StageDir
+  #define StageDir "..\dist\staging"
+#endif
 
 [Setup]
 AppId={{8B5C9F1A-3E2D-4C5A-9D7E-8F1A2B3C4D5E}
@@ -19,7 +22,7 @@ AppUpdatesURL={#MyAppURL}
 DefaultDirName={localappdata}\Programs\PlayTape
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
-LicenseFile=..\dist\staging\LICENSE
+LicenseFile={#StageDir}\LICENSE
 OutputDir=..\dist
 OutputBaseFilename=PlayTape-Setup-{#MyAppVersion}-win-x64
 SetupIconFile=..\frontend\cmake\windows\playtape.ico
@@ -43,7 +46,7 @@ Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\dist\staging\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\bin\64bit\{#MyAppExeName}"; WorkingDir: "{app}\bin\64bit"
@@ -54,15 +57,15 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\bin\64bit\{#MyAppExeName}";
 Filename: "{app}\bin\64bit\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// Protect User Data: Notify user that recordings and profiles are preserved
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   SteamPath: String;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    // Notice: User recordings in Videos\PlayTape and profiles in AppData\PlayTape
-    // are strictly preserved by the uninstaller.
+    // A package verification uninstall must preserve the integration used by the real app.
+    if ExpandConstant('{param:KEEPPLAYTAPEGSI|0}') = '1' then
+      Exit;
 
     // SC-07: remove only PlayTape's own CS2 Game State Integration file.
     if RegQueryStringValue(HKCU, 'Software\Valve\Steam', 'SteamPath', SteamPath) then

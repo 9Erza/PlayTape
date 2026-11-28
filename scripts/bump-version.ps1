@@ -41,7 +41,7 @@ Update-File "installer/playtape_setup.iss" {
     $t -replace '#define MyAppVersion "[^"]*"', "#define MyAppVersion `"$Version`""
 }
 
-foreach ($script in @("scripts/package-portable.ps1", "scripts/package-symbols.ps1", "scripts/verify-package.ps1")) {
+foreach ($script in @("scripts/package-portable.ps1", "scripts/package-symbols.ps1", "scripts/build-installer.ps1", "scripts/verify-package.ps1")) {
     Update-File $script {
         param($t)
         $t -replace '\[string\]\$Version = "[^"]*"', "[string]`$Version = `"$Version`""

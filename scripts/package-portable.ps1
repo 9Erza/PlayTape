@@ -8,7 +8,7 @@
 .PARAMETER OutDir
     Output directory for staged files and ZIP (default: dist).
 .PARAMETER Version
-    Product release version string (default: 0.11.0).
+    Product release version string.
 .PARAMETER StageOnly
     If set, only creates the staged folder without creating the ZIP archive.
 #>
@@ -17,7 +17,7 @@ param(
     [string]$Config = "RelWithDebInfo",
     [string]$BuildDir = "build_x64",
     [string]$OutDir = "dist",
-    [string]$Version = "0.18.2",
+    [string]$Version = "0.19.0",
     [switch]$StageOnly
 )
 
@@ -133,20 +133,6 @@ if (Test-Path $dataSource) {
 # 5. Clean any lingering PDB debug symbol files anywhere in staging
 Get-ChildItem -Path $stagingDir -Recurse -Filter "*.pdb" -ErrorAction SilentlyContinue | Remove-Item -Force
 
-# 5b. Pre-seed PlayTape-Default profile and global config for guaranteed 1080p60 AV1
-$sourceProf = Join-Path $rundir "config\obs-studio\basic\profiles\PlayTape-Default"
-$destProf = Join-Path $stagingDir "config\obs-studio\basic\profiles\PlayTape-Default"
-if (Test-Path $sourceProf) {
-    New-Item -ItemType Directory -Force -Path $destProf | Out-Null
-    Copy-Item -Path "$sourceProf\*" -Destination $destProf -Recurse -Force
-}
-$sourceGlobal = Join-Path $rundir "config\obs-studio\global.ini"
-if (Test-Path $sourceGlobal) {
-    $destGlobalDir = Join-Path $stagingDir "config\obs-studio"
-    New-Item -ItemType Directory -Force -Path $destGlobalDir | Out-Null
-    Copy-Item -Path $sourceGlobal -Destination $destGlobalDir -Force
-}
-
 # 6. Copy root documentation and licensing files
 $copyingFile = Join-Path $repoRoot "COPYING"
 if (Test-Path $copyingFile) {
@@ -159,14 +145,13 @@ if (Test-Path $authorsFile) {
 
 # 6. Create clean PlayTape distribution README.md
 $readmeContent = @"
-# PlayTape v$Version-m3f
+# PlayTape v$Version
 
 PlayTape is a native high-performance Windows game clip & replay studio built upon OBS Studio 33.0.1 and libobs.
 
 ## Quick Start (Portable Mode)
 - Double-click `PlayTape.bat` in this folder, or run `bin\64bit\PlayTape.exe --portable`.
-- All configuration is saved locally in the `config/PlayTape/` subfolder.
-- The portable version does NOT write to the Windows Registry and does NOT interfere with existing OBS Studio installations.
+- Portable settings are stored in the `config/` subfolder.
 
 ## System Requirements
 - Windows 10 (1903+) or Windows 11 64-bit
@@ -176,10 +161,8 @@ PlayTape is a native high-performance Windows game clip & replay studio built up
   - Intel Arc / Iris Xe for QSV AV1 / HEVC / AVC
 
 ## Default Hotkeys
-- **F10**: Save Replay buffer clip
-- **F9**: Toggle Replay buffer recording
-- **F8**: Open Clip Editor
-- **F7**: Open Clips Library
+- **F2**: Open Clips Library
+- **F4**: Open Settings. The Hotkeys page shows the current global shortcuts and lets you change them.
 
 ## License
 PlayTape is licensed under the GNU General Public License v2.0 or later (GPLv2+).
@@ -192,7 +175,10 @@ Write-Host "Staging directory prepared successfully at: $stagingDir" -Foreground
 
 # 7. Prepare Portable folder
 if (Test-Path $portableDir) {
-    Remove-Item -Recurse -Force $portableDir
+    if (Test-Path (Join-Path $portableDir "config")) {
+        throw "Portable output contains settings. Use a different -OutDir: $portableDir"
+    }
+    Remove-Item -LiteralPath $portableDir -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
 Copy-Item -Path "$stagingDir\*" -Destination $portableDir -Recurse -Force

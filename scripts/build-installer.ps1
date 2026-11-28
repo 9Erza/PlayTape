@@ -2,16 +2,16 @@
 .SYNOPSIS
     Compiles the PlayTape Windows installer executable using Inno Setup 6.
 .PARAMETER Version
-    Product release version string (default: 0.11.0).
+    Product release version string.
 .PARAMETER StagingDir
-    Directory containing staged standalone application files (default: dist\staging).
+    Directory containing staged standalone application files (default: staging under OutDir).
 .PARAMETER OutDir
     Output directory for the compiled installer EXE (default: dist).
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.18.2",
-    [string]$StagingDir = "dist\staging",
+    [string]$Version = "0.19.0",
+    [string]$StagingDir,
     [string]$OutDir = "dist"
 )
 
@@ -48,10 +48,16 @@ if (-not $isccPath) {
 Write-Host "Found Inno Setup Compiler: $isccPath" -ForegroundColor Green
 
 # 2. Verify staging directory exists and is populated
+if (-not $StagingDir) {
+    $StagingDir = Join-Path $OutDir "staging"
+}
 $absStaging = Join-Path $repoRoot $StagingDir
 if (-not (Test-Path "$absStaging\bin\64bit\PlayTape.exe")) {
+    if ($StagingDir -ne (Join-Path $OutDir "staging")) {
+        throw "Custom staging directory is incomplete: $absStaging"
+    }
     Write-Host "Staging directory not found or incomplete. Generating staging files..." -ForegroundColor Yellow
-    & "$PSScriptRoot\package-portable.ps1" -StageOnly -Version $Version
+    & "$PSScriptRoot\package-portable.ps1" -StageOnly -Version $Version -OutDir $OutDir
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Failed to generate staging directory."
         exit $LASTEXITCODE
@@ -66,7 +72,8 @@ if (-not (Test-Path $issScript)) {
 }
 
 Write-Host "Compiling installer using ISCC..." -ForegroundColor Cyan
-& $isccPath "/Q" $issScript
+$absOut = Join-Path $repoRoot $OutDir
+& $isccPath "/Q" "/DStageDir=$absStaging" "/O$absOut" $issScript
 if ($LASTEXITCODE -ne 0) {
     Write-Error "ISCC compilation failed with exit code $LASTEXITCODE"
     exit $LASTEXITCODE
