@@ -13,7 +13,10 @@
 #include <QFileInfo>
 #include <QCursor>
 #include <QAction>
+#include <QCheckBox>
 #include <QDesktopServices>
+#include <QSignalBlocker>
+#include <QStyle>
 #include <QUrl>
 #include <QApplication>
 #include <QDrag>
@@ -59,6 +62,43 @@ void ClipCardWidget::set_card_width(int width)
 	update_display_title();
 }
 
+void ClipCardWidget::set_selection_mode(bool enabled)
+{
+	if (m_selection_mode == enabled) {
+		return;
+	}
+	m_selection_mode = enabled;
+	if (m_select_check) {
+		m_select_check->setVisible(enabled);
+	}
+	if (!enabled) {
+		set_selected(false);
+	}
+}
+
+void ClipCardWidget::set_selected(bool selected)
+{
+	m_selected = selected;
+	if (m_select_check) {
+		const QSignalBlocker blocker(m_select_check);
+		m_select_check->setChecked(selected);
+	}
+	setProperty("clipSelected", selected);
+	style()->unpolish(this);
+	style()->polish(this);
+	update();
+}
+
+void ClipCardWidget::on_selection_check_toggled(bool selected)
+{
+	m_selected = selected;
+	setProperty("clipSelected", selected);
+	style()->unpolish(this);
+	style()->polish(this);
+	update();
+	emit selection_toggled(QString::fromStdString(m_meta.id), selected);
+}
+
 void ClipCardWidget::update_display_title()
 {
 	const QString title = QString::fromStdString(m_meta.display_title.empty() ? m_meta.file_name : m_meta.display_title);
@@ -93,6 +133,19 @@ void ClipCardWidget::setup_ui()
 	// Top overlay container inside thumbnail
 	auto *top_overlay = new QHBoxLayout();
 	top_overlay->setContentsMargins(6, 6, 6, 0);
+
+	m_select_check = new QCheckBox(m_thumb_container);
+	m_select_check->setObjectName("PlayTapeClipSelect");
+	m_select_check->setToolTip(tr_text("PlayTape.Clips.SelectOne", "Zaznacz ten klip do akcji zbiorczych"));
+	m_select_check->setStyleSheet(
+		"QCheckBox { background-color: rgba(13, 16, 23, 0.85); border: 1px solid rgba(255,255,255,0.18);"
+		" border-radius: 6px; padding: 4px 6px; }"
+		"QCheckBox::indicator { width: 16px; height: 16px; }"
+		"QCheckBox::indicator:unchecked { background: #0D1017; border: 1px solid #8390A5; border-radius: 4px; }"
+		"QCheckBox::indicator:checked { background: #8178FF; border: 1px solid #A79FFF; border-radius: 4px; }");
+	m_select_check->setVisible(false);
+	connect(m_select_check, &QCheckBox::toggled, this, &ClipCardWidget::on_selection_check_toggled);
+	top_overlay->addWidget(m_select_check);
 
 	m_export_badge = new QLabel(tr_text("PlayTape.Clips.ExportBadge", "EKSPORT"), m_thumb_container);
 	m_export_badge->setStyleSheet(
@@ -480,6 +533,12 @@ void ClipCardWidget::on_more_menu_requested()
 
 void ClipCardWidget::mousePressEvent(QMouseEvent *event)
 {
+	if (event->button() == Qt::LeftButton &&
+	    (m_selection_mode || (event->modifiers() & Qt::ControlModifier))) {
+		emit selection_toggled(QString::fromStdString(m_meta.id), !m_selected);
+		event->accept();
+		return;
+	}
 	if (event->button() == Qt::LeftButton) {
 		m_press_pos = event->position().toPoint();
 		m_press_active = true;
@@ -489,6 +548,10 @@ void ClipCardWidget::mousePressEvent(QMouseEvent *event)
 
 void ClipCardWidget::mouseMoveEvent(QMouseEvent *event)
 {
+	if (m_selection_mode) {
+		QFrame::mouseMoveEvent(event);
+		return;
+	}
 	if (!m_press_active || !(event->buttons() & Qt::LeftButton)) {
 		QFrame::mouseMoveEvent(event);
 		return;
@@ -514,6 +577,10 @@ void ClipCardWidget::mouseMoveEvent(QMouseEvent *event)
 void ClipCardWidget::mouseDoubleClickEvent(QMouseEvent *event)
 {
 	if (event->button() == Qt::LeftButton) {
+		if (m_selection_mode || (event->modifiers() & Qt::ControlModifier)) {
+			event->accept();
+			return;
+		}
 		m_press_active = false;
 		emit play_requested(QString::fromStdString(m_meta.file_path));
 		return;

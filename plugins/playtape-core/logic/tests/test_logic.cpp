@@ -10,6 +10,7 @@
 #include "playtape/logic/filmstrip.hpp"
 #include "playtape/logic/timeline_view.hpp"
 #include "playtape/logic/library_cleanup.hpp"
+#include "playtape/logic/library_selection.hpp"
 #include "playtape/logic/bookmarks.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
@@ -610,6 +611,39 @@ static void test_studio_source()
 	std::cout << "[PASS] logic: studio text tiles and unchanged rename (ST-01)" << std::endl;
 }
 
+static void test_library_selection()
+{
+	std::vector<LibrarySelectionEntry> entries;
+	for (int i = 0; i < 300; ++i) {
+		LibrarySelectionEntry e;
+		e.id = "clip_" + std::to_string(i);
+		e.size_bytes = 1000 + static_cast<uint64_t>(i);
+		e.file_exists = i % 30 != 0;              // 10 missing
+		e.recycle_bin_accepts = i > 5;            // 5 existing clips cannot be recycled
+		entries.push_back(e);
+	}
+	const auto plan = plan_library_bulk_delete(entries);
+	PT_CHECK(plan.deletable_ids.size() == 285);
+	PT_CHECK(plan.missing_ids.size() == 10);
+	PT_CHECK(plan.not_recyclable_ids.size() == 5);
+	PT_CHECK(plan.deletable_ids.front() == "clip_6");
+	PT_CHECK(plan.deletable_ids.back() == "clip_299");
+	uint64_t expected_bytes = 0;
+	for (const auto &entry : entries) {
+		if (entry.file_exists && entry.recycle_bin_accepts) {
+			expected_bytes += entry.size_bytes;
+		}
+	}
+	PT_CHECK(plan.bytes_freed == expected_bytes);
+	PT_CHECK(!plan.empty());
+
+	PT_CHECK(plan_library_bulk_delete({}).empty());
+	PT_CHECK(!bulk_favorite_target({})); // empty selection is handled by the UI, target is harmless
+	PT_CHECK(bulk_favorite_target({false, true}));
+	PT_CHECK(!bulk_favorite_target({true, true}));
+	std::cout << "[PASS] logic: bulk library delete plan and favorite target (UX-27)" << std::endl;
+}
+
 static void test_export_recovery()
 {
 	ExportFailureContext ctx;
@@ -689,6 +723,7 @@ int main()
 	test_quality_preset();
 	test_studio_source();
 	test_export_recovery();
+	test_library_selection();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;

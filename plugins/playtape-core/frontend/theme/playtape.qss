@@ -941,6 +941,11 @@ QFrame#PlayTapeClipCard {
     border-radius: 10px;
 }
 
+QFrame#PlayTapeClipCard[clipSelected="true"] {
+    border: 2px solid #8178FF;
+    background-color: #1B1A2A;
+}
+
 QFrame#PlayTapeClipCard:hover {
     border-color: #655483;
     background-color: #1D1D2A;

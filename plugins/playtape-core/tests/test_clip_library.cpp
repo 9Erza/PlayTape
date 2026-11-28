@@ -7,6 +7,7 @@
 #include "../frontend/clip_card_widget.hpp"
 #include "../frontend/clip_library_widget.hpp"
 #include "../frontend/clip_preview_cache.hpp"
+#include "playtape/logic/library_selection.hpp"
 
 #include "pt_check.hpp"
 #include <iostream>
@@ -326,6 +327,111 @@ void run_clip_library_tests()
 		QDir(temp_dir).removeRecursively();
 
 		std::cout << "[PASS] Test 3: Registering replay clip and exported sub-clip verified" << std::endl;
+	}
+
+	// UX-27: multi-select handles 300+ clips, reports missing files, keeps mode on clear.
+	{
+		frontend::ClipLibraryWidget library;
+		library.resize(1032, 620);
+		library.populate_fixture_clips_for_demo(320);
+		library.set_selection_mode_for_demo(true);
+		library.select_all_matching_for_demo();
+		PT_CHECK(library.selected_count_for_demo() == 320);
+
+		auto *bar = library.findChild<QFrame *>("PlayTapeLibraryBulk");
+		auto *count_label = library.findChild<QLabel *>("PlayTapeLibraryBulkCount");
+		auto *status_label = library.findChild<QLabel *>("PlayTapeLibraryBulkStatus");
+		auto *copy_btn = library.findChild<QPushButton *>("PlayTapeLibraryBulkCopy");
+		auto *clear_btn = library.findChild<QPushButton *>("PlayTapeLibraryBulkClear");
+		PT_CHECK(bar && count_label && status_label && copy_btn && clear_btn);
+		if (bar && count_label && status_label && copy_btn && clear_btn) {
+			PT_CHECK(!bar->isHidden());
+			PT_CHECK(count_label->text().contains("320"));
+			copy_btn->click();
+			PT_CHECK(status_label->text().contains("0") && status_label->text().contains("320"));
+			PT_CHECK(library.selected_count_for_demo() == 320);
+			clear_btn->click();
+			PT_CHECK(library.selected_count_for_demo() == 0);
+			PT_CHECK(!bar->isHidden());
+			library.set_selection_mode_for_demo(false);
+			PT_CHECK(bar->isHidden());
+		}
+		std::cout << "[PASS] UX-27: 320-clip selection, missing-file copy report and clear verified" << std::endl;
+	}
+
+	// UX-27: bulk favorites update the index once and keep the active game filter.
+	{
+		auto &mgr = ClipIndexManager::instance();
+		const QString temp_dir = QDir::tempPath() + "/playtape_bulk_test_" +
+					 QString::number(QDateTime::currentMSecsSinceEpoch());
+		QDir().mkpath(temp_dir);
+		std::vector<std::string> ids;
+		for (int i = 0; i < 3; ++i) {
+			const QString path = temp_dir + QString("/bulk_%1.mp4").arg(i);
+			QFile file(path);
+			PT_CHECK(file.open(QIODevice::WriteOnly));
+			file.write("bulk");
+			file.close();
+			ClipMetadata clip;
+			clip.id = "ux27_bulk_" + std::to_string(i);
+			clip.file_name = QFileInfo(path).fileName().toStdString();
+			clip.file_path = path.toStdString();
+			clip.game_name = "UX27 Game";
+			clip.file_size_bytes = 4;
+			PT_CHECK(mgr.add_or_update_clip(clip));
+			ids.push_back(clip.id);
+		}
+
+		frontend::ClipLibraryWidget library;
+		library.refresh_library(false);
+		auto *game_filter = library.findChild<QComboBox *>("PlayTapeLibraryGameFilter");
+		PT_CHECK(game_filter != nullptr);
+		if (game_filter) {
+			const int game_index = game_filter->findData(QStringLiteral("UX27 Game"));
+			PT_CHECK(game_index >= 0);
+			game_filter->setCurrentIndex(game_index);
+			QCoreApplication::processEvents();
+
+			library.set_selection_mode_for_demo(true);
+			library.select_all_matching_for_demo();
+			PT_CHECK(library.selected_count_for_demo() == 3);
+			PT_CHECK(library.set_favorite_selected_for_demo(true) == 3);
+			for (const auto &id : ids) {
+				auto clip = mgr.get_clip_by_id(id);
+				PT_CHECK(clip && clip->is_favorite);
+			}
+			PT_CHECK(game_filter->currentData().toString() == QStringLiteral("UX27 Game"));
+
+			auto *fav_btn = library.findChild<QPushButton *>("PlayTapeLibraryBulkFavorite");
+			PT_CHECK(fav_btn != nullptr);
+			if (fav_btn) {
+				fav_btn->click();
+				for (const auto &id : ids) {
+					auto clip = mgr.get_clip_by_id(id);
+					PT_CHECK(clip && !clip->is_favorite);
+				}
+			}
+			PT_CHECK(library.selected_count_for_demo() == 3);
+			PT_CHECK(game_filter->currentData().toString() == QStringLiteral("UX27 Game"));
+		}
+
+		// A missing file is filtered out by the planner before the manager is called.
+		ClipMetadata missing;
+		missing.id = "ux27_missing_file";
+		missing.file_name = "missing.mp4";
+		missing.file_path = (temp_dir + "/missing.mp4").toStdString();
+		missing.file_size_bytes = 1;
+		PT_CHECK(mgr.add_or_update_clip(missing));
+		const auto missing_plan =
+			logic::plan_library_bulk_delete({{missing.id, 1, false, false}});
+		PT_CHECK(missing_plan.missing_ids.size() == 1 && missing_plan.deletable_ids.empty());
+		mgr.remove_clip(missing.id);
+
+		for (const auto &id : ids) {
+			mgr.remove_clip(id);
+		}
+		QDir(temp_dir).removeRecursively();
+		std::cout << "[PASS] UX-27: bulk favorites keep the active filter verified" << std::endl;
 	}
 
 	// Test 4: Favorites Toggle & Renaming Persistence

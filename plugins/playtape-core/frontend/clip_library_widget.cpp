@@ -11,6 +11,7 @@
 
 #include <QFile>
 #include "playtape/logic/grid_layout.hpp"
+#include "playtape/logic/library_selection.hpp"
 #include <QScrollBar>
 #include <QButtonGroup>
 #include <QDesktopServices>
@@ -23,6 +24,7 @@
 #include <QMessageBox>
 #include <QInputDialog>
 #include <QResizeEvent>
+#include <QSignalBlocker>
 #include <QDate>
 #include <QDateTime>
 #include <QLabel>
@@ -168,6 +170,15 @@ void ClipLibraryWidget::setup_ui()
 	connect(m_open_folder_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_open_folder_clicked);
 	header_row->addWidget(m_open_folder_btn);
 
+	m_select_mode_btn = new QPushButton(tr_text("PlayTape.Clips.SelectMode", "Zaznacz"), this);
+	m_select_mode_btn->setObjectName("PlayTapeLibrarySelectMode");
+	m_select_mode_btn->setCheckable(true);
+	m_select_mode_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_select_mode_btn->setToolTip(
+		tr_text("PlayTape.Clips.SelectModeTip", "Zaznacz wiele klipów (Ctrl+klik działa też bez tego trybu)"));
+	connect(m_select_mode_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_selection_mode_toggled);
+	header_row->addWidget(m_select_mode_btn);
+
 	main_layout->addLayout(header_row);
 
 	// Filters & Search Toolbar Card (Two Logical Rows)
@@ -226,6 +237,7 @@ void ClipLibraryWidget::setup_ui()
 
 	// Game Filter Combo
 	m_game_filter_combo = new QComboBox(filter_card);
+	m_game_filter_combo->setObjectName("PlayTapeLibraryGameFilter");
 	m_game_filter_combo->addItem(tr_text("PlayTape.Clips.FilterAll", "Wszystkie gry"), "all");
 	m_game_filter_combo->setMinimumWidth(150);
 	connect(m_game_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_game_filter_changed);
@@ -268,6 +280,63 @@ void ClipLibraryWidget::setup_ui()
 	filter_layout->addLayout(row2);
 
 	main_layout->addWidget(filter_card);
+
+	// UX-27: one bar for favorites, copying and Recycle Bin actions on the selection.
+	m_bulk_bar = new QFrame(this);
+	m_bulk_bar->setObjectName("PlayTapeLibraryBulk");
+	auto *bulk_layout = new QHBoxLayout(m_bulk_bar);
+	bulk_layout->setContentsMargins(12, 8, 12, 8);
+	bulk_layout->setSpacing(8);
+
+	m_bulk_count_label = new QLabel(tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(0), m_bulk_bar);
+	m_bulk_count_label->setObjectName("PlayTapeLibraryBulkCount");
+	m_bulk_count_label->setStyleSheet("font-weight: 700; color: #E2E8F0;");
+	bulk_layout->addWidget(m_bulk_count_label);
+
+	m_bulk_select_all_btn = new QPushButton(tr_text("PlayTape.Clips.SelectAll", "Zaznacz wszystkie"), m_bulk_bar);
+	m_bulk_select_all_btn->setObjectName("PlayTapeLibraryBulkSelectAll");
+	m_bulk_select_all_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_bulk_select_all_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_bulk_select_all_clicked);
+	bulk_layout->addWidget(m_bulk_select_all_btn);
+
+	m_bulk_fav_btn = new QPushButton(tr_text("PlayTape.Clips.BulkFavorite", "Ulubione"), m_bulk_bar);
+	m_bulk_fav_btn->setObjectName("PlayTapeLibraryBulkFavorite");
+	m_bulk_fav_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_bulk_fav_btn->setToolTip(
+		tr_text("PlayTape.Clips.BulkFavoriteTip", "Dodaj zaznaczone do ulubionych lub usuń, jeśli wszystkie są ulubione"));
+	connect(m_bulk_fav_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_bulk_favorite_clicked);
+	bulk_layout->addWidget(m_bulk_fav_btn);
+
+	m_bulk_copy_btn = new QPushButton(tr_text("PlayTape.Clips.BulkCopyFiles", "Kopiuj pliki"), m_bulk_bar);
+	m_bulk_copy_btn->setObjectName("PlayTapeLibraryBulkCopy");
+	m_bulk_copy_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_bulk_copy_btn->setToolTip(
+		tr_text("PlayTape.Clips.BulkCopyTip", "Skopiuj pliki zaznaczonych klipów (wklej w Discordzie lub folderze)"));
+	connect(m_bulk_copy_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_bulk_copy_clicked);
+	bulk_layout->addWidget(m_bulk_copy_btn);
+
+	m_bulk_delete_btn = new QPushButton(tr_text("PlayTape.Clips.BulkDelete", "Do Kosza..."), m_bulk_bar);
+	m_bulk_delete_btn->setObjectName("PlayTapeLibraryBulkDelete");
+	m_bulk_delete_btn->setProperty("class", "PlayTapeDangerBtn");
+	m_bulk_delete_btn->setToolTip(
+		tr_text("PlayTape.Clips.BulkDeleteTip", "Przenieś zaznaczone klipy do Kosza (nigdy nie usuwa trwale)"));
+	connect(m_bulk_delete_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_bulk_delete_clicked);
+	bulk_layout->addWidget(m_bulk_delete_btn);
+
+	m_bulk_clear_btn = new QPushButton(tr_text("PlayTape.Clips.BulkClear", "Wyczyść"), m_bulk_bar);
+	m_bulk_clear_btn->setObjectName("PlayTapeLibraryBulkClear");
+	m_bulk_clear_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_bulk_clear_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_bulk_clear_clicked);
+	bulk_layout->addWidget(m_bulk_clear_btn);
+
+	m_bulk_status_label = new QLabel(m_bulk_bar);
+	m_bulk_status_label->setObjectName("PlayTapeLibraryBulkStatus");
+	m_bulk_status_label->setStyleSheet("color: #94A3B8; font-size: 11px;");
+	m_bulk_status_label->setWordWrap(true);
+	bulk_layout->addWidget(m_bulk_status_label, 1);
+
+	m_bulk_bar->setVisible(false);
+	main_layout->addWidget(m_bulk_bar);
 
 	// Scroll Area & Grid Container
 	m_scroll_area = new QScrollArea(this);
@@ -432,6 +501,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 		}
 	}
 	m_matching_clips = core::ClipIndexManager::instance().get_filtered_clips(m_current_filter);
+	prune_selection();
 
 	// Update pills
 	size_t total_clips = core::ClipIndexManager::instance().total_clip_count();
@@ -490,6 +560,9 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 			mime->setUrls({QUrl::fromLocalFile(file_path)});
 			QGuiApplication::clipboard()->setMimeData(mime);
 		});
+		connect(card, &ClipCardWidget::selection_toggled, this, &ClipLibraryWidget::handle_selection_toggled);
+		card->set_selection_mode(m_selection_mode);
+		card->set_selected(m_selected_ids.contains(QString::fromStdString(meta.id)));
 
 		// If thumbnail not yet ready (or its cached file was removed), request generation
 		if (meta.thumbnail_path.empty() || !QFile::exists(QString::fromStdString(meta.thumbnail_path))) {
@@ -771,6 +844,270 @@ void ClipLibraryWidget::handle_thumbnail_ready(const std::string &clip_id, const
 	}
 }
 
+void ClipLibraryWidget::set_selection_mode(bool enabled)
+{
+	if (m_selection_mode != enabled) {
+		m_selection_mode = enabled;
+		if (!enabled) {
+			m_selected_ids.clear();
+		}
+		for (auto *card : m_card_widgets) {
+			if (card) {
+				card->set_selection_mode(enabled);
+				if (!enabled) {
+					card->set_selected(false);
+				}
+			}
+		}
+	}
+	if (m_select_mode_btn && m_select_mode_btn->isChecked() != enabled) {
+		const QSignalBlocker blocker(m_select_mode_btn);
+		m_select_mode_btn->setChecked(enabled);
+	}
+	if (m_bulk_bar) {
+		m_bulk_bar->setVisible(enabled);
+	}
+	if (enabled && m_bulk_status_label && m_bulk_status_label->text().isEmpty()) {
+		m_bulk_status_label->setText(
+			tr_text("PlayTape.Clips.BulkHint", "Ctrl+klik lub „Zaznacz wszystkie”."));
+	}
+	update_bulk_actions();
+}
+
+void ClipLibraryWidget::handle_selection_toggled(const QString &clip_id, bool selected)
+{
+	if (!m_selection_mode) {
+		set_selection_mode(true);
+	}
+	if (selected) {
+		m_selected_ids.insert(clip_id);
+	} else {
+		m_selected_ids.remove(clip_id);
+	}
+	for (auto *card : m_card_widgets) {
+		if (card && QString::fromStdString(card->clip_id()) == clip_id) {
+			card->set_selected(selected);
+			break;
+		}
+	}
+	if (m_bulk_status_label) {
+		m_bulk_status_label->clear();
+	}
+	update_bulk_actions();
+}
+
+void ClipLibraryWidget::on_selection_mode_toggled(bool enabled)
+{
+	set_selection_mode(enabled);
+}
+
+void ClipLibraryWidget::on_bulk_select_all_clicked()
+{
+	if (!m_selection_mode) {
+		set_selection_mode(true);
+	}
+	m_selected_ids.clear();
+	for (const auto &clip : m_matching_clips) {
+		m_selected_ids.insert(QString::fromStdString(clip.id));
+	}
+	for (auto *card : m_card_widgets) {
+		if (card) {
+			card->set_selected(m_selected_ids.contains(QString::fromStdString(card->clip_id())));
+		}
+	}
+	if (m_bulk_status_label) {
+		m_bulk_status_label->clear();
+	}
+	update_bulk_actions();
+}
+
+void ClipLibraryWidget::on_bulk_clear_clicked()
+{
+	m_selected_ids.clear();
+	for (auto *card : m_card_widgets) {
+		if (card) {
+			card->set_selected(false);
+		}
+	}
+	if (m_bulk_status_label) {
+		m_bulk_status_label->setText(
+			tr_text("PlayTape.Clips.BulkHint", "Ctrl+klik lub „Zaznacz wszystkie”."));
+	}
+	update_bulk_actions();
+}
+
+void ClipLibraryWidget::prune_selection()
+{
+	if (m_selected_ids.isEmpty()) {
+		update_bulk_actions();
+		return;
+	}
+	QSet<QString> visible;
+	for (const auto &clip : m_matching_clips) {
+		visible.insert(QString::fromStdString(clip.id));
+	}
+	m_selected_ids.intersect(visible);
+	update_bulk_actions();
+}
+
+void ClipLibraryWidget::update_bulk_actions()
+{
+	if (!m_bulk_bar || !m_bulk_count_label) {
+		return;
+	}
+	const int count = static_cast<int>(m_selected_ids.size());
+	m_bulk_count_label->setText(tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(count));
+	const bool has_selection = count > 0;
+	if (m_bulk_fav_btn) m_bulk_fav_btn->setEnabled(has_selection);
+	if (m_bulk_copy_btn) m_bulk_copy_btn->setEnabled(has_selection);
+	if (m_bulk_delete_btn) m_bulk_delete_btn->setEnabled(has_selection);
+	if (m_bulk_clear_btn) m_bulk_clear_btn->setEnabled(m_selection_mode);
+	if (m_bulk_select_all_btn) m_bulk_select_all_btn->setEnabled(!m_matching_clips.empty());
+	m_bulk_bar->setVisible(m_selection_mode);
+}
+
+int ClipLibraryWidget::set_favorite_selected_for_demo(bool favorite)
+{
+	std::vector<std::string> ids;
+	ids.reserve(static_cast<size_t>(m_selected_ids.size()));
+	for (const auto &id : m_selected_ids) {
+		if (core::ClipIndexManager::instance().get_clip_by_id(id.toStdString())) {
+			ids.push_back(id.toStdString());
+		}
+	}
+	const int changed = core::ClipIndexManager::instance().set_favorites(ids, favorite);
+	if (m_bulk_status_label) {
+		m_bulk_status_label->setText(
+			tr_text("PlayTape.Clips.BulkFavoriteDone", "Zaktualizowano ulubione: %1").arg(changed));
+	}
+	update_bulk_actions();
+	return changed;
+}
+
+void ClipLibraryWidget::on_bulk_favorite_clicked()
+{
+	std::vector<bool> favorites;
+	for (const auto &id : m_selected_ids) {
+		if (auto clip = core::ClipIndexManager::instance().get_clip_by_id(id.toStdString())) {
+			favorites.push_back(clip->is_favorite);
+		}
+	}
+	if (favorites.empty()) {
+		return;
+	}
+	const bool target = logic::bulk_favorite_target(favorites);
+	set_favorite_selected_for_demo(target);
+}
+
+int ClipLibraryWidget::copy_selected_files()
+{
+	QList<QUrl> urls;
+	int missing = 0;
+	for (const auto &id : m_selected_ids) {
+		auto clip = core::ClipIndexManager::instance().get_clip_by_id(id.toStdString());
+		if (!clip) {
+			++missing;
+			continue;
+		}
+		const QString path = QString::fromStdString(clip->file_path);
+		if (!QFileInfo::exists(path)) {
+			++missing;
+			continue;
+		}
+		urls.append(QUrl::fromLocalFile(path));
+	}
+	if (!urls.isEmpty()) {
+		auto *mime = new QMimeData();
+		mime->setUrls(urls);
+		QGuiApplication::clipboard()->setMimeData(mime);
+	}
+	if (m_bulk_status_label) {
+		m_bulk_status_label->setText(
+			tr_text("PlayTape.Clips.BulkCopyDone", "Skopiowano pliki: %1 (pominięto: %2)")
+				.arg(urls.size())
+				.arg(missing));
+	}
+	update_bulk_actions();
+	return urls.size();
+}
+
+void ClipLibraryWidget::on_bulk_copy_clicked()
+{
+	copy_selected_files();
+}
+
+void ClipLibraryWidget::on_bulk_delete_clicked()
+{
+	if (m_selected_ids.isEmpty()) {
+		return;
+	}
+
+	std::vector<logic::LibrarySelectionEntry> entries;
+	for (const auto &id : m_selected_ids) {
+		auto clip = core::ClipIndexManager::instance().get_clip_by_id(id.toStdString());
+		if (!clip) {
+			continue;
+		}
+		logic::LibrarySelectionEntry entry;
+		entry.id = clip->id;
+		entry.size_bytes = clip->file_size_bytes;
+		entry.file_exists = QFileInfo::exists(QString::fromStdString(clip->file_path));
+		entry.recycle_bin_accepts =
+			entry.file_exists &&
+			core::ClipIndexManager::recycle_bin_accepts(clip->file_path, clip->file_size_bytes);
+		entries.push_back(entry);
+	}
+	const auto plan = logic::plan_library_bulk_delete(entries);
+	if (plan.empty()) {
+		m_bulk_status_label->setText(
+			tr_text("PlayTape.Clips.BulkDeleteNothing", "Nie ma czego przenieść do Kosza."));
+		return;
+	}
+
+	const int total = static_cast<int>(plan.deletable_ids.size() + plan.missing_ids.size() +
+					   plan.not_recyclable_ids.size());
+	const auto answer = QMessageBox::question(
+		this, tr_text("PlayTape.Clips.BulkDeleteTitle", "Przenieść do Kosza?"),
+		tr_text("PlayTape.Clips.BulkDeleteText",
+			"Przenieść %1 klipów do Kosza?\nPliki trafią do Kosza systemowego; PlayTape nie usuwa ich trwale.")
+			.arg(total),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+	if (answer != QMessageBox::Yes) {
+		return;
+	}
+
+	std::vector<std::string> failed;
+	const int moved = core::ClipIndexManager::instance().delete_clips(plan.deletable_ids, &failed);
+
+	QSet<QString> keep;
+	for (const auto &id : plan.missing_ids) keep.insert(QString::fromStdString(id));
+	for (const auto &id : plan.not_recyclable_ids) keep.insert(QString::fromStdString(id));
+	for (const auto &id : failed) keep.insert(QString::fromStdString(id));
+	m_selected_ids = keep;
+	for (auto *card : m_card_widgets) {
+		if (card) {
+			card->set_selected(m_selected_ids.contains(QString::fromStdString(card->clip_id())));
+		}
+	}
+
+	const int skipped = static_cast<int>(plan.missing_ids.size() + plan.not_recyclable_ids.size() + failed.size());
+	m_bulk_status_label->setText(
+		tr_text("PlayTape.Clips.BulkDeleteDone", "Przeniesiono do Kosza: %1. Pominięto: %2.")
+			.arg(moved)
+			.arg(skipped));
+	update_bulk_actions();
+}
+
+void ClipLibraryWidget::set_selection_mode_for_demo(bool enabled)
+{
+	set_selection_mode(enabled);
+}
+
+void ClipLibraryWidget::select_all_matching_for_demo()
+{
+	on_bulk_select_all_clicked();
+}
+
 void ClipLibraryWidget::set_search_query_for_demo(const QString &text)
 {
 	if (m_search_input) {
@@ -869,6 +1206,8 @@ void ClipLibraryWidget::populate_fixture_clips_for_demo(int count)
 	for (int i = 0; i < limit; ++i) {
 		const auto &meta = m_matching_clips[i];
 		auto *card = new ClipCardWidget(meta, m_grid_container);
+		card->set_selection_mode(m_selection_mode);
+		card->set_selected(m_selected_ids.contains(QString::fromStdString(meta.id)));
 		m_card_widgets.push_back(card);
 	}
 

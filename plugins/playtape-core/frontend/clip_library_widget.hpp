@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QTimer>
+#include <QSet>
 #include <vector>
 #include <QPointer>
 
@@ -42,6 +43,12 @@ public:
 	bool verify_grid_geometries(QString *error_out = nullptr) const;
 	bool grab_preview_for_tour(const QString &path);
 
+	// UX-27 demo / acceptance helpers
+	void set_selection_mode_for_demo(bool enabled);
+	void select_all_matching_for_demo();
+	int selected_count_for_demo() const { return static_cast<int>(m_selected_ids.size()); }
+	int set_favorite_selected_for_demo(bool favorite);
+
 signals:
 	void capture_requested();
 	void play_clip_requested(const QString &file_path);
@@ -70,6 +77,13 @@ private slots:
 	void handle_show_folder_requested(const QString &file_path);
 	void handle_copy_path_requested(const QString &file_path);
 	void handle_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
+	void handle_selection_toggled(const QString &clip_id, bool selected);
+	void on_selection_mode_toggled(bool enabled);
+	void on_bulk_select_all_clicked();
+	void on_bulk_favorite_clicked();
+	void on_bulk_copy_clicked();
+	void on_bulk_delete_clicked();
+	void on_bulk_clear_clicked();
 
 private:
 	void setup_ui();
@@ -78,6 +92,10 @@ private:
 	void relayout_grid();
 	void clear_grid_layout(bool delete_widgets);
 	void prepare_previews();
+	void set_selection_mode(bool enabled);
+	void update_bulk_actions();
+	void prune_selection();
+	int copy_selected_files();
 
 	// Controls
 	QLabel *m_title_label = nullptr;
@@ -85,6 +103,19 @@ private:
 	QLabel *m_size_label = nullptr;
 	QPushButton *m_refresh_btn = nullptr;
 	QPushButton *m_open_folder_btn = nullptr;
+	QPushButton *m_select_mode_btn = nullptr;
+
+	// UX-27 bulk selection bar
+	QFrame *m_bulk_bar = nullptr;
+	QLabel *m_bulk_count_label = nullptr;
+	QLabel *m_bulk_status_label = nullptr;
+	QPushButton *m_bulk_select_all_btn = nullptr;
+	QPushButton *m_bulk_fav_btn = nullptr;
+	QPushButton *m_bulk_copy_btn = nullptr;
+	QPushButton *m_bulk_delete_btn = nullptr;
+	QPushButton *m_bulk_clear_btn = nullptr;
+	bool m_selection_mode = false;
+	QSet<QString> m_selected_ids;
 
 	QLineEdit *m_search_input = nullptr;
 	QPushButton *m_cat_all_btn = nullptr;

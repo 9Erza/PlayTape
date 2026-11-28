@@ -223,3 +223,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Zablokuj folder docelowy (ACL) i eksportuj: komunikat o braku praw do zapisu; po odblokowaniu retry konczy eksport.
 - [ ] Odlacz dysk/katalog sieciowy w trakcie eksportu: blad jest nazwany, nie ma tymczasowego pliku, oryginal zostaje.
 - [ ] Anuluj eksport i uruchom ponownie: brak duplikatow, brak plikow tymczasowych; EN/PL pokazuja krok i nastepny ruch.
+
+## UX-27 - Zaznaczanie i akcje zbiorcze w bibliotece (2026-11-28)
+- [ ] Kliknij 'Zaznacz' i wybierz kilka klipow (albo Ctrl+klik bez trybu): pasek pokazuje liczbe, karty maja fioletowa ramke i checkbox.
+- [ ] 'Zaznacz wszystkie' przy 300+ klipach zaznacza wszystkie, takze poza pierwsza strona; przewijanie nie gubi zaznaczenia.
+- [ ] 'Ulubione' dodaje wszystkie zaznaczone, a drugie klikniecie usuwa; aktywny filtr gry i pozycja listy pozostaja.
+- [ ] 'Kopiuj pliki' wkleja pliki w Eksploratorze/Discordzie; przy brakujacym pliku komunikat mowi, ile pominieto.
+- [ ] 'Do Kosza...' pokazuje liczbe, przenosi tylko pliki akceptowane przez Kosz, pomija brakujace i raportuje czesciowy blad.
+- [ ] 125% DPI: pasek akcji i checkboxy sa czytelne, nic nie jest uciete.

@@ -40,6 +40,7 @@ struct TourStep {
 	QString name;
 	std::function<void()> enter;
 	int settle_ms = 0; // 0 = kSettleMs
+	std::function<void()> exit; // called after the screenshot, before the next step
 };
 
 struct TourState {
@@ -191,6 +192,9 @@ void next_step(const std::shared_ptr<TourState> &state)
 				++state->saved;
 			}
 		}
+		if (current.exit) {
+			current.exit();
+		}
 		++state->step_index;
 		next_step(state);
 	});
@@ -214,6 +218,17 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 	QPointer<PlayTapeWorkspace> ws = workspace;
 	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
 	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }, 2200});
+	// UX-27: selection bar and card checkboxes; the exit callback restores the normal library.
+	state->steps.push_back({"clips-selected", [ws]() {
+					if (ws && ws->clip_library()) {
+						ws->clip_library()->set_selection_mode_for_demo(true);
+						ws->clip_library()->select_all_matching_for_demo();
+					}
+				}, 700, [ws]() {
+					if (ws && ws->clip_library()) {
+						ws->clip_library()->set_selection_mode_for_demo(false);
+					}
+				}});
 	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
 			       "settings-smartclips", "settings-application", "settings-diagnostics"};
 	for (int i = 0; i < 6; ++i) {

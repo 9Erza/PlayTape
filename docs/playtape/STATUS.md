@@ -56,6 +56,15 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-27 · [PR #102](https://github.com/9Erza/PlayTape/pull/102) · Biblioteka:
+  tryb zaznaczania (przycisk + Ctrl+klik), pasek akcji zbiorczych, ulubione jednym zapisem
+  indeksu, kopiowanie plików zaznaczonych klipów, przenoszenie do Kosza z planem, który
+  pomija brakujące pliki i te, których Kosz nie przyjmie; filtr i pozycja pozostają.
+  Testy: 320 klipów, brak plików, mieszane ulubione, 300-elementowy plan usuwania.
+  `agent-check.ps1 -Tour` GREEN (36 PNG, w tym `clips-selected`); testy 0 FAIL, locale OK.
+  Rzeczywisty Kosz przy 300 plikach, 125% DPI i praca na dysku sieciowym:
+  **NOT TESTED** (właściciel).
+
 - 2026-11-28 · UX-26 · [PR #101](https://github.com/9Erza/PlayTape/pull/101) · Odzyskiwanie
   po błędzie eksportu: klasyfikacja przyczyn (brak pliku, brak praw, pełny dysk, enkoder,
   ffmpeg, pusty wynik), komunikat o nieudanym kroku i następnym ruchu, przycisk „Spróbuj
