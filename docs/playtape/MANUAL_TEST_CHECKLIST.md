@@ -196,3 +196,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] **L-02a:** klip zapisany w grze ma nazwę „<gra> RRRR-MM-DD GG-mm-ss.mp4”.
 - [ ] **L-06:** edytor → „Discord (do 10 MB)” → plik < 10 MB, „Kopiuj plik” → Ctrl+V w Discordzie.
 - [ ] **D-01a:** gra spoza Steam/Epic (np. z własnego launchera) na pełnym ekranie → Alt+Tab do PlayTape → pytanie „Czy to gra?” → „To gra — nagrywaj” startuje bufor; przy następnym uruchomieniu gra wykrywana od razu. Pełnoekranowy film w przeglądarce nie powinien wywołać pytania (przeglądarki są wykluczone).
+
+## UX-22a - Ustawienia Nagrywanie i Aplikacja (2026-11-28)
+- [ ] 1280x720 i 1920x1080: formularz nie rozciąga się na całą szerokość, etykiety i pola są wyrównane, nic nie jest ucięte; nawigacja pozostaje widoczna.
+- [ ] 125% DPI: pola i przyciski są czytelne, brak nakładania się tekstów.
+- [ ] Klawiatura: Tab przechodzi przez wszystkie pola, fokus jest widoczny, przyciski dają się aktywować Enterem.
+- [ ] EN/PL: wszystkie nowe podpowiedzi i etykiety są przetłumaczone.
+- [ ] Nagrywanie: długość bufora i folder są przed sekcją enkodera; zmiana folderu działa od razu, zmiana długości w trakcie gry pokazuje podpowiedź o odroczeniu.
