@@ -354,7 +354,8 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	auto *btn_q_cam = new QPushButton(tr_text("PlayTape.Studio.AddCamera", "+ Kamera"), m_sources_empty_card);
 	btn_q_cam->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_cam, &QPushButton::clicked, this, [this]() { add_quick_source("dshow_input", "Kamera"); });
+	btn_q_cam->setObjectName("PlayTapeStudioAddCamera");
+	connect(btn_q_cam, &QPushButton::clicked, this, [this]() { add_camera_or_overlay(false); });
 	quick_grid->addWidget(btn_q_cam, 1, 1);
 
 	auto *btn_q_img = new QPushButton(tr_text("PlayTape.Studio.AddImage", "+ Obraz"), m_sources_empty_card);
@@ -371,8 +372,8 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	btn_q_overlay->setProperty("class", "PlayTapeSecondaryBtn");
 	btn_q_overlay->setToolTip(
 		tr_text("PlayTape.Studio.AddOverlayTip", "Dodaj nakładkę z adresu URL (Browser Source)"));
-	connect(btn_q_overlay, &QPushButton::clicked, this,
-		[this]() { add_quick_source("browser_source", tr_text("PlayTape.Studio.OverlayName", "Nakładka")); });
+	btn_q_overlay->setObjectName("PlayTapeStudioAddOverlay");
+	connect(btn_q_overlay, &QPushButton::clicked, this, [this]() { add_camera_or_overlay(true); });
 	quick_grid->addWidget(btn_q_overlay, 3, 0, 1, 2);
 
 	empty_layout->addLayout(quick_grid);

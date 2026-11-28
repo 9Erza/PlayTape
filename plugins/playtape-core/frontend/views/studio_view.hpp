@@ -55,6 +55,7 @@ public:
 
 signals:
 	void source_list_changed();
+	void source_add_failed(const QString &message);
 	void aspect_mode_applied(int index);
 	void profile_index_changed(int index);
 	void profile_save_requested();
@@ -85,6 +86,7 @@ signals:
 
 private:
 	void add_quick_source(const QString &id, const QString &name);
+	void add_camera_or_overlay(bool overlay);
 
 	QComboBox *m_profile_combo = nullptr;
 	QComboBox *m_scene_combo = nullptr;
