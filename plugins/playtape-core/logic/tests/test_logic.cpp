@@ -354,6 +354,16 @@ static void test_grid_layout()
 	fit = fit_grid(556, 270, 16, 40); // 2 * 270 + 16 = 556
 	PT_CHECK(fit.columns == 2 && fit.spacing == 16);
 	std::cout << "[PASS] logic: clip grid fit (L-08a)" << std::endl;
+
+	PT_CHECK(date_group_for_days_ago(0) == DateGroup::Today);
+	PT_CHECK(date_group_for_days_ago(-2) == DateGroup::Today);
+	PT_CHECK(date_group_for_days_ago(1) == DateGroup::Yesterday);
+	PT_CHECK(date_group_for_days_ago(2) == DateGroup::LastWeek);
+	PT_CHECK(date_group_for_days_ago(6) == DateGroup::LastWeek);
+	PT_CHECK(date_group_for_days_ago(7) == DateGroup::LastMonth);
+	PT_CHECK(date_group_for_days_ago(30) == DateGroup::LastMonth);
+	PT_CHECK(date_group_for_days_ago(31) == DateGroup::Older);
+	std::cout << "[PASS] logic: library date groups (L-08b)" << std::endl;
 }
 
 static void test_session_summary()

@@ -1,6 +1,7 @@
 #include "clip_library_widget.hpp"
 #include "delete_clip_dialog.hpp"
 #include "icon_helper.hpp"
+#include "tr_text.hpp"
 #include "../core/logger.hpp"
 
 #include <obs-frontend-api.h>
@@ -18,6 +19,9 @@
 #include <QMessageBox>
 #include <QInputDialog>
 #include <QResizeEvent>
+#include <QDate>
+#include <QDateTime>
+#include <QLabel>
 #include <cmath>
 
 namespace playtape::frontend {
@@ -561,7 +565,6 @@ void ClipLibraryWidget::relayout_grid()
 	// L-08a: spread the columns over the whole width (no empty strip on the right).
 	const auto fit = logic::fit_grid(avail_w - 4, card_w, spacing, 40);
 	int cols = fit.columns;
-	int rows = (static_cast<int>(m_card_widgets.size()) + cols - 1) / cols;
 
 	// Recreate QGridLayout to completely reset rowCount and row heights
 	delete m_grid_layout;
@@ -575,20 +578,66 @@ void ClipLibraryWidget::relayout_grid()
 		container_layout->insertLayout(0, m_grid_layout);
 	}
 
-	for (int r = 0; r < rows; ++r) {
-		m_grid_layout->setRowMinimumHeight(r, card_h);
-	}
 	for (int c = 0; c < cols; ++c) {
 		m_grid_layout->setColumnMinimumWidth(c, card_w);
 	}
 
-	for (size_t i = 0; i < m_card_widgets.size(); ++i) {
-		int row = static_cast<int>(i) / cols;
-		int col = static_cast<int>(i) % cols;
-		m_grid_layout->addWidget(m_card_widgets[i], row, col, Qt::AlignTop | Qt::AlignLeft);
+	// L-08b: when sorted by date, start a new row with a section header for each day group.
+	for (const auto &header : m_group_headers) {
+		if (header) {
+			header->deleteLater();
+		}
 	}
+	m_group_headers.clear();
+	const int sort_mode = m_sort_combo ? m_sort_combo->currentData().toInt() : -1;
+	const bool group_by_date = sort_mode == static_cast<int>(core::ClipSortMode::NewestFirst) ||
+				   sort_mode == static_cast<int>(core::ClipSortMode::OldestFirst);
+	const QDate today = QDate::currentDate();
+	const int header_h = 34;
 
-	int total_h = rows * card_h + std::max(0, rows - 1) * spacing + 60;
+	int row = 0;
+	int col = 0;
+	int card_rows = 0;
+	int header_rows = 0;
+	int last_group = -1;
+	for (size_t i = 0; i < m_card_widgets.size(); ++i) {
+		if (group_by_date) {
+			const QDate day = QDateTime::fromSecsSinceEpoch(m_card_widgets[i]->metadata().created_at).date();
+			const int group = static_cast<int>(logic::date_group_for_days_ago(day.daysTo(today)));
+			if (group != last_group) {
+				if (col != 0) {
+					++row;
+					col = 0;
+				}
+				static const char *keys[] = {"PlayTape.Clips.GroupToday", "PlayTape.Clips.GroupYesterday",
+							     "PlayTape.Clips.GroupWeek", "PlayTape.Clips.GroupMonth",
+							     "PlayTape.Clips.GroupOlder"};
+				static const char *fallbacks[] = {"Dziś", "Wczoraj", "Ostatnie 7 dni", "Ostatnie 30 dni",
+								  "Wcześniej"};
+				auto *header = new QLabel(tr_text(keys[group], fallbacks[group]), m_grid_container);
+				header->setStyleSheet("color: #F5F6FC; font-size: 15px; font-weight: 800; padding: 6px 2px 0 2px;");
+				header->setFixedHeight(header_h);
+				m_grid_layout->addWidget(header, row, 0, 1, cols, Qt::AlignLeft | Qt::AlignBottom);
+				m_grid_layout->setRowMinimumHeight(row, header_h);
+				m_group_headers.push_back(header);
+				++header_rows;
+				++row;
+				last_group = group;
+			}
+		}
+		if (col == 0) {
+			m_grid_layout->setRowMinimumHeight(row, card_h);
+			++card_rows;
+		}
+		m_grid_layout->addWidget(m_card_widgets[i], row, col, Qt::AlignTop | Qt::AlignLeft);
+		if (++col >= cols) {
+			col = 0;
+			++row;
+		}
+	}
+	const int rows = card_rows + header_rows;
+
+	int total_h = card_rows * card_h + header_rows * header_h + std::max(0, rows - 1) * spacing + 60;
 	m_grid_container->setMinimumHeight(total_h);
 	m_grid_container->updateGeometry();
 	m_grid_layout->activate();

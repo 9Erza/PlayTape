@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-08b · PR #45 · biblioteka klipów: przy sortowaniu po dacie siatka ma nagłówki sekcji „Dziś”, „Wczoraj”,
+  „Ostatnie 7 dni”, „Ostatnie 30 dni”, „Wcześniej” (`logic::date_group_for_days_ago`, test). `--ui-tour` złapał crash
+  przy pierwszej wersji (nagłówki kasowane przez `clear_grid_layout`, potem `deleteLater` na wiszącym wskaźniku) —
+  naprawione przez `QPointer` przed scaleniem · skompilowane: **tak**, testy 0 FAIL, logic PASS; `--ui-tour` przechodzi,
+  zrzut `screenshots/2026-11-28_clips_1920_groups.png` · test właściciela: nie wymaga
+
 - 2026-11-28 · REL-04b · PR #44 · usunięte (audyt U-2): `verify_package_authenticity` (przepuszczała tokeny
   `SIG_PLAYTAPE_*` i dowolnego podpisanego wydawcę), `validate_zip_structure`, `prepare_portable_update`,
   `rollback_portable_update`, lokalne `check_for_updates` i przycisk „Aktualizuj teraz” (−~240 linii, bez `wintrust`).

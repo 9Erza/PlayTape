@@ -157,7 +157,8 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | ED-01b | Edytor: zoom osi czasu kółkiem, szacowany rozmiar wyniku na żywo | P1 | M | ED-01a |
 | ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
-| ⬜ | L-08b | Biblioteka: grupy „Dziś / Wczoraj / Wcześniej” lub po grze, ikony gier | P1 | M | L-08a |
+| ✅ | L-08b | Biblioteka: nagłówki „Dziś / Wczoraj / Ostatnie 7 dni / 30 dni / Wcześniej” przy sortowaniu po dacie (PR #45) | P1 | M | L-08a |
+| ⬜ | L-08c | Biblioteka: ikony gier (z exe przez `SHGetFileInfoW` lub katalogu Steam) na kartach i w filtrze | P2 | M | L-08b |
 | 🧪 | UX-12 | Toast „Klip zapisany” nad grą bez kradzieży fokusu, przełącznik w Ustawieniach (PR #40; zrzut toastu OK, w grze NOT TESTED) | P1 | M | — |
 | ⬜ | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze | P1 | M | L-06 |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
