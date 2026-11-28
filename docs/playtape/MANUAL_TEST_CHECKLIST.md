@@ -36,6 +36,7 @@
 | **Wykrywanie nieznanych gier** | D-01a | Gra spoza Steam/Epic w pełnym ekranie; YouTube w przeglądarce na pełnym ekranie | Gra wykryta (lub propozycja „To gra”); przeglądarka **nie** |
 | **Duża biblioteka** | L-01 | Folder z ≥ 300 klipami, pierwsze otwarcie Klipów | UI reaguje od razu, metadane doczytują się stopniowo |
 | **Oznacz moment** | UX-13 | W grze Ctrl+F8, po ~10 s Alt+0 (zapis), otwórz klip w edytorze | Toast „Moment oznaczony”; na osi fioletowy znacznik ~10 s przed końcem; klik w znacznik nic nie psuje |
+| **Sygnały błędów** | N-01, N-02 | Zatrzymaj bufor i naciśnij Alt+0 w grze; zminimalizuj grę na dłużej niż kilka sekund | Dźwięk błędu + toast „Nie udało się zapisać klipu”; przy utracie obrazu toast „Utracono obraz gry” (raz na minutę) |
 | **FPS / frametime** | P-01 | Metoda z `M5B_REAL_WORLD_STABILITY.md`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
 | **Wariant slim** | B-01 | Porównaj paczkę pełną i slim | Rozmiar paczki, RAM w idle, czas startu → `STATUS.md` |
 

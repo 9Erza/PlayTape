@@ -16,7 +16,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | # | ID | Zadanie (krótko) | Rozmiar | Gotowe, gdy |
 |---|---|---|---|---|
 | 1 | ~~N-01~~ ✅ PR #78 | Nieudany zapis powtórki → dźwięk błędu + toast/tray (`notify_replay_error` z `ReplayController`) | S | test: odrzucony/timeout zapis w trybie testowym wywołuje powiadomienie (licznik/typ), klucze EN/PL |
-| 2 | N-02 | Utrata przechwytywania → `notify_capture_lost` (debounce 60 s) | S | test w `test_capture_state.cpp`; brak powiadomień przy normalnym wyjściu z gry |
+| 2 | ~~N-02~~ ✅ PR #79 | Utrata przechwytywania → `notify_capture_lost` (debounce 60 s) | S | test w `test_capture_state.cpp`; brak powiadomień przy normalnym wyjściu z gry |
 | 3 | DEV-01 | „Doktor kompozycji” tylko w buildzie `PLAYTAPE_DEV_TOOLS` (skrót i menu znikają w zwykłym) | S | zwykły build bez `composition_doctor.cpp`; dev build kompiluje się |
 | 4 | SC-07 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; instalator usuwa przy deinstalacji | S | test z katalogiem tymczasowym; wpis w `.iss` |
 | 5 | UX-15a | Strona Skróty przy 1280×720: przycięta prawa kolumna i przycisk „Przywróć” | S | zrzut `1280x720_05_settings-hotkeys.png` bez przycięć |
@@ -198,7 +198,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ✅ | CL-01 | Usunięcie martwego kodu w `playtape-core` (28 metod bez wywołań) (PR #75) | P2 | S | — |
 | ✅ | CL-02 | Usunięte pozostałości CI/zasad projektu OBS, stare raporty w `docs/playtape/archive/`, brak twardych ścieżek do folderu repo (PR #76) | P2 | S | — |
 | 🧪 | N-01 | Nieudany zapis powtórki (odrzucony, wyjątek, timeout OBS) → dźwięk błędu, toast „Nie udało się zapisać klipu” nad grą, tray (PR #78; w grze NOT TESTED) | P1 | S | — |
-| ⬜ | N-02 | Utrata przechwytywania w trakcie gry: podłączyć `notify_capture_lost` do `CaptureStateManager` (z debounce), test w trybie testowym | P2 | S | — |
+| 🧪 | N-02 | Utrata działającego przechwytywania w grze → dźwięk błędu, toast „Utracono obraz gry”, tray (debounce 60 s; nie przy grze, która nigdy się nie podłączyła) (PR #79; w grze NOT TESTED) | P2 | S | — |
 | ⬜ | SC-07 | Wyłączenie Smart Clips dla CS2 / odinstalowanie: usuwać `gamestate_integration_playtape.cfg` (`CS2GameEventProvider::uninstall_gsi_config`, dziś nieużywane); instalator: krok usuwania | P2 | S | — |
 | ⬜ | UX-15a | Strona Skróty przy 1280×720 przycina prawą kolumnę i przycisk „Przywróć” (widać w `--ui-tour`) | P2 | S | — |
 | ⬜ | REL-08 | Wersja 0.19.0 + paczki portable/instalator + `verify-package.ps1` (bez deklarowania testów w grze) | P1 | S | — |

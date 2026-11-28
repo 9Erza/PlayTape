@@ -127,6 +127,7 @@ public:
 	// Test mode (bypasses direct Win32 / OBS graphics hooks)
 	void set_test_mode(bool test) { test_mode_ = test; }
 	bool is_test_mode() const { return test_mode_; }
+	void reset_capture_lost_debounce() { last_capture_lost_notify_s_ = 0; } // tests (N-02)
 
 	// Manual state injection for unit testing
 	void inject_state(CaptureState state, uint32_t width, uint32_t height, const std::string &diag);
@@ -162,6 +163,9 @@ private:
 
 	std::atomic<bool> initialized_{false};
 	bool test_mode_ = false;
+	// N-02: capture worked earlier in this game session, then failed -> tell the user (60 s debounce).
+	bool had_capture_this_session_ = false;
+	int64_t last_capture_lost_notify_s_ = 0;
 
 	mutable std::recursive_mutex mutex_;
 	CaptureStatus status_;
