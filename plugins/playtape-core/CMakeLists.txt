@@ -70,6 +70,8 @@ target_sources(
     core/diagnostic_bundle_service.cpp
     core/update_manager.hpp
     core/update_manager.cpp
+    core/release_check.hpp
+    core/release_check.cpp
     core/game_event.hpp
     core/highlight_rules.hpp
     core/highlight_rules.cpp

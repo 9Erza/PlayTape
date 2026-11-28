@@ -58,6 +58,8 @@ struct ConfigData {
 	// Safe Updates & Production Diagnostics (M4-A)
 	std::string update_channel = "stable";
 	std::string custom_update_manifest_path;
+	bool update_check_on_start = false;   // REL-04 / DEC-6: opt-in, notification only
+	int64_t last_update_check_unix = 0;
 
 	// Smart Clips & Automatic Highlights (M4-B)
 	bool smart_clips_enabled = false;            // Default false (strictly opt-in)

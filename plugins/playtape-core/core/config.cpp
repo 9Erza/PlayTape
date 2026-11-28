@@ -134,6 +134,8 @@ bool Config::load()
 		data_.update_channel = "stable";
 	}
 	data_.custom_update_manifest_path = obs_data_get_string(data, "custom_update_manifest_path");
+	data_.update_check_on_start = obs_data_get_bool(data, "update_check_on_start");
+	data_.last_update_check_unix = obs_data_get_int(data, "last_update_check_unix");
 
 	// Smart Clips (M4-B)
 	data_.smart_clips_enabled = obs_data_get_bool(data, "smart_clips_enabled");
@@ -278,6 +280,8 @@ bool Config::save() const
 	obs_data_set_bool(data, "close_action_prompted", data_.close_action_prompted);
 	obs_data_set_string(data, "update_channel", data_.update_channel.c_str());
 	obs_data_set_string(data, "custom_update_manifest_path", data_.custom_update_manifest_path.c_str());
+	obs_data_set_bool(data, "update_check_on_start", data_.update_check_on_start);
+	obs_data_set_int(data, "last_update_check_unix", data_.last_update_check_unix);
 
 	// Smart Clips (M4-B)
 	obs_data_set_bool(data, "smart_clips_enabled", data_.smart_clips_enabled);

@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · REL-04 · PR #42 · aktualizacje = tylko powiadomienie (DEC-6): `core/release_check.*` pyta GitHub Releases
+  (`releases/latest`, `QNetworkAccessManager`, timeout 10 s, ogólny User-Agent), porównuje wersję i pokazuje link do strony
+  wydania; nic nie pobiera ani nie instaluje. Ustawienia → Aktualizacje: przełącznik „Sprawdzaj przy starcie (raz
+  dziennie)” **domyślnie wyłączony**, przycisk „Sprawdź aktualizacje”, „Otwórz stronę wydania”; ukryty wybór kanału i
+  przycisk instalacji; status startowy „nie sprawdzano” zamiast nieprawdziwego „aplikacja jest aktualna”. `PRIVACY.md`
+  zaktualizowane · skompilowane: **tak**, testy 0 FAIL (parser + tagi) · zapytanie sieciowe **NOT TESTED** (repo
+  prywatne zwraca 404 → komunikat „brak publicznego wydania”). Usunięcie martwego instalatora: REL-04b
+
 - 2026-11-28 · UX-02 · PR #41 · kreator pierwszego uruchomienia (`frontend/first_run_wizard.*`): 1) skrót zapisu z
   wykrywaniem kolizji, 2) mikrofon (urządzenie) i dźwięk systemu z ostrzeżeniem o podwójnym dźwięku, 3) folder klipów i
   długość bufora, 4) jakość Lekka/Standard/Wysoka (`logic::preset_output`, testy) w H.264 (DEC-1). Kreator tylko zbiera

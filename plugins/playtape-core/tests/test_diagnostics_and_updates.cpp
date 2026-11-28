@@ -8,6 +8,7 @@
 #include "../core/crash_recovery_manager.hpp"
 #include "../core/diagnostic_bundle_service.hpp"
 #include "../core/update_manager.hpp"
+#include "../core/release_check.hpp"
 #include "../core/config.hpp"
 #include "../core/path_utils.hpp"
 #include "../core/clip_index_manager.hpp"
@@ -280,8 +281,32 @@ void test_update_manager()
 	std::cout << "[PASS] PlayTapeUpdateManager semver, downgrade rejection, manifest parser & safety locks" << std::endl;
 }
 
+static void test_release_check()
+{
+	using namespace playtape::core;
+	PT_CHECK(normalize_release_tag("v0.19.0") == "0.19.0");
+	PT_CHECK(normalize_release_tag(" V1.2.3-m6 ") == "1.2.3-m6");
+	PT_CHECK(normalize_release_tag("0.18.2") == "0.18.2");
+
+	ReleaseInfo info;
+	std::string err;
+	const QByteArray ok = R"({"tag_name":"v99.0.0","html_url":"https://github.com/9Erza/PlayTape/releases/tag/v99.0.0",
+		"name":"PlayTape 99","published_at":"2027-01-01T00:00:00Z","draft":false,"prerelease":false})";
+	PT_CHECK(parse_github_release(ok, info, err));
+	PT_CHECK(info.version == "99.0.0");
+	PT_CHECK(info.url == "https://github.com/9Erza/PlayTape/releases/tag/v99.0.0");
+	PT_CHECK(PlayTapeUpdateManager::is_newer_version(info.version, 0, "0.18.2-m5f", 1));
+
+	PT_CHECK(!parse_github_release(R"({"tag_name":"v1.0.0","html_url":"https://github.com/x","prerelease":true})", info, err));
+	PT_CHECK(!parse_github_release(R"({"tag_name":"v1.0.0","html_url":"https://evil.example/x"})", info, err));
+	PT_CHECK(!parse_github_release("not json", info, err));
+	PT_CHECK(!parse_github_release(R"({"message":"Not Found"})", info, err));
+	std::cout << "[PASS] REL-04 GitHub release parsing (notification-only update check)" << std::endl;
+}
+
 void run_diagnostics_and_updates_tests()
 {
+	test_release_check();
 	std::cout << "\n==========================================" << std::endl;
 	std::cout << "Starting M4-A Diagnostics & Updates Unit Tests" << std::endl;
 	std::cout << "==========================================" << std::endl;

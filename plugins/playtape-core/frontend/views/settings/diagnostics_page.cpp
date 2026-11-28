@@ -4,9 +4,12 @@
 #include "core/playtape_version.hpp"
 #include "core/recording_diagnostics.hpp"
 #include "core/update_manager.hpp"
+#include "core/config.hpp"
+#include "core/release_check.hpp"
 #include "frontend/diagnostic_export_dialog.hpp"
 #include "frontend/tr_text.hpp"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
@@ -34,7 +37,7 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 
 	auto *desc = new QLabel(
 		tr_text("PlayTape.Settings.DiagDesc",
-			"Zarządzanie wersją PlayTape, kanałami aktualizacji, diagnostyką 5 domen przechwytywania oraz bezpiecznym eksportem logów."),
+			"Wersja PlayTape i sprawdzanie aktualizacji (tylko powiadomienie), diagnostyka przechwytywania w 5 obszarach i bezpieczny eksport logów."),
 		this);
 	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
 	layout->addWidget(desc);
@@ -44,6 +47,7 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	auto *channel_lbl = new QLabel(tr_text("PlayTape.Settings.ChannelLabel", "Kanał aktualizacji:"), this);
 	channel_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 130px;");
 	upd_row->addWidget(channel_lbl);
+	channel_lbl->setVisible(false); // REL-04: one channel (GitHub Releases), no channel picker
 
 	m_update_channel_combo = new QComboBox(this);
 	m_update_channel_combo->addItem(
@@ -56,24 +60,35 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	connect(m_update_channel_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
 		&DiagnosticsSettingsPage::on_update_channel_changed);
 	upd_row->addWidget(m_update_channel_combo, 1);
+	m_update_channel_combo->setVisible(false);
+	m_update_on_start_check = new QCheckBox(
+		tr_text("PlayTape.Update.OnStart", "Sprawdzaj przy starcie (raz dziennie, tylko powiadomienie)"), this);
+	m_update_on_start_check->setChecked(Config::instance().data().update_check_on_start);
+	connect(m_update_on_start_check, &QCheckBox::toggled, this,
+		[](bool on) { Config::instance().update([&](ConfigData &d) { d.update_check_on_start = on; }); });
+	upd_row->addWidget(m_update_on_start_check, 1);
 
 	m_check_updates_btn = new QPushButton(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"), this);
 	m_check_updates_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_check_updates_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_check_updates_clicked);
 	upd_row->addWidget(m_check_updates_btn);
 
-	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Settings.ApplyUpdate", "Aktualizuj teraz"), this);
-	m_apply_update_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_apply_update_btn->setEnabled(false);
+	// REL-04: no in-app installation; the button only opens the release page in the browser.
+	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Update.OpenRelease", "Otwórz stronę wydania"), this);
+	m_apply_update_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_apply_update_btn->setVisible(false);
-	m_apply_update_btn->setStyleSheet("background-color: #22c55e; border-color: #16a34a;");
-	connect(m_apply_update_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_apply_update_clicked);
+	connect(m_apply_update_btn, &QPushButton::clicked, this, [this]() {
+		if (!m_release_url.isEmpty()) QDesktopServices::openUrl(QUrl(m_release_url));
+	});
+	connect(&core::ReleaseChecker::instance(), &core::ReleaseChecker::finished, this,
+		&DiagnosticsSettingsPage::show_release_check_result);
 	upd_row->addWidget(m_apply_update_btn);
 
 	layout->addLayout(upd_row);
 
 	m_update_status_lbl = new QLabel(
-		QString("Aktualna wersja: PlayTape %1 (%2) • Aplikacja jest aktualna").arg(playtape::version(), playtape::commit_hash()),
+		tr_text("PlayTape.Update.NotChecked", "Wersja PlayTape %1 (%2) • nie sprawdzano aktualizacji")
+			.arg(playtape::version(), playtape::commit_hash()),
 		this);
 	m_update_status_lbl->setStyleSheet(
 		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
@@ -150,43 +165,35 @@ void DiagnosticsSettingsPage::on_update_channel_changed(int index)
 	m_apply_update_btn->setEnabled(false);
 }
 
-void DiagnosticsSettingsPage::on_check_updates_clicked()
+void DiagnosticsSettingsPage::show_release_check_result(int result, const QString &version, const QString &url,
+							 const QString &message)
 {
-	m_check_updates_btn->setEnabled(false);
-	m_check_updates_btn->setText("Sprawdzanie...");
-
-	core::UpdateManifest manifest;
-	std::string status_msg;
-	auto status = core::PlayTapeUpdateManager::instance().check_for_updates("", manifest, status_msg);
-
 	m_check_updates_btn->setEnabled(true);
 	m_check_updates_btn->setText(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"));
-
-	if (status == core::UpdateCheckStatus::UpdateAvailable) {
-		m_update_status_lbl->setStyleSheet(
-			"background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
-		m_update_status_lbl->setText(QString("Dostępna nowa wersja: PlayTape %1 (%2 MB)! %3")
-						     .arg(QString::fromStdString(manifest.version),
-							  QString::number(manifest.portable_package.size_bytes / (1024 * 1024)),
-							  QString::fromStdString(manifest.changelog_pl)));
-		m_apply_update_btn->setVisible(true);
-		m_apply_update_btn->setEnabled(true);
-	} else if (status == core::UpdateCheckStatus::UpToDate) {
-		m_update_status_lbl->setStyleSheet(
-			"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-		m_update_status_lbl->setText(
-			QString("PlayTape %1 jest aktualny. Brak nowszych wersji w wybranym kanale (%2).")
-				.arg(playtape::version(), m_update_channel_combo->currentText()));
-		m_apply_update_btn->setVisible(false);
-		m_apply_update_btn->setEnabled(false);
+	m_release_url = url;
+	const bool newer = result == static_cast<int>(core::ReleaseCheckResult::NewerAvailable);
+	m_apply_update_btn->setVisible(newer);
+	if (newer) {
+		m_update_status_lbl->setText(tr_text("PlayTape.Update.Newer", "Dostępna nowa wersja: %1 (masz %2).")
+						     .arg(version, playtape::version()));
+	} else if (result == static_cast<int>(core::ReleaseCheckResult::UpToDate)) {
+		m_update_status_lbl->setText(tr_text("PlayTape.Update.UpToDate", "Masz najnowszą wersję (%1).")
+						     .arg(playtape::version()));
+	} else if (message == "no-public-release") {
+		m_update_status_lbl->setText(tr_text("PlayTape.Update.NoRelease",
+						     "Brak publicznego wydania do porównania (repozytorium prywatne lub brak wydań)."));
 	} else {
-		m_update_status_lbl->setStyleSheet(
-			"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #cbd5e1; font-size: 11px;");
-		m_update_status_lbl->setText(QString::fromStdString(
-			status_msg.empty() ? "System jest aktualny (PlayTape " + std::string(playtape::version()) + ")" : status_msg));
-		m_apply_update_btn->setVisible(false);
-		m_apply_update_btn->setEnabled(false);
+		m_update_status_lbl->setText(
+			tr_text("PlayTape.Update.Failed", "Nie udało się sprawdzić aktualizacji: %1").arg(message));
 	}
+}
+
+void DiagnosticsSettingsPage::on_check_updates_clicked()
+{
+	// REL-04: GitHub Releases, notification only (the old local-manifest installer is no longer reachable).
+	m_check_updates_btn->setEnabled(false);
+	m_check_updates_btn->setText(tr_text("PlayTape.Update.Checking", "Sprawdzanie..."));
+	core::ReleaseChecker::instance().check_now();
 }
 
 void DiagnosticsSettingsPage::on_apply_update_clicked()

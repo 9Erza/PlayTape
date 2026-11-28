@@ -3,6 +3,7 @@
 #include "frontend/ui_tour.hpp"
 #include "frontend/overlay_toast.hpp"
 #include "frontend/first_run_wizard.hpp"
+#include "core/release_check.hpp"
 #include "playtape/logic/quality_preset.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
@@ -609,6 +610,18 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 				}
 			}
 		});
+	}
+
+	if (!args.contains("--ui-tour") && core::ReleaseChecker::instance().should_check_on_start()) {
+		// REL-04 / DEC-6: opt-in, at most once a day, notification only.
+		QObject::connect(&core::ReleaseChecker::instance(), &core::ReleaseChecker::finished,
+				 [](int result, const QString &version, const QString &url, const QString &) {
+					 if (result == static_cast<int>(core::ReleaseCheckResult::NewerAvailable)) {
+						 core::NotificationManager::instance().notify_update_available(
+							 version.toStdString(), url.toStdString());
+					 }
+				 });
+		QTimer::singleShot(15000, []() { core::ReleaseChecker::instance().check_now(); });
 	}
 
 	if (!args.contains("--ui-tour") && !Config::instance().data().first_run_completed) {
@@ -3528,6 +3541,10 @@ void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, cons
 		switch_tab(WorkspaceTab::Clips);
 		if (!target_path.isEmpty() && m_clip_editor_widget) {
 			open_clip_editor(target_path);
+		}
+	} else if (action_type == "update_available") {
+		if (target_path.startsWith("https://github.com/")) {
+			QDesktopServices::openUrl(QUrl(target_path));
 		}
 	} else if (action_type == "session_summary") {
 		switch_tab(WorkspaceTab::Clips); // S-01: newest clips are first in the library
