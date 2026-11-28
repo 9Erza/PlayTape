@@ -77,7 +77,7 @@ void ClipCardWidget::setup_ui()
 	auto *top_overlay = new QHBoxLayout();
 	top_overlay->setContentsMargins(6, 6, 6, 0);
 
-	m_export_badge = new QLabel("EKSPORT", m_thumb_container);
+	m_export_badge = new QLabel(tr_text("PlayTape.Clips.ExportBadge", "EKSPORT"), m_thumb_container);
 	m_export_badge->setStyleSheet(
 		"background-color: rgba(0, 229, 255, 0.85);"
 		"color: #081318;"
@@ -107,7 +107,7 @@ void ClipCardWidget::setup_ui()
 	m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8390A5")));
 	m_fav_btn->setFixedSize(26, 26);
 	m_fav_btn->setCursor(Qt::PointingHandCursor);
-	m_fav_btn->setToolTip("Dodaj do ulubionych");
+	m_fav_btn->setToolTip(tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych"));
 	m_fav_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: rgba(13, 16, 23, 0.75);"
@@ -217,7 +217,7 @@ void ClipCardWidget::setup_ui()
 	connect(m_play_btn, &QPushButton::clicked, this, &ClipCardWidget::on_play_clicked);
 	btn_row->addWidget(m_play_btn, 1);
 
-	m_edit_btn = new QPushButton("Edytuj", this);
+	m_edit_btn = new QPushButton(tr_text("PlayTape.Clips.Edit", "Edytuj"), this);
 	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#E2E8F0")));
 	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_edit_btn->setFixedHeight(30);
@@ -336,7 +336,7 @@ void ClipCardWidget::refresh_display()
 			"  border: 1px solid #FACC15;"
 			"}"
 		);
-		m_fav_btn->setToolTip("Dodaj do ulubionych");
+		m_fav_btn->setToolTip(tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych"));
 	}
 
 	// Thumbnail

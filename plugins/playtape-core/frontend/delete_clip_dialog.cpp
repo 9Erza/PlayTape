@@ -60,7 +60,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	title_lbl->setStyleSheet("font-size: 16px; font-weight: 800; color: #F5F6FC;");
 	title_box->addWidget(title_lbl);
 
-	auto *sub_lbl = new QLabel("Plik zostanie bezpiecznie przeniesiony do systemowego Kosza Windows.", this);
+	auto *sub_lbl = new QLabel(tr_text("PlayTape.DeleteClip.Sub", "Plik zostanie bezpiecznie przeniesiony do systemowego Kosza Windows."), this);
 	sub_lbl->setStyleSheet("font-size: 11px; color: #8995A9;");
 	sub_lbl->setWordWrap(true);
 	title_box->addWidget(sub_lbl);
@@ -83,7 +83,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	det_layout->setContentsMargins(0, 0, 0, 0);
 	det_layout->setSpacing(6);
 
-	auto *clip_name_lbl = new QLabel(QString("<b>Klip:</b> %1").arg(clip_title), details_card);
+	auto *clip_name_lbl = new QLabel(QString(tr_text("PlayTape.DeleteClip.Clip", "<b>Klip:</b> %1")).arg(clip_title), details_card);
 	clip_name_lbl->setStyleSheet("color: #F5F6FC; font-size: 12px;");
 	clip_name_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_name_lbl);
@@ -100,7 +100,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	btn_row->setSpacing(10);
 	btn_row->addStretch(1);
 
-	auto *cancel_btn = new QPushButton("Anuluj", this);
+	auto *cancel_btn = new QPushButton(tr_text("PlayTape.NoSources.Cancel", "Anuluj"), this);
 	cancel_btn->setFixedHeight(36);
 	cancel_btn->setStyleSheet(
 		"QPushButton {"

@@ -41,7 +41,7 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	m_reason_label->setStyleSheet("color: #e2e8f0; font-size: 12px;");
 	layout->addWidget(m_reason_label);
 
-	auto *bc_hdr = new QLabel("Ostatnie zarejestrowane operacje (Breadcrumbs):", this);
+	auto *bc_hdr = new QLabel(tr_text("PlayTape.Crash.Breadcrumbs", "Ostatnie zarejestrowane operacje (Breadcrumbs):"), this);
 	bc_hdr->setStyleSheet("font-weight: 600; color: #94a3b8; font-size: 11px;");
 	layout->addWidget(bc_hdr);
 
@@ -67,7 +67,7 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 
 	btn_layout->addStretch(1);
 
-	auto *close_btn = new QPushButton("Zamknij", this);
+	auto *close_btn = new QPushButton(tr_text("PlayTape.About.Close", "Zamknij"), this);
 	close_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(close_btn, &QPushButton::clicked, this, &CrashDetailsDialog::on_close_clicked);
 	btn_layout->addWidget(close_btn);

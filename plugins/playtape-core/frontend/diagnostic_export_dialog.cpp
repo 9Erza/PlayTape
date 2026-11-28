@@ -16,7 +16,7 @@ namespace playtape::frontend {
 DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	: QDialog(parent)
 {
-	setWindowTitle("Eksportuj raport diagnostyczny PlayTape");
+	setWindowTitle(tr_text("PlayTape.DiagExport.WindowTitle", "Eksportuj raport diagnostyczny PlayTape"));
 	setFixedSize(580, 520);
 	setStyleSheet(
 		"QDialog { background-color: #171C27; color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; border: 1px solid #303B4C; border-radius: 14px; }"
@@ -35,7 +35,7 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	layout->setContentsMargins(20, 20, 20, 20);
 	layout->setSpacing(14);
 
-	auto *hdr = new QLabel("Raport Diagnostyczny i Stanu Aplikacji", this);
+	auto *hdr = new QLabel(tr_text("PlayTape.DiagExport.Header", "Raport Diagnostyczny i Stanu Aplikacji"), this);
 	hdr->setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff;");
 	layout->addWidget(hdr);
 
@@ -64,12 +64,12 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	auto *btn_layout = new QHBoxLayout();
 	btn_layout->addStretch(1);
 
-	m_cancel_btn = new QPushButton("Anuluj", this);
+	m_cancel_btn = new QPushButton(tr_text("PlayTape.NoSources.Cancel", "Anuluj"), this);
 	m_cancel_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_cancel_btn, &QPushButton::clicked, this, &DiagnosticExportDialog::on_cancel_clicked);
 	btn_layout->addWidget(m_cancel_btn);
 
-	m_save_btn = new QPushButton("Zapisz archiwum ZIP...", this);
+	m_save_btn = new QPushButton(tr_text("PlayTape.DiagExport.SaveZip", "Zapisz archiwum ZIP..."), this);
 	m_save_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_save_btn, &QPushButton::clicked, this, &DiagnosticExportDialog::on_save_clicked);
 	btn_layout->addWidget(m_save_btn);

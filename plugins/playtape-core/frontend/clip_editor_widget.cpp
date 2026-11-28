@@ -314,7 +314,7 @@ void ClipEditorWidget::simulate_progress_for_screenshot(int percent)
 	m_export_btn->setEnabled(false);
 	m_export_progress->setValue(percent);
 	m_export_progress->setVisible(true);
-	m_export_status_lbl->setText(QString("Eksportowanie... %1%").arg(percent));
+	m_export_status_lbl->setText(QString(tr_text("PlayTape.Editor.ExportingPct", "Eksportowanie... %1%")).arg(percent));
 	m_export_status_lbl->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 12px;");
 	m_export_status_lbl->setVisible(true);
 	m_export_cancel_btn->setVisible(true);
@@ -735,7 +735,7 @@ void ClipEditorWidget::on_cancel_export_clicked()
 void ClipEditorWidget::on_export_progress(int percent, qint64 processed_ms, qint64 total_ms)
 {
 	m_export_progress->setValue(percent);
-	m_export_status_lbl->setText(QString("Eksportowanie... %1%").arg(percent));
+	m_export_status_lbl->setText(QString(tr_text("PlayTape.Editor.ExportingPct", "Eksportowanie... %1%")).arg(percent));
 }
 
 void ClipEditorWidget::on_export_completed(bool success, const QString &output_path, const QString &error_message)

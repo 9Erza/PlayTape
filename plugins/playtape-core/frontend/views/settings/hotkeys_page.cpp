@@ -84,7 +84,7 @@ void HotkeysSettingsPage::update_descriptions(uint32_t duration_sec)
 {
 	for (auto *row : m_rows) {
 		if (row && row->hotkey_id() == core::PlayTapeHotkeyId::SaveReplay) {
-			row->set_description(QString("Zapisuje ostatnie %1 sekund gry do pliku MP4").arg(duration_sec));
+			row->set_description(tr_text("PlayTape.Hotkeys.SaveReplayDescN", "Zapisuje ostatnie %1 s gry do pliku").arg(duration_sec));
 		}
 	}
 }

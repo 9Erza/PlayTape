@@ -192,7 +192,7 @@ void ClipLibraryWidget::setup_ui()
 		"  font-weight: 700;"
 		"}";
 
-	m_cat_all_btn = new QPushButton("Wszystkie", filter_card);
+	m_cat_all_btn = new QPushButton(tr_text("PlayTape.Clips.CatAll", "Wszystkie"), filter_card);
 	m_cat_all_btn->setCheckable(true);
 	m_cat_all_btn->setChecked(true);
 	m_cat_all_btn->setStyleSheet(pill_style);
