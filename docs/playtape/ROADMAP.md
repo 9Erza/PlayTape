@@ -104,7 +104,8 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ✅ | E-01 | Domyślny kodek H.264 sprzętowo, AV1/HEVC jako opcja (PR #19; DEC-1) | P1 | S | DEC-1 |
 | 🧪 | UX-02 | Kreator pierwszego uruchomienia: skrót, dźwięk, folder + bufor, jakość (PR #41; zrzuty stron OK, przejście w aplikacji NOT TESTED) | P1 | M | R-01, R-05, E-04 |
 | 🧪 | D-01a | Nieznana aplikacja na pełnym ekranie (bez paska tytułu) → pytanie „To gra — nagrywaj / Nigdy” w widoku Gier, zapamiętywane w configu (PR #61; w grze NOT TESTED) | P1 | M | R-04 |
-| ⬜ | D-01b | Dostawcy GOG / EA / Ubisoft / Battle.net / Xbox | P1 | L | T-02 |
+| 🧪 | D-01b1 | Gry z GOG i Ubisoft Connect (rejestr) w katalogu (PR #62; na Eryk-PC brak takich gier → 0, wykrywanie NOT TESTED) | P1 | M | T-02 |
+| ⬜ | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX `GetPackageFamilyName`) | P2 | M | D-01b1 |
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
 | ⬜ | L-01 | Skan biblioteki w tle | P1 | M | R-04 |
 | 🧪 | L-02a | Nazwy klipów z grą i datą (przełącznik w Ustawieniach → Nagrywanie) (PR #48; zmiana nazwy w grze NOT TESTED) | P2 | S | R-04 |
