@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01a · PR #52 · biblioteka klipów: ~35 napisów przez `tr_text` (wykorzystane istniejące, wcześniej nieużywane
+  klucze `PlayTape.Clips.*` + nowe EN/PL); pusty stan pokazywał na sztywno „(Alt+0)” — teraz prawdziwy skrót zapisu
+  lub wersja bez skrótu · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK, `--ui-tour` OK · test właściciela:
+  OBS w języku angielskim → biblioteka po angielsku **NOT TESTED**
+
 - 2026-11-28 · L-08c · PR #51 · `frontend/game_icon_cache.*`: przy zapisie klipu w grze ikona z jej .exe
   (`QFileIconProvider`) trafia do `thumbnails/game_icons/<gra>.png`; karty klipów pokazują ją przy nazwie gry · skompilowane:
   **tak**, testy 0 FAIL; `--ui-tour` z ikoną CS2 wstawioną ręcznie do cache portable: ikona widoczna na karcie ·
