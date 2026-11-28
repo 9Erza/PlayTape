@@ -326,7 +326,13 @@ void NotificationManager::notify_low_disk(uint64_t free_mb, const std::string &f
 
 void NotificationManager::notify_capture_lost(const std::string &game_title)
 {
+	++m_capture_lost;
+	play_error_sound();
 	auto &cfg = Config::instance().data();
+	if (!m_test_mode && cfg.ingame_toast_enabled) {
+		emit toast_requested(QString(QChar(0x26A0)) + "  " +
+				     tr_text("PlayTape.Toast.CaptureLost", "Utracono obraz gry — powtórka może być czarna"));
+	}
 	if (!cfg.notifications_enabled || !cfg.notify_on_errors) {
 		return;
 	}

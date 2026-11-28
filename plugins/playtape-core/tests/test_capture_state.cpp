@@ -1,4 +1,5 @@
 #include "core/capture_state_manager.hpp"
+#include "core/notification_manager.hpp"
 #include "core/window_string.hpp"
 #include "core/game_profile_manager.hpp"
 #include "core/game_discovery_service.hpp"
@@ -348,6 +349,32 @@ void run_capture_state_tests()
 		// '#' is encoded before ':' so "#3A" in a title round-trips as text, not as a colon
 		PT_CHECK(encode_obs_window_field("#3A") == "#223A");
 		std::cout << "[PASS] C-02: OBS window string encoding (#, :)" << std::endl;
+	}
+
+	// N-02: a capture that worked and then failed is reported once (60 s debounce); a game that
+	// never hooked, or a normal exit, is not.
+	{
+		auto &nm = NotificationManager::instance();
+		nm.set_test_mode(true);
+		csm.reset_capture_lost_debounce(); // Test 2 above already lost a capture moments ago
+		const int before = nm.capture_lost_count();
+		csm.inject_state(CaptureState::Stopped, 0, 0, "");
+		csm.inject_state(CaptureState::Preparing, 0, 0, "x");
+		csm.inject_state(CaptureState::CaptureFailed, 0, 0, "never hooked");
+		PT_CHECK(nm.capture_lost_count() == before);
+
+		csm.inject_state(CaptureState::Stopped, 0, 0, "");
+		csm.inject_state(CaptureState::Capturing, 1920, 1080, "ok");
+		csm.inject_state(CaptureState::Preparing, 0, 0, "retry");
+		csm.inject_state(CaptureState::CaptureFailed, 0, 0, "lost");
+		PT_CHECK(nm.capture_lost_count() == before + 1);
+
+		csm.inject_state(CaptureState::Capturing, 1920, 1080, "ok again");
+		csm.inject_state(CaptureState::CaptureFailed, 0, 0, "lost again");
+		PT_CHECK(nm.capture_lost_count() == before + 1); // debounced
+
+		csm.inject_state(CaptureState::Stopped, 0, 0, "");
+		std::cout << "[PASS] N-02: lost capture is reported once, never-hooked games are not" << std::endl;
 	}
 
 	std::cout << "All M2-C Capture State & Real-Game Reliability tests PASSED!" << std::endl;

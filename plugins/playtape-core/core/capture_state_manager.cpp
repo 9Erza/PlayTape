@@ -215,7 +215,7 @@ bool CaptureStateManager::initialize()
 	status_.state = CaptureState::NotDetected;
 	status_.method = CaptureMethod::GameCapture;
 	status_.aspect_mode = AspectRatioMode::Fit;
-	status_.diagnostic_message = "Oczekiwanie na uruchomienie gry";
+	status_.diagnostic_message = core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry");
 	status_.last_status_change_epoch = current_epoch_seconds();
 
 	return true;
@@ -475,7 +475,7 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 		bool should_notify = false;
 		{
 			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)", notify_status);
+			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), notify_status);
 		}
 		if (should_notify) {
 			notify_listeners(notify_status);
@@ -709,9 +709,9 @@ void CaptureStateManager::tick()
 
 		if (current_session_state_ == GameSessionState::NotRunning ||
 		    current_session_state_ == GameSessionState::GameExited) {
-			should_notify = update_state_internal(CaptureState::NotDetected, "Oczekiwanie na uruchomienie gry", notify_status);
+			should_notify = update_state_internal(CaptureState::NotDetected, core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry"), notify_status);
 		} else if (current_session_state_ == GameSessionState::GameRunningBackground) {
-			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, "Gra w tle (Alt+Tab)", notify_status);
+			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), notify_status);
 		} else if (obs_initialized()) {
 			obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
 			if (scene_source) {
@@ -836,6 +836,22 @@ void CaptureStateManager::inject_state(CaptureState state, uint32_t width, uint3
 
 bool CaptureStateManager::update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status)
 {
+	// N-02: losing a capture that was working is worth a notification; a game that never hooked
+	// (or a normal exit) is not.
+	if (state == CaptureState::Capturing) {
+		had_capture_this_session_ = true;
+	} else if (state == CaptureState::Stopped || state == CaptureState::NotDetected) {
+		had_capture_this_session_ = false;
+	} else if (state == CaptureState::CaptureFailed && status_.state != CaptureState::CaptureFailed &&
+		   had_capture_this_session_) {
+		const int64_t now = current_epoch_seconds();
+		if (now - last_capture_lost_notify_s_ >= 60) {
+			last_capture_lost_notify_s_ = now;
+			const std::string game = current_identity_.game_name.empty() ? current_identity_.exe_name
+										   : current_identity_.game_name;
+			post_to_main([game]() { NotificationManager::instance().notify_capture_lost(game); });
+		}
+	}
 	if (status_.state != state || (!diag.empty() && status_.diagnostic_message != diag)) {
 		status_.state = state;
 		if (!diag.empty()) {

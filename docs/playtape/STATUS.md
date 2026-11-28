@@ -48,7 +48,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 - Kolejność pracy: lista **„Next up”** na górze `ROADMAP.md`.
 - 51 zadań 🧪 czeka na jeden przebieg testów właściciela w grze (M6-T) — to największe ryzyko projektu.
-- `notify_capture_lost` nie jest podłączone (N-02); nieudany zapis ma już sygnał (N-01).
+- Nieudany zapis (N-01) i utrata przechwytywania (N-02) mają już sygnał w grze; wymagają testu właściciela.
 - „Doktor kompozycji” (narzędzie dev) dostępny w zwykłym buildzie (DEV-01).
 - Licencja GPL, repo prywatne: przed publiczną dystrybucją binarek trzeba udostępnić źródła (REL-01, decyzja właściciela).
 - Folder repo może zostać przemianowany z `PlayTape-OBS` na `PlayTape`; repo nie zależy od nazwy folderu
@@ -57,6 +57,12 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · N-02 · PR #79 · `notify_capture_lost` podłączone: gdy przechwytywanie działało w tej sesji gry, a potem
+  przechodzi w `CaptureFailed`, gracz dostaje dźwięk błędu, toast „Utracono obraz gry — powtórka może być czarna” i
+  tray (raz na 60 s); gra, która nigdy się nie podłączyła, i zwykłe wyjście z gry nie dają powiadomienia. Przy okazji
+  zlokalizowane „Gra w tle (Alt+Tab)” i „Oczekiwanie na uruchomienie gry” · skompilowane: **tak**, `agent-check` GREEN ·
+  w grze: **NOT TESTED**
 
 - 2026-11-28 · N-01 · PR #78 · nieudany zapis powtórki był „cichy” (`notify_replay_error` nigdy nie wołane): teraz
   `ReplayController::report_save_error()` po odrzuceniu zapisu, wyjątku OBS i timeoucie watchdoga → dźwięk błędu, toast
