@@ -15,10 +15,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/playtape/brand/editor-demo.webp" width="960" alt="PlayTape editor with a racing demo clip, trim timeline, and export options">
+  <img src="docs/playtape/brand/games-demo.webp" width="960" alt="PlayTape Games dashboard with the replay buffer, a recent Counter-Strike 2 clip, and recording settings">
 </p>
 
 PlayTape buffers your game in the background so you can save the last few seconds with a global shortcut. Open the replay in the clip library, trim it on the timeline, and export the part you want to share. Clips stay on your PC.
+
+<p align="center">
+  <img src="docs/playtape/brand/library-selection-demo.webp" width="960" alt="PlayTape clip library with multiple clips selected for favorites, copying, or moving to the Recycle Bin">
+</p>
 
 ## What you can do
 

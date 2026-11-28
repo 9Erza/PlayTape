@@ -56,6 +56,12 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-24a · [PR #104](https://github.com/9Erza/PlayTape/pull/104) · README:
+  aktualny zrzut ekranu Gry (prawdziwy build, 1280×720, PL) zamiast makiety oraz nowy
+  zrzut biblioteki z zaznaczaniem zbiorczym; źródła PNG w `docs/playtape/screenshots/`.
+  `agent-check.ps1 -Tour` GREEN (36 PNG). Wygląd na GitHubie i podstrona erza.studio:
+  **NOT TESTED** (właściciel); paczki i UX-24 czekają na UX-23.
+
 - 2026-11-28 · QA-01 · [PR #103](https://github.com/9Erza/PlayTape/pull/103) · macierz okna:
   raport [QA_01_WINDOW_MATRIX.md](QA_01_WINDOW_MATRIX.md) z przebiegu 1920×1080 @ 100%
   (obszar roboczy 1920×1032), `window_geometry.txt` PASS, 36 zrzutów 1280/1920 oraz test
