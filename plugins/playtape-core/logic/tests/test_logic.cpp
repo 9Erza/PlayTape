@@ -17,6 +17,7 @@
 #include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/share_export.hpp"
 #include "playtape/logic/short_clip.hpp"
+#include "playtape/logic/user_games.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
@@ -425,6 +426,25 @@ static void test_session_summary()
 	PT_CHECK(!short_clip_range(0, 30000).needed);
 	PT_CHECK(!short_clip_range(60000, 0).needed);
 	std::cout << "[PASS] logic: short clip range (UX-07a)" << std::endl;
+
+	std::string games = add_user_game("", "MyGame.EXE", "My Game");
+	games = add_user_game(games, "other.exe", "");
+	games = add_user_game(games, "mygame.exe", "My Game Renamed"); // replaces, no duplicate
+	auto parsed = parse_user_games(games);
+	PT_CHECK(parsed.size() == 2);
+	PT_CHECK(parsed[0].first == "other.exe" && parsed[0].second == "other.exe");
+	PT_CHECK(parsed[1].first == "mygame.exe" && parsed[1].second == "My Game Renamed");
+	PT_CHECK(parse_user_games("\n\t\nx.exe\tX\r\n").size() == 1);
+	std::string never = add_exe(add_exe("", "Chrome.exe"), "chrome.exe");
+	PT_CHECK(parse_exe_list(never).size() == 1 && parse_exe_list(never)[0] == "chrome.exe");
+	const Rect monitor{0, 0, 1920, 1080};
+	PT_CHECK(covers_monitor(Rect{0, 0, 1920, 1080}, monitor));
+	PT_CHECK(covers_monitor(Rect{-1, -1, 1921, 1081}, monitor)); // borderless with a tiny overhang
+	PT_CHECK(!covers_monitor(Rect{0, 0, 1280, 720}, monitor));
+	PT_CHECK(!covers_monitor(Rect{0, 30, 1920, 1080}, monitor)); // maximized window under a title bar
+	PT_CHECK(covers_monitor(Rect{1920, 0, 4480, 1440}, Rect{1920, 0, 4480, 1440})); // second monitor
+	PT_CHECK(!covers_monitor(Rect{0, 0, 100, 100}, Rect{0, 0, 0, 0}));
+	std::cout << "[PASS] logic: user-marked games and never-record list (D-01a)" << std::endl;
 }
 
 static void test_quality_preset()

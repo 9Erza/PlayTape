@@ -18,6 +18,8 @@ struct ConfigData {
 	bool auto_save_on_game_exit = false;
 	bool name_clips_after_game = true; // L-02: "<game> YYYY-MM-DD HH-mm-ss.mp4" instead of "Replay ..."
 	int short_clip_seconds = 30;       // UX-07a: length kept by the "short clip" hotkey
+	std::string user_games;            // D-01a: "exe\tName" lines marked as games by the user
+	std::string never_record_exes;     // D-01a: exe names the user never wants recorded
 	bool migrated_obs_defaults_v1 = false; // R-05: one-time OBS profile normalization done
 	bool show_diagnostics_dock = true;
 	std::string language = "auto";

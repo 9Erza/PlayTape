@@ -3,6 +3,7 @@
 #include "../core/game_session.hpp"
 #include "../core/game_catalog.hpp"
 #include "../core/game_discovery_service.hpp"
+#include "../core/config.hpp"
 #include "../platform/windows/game_process_monitor.hpp"
 
 #include "pt_check.hpp"
@@ -255,6 +256,37 @@ void run_game_discovery_tests()
 		core::set_main_thread_dispatch(core::MainThreadDispatch::Immediate);
 		discovery.trigger_process_event(explorer); // leave the game in background like before
 		std::cout << "[PASS] R-04: GameDiscoveryService listeners run on the main thread" << std::endl;
+	}
+
+	// D-01a: games marked by the user (Config.user_games) are recognised after apply_user_lists().
+	{
+		auto &discovery = GameDiscoveryService::instance();
+		core::set_main_thread_dispatch(core::MainThreadDispatch::Immediate);
+		const std::string saved_games = Config::instance().data().user_games;
+		Config::instance().data().user_games = "my_indie_game.exe\tMy Indie Game\n";
+		discovery.apply_user_lists();
+
+		platform::ForegroundWindowEvent evt;
+		evt.hwnd = reinterpret_cast<HWND>(0x7000); // not a real window: never counted as full screen
+		evt.pid = 7777;
+		evt.creation_time = 7000000;
+		evt.exe_path = L"D:\\Indie\\my_indie_game.exe";
+		evt.exe_name = "my_indie_game.exe";
+		evt.window_title = "My Indie Game";
+		discovery.trigger_process_event(evt);
+		PT_CHECK(discovery.current_session().has_active_game());
+		PT_CHECK(discovery.current_session().identity.game_name == "My Indie Game");
+		PT_CHECK(discovery.pending_unknown_game().exe_name.empty());
+		PT_CHECK(!discovery.ignore_candidate()); // nothing pending -> no change
+
+		Config::instance().data().user_games = saved_games;
+		platform::ForegroundWindowEvent explorer;
+		explorer.hwnd = reinterpret_cast<HWND>(0x7001);
+		explorer.pid = 1000;
+		explorer.exe_path = L"C:\\Windows\\explorer.exe";
+		explorer.exe_name = "explorer.exe";
+		discovery.trigger_process_event(explorer);
+		std::cout << "[PASS] D-01a: user-marked game recognised from config" << std::endl;
 	}
 
 	std::cout << "All Game Discovery tests PASSED successfully!\n" << std::endl;

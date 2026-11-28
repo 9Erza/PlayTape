@@ -1,4 +1,13 @@
 #include "game_discovery_service.hpp"
+#include "config.hpp"
+#include "playtape/logic/user_games.hpp"
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 #include "logger.hpp"
 #include "main_thread.hpp"
 
@@ -29,6 +38,7 @@ bool GameDiscoveryService::initialize()
 	Logger::info("Initializing PlayTape GameDiscoveryService...");
 
 	catalog_.initialize();
+	apply_user_lists();
 
 	stop_reconciliation_.store(false);
 	reconciliation_thread_ = std::thread(&GameDiscoveryService::reconciliation_thread_proc, this);
@@ -208,6 +218,21 @@ void GameDiscoveryService::handle_foreground_event(const platform::ForegroundWin
 				candidate.window_handle = reinterpret_cast<uintptr_t>(evt.hwnd);
 				candidate.source = GameSource::UnknownCandidate;
 				current_candidate_ = candidate;
+#ifdef _WIN32
+				// D-01a: remember unknown apps that run full screen so the user can mark them as games.
+				RECT wr{};
+				MONITORINFO mi{};
+				mi.cbSize = sizeof(mi);
+				// No title bar: maximized normal windows also cover the monitor, games do not have a caption.
+				if (evt.hwnd && !(GetWindowLongW(evt.hwnd, GWL_STYLE) & WS_CAPTION) && GetWindowRect(evt.hwnd, &wr) &&
+				    GetMonitorInfoW(MonitorFromWindow(evt.hwnd, MONITOR_DEFAULTTONEAREST), &mi) &&
+				    logic::covers_monitor(logic::Rect{wr.left, wr.top, wr.right, wr.bottom},
+							  logic::Rect{mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right,
+								      mi.rcMonitor.bottom})) {
+					pending_unknown_ = candidate;
+					last_candidate_event_ = evt;
+				}
+#endif
 
 				if (active_session_.has_active_game()) {
 					if (active_session_.state == GameSessionState::GameRunningForeground) {
@@ -229,6 +254,71 @@ void GameDiscoveryService::handle_foreground_event(const platform::ForegroundWin
 	if (notify) {
 		notify_listeners(session_to_notify);
 	}
+}
+
+void GameDiscoveryService::apply_user_lists()
+{
+	const auto &cfg = Config::instance().data();
+	for (const auto &[exe, name] : logic::parse_user_games(cfg.user_games)) {
+		catalog_.add_manual_game(name, L"", exe);
+	}
+	for (const auto &exe : logic::parse_exe_list(cfg.never_record_exes)) {
+		catalog_.add_custom_exclusion(exe);
+	}
+}
+
+GameIdentity GameDiscoveryService::pending_unknown_game() const
+{
+	std::lock_guard<std::mutex> lock(state_mutex_);
+	return pending_unknown_;
+}
+
+bool GameDiscoveryService::mark_candidate_as_game()
+{
+	platform::ForegroundWindowEvent evt;
+	std::string name;
+	{
+		std::lock_guard<std::mutex> lock(state_mutex_);
+		if (pending_unknown_.exe_name.empty()) {
+			return false;
+		}
+		evt = last_candidate_event_;
+		name = pending_unknown_.window_title.empty() ? pending_unknown_.exe_name : pending_unknown_.window_title;
+		pending_unknown_.clear();
+	}
+	Config::instance().update([&](ConfigData &d) { d.user_games = logic::add_user_game(d.user_games, evt.exe_name, name); });
+	catalog_.add_manual_game(name, L"", logic::lower_ascii(evt.exe_name));
+	Logger::info("D-01a: '" + evt.exe_name + "' marked as a game ('" + name + "').");
+	handle_foreground_event(evt); // now matches the manual entry and starts a session
+	return true;
+}
+
+bool GameDiscoveryService::ignore_candidate()
+{
+	std::string exe;
+	GameSessionInfo to_notify;
+	bool notify = false;
+	{
+		std::lock_guard<std::mutex> lock(state_mutex_);
+		exe = pending_unknown_.exe_name;
+		if (exe.empty()) {
+			return false;
+		}
+		pending_unknown_.clear();
+		current_candidate_.clear();
+		if (active_session_.state == GameSessionState::Candidate) {
+			active_session_.reset();
+			notify = true;
+			to_notify = active_session_;
+		}
+	}
+	Config::instance().update([&](ConfigData &d) { d.never_record_exes = logic::add_exe(d.never_record_exes, exe); });
+	catalog_.add_custom_exclusion(logic::lower_ascii(exe));
+	Logger::info("D-01a: '" + exe + "' will never be recorded.");
+	if (notify) {
+		notify_listeners(to_notify);
+	}
+	return true;
 }
 
 void GameDiscoveryService::reconciliation_thread_proc()

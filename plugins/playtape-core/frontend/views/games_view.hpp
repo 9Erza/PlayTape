@@ -33,6 +33,8 @@ public:
 	void refresh_recent_clip();
 	// A-04b: hide every entry point into Studio while it is an advanced, hidden mode.
 	void set_studio_available(bool available);
+	// D-01a: an unknown app is in the foreground; empty title hides the question.
+	void set_candidate(const QString &title, const QString &exe);
 	void apply_snapshot(bool active_game, const QString &game_title, const QString &game_exe, uint32_t pid,
 			    const QString &duration_str, const QString &profile_name, core::CaptureState capture_state,
 			    const QString &capture_details, ReplayState replay_state);
@@ -42,6 +44,8 @@ signals:
 	void toggle_replay_requested();
 	void open_studio_requested();
 	void open_audio_settings_requested();
+	void mark_game_requested();
+	void ignore_game_requested();
 	void open_clips_requested();
 	void open_settings_requested();
 	void recent_play_requested(const QString &file_path);
@@ -73,6 +77,8 @@ private:
 	QFrame *m_game_empty_card = nullptr;
 	QLabel *m_game_empty_subtitle = nullptr;
 	QLabel *m_hero_badge = nullptr;
+	QFrame *m_candidate_row = nullptr;
+	QLabel *m_candidate_label = nullptr;
 
 	QLabel *m_game_replay_status_lbl = nullptr;
 	QLabel *m_game_encoder_lbl = nullptr;

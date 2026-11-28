@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · D-01a · PR #61 · wykrywanie gier spoza katalogu: nieznana aplikacja, której okno bez paska tytułu pokrywa
+  cały monitor (`logic::covers_monitor` + `WS_CAPTION`), jest zapamiętywana; widok Gier pyta „<nazwa> działał na pełnym
+  ekranie. Czy to gra?” z przyciskami „To gra — nagrywaj” (dopisuje do `Config.user_games`, od razu startuje sesję) i
+  „Nigdy nie nagrywaj” (`Config.never_record_exes` → wykluczenie). Obie listy ładowane do katalogu przy starcie. Bez
+  odczytu pamięci procesu (anti-cheat) · skompilowane: **tak**, testy 0 FAIL (logika list i prostokątów, rozpoznanie gry
+  z configu), `--ui-tour` OK · test właściciela: gra spoza Steam/Epic na pełnym ekranie → pytanie → nagrywanie **NOT TESTED**
+
 - 2026-11-28 · UX-11 · PR #60 · nagłówek: pigułki stanu miały inline'owe style bez zaokrągleń i paddingu, przez co były
   wysokimi prostokątami na całą wysokość paska — teraz 28 px, wyśrodkowane, z zachowanym kształtem we wszystkich stanach;
   pigułka gry widoczna tylko gdy gra działa; osobna odznaka skrótu ukryta (skrót jest na przycisku „Zapisz powtórkę”) ·
