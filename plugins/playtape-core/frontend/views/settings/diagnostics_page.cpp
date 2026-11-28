@@ -119,7 +119,7 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	m_diag_game_lbl = make_badge("Proces gry: Czeka na uruchomienie gry");
 	domains_grid->addWidget(m_diag_game_lbl, 0, 0);
 
-	m_diag_source_lbl = make_badge("Źródło wideo: OBS Game Capture gotowe");
+	m_diag_source_lbl = make_badge(tr_text("PlayTape.Diag.SourceInit", "Źródło wideo: OBS Game Capture gotowe"));
 	domains_grid->addWidget(m_diag_source_lbl, 0, 1);
 
 	m_diag_comp_lbl = make_badge("Kompozycja: 1920x1080 @ 60 FPS (Scena poprawna)");
@@ -128,7 +128,7 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	m_diag_replay_lbl = make_badge("Replay Buffer: Gotowy (60s bufor)");
 	domains_grid->addWidget(m_diag_replay_lbl, 1, 1);
 
-	m_diag_disk_lbl = make_badge("Zapis i dysk: Dostępne miejsce > 2 GB");
+	m_diag_disk_lbl = make_badge(tr_text("PlayTape.Diag.DiskInit", "Zapis i dysk: Dostępne miejsce > 2 GB"));
 	domains_grid->addWidget(m_diag_disk_lbl, 2, 0, 1, 2);
 
 	layout->addLayout(domains_grid);
@@ -230,10 +230,10 @@ void DiagnosticsSettingsPage::refresh()
 			tag = "OK";
 		} else if (level == core::HealthLevel::Warning) {
 			color = "#facc15"; // yellow
-			tag = "OSTRZEŻENIE";
+			tag = tr_text("PlayTape.Diag.TagWarning", "OSTRZEŻENIE");
 		} else if (level == core::HealthLevel::Error) {
 			color = "#f87171"; // red
-			tag = "BŁĄD";
+			tag = tr_text("PlayTape.Diag.TagError", "BŁĄD");
 		}
 		return QString("<b>%1</b>: <span style='color:%2; font-weight:600;'>[%3]</span> %4")
 			.arg(domain, color, tag, text);
@@ -255,7 +255,7 @@ void DiagnosticsSettingsPage::refresh()
 	auto source_level = diag.source.has_active_frames
 		? core::HealthLevel::Healthy
 		: (diag.game.is_running ? core::HealthLevel::Error : core::HealthLevel::Idle);
-	m_diag_source_lbl->setText(format_badge("Źródło wideo", source_level, source_text));
+	m_diag_source_lbl->setText(format_badge(tr_text("PlayTape.Diag.Source", "Źródło wideo"), source_level, source_text));
 
 	// 3. Composition
 	QString comp_text = QString("%1x%2 @ 60 FPS (%3)")

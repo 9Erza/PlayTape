@@ -60,6 +60,10 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01e · PR #57 · strony Ustawień Aplikacja, Aktualizacje i diagnostyka, Smart Clips, Skróty: ~30 napisów i
+  komunikatów przez `tr_text` (`PlayTape.App.*`, `PlayTape.Diag.*`, `PlayTape.Smart.*`) EN/PL · skompilowane: **tak**,
+  testy 0 FAIL, `check-locale` OK, `--ui-tour` OK
+
 - 2026-11-28 · I-01d · PR #56 · edytor klipów (34 napisy) i menu zasobnika (21) używały `tr()` Qt, które bez plików .qm
   niczego nie tłumaczy — teraz `tr_text` z kluczami `PlayTape.Editor.*`/`PlayTape.Tray.*` EN/PL. Menu tray nie pokazuje już
   zmyślonego „Aktywny (1080p60)” ani „(Alt+0)” · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK, `--ui-tour` OK

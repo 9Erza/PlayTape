@@ -107,7 +107,7 @@ void HotkeysSettingsPage::on_reset_all_clicked()
 		}
 	}
 	emit hotkeys_changed();
-	emit notification_requested("Przywrócono domyślne skróty klawiszowe.");
+	emit notification_requested(tr_text("PlayTape.Hotkeys.Restored", "Przywrócono domyślne skróty klawiszowe."));
 }
 
 } // namespace playtape::frontend

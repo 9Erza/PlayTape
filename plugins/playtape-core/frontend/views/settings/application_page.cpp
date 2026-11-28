@@ -248,14 +248,14 @@ void ApplicationSettingsPage::on_autostart_toggled(bool checked)
 {
 	if (checked && platform::AutostartManager::instance().is_dev_build()) {
 		emit notification_requested(
-			"Uwaga: PlayTape jest uruchomiony z folderu deweloperskiego. Autostart zarejestruje bieżącą ścieżkę kompilacji.");
+			tr_text("PlayTape.App.DevAutostart", "Uwaga: PlayTape jest uruchomiony z folderu deweloperskiego. Autostart zarejestruje bieżącą ścieżkę kompilacji."));
 	}
 
 	platform::AutostartManager::instance().set_enabled(checked, Config::instance().data().start_minimized_to_tray);
 	Config::instance().update([&](ConfigData &d) { d.autostart_with_windows = checked; });
 
-	emit notification_requested(checked ? "Włączono autostart z systemem Windows."
-					    : "Wyłączono autostart z systemem Windows.");
+	emit notification_requested(checked ? tr_text("PlayTape.App.AutostartOn", "Włączono autostart z systemem Windows.")
+					    : tr_text("PlayTape.App.AutostartOff", "Wyłączono autostart z systemem Windows."));
 }
 
 void ApplicationSettingsPage::on_start_minimized_toggled(bool checked)
@@ -265,8 +265,8 @@ void ApplicationSettingsPage::on_start_minimized_toggled(bool checked)
 	if (Config::instance().data().autostart_with_windows) {
 		platform::AutostartManager::instance().set_enabled(true, checked);
 	}
-	emit notification_requested(checked ? "PlayTape uruchomi się zminimalizowany do traya."
-					    : "PlayTape uruchomi się z otwartym oknem.");
+	emit notification_requested(checked ? tr_text("PlayTape.App.StartMinOn", "PlayTape uruchomi się zminimalizowany do traya.")
+					    : tr_text("PlayTape.App.StartMinOff", "PlayTape uruchomi się z otwartym oknem."));
 }
 
 void ApplicationSettingsPage::on_close_action_changed(int index)
@@ -274,8 +274,8 @@ void ApplicationSettingsPage::on_close_action_changed(int index)
 	bool min_to_tray = (index == 0);
 	Config::instance().update([&](ConfigData &d) { d.minimize_to_tray_on_close = min_to_tray; });
 
-	emit notification_requested(min_to_tray ? "Przycisk X zminimalizuje aplikację do zasobnika systemowego."
-						: "Przycisk X zamknie aplikację PlayTape.");
+	emit notification_requested(min_to_tray ? tr_text("PlayTape.App.CloseToTray", "Przycisk X zminimalizuje aplikację do zasobnika systemowego.")
+						: tr_text("PlayTape.App.CloseQuits", "Przycisk X zamknie aplikację PlayTape."));
 }
 
 void ApplicationSettingsPage::on_notifications_toggled(bool checked)
@@ -285,8 +285,8 @@ void ApplicationSettingsPage::on_notifications_toggled(bool checked)
 	m_notify_saved_checkbox->setEnabled(checked);
 	m_notify_errors_checkbox->setEnabled(checked);
 
-	emit notification_requested(checked ? "Włączono powiadomienia w zasobniku systemowym."
-					    : "Wyłączono powiadomienia w zasobniku systemowym.");
+	emit notification_requested(checked ? tr_text("PlayTape.App.NotifyOn", "Włączono powiadomienia w zasobniku systemowym.")
+					    : tr_text("PlayTape.App.NotifyOff", "Wyłączono powiadomienia w zasobniku systemowym."));
 }
 
 void ApplicationSettingsPage::on_notify_saved_toggled(bool checked)
