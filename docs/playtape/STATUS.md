@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · D-01b1 · PR #62 (+ docs PR #63) · katalog gier czyta też GOG (`HKLM\SOFTWARE\WOW6432Node\GOG.com\Games`:
+  nazwa, folder, exe) i Ubisoft Connect (`...\Ubisoft\Launcher\Installs`: folder → nazwa z ostatniego członu,
+  `logic::name_from_install_dir` z testem); dopasowanie po folderze instalacji lub exe; nowe `GameSource::Gog/Ubisoft` +
+  klucze EN/PL · skompilowane: **tak**, testy 0 FAIL; na Eryk-PC rejestr nie ma gier GOG/Ubisoft (log: 0 tytułów), więc
+  wykrywanie **NOT TESTED**
+
 - 2026-11-28 · D-01a · PR #61 · wykrywanie gier spoza katalogu: nieznana aplikacja, której okno bez paska tytułu pokrywa
   cały monitor (`logic::covers_monitor` + `WS_CAPTION`), jest zapamiętywana; widok Gier pyta „<nazwa> działał na pełnym
   ekranie. Czy to gra?” z przyciskami „To gra — nagrywaj” (dopisuje do `Config.user_games`, od razu startuje sesję) i
