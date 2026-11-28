@@ -1,6 +1,7 @@
 #include "frontend/views/settings/recording_page.hpp"
 
 #include "core/config.hpp"
+#include "core/clip_index_manager.hpp"
 #include "core/encoder_manager.hpp"
 #include "core/recording_profile.hpp"
 #include "core/replay_controller.hpp"
@@ -382,6 +383,33 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	m_folder_warning_badge->setStyleSheet("color: #f87171; font-size: 11px; font-weight: 600; padding: 4px;");
 	m_folder_warning_badge->setVisible(is_test_dir);
 	folder_layout->addWidget(m_folder_warning_badge);
+
+	// UX-07b: optional library size limit; over it the oldest non-favorite clips go to the Recycle Bin.
+	{
+		auto *limit_row = new QHBoxLayout();
+		auto *limit_lbl = new QLabel(tr_text("PlayTape.Settings.LibraryLimit", "Maksymalny rozmiar biblioteki:"), folder_card);
+		limit_lbl->setStyleSheet("font-weight: 600;");
+		auto *limit_spin = new QSpinBox(folder_card);
+		limit_spin->setRange(0, 10000);
+		limit_spin->setSingleStep(10);
+		limit_spin->setSuffix(" GB");
+		limit_spin->setSpecialValueText(tr_text("PlayTape.Settings.LibraryLimitOff", "bez limitu"));
+		limit_spin->setValue(Config::instance().data().library_limit_gb);
+		limit_spin->setMinimumWidth(130);
+		limit_row->addWidget(limit_lbl);
+		limit_row->addWidget(limit_spin);
+		limit_row->addStretch(1);
+		folder_layout->addLayout(limit_row);
+		m_limit_preview = new QLabel(folder_card);
+		m_limit_preview->setWordWrap(true);
+		m_limit_preview->setStyleSheet("color: #94a3b8; font-size: 11px;");
+		folder_layout->addWidget(m_limit_preview);
+		connect(limit_spin, &QSpinBox::valueChanged, this, [this](int gb) {
+			Config::instance().update([gb](ConfigData &d) { d.library_limit_gb = gb; });
+			update_limit_preview(gb);
+		});
+		update_limit_preview(limit_spin->value());
+	}
 
 	outer->addWidget(folder_card);
 
@@ -855,6 +883,39 @@ void RecordingSettingsPage::on_auto_replay_toggled(bool checked)
 {
 	ServiceManager::instance().replay_controller().set_auto_replay_enabled(checked);
 	emit auto_replay_changed(checked);
+}
+
+void RecordingSettingsPage::showEvent(QShowEvent *event)
+{
+	QWidget::showEvent(event);
+	update_limit_preview(Config::instance().data().library_limit_gb);
+}
+
+void RecordingSettingsPage::update_limit_preview(int gb)
+{
+	if (!m_limit_preview) {
+		return;
+	}
+	const auto &idx = core::ClipIndexManager::instance();
+	const auto plan = idx.plan_size_limit(logic::gigabytes_to_bytes(gb));
+	const double total_gb = static_cast<double>(plan.total_bytes) / (1024.0 * 1024.0 * 1024.0);
+	QString text;
+	if (gb <= 0) {
+		text = tr_text("PlayTape.Settings.LibraryLimitNone",
+			       "Biblioteka zajmuje %1 GB. Bez limitu PlayTape nigdy sam nie usuwa klipów.")
+			       .arg(total_gb, 0, 'f', 1);
+	} else if (plan.ids.empty()) {
+		text = tr_text("PlayTape.Settings.LibraryLimitOk",
+			       "Biblioteka zajmuje %1 GB, mieści się w limicie. Po przekroczeniu najstarsze klipy (poza ulubionymi) trafią do Kosza.")
+			       .arg(total_gb, 0, 'f', 1);
+	} else {
+		text = tr_text("PlayTape.Settings.LibraryLimitPreview",
+			       "Biblioteka zajmuje %1 GB. Przy następnym zapisie do Kosza trafi %2 najstarszych klipów (%3 GB). Ulubione zostają.")
+			       .arg(total_gb, 0, 'f', 1)
+			       .arg(plan.ids.size())
+			       .arg(static_cast<double>(plan.freed_bytes) / (1024.0 * 1024.0 * 1024.0), 0, 'f', 1);
+	}
+	m_limit_preview->setText(text);
 }
 
 void RecordingSettingsPage::on_name_clips_toggled(bool checked)

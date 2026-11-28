@@ -2,6 +2,7 @@
 
 #include "clip_metadata.hpp"
 #include "game_identity.hpp"
+#include "playtape/logic/library_cleanup.hpp"
 
 #include <string>
 #include <vector>
@@ -118,6 +119,14 @@ public:
 	// L-01: files waiting for (or running) a background ffprobe.
 	size_t pending_probe_count() const;
 	static bool move_to_recycle_bin(const std::string &file_path);
+	// UX-07b: true only when Windows will really recycle this file (the volume has a Recycle Bin,
+	// "delete immediately" is off and the file fits its capacity) - never a silent permanent delete.
+	static bool recycle_bin_accepts(const std::string &file_path, uint64_t size_bytes);
+
+	// UX-07b: library size limit (0 = off). plan_* only computes, enforce_* moves the chosen clips
+	// to the Recycle Bin and returns how many were moved.
+	logic::CleanupPlan plan_size_limit(uint64_t limit_bytes, const std::string &protected_id = {}) const;
+	int enforce_size_limit(uint64_t limit_bytes, const std::string &protected_id = {});
 
 	// Persistence
 	bool load_index();

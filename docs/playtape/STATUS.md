@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-07b · PR #68 · Ustawienia → Nagrywanie → „Maksymalny rozmiar biblioteki” (0 = bez limitu, domyślnie).
+  Po zapisie powtórki, gdy biblioteka przekracza limit, najstarsze klipy (bez ulubionych i bez właśnie zapisanego)
+  idą do Kosza (`logic::plan_library_cleanup`). Zabezpieczenie zasady 5: przed przeniesieniem sprawdzamy w rejestrze
+  BitBucket, że wolumen ma Kosz, „usuwaj natychmiast” jest wyłączone i plik się w nim zmieści — inaczej klip zostaje
+  (Windows przy `FOF_NOCONFIRMATION` po cichu kasuje na stałe pliki, które nie mieszczą się w Koszu). Podgląd na żywo:
+  ile klipów i GB trafi do Kosza; dopisek w powiadomieniu po zapisie · skompilowane: **tak**, testy 0 FAIL (logika +
+  plan z indeksu, tryb testowy nic nie przenosi) · realne przeniesienie do Kosza: **NOT TESTED**
+
 - 2026-11-28 · L-02b · PR #67 · (1) nowa opcja Ustawienia → Nagrywanie „Zapisuj klipy w osobnym folderze dla każdej
   gry” (domyślnie wył.): po zapisie klip trafia do `<folder nagrań>/<gra>/`, biblioteka skanuje podfoldery (jeden
   poziom) i bierze nazwę gry z folderu; (2) **błąd znaleziony przy okazji:** indeks zapisywał ręcznie wybrany podzbiór

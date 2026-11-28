@@ -931,6 +931,78 @@ bool ClipIndexManager::move_to_recycle_bin(const std::string &file_path)
 #endif
 }
 
+bool ClipIndexManager::recycle_bin_accepts(const std::string &file_path, uint64_t size_bytes)
+{
+#if defined(_WIN32)
+	const std::wstring wpath = QDir::toNativeSeparators(QString::fromStdString(file_path)).toStdWString();
+	wchar_t mount[MAX_PATH] = {0};
+	wchar_t volume[64] = {0};
+	if (!GetVolumePathNameW(wpath.c_str(), mount, MAX_PATH) ||
+	    !GetVolumeNameForVolumeMountPointW(mount, volume, 64)) {
+		return false;
+	}
+	const std::wstring vol(volume); // mount-point name with the volume GUID in braces
+	const auto b = vol.find(L'{');
+	const auto e = vol.find(L'}');
+	if (b == std::wstring::npos || e == std::wstring::npos || e < b) {
+		return false;
+	}
+	const std::wstring key = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\BitBucket\\Volume\\" +
+				 vol.substr(b, e - b + 1);
+	DWORD nuke = 0;
+	DWORD capacity_mb = 0;
+	DWORD sz = sizeof(DWORD);
+	if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"NukeOnDelete", RRF_RT_REG_DWORD, nullptr, &nuke, &sz) ==
+		    ERROR_SUCCESS &&
+	    nuke != 0) {
+		return false;
+	}
+	sz = sizeof(DWORD);
+	if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"MaxCapacity", RRF_RT_REG_DWORD, nullptr, &capacity_mb, &sz) !=
+	    ERROR_SUCCESS) {
+		return false; // no Recycle Bin on this volume (e.g. a USB stick)
+	}
+	return size_bytes / (1024ULL * 1024ULL) < capacity_mb;
+#else
+	(void)file_path;
+	(void)size_bytes;
+	return false;
+#endif
+}
+
+logic::CleanupPlan ClipIndexManager::plan_size_limit(uint64_t limit_bytes, const std::string &protected_id) const
+{
+	std::vector<logic::CleanupCandidate> candidates;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		candidates.reserve(clips_by_id_.size());
+		for (const auto &[id, clip] : clips_by_id_) {
+			candidates.push_back({id, clip.file_size_bytes, clip.created_at, clip.is_favorite, clip.is_missing});
+		}
+	}
+	return logic::plan_library_cleanup(std::move(candidates), limit_bytes, protected_id);
+}
+
+int ClipIndexManager::enforce_size_limit(uint64_t limit_bytes, const std::string &protected_id)
+{
+	const auto plan = plan_size_limit(limit_bytes, protected_id);
+	int moved = 0;
+	for (const auto &id : plan.ids) {
+		const auto clip = get_clip_by_id(id);
+		if (!clip) continue;
+		if (test_mode_ || !recycle_bin_accepts(clip->file_path, clip->file_size_bytes)) {
+			Logger::warning("UX-07b: not moving " + clip->file_path +
+					" (Recycle Bin unavailable or too small; PlayTape never deletes permanently).");
+			continue;
+		}
+		if (delete_clip(id, true)) {
+			++moved;
+			Logger::info("UX-07b: library over the limit, moved to the Recycle Bin: " + clip->file_path);
+		}
+	}
+	return moved;
+}
+
 bool ClipIndexManager::load_index()
 {
 	if (index_file_path_.empty() || !QFile::exists(QString::fromStdString(index_file_path_))) {

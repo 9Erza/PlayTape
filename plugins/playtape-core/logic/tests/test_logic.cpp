@@ -8,6 +8,7 @@
 #include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/filmstrip.hpp"
 #include "playtape/logic/timeline_view.hpp"
+#include "playtape/logic/library_cleanup.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/grid_layout.hpp"
@@ -508,6 +509,33 @@ static void test_session_summary()
 	PT_CHECK(game_folder_name("Tom Clancy's Rainbow Six: Siege") == "Tom Clancy's Rainbow Six Siege");
 	PT_CHECK(game_folder_name("Gra?.") == "Gra");
 	std::cout << "[PASS] logic: stored game names and per-game folders (L-02b)" << std::endl;
+
+	{
+		const uint64_t MB = 1024ULL * 1024ULL;
+		std::vector<CleanupCandidate> clips = {
+			{"new", 300 * MB, 400, false, false},
+			{"old_fav", 300 * MB, 100, true, false},
+			{"old", 300 * MB, 200, false, false},
+			{"mid", 300 * MB, 300, false, false},
+			{"gone", 900 * MB, 50, false, true},
+		};
+		// Off / under the limit: nothing moves.
+		PT_CHECK(plan_library_cleanup(clips, 0).ids.empty());
+		PT_CHECK(plan_library_cleanup(clips, 2000 * MB).ids.empty());
+		PT_CHECK(plan_library_cleanup(clips, 2000 * MB).total_bytes == 1200 * MB); // missing files take no space
+		// 1200 MB over a 700 MB limit: the oldest non-favorites go first, favorites stay.
+		auto plan = plan_library_cleanup(clips, 700 * MB);
+		PT_CHECK(plan.ids.size() == 2 && plan.ids[0] == "old" && plan.ids[1] == "mid");
+		PT_CHECK(plan.freed_bytes == 600 * MB && !plan.still_over);
+		// The clip just saved is never removed; favorites alone can stay over the limit.
+		plan = plan_library_cleanup(clips, 100 * MB, "new");
+		PT_CHECK(plan.ids.size() == 2);
+		PT_CHECK(std::find(plan.ids.begin(), plan.ids.end(), "new") == plan.ids.end());
+		PT_CHECK(std::find(plan.ids.begin(), plan.ids.end(), "old_fav") == plan.ids.end());
+		PT_CHECK(plan.still_over);
+		PT_CHECK(gigabytes_to_bytes(0) == 0 && gigabytes_to_bytes(2) == 2048 * MB);
+		std::cout << "[PASS] logic: library size limit picks the oldest non-favorites (UX-07b)" << std::endl;
+	}
 }
 
 static void test_quality_preset()
