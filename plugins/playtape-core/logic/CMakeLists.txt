@@ -32,6 +32,7 @@ add_library(
   include/playtape/logic/recording_math.hpp
   include/playtape/logic/replay_status.hpp
   include/playtape/logic/session_summary.hpp
+  include/playtape/logic/share_export.hpp
   include/playtape/logic/vdf_parser.hpp
   include/playtape/logic/version_compare.hpp
   include/playtape/logic/window_string.hpp

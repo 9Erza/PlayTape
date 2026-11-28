@@ -4,6 +4,11 @@
 #include "tr_text.hpp"
 #include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/session_summary.hpp"
+#include "playtape/logic/share_export.hpp"
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QMimeData>
+#include <QUrl>
 #include "../core/clip_export_service.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "../core/logger.hpp"
@@ -215,6 +220,9 @@ void ClipEditorWidget::setup_ui()
 	m_export_preset_combo->addItem(tr("Błyskawiczny (Stream Copy) — Bez ponownego kodowania, ~1s"), 0);
 	m_export_preset_combo->addItem(tr("Zgodny MP4 (H.264) — Dokładne klatki, wysoka zgodność"), 1);
 	m_export_preset_combo->addItem(tr("Wysoka jakość (AV1) — Dokładne klatki, mały rozmiar pliku"), 2);
+	// L-06: size-limited presets for sharing.
+	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetDiscord", "Discord (do 10 MB)"), 3);
+	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetDiscordNitro", "Discord Nitro / WhatsApp (do 50 MB)"), 4);
 	export_layout->addWidget(m_export_preset_combo);
 
 	auto *audio_lbl = new QLabel(tr("Dźwięk:"), export_card);
@@ -679,6 +687,23 @@ void ClipEditorWidget::on_export_clicked()
 		opts.mode = core::ClipExportMode::FastStreamCopy;
 	} else if (preset_idx == 1) {
 		opts.mode = core::ClipExportMode::PreciseH264;
+	} else if (preset_idx == 3 || preset_idx == 4) {
+		const uint64_t limit = preset_idx == 3 ? logic::kDiscordLimitBytes : logic::kDiscordNitroLimitBytes;
+		const auto plan = logic::plan_share_export(limit, m_out_ms - m_in_ms);
+		if (!plan.feasible) {
+			QMessageBox::information(
+				this, tr_text("PlayTape.Editor.TooLongTitle", "Klip jest za długi"),
+				tr_text("PlayTape.Editor.TooLongText",
+					"Ten klip nie zmieści się w limicie w dobrej jakości. Skróć go do około %1 s (ustaw IN/OUT) "
+					"albo wybierz większy limit.")
+					.arg(plan.max_duration_ms / 1000));
+			return;
+		}
+		opts.mode = core::ClipExportMode::PreciseH264; // plays everywhere (DEC-1)
+		opts.video_bitrate_kbps = plan.video_kbps;
+		opts.audio_bitrate_kbps = plan.audio_kbps;
+		opts.max_height = plan.max_height;
+		opts.cap_bitrate = true;
 	} else {
 		opts.mode = core::ClipExportMode::PreciseAV1;
 	}
@@ -725,8 +750,18 @@ void ClipEditorWidget::on_export_completed(bool success, const QString &output_p
 
 		emit clip_exported(output_path);
 
-		QMessageBox::information(this, tr("Eksport zakończony"),
-			tr("Klip został pomyślnie zapisany:\n\n%1").arg(output_path));
+		// L-06: one click to put the file on the clipboard (Ctrl+V in Discord uploads it).
+		QMessageBox box(QMessageBox::Information, tr("Eksport zakończony"),
+				tr("Klip został pomyślnie zapisany:\n\n%1").arg(output_path), QMessageBox::Ok, this);
+		QPushButton *copy_btn =
+			box.addButton(tr_text("PlayTape.Editor.CopyExported", "Kopiuj plik (wklej w Discordzie)"),
+				      QMessageBox::ActionRole);
+		box.exec();
+		if (box.clickedButton() == copy_btn) {
+			auto *mime = new QMimeData();
+			mime->setUrls({QUrl::fromLocalFile(output_path)});
+			QGuiApplication::clipboard()->setMimeData(mime);
+		}
 	} else {
 		m_export_status_lbl->setText(tr("Błąd eksportu"));
 		m_export_status_lbl->setStyleSheet("color: #f43f5e; font-weight: 700; font-size: 12px;");
