@@ -379,12 +379,6 @@ void ClipCardWidget::refresh_display()
 	m_thumb_label->setPixmap(placeholder);
 }
 
-void ClipCardWidget::update_metadata(const core::ClipMetadata &metadata)
-{
-	m_meta = metadata;
-	refresh_display();
-}
-
 void ClipCardWidget::update_thumbnail(const QString &thumb_path)
 {
 	m_meta.thumbnail_path = thumb_path.toStdString();

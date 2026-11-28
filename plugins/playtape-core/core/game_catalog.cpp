@@ -513,12 +513,6 @@ void GameCatalog::add_manual_game(const std::string &name, const std::wstring &p
 	manual_games_.push_back(std::move(entry));
 }
 
-void GameCatalog::clear_manual_games()
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	manual_games_.clear();
-}
-
 bool GameCatalog::match_game(const std::wstring &exe_path,
                             const std::string &exe_name,
                             const std::string &window_title,
@@ -609,24 +603,6 @@ bool GameCatalog::match_game(const std::wstring &exe_path,
 	}
 
 	return false;
-}
-
-size_t GameCatalog::steam_game_count() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return steam_games_.size();
-}
-
-size_t GameCatalog::epic_game_count() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return epic_games_.size();
-}
-
-size_t GameCatalog::manual_game_count() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return manual_games_.size();
 }
 
 size_t GameCatalog::total_game_count() const

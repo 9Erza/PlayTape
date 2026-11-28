@@ -864,21 +864,6 @@ void ClipLibraryWidget::select_source_filter_for_demo(int index)
 	}
 }
 
-void ClipLibraryWidget::show_empty_library_state_for_demo()
-{
-	clear_grid_layout(true);
-	m_card_widgets.clear();
-	m_matching_clips.clear();
-	m_count_pill->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(0));
-	m_size_pill->setText(tr_text("PlayTape.Clips.TotalMB", "Łącznie: %1 MB").arg(0.0, 0, 'f', 1));
-	m_empty_state_frame->setVisible(true);
-	m_empty_state_title->setText(tr_text("PlayTape.Clips.NoneYetTitle", "Nie masz jeszcze nagrań"));
-	m_empty_state_desc->setText(empty_library_hint());
-	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
-	if (m_load_more_btn) m_load_more_btn->setVisible(false);
-	if (m_grid_container) m_grid_container->setMinimumHeight(0);
-}
-
 void ClipLibraryWidget::show_search_no_results_state_for_demo(const QString &query)
 {
 	clear_grid_layout(true);

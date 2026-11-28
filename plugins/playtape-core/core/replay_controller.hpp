@@ -79,9 +79,6 @@ public:
 	void handle_frontend_event(enum obs_frontend_event event);
 	void handle_game_session_changed(const GameSessionInfo &session);
 
-	// Transition and buffer duration handling
-	void record_game_transition(const std::string &prev_game, const std::string &new_game);
-
 	// Replay buffer length (audit R-1). Writes SimpleOutput/AdvOut RecRBTime (+ RecRBSize) to the
 	// OBS profile config and resets outputs. While the buffer is active the change is deferred
 	// and applied on REPLAY_BUFFER_STOPPED.

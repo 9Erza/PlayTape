@@ -115,10 +115,6 @@ public:
 	// Anonymization / sanitization engine
 	static std::string sanitize_text(std::string_view text);
 
-	// Log rotation controls
-	void rotate_logs_if_needed();
-	size_t current_log_size() const;
-
 	// Flushing
 	void flush();
 

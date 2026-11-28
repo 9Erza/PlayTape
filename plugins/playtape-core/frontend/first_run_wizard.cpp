@@ -291,11 +291,6 @@ void FirstRunWizard::update_hotkey_conflict(const QString &combo)
 	}
 }
 
-int FirstRunWizard::page_count() const
-{
-	return m_pages->count();
-}
-
 void FirstRunWizard::show_page(int index)
 {
 	if (index < 0 || index >= m_pages->count()) {

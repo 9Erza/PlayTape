@@ -33,7 +33,6 @@ public:
 	void select_game_filter_for_demo(int index);
 	void select_source_filter_for_demo(int index);
 	void reset_filters();
-	void show_empty_library_state_for_demo();
 	void show_search_no_results_state_for_demo(const QString &query = "__no_clips_found_demo_query__");
 	void populate_fixture_clips_for_demo(int count);
 	bool verify_grid_geometries(QString *error_out = nullptr) const;

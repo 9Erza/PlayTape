@@ -18,7 +18,6 @@ public:
 
 	const core::ClipMetadata &metadata() const { return m_meta; }
 	std::string clip_id() const { return m_meta.id; }
-	void update_metadata(const core::ClipMetadata &metadata);
 	void update_thumbnail(const QString &thumb_path);
 
 	QSize sizeHint() const override { return QSize(270, 275); }

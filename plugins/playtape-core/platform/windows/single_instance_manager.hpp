@@ -20,10 +20,6 @@ public:
 	// Returns false if another instance is already running.
 	bool check_and_claim_instance(bool allow_multi = false);
 
-	// Try to contact and activate the primary running instance.
-	// Returns true if primary instance was successfully notified.
-	static bool try_activate_existing_instance();
-
 	// Cleanly shut down IPC server and release mutex
 	void shutdown();
 

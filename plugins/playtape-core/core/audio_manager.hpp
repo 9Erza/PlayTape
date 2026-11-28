@@ -101,7 +101,6 @@ public:
 	std::vector<AudioDeviceInfo> get_available_microphones() const;
 	bool set_mic_device(const std::string &device_id);
 	std::string get_mic_device_id() const { return current_mic_device_id_; }
-	std::string get_mic_device_name() const;
 	void set_mic_enabled(bool enabled);
 	bool is_mic_enabled() const;
 	void set_mic_volume(float volume);
@@ -128,7 +127,6 @@ public:
 	bool is_system_audio_enabled() const;
 	void set_system_audio_volume(float volume);
 	float get_system_audio_volume() const;
-	void set_system_audio_muted(bool muted);
 	bool is_system_audio_muted() const;
 	std::string get_system_audio_status_text() const;
 	AudioChannelLevels get_system_audio_levels() const;
@@ -136,7 +134,6 @@ public:
 	// --- Output Tracks Configuration ---
 	void set_audio_track_mode(AudioTrackMode mode);
 	AudioTrackMode get_audio_track_mode() const { return track_mode_; }
-	void apply_audio_mixers_routing();
 
 	// Volmeter callbacks (static C callbacks for libobs)
 	static void game_volmeter_cb(void *param, const float magnitude[MAX_AUDIO_CHANNELS],

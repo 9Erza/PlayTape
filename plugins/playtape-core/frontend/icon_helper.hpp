@@ -48,7 +48,6 @@ public:
 	static QIcon mute_icon(int size = 16, const QColor &color = QColor("#cbd5e1")) { return volume_icon(true, size, color); }
 	static QIcon pause_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon stop_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
-	static QIcon edit_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon scissors_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon trash_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon mic_icon(bool muted, int size = 16, const QColor &color = QColor("#cbd5e1"));
@@ -57,10 +56,7 @@ public:
 	static QIcon chevron_up_icon(int size = 14, const QColor &color = QColor("#94a3b8"));
 	static QIcon more_vert_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon star_icon(bool filled, int size = 16, const QColor &color = QColor("#facc15"));
-	static QIcon search_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
-	static QIcon check_icon(int size = 16, const QColor &color = QColor("#38d6a2"));
 	static QIcon close_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
-	static QIcon bolt_icon(int size = 16, const QColor &color = QColor("#a855f7"));
 };
 
 } // namespace playtape::frontend

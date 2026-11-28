@@ -38,9 +38,6 @@ public:
 
 	static bool is_process_alive(uint32_t pid, uint64_t expected_creation_time = 0);
 
-	// Poll currently active foreground window once on demand
-	void inspect_current_foreground();
-
 private:
 	void thread_proc();
 	static VOID CALLBACK win_event_proc(HWINEVENTHOOK hWinEventHook,

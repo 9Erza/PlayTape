@@ -37,7 +37,6 @@ public:
 
 	// Custom / Manual games
 	void add_manual_game(const std::string &name, const std::wstring &path_or_dir, const std::string &exe_name = "");
-	void clear_manual_games();
 
 	// Matching
 	bool match_game(const std::wstring &exe_path,
@@ -45,9 +44,6 @@ public:
 	                const std::string &window_title,
 	                GameIdentity &out_identity) const;
 
-	size_t steam_game_count() const;
-	size_t epic_game_count() const;
-	size_t manual_game_count() const;
 	size_t total_game_count() const;
 
 	static std::wstring normalize_path(const std::wstring &path);

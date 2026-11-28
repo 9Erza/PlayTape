@@ -87,39 +87,6 @@ bool SingleInstanceManager::check_and_claim_instance(bool allow_multi)
 	return true;
 }
 
-bool SingleInstanceManager::try_activate_existing_instance()
-{
-	QString server_name = get_session_server_name();
-	QLocalSocket socket;
-	socket.connectToServer(server_name);
-
-	bool ipc_connected = socket.waitForConnected(800);
-	if (ipc_connected) {
-		socket.write("ACTIVATE\n");
-		socket.flush();
-		socket.waitForBytesWritten(500);
-
-		if (socket.waitForReadyRead(500)) {
-			QByteArray resp = socket.readAll();
-			Logger::info("SingleInstanceManager: Existing instance replied: " + resp.trimmed().toStdString());
-		}
-
-		socket.disconnectFromServer();
-		Logger::info("SingleInstanceManager: Successfully signaled existing instance via IPC.");
-		return true;
-	}
-
-	// Backup: Send Win32 broadcast message to top-level windows of current desktop
-	UINT msg = get_activate_window_message();
-	if (msg != 0) {
-		PostMessageW(HWND_BROADCAST, msg, 0, 0);
-		Logger::info("SingleInstanceManager: Broadcasted Win32 WM_PLAYTAPE_ACTIVATE to existing instance.");
-		return true;
-	}
-
-	return false;
-}
-
 void SingleInstanceManager::on_new_connection()
 {
 	while (m_server && m_server->hasPendingConnections()) {
