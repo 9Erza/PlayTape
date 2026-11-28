@@ -265,9 +265,6 @@ private:
 	QWidget *m_games_view = nullptr;
 	GamesView *m_games_view_page = nullptr;
 	void update_recent_clip_display();
-#ifdef PLAYTAPE_DEV_TOOLS
-	static void run_capture_suite(const QString &output_dir); // U-03: dev builds only
-#endif
 
 	// Clips View (M3-C)
 	QWidget *m_clips_view = nullptr;

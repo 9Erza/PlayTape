@@ -6,7 +6,9 @@
 #include "core/service_manager.hpp"
 #include "core/config.hpp"
 #include "core/logger.hpp"
+#ifdef PLAYTAPE_DEV_TOOLS
 #include "frontend/composition_doctor.hpp"
+#endif
 
 #include "pt_check.hpp"
 #include <iostream>
@@ -242,6 +244,7 @@ void run_capture_state_tests()
 		std::cout << "[PASS] Test 9: Legacy profiles.json migration (exe:cs2.exe -> steam:730 WGC)" << std::endl;
 	}
 
+#ifdef PLAYTAPE_DEV_TOOLS // DEV-01: Composition Doctor is a developer tool
 	// Test 10: CompositionDoctor detection, backup and cleanup
 	{
 		std::string test_scene_json = R"({
@@ -296,6 +299,7 @@ void run_capture_state_tests()
 
 		std::cout << "[PASS] Test 10: CompositionDoctor detection, backup and cleanup verified" << std::endl;
 	}
+#endif
 
 	csm.shutdown();
 	GameProfileManager::instance().teardown();

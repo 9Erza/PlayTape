@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent / "plugins" / "playtape-core"
 CALL = re.compile(r'(?:setText|setToolTip|setWindowTitle|setPlaceholderText|setSpecialValueText|addItem|QLabel|QPushButton|QCheckBox|QRadioButton|QGroupBox|QAction|showMessage|setSuffix)\(\s*(?:QString\(\s*)?"((?:[^"\\]|\\.)*)"')
 QSTR = re.compile(r'QString\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*\.arg')
 WORD = re.compile(r"[A-Za-zÀ-ž]{3,}")
-SKIP_FILES = {"capture_suite_m4f3.cpp", "composition_doctor.cpp"}
+SKIP_FILES = {"composition_doctor.cpp"}
 total = 0
 for p in sorted(ROOT.rglob("*.cpp")):
     if "tests" in p.parts or "logic" in p.parts or p.name in SKIP_FILES:
