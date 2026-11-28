@@ -31,6 +31,7 @@
 #include "../frontend/views/games_view.hpp"
 #include "../frontend/views/project_links_footer.hpp"
 #include "../frontend/views/studio_view.hpp"
+#include "../frontend/views/studio_scene_dialog.hpp"
 #include "../frontend/views/settings/application_page.hpp"
 #include "../frontend/views/settings/audio_page.hpp"
 #include "../frontend/views/settings/hotkeys_page.hpp"
@@ -102,6 +103,33 @@ int main(int argc, char *argv[])
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
+
+	{
+		using SceneDialog = playtape::frontend::StudioSceneDialog;
+		SceneDialog create(SceneDialog::Action::Create, "Existing", nullptr, [](const QString &name) {
+			return name == "Existing" ? QStringLiteral("Duplicate scene") : QString();
+		});
+		auto *name_input = create.findChild<QLineEdit *>();
+		PT_CHECK(name_input != nullptr);
+		if (name_input) {
+			name_input->setText("  ");
+			create.accept();
+			PT_CHECK(create.result() != QDialog::Accepted);
+			name_input->setText(" Existing ");
+			create.accept();
+			PT_CHECK(create.result() != QDialog::Accepted);
+			name_input->setText("  Highlights  ");
+			create.accept();
+			PT_CHECK(create.result() == QDialog::Accepted);
+			PT_CHECK(create.scene_name() == "Highlights");
+		}
+		SceneDialog remove(SceneDialog::Action::Remove, "<b>Highlights</b>", nullptr);
+		auto *cancel = remove.focusWidget();
+		PT_CHECK(cancel && qobject_cast<QPushButton *>(cancel) && static_cast<QPushButton *>(cancel)->isDefault());
+		QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+		QApplication::sendEvent(&remove, &enter);
+		PT_CHECK(remove.result() != QDialog::Accepted);
+	}
 
 	// A-01e: load the same embedded and token-resolved stylesheet as the plugin.
 	{

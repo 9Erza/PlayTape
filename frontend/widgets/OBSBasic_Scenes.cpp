@@ -350,6 +350,25 @@ void OBSBasic::RemoveSelectedScene()
 		return;
 	}
 
+	RemoveSceneWithUndo(scene);
+}
+
+bool OBSBasic::PlayTapeRemoveScene(const QString &uuid)
+{
+	OBSScene scene = GetCurrentScene();
+	obs_source_t *source = obs_scene_get_source(scene);
+	if (!source || uuid != QString::fromUtf8(obs_source_get_uuid(source)) || ui->scenes->count() <= 1) {
+		return false;
+	}
+
+	RemoveSceneWithUndo(scene);
+	return true;
+}
+
+void OBSBasic::RemoveSceneWithUndo(OBSScene scene)
+{
+	obs_source_t *source = obs_scene_get_source(scene);
+
 	/* ------------------------------ */
 	/* save all sources in scene      */
 
@@ -691,25 +710,38 @@ void OBSBasic::on_actionAddScene_triggered()
 			return;
 		}
 
-		auto undo_fn = [](const std::string &data) {
-			obs_source_t *t = obs_get_source_by_name(data.c_str());
-			if (t) {
-				obs_source_remove(t);
-				obs_source_release(t);
-			}
-		};
-
-		auto redo_fn = [this](const std::string &data) {
-			OBSSceneAutoRelease scene = obs_scene_create(data.c_str());
-			obs_source_t *source = obs_scene_get_source(scene);
-			SetCurrentScene(source, true);
-		};
-		undo_s.add_action(QTStr("Undo.Add").arg(QString(name.c_str())), undo_fn, redo_fn, name, name);
-
-		OBSSceneAutoRelease scene = obs_scene_create(name.c_str());
-		obs_source_t *scene_source = obs_scene_get_source(scene);
-		SetCurrentScene(scene_source);
+		PlayTapeCreateScene(QString::fromStdString(name));
 	}
+}
+
+bool OBSBasic::PlayTapeCreateScene(const QString &sceneName)
+{
+	const std::string name = sceneName.trimmed().toStdString();
+	OBSSourceAutoRelease existing = obs_get_source_by_name(name.c_str());
+	if (name.empty() || existing) {
+		return false;
+	}
+
+	OBSSceneAutoRelease scene = obs_scene_create(name.c_str());
+	if (!scene) {
+		return false;
+	}
+
+	auto undo_fn = [](const std::string &data) {
+		OBSSourceAutoRelease source = obs_get_source_by_name(data.c_str());
+		if (source) {
+			obs_source_remove(source);
+		}
+	};
+	auto redo_fn = [this](const std::string &data) {
+		OBSSceneAutoRelease scene = obs_scene_create(data.c_str());
+		if (scene) {
+			SetCurrentScene(obs_scene_get_source(scene), true);
+		}
+	};
+	undo_s.add_action(QTStr("Undo.Add").arg(sceneName.trimmed()), undo_fn, redo_fn, name, name);
+	SetCurrentScene(obs_scene_get_source(scene));
+	return true;
 }
 
 void OBSBasic::on_actionRemoveScene_triggered()
@@ -939,6 +971,22 @@ void OBSBasic::SceneNameEdited(QWidget *editor)
 	ui->scenesDock->addAction(renameScene);
 
 	OnEvent(OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED);
+}
+
+bool OBSBasic::PlayTapeRenameScene(const QString &uuid, const QString &sceneName)
+{
+	const OBSScene scene = GetCurrentScene();
+	obs_source_t *source = obs_scene_get_source(scene);
+	const std::string name = sceneName.trimmed().toStdString();
+	OBSSourceAutoRelease existing = obs_get_source_by_name(name.c_str());
+	if (!source || !ui->scenes->currentItem() || uuid != QString::fromUtf8(obs_source_get_uuid(source)) ||
+	    name.empty() || (existing && existing.Get() != source)) {
+		return false;
+	}
+
+	RenameListItem(this, ui->scenes, source, name);
+	OnEvent(OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED);
+	return true;
 }
 
 void OBSBasic::OpenSceneFilters()

@@ -179,7 +179,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	// Studio Canvas Status Hint (explains black canvas when waiting for game)
 	m_studio_canvas_hint = new QLabel(
-		tr_text("PlayTape.Studio.CanvasHint", "Podgląd kompozycji OBS Studio\n(Obraz gry pojawi się automatycznie po wykryciu okna gry lub uruchomieniu przechwytywania)"),
+		tr_text("PlayTape.Studio.CanvasHint", "Podgląd sceny\nObraz pojawi się po wykryciu gry lub uruchomieniu przechwytywania."),
 		m_canvas_holder
 	);
 	m_studio_canvas_hint->setAlignment(Qt::AlignCenter);
@@ -254,6 +254,8 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 		connect(rename_scene, &QAction::triggered, this, &StudioView::scene_rename_requested);
 		auto *delete_scene =
 			menu.addAction(tr_text("PlayTape.Studio.SceneDelete", "Usuń scenę..."));
+		rename_scene->setEnabled(m_scene_combo->count() > 0);
+		delete_scene->setEnabled(m_scene_combo->count() > 1);
 		connect(delete_scene, &QAction::triggered, this, &StudioView::scene_delete_requested);
 		menu.exec(m_scene_combo->mapToGlobal(pos));
 	});

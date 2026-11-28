@@ -14,6 +14,8 @@
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
 #include "frontend/views/project_links_footer.hpp"
+#include "frontend/views/studio_scene_dialog.hpp"
+#include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
 
 #include <QComboBox>
@@ -92,6 +94,14 @@ void finish(const std::shared_ptr<TourState> &state)
 		state->saved += grab_dialog(diag, state->out_dir, "diagnostic_export");
 		CrashDetailsDialog crash(state->window);
 		state->saved += grab_dialog(crash, state->out_dir, "crash_details");
+		using SceneAction = StudioSceneDialog::Action;
+		const auto scene_name = tr_text("PlayTape.Studio.SceneDefaultName", "Scena %1").arg(2);
+		StudioSceneDialog new_scene(SceneAction::Create, scene_name, state->workspace);
+		state->saved += grab_dialog(new_scene, state->out_dir, "scene_create");
+		StudioSceneDialog rename_scene(SceneAction::Rename, scene_name, state->workspace);
+		state->saved += grab_dialog(rename_scene, state->out_dir, "scene_rename");
+		StudioSceneDialog remove_scene(SceneAction::Remove, scene_name, state->workspace);
+		state->saved += grab_dialog(remove_scene, state->out_dir, "scene_remove");
 	}
 	if (auto *footer = state->workspace->findChild<ProjectLinksFooter *>()) {
 		if (footer->grab().save(QDir(state->out_dir).filePath("project_footer.png"), "PNG")) {

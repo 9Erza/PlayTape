@@ -38,7 +38,8 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 |---|---|---|
 | 1 | UX-15 | 🧪 Skalowanie Qt i nawigacja klawiaturą w [PR #106](https://github.com/9Erza/PlayTape/pull/106). Macierz fizyczna w QA-01. |
 | 2 | UX-03 | 🧪 „Zastosuj / Cofnij” w Nagrywaniu, ze szkicem zachowanym między kartami ([PR #107](https://github.com/9Erza/PlayTape/pull/107)). Do sprawdzenia zmiana przy aktywnym buforze. |
-| 3 | UX-14 | Przejrzyj dialogi scen i źródeł w PlayTape. Zachowaj widoczne Studio i odrębny tryb Classic. |
+| 3 | UX-14b | 🧪 Własne okna scen w Studio, odrębny tryb Classic w ustawieniach. |
+| 4 | UX-14 | Dokończ przegląd właściwości i filtrów źródeł w Studio oraz błędów zapisu i bufora. Sprawdź tytuł, ikonę, klawiaturę i zachowanie po błędzie. |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 
@@ -245,7 +246,8 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | SC-07 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; deinstalator też (tylko nasz plik) (PR #81; deinstalacja NOT TESTED) | P2 | S | — |
 | ✅ | UX-15a | Strona Skróty mieści akcje przy 1280×720 ([PR #82](https://github.com/9Erza/PlayTape/pull/82), zrzuty 1280 i 1920) | P2 | S | — |
 | ✅ | REL-08 | Wersja 0.19.0, portable i instalator, weryfikacja PASS ([PR #83](https://github.com/9Erza/PlayTape/pull/83)) | P1 | S | — |
-| ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
+| 🧪 | UX-14b | Własne okna scen w Studio i uporządkowanie dostępu do Classic | P1 | S | UX-06 |
+| ⬜ | UX-14 | Tożsamość aplikacji: właściwości i filtry źródeł, błędy wyjścia | P1 | M | UX-14b |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
 | ✅ | L-09 | Podgląd po najechaniu na kartę klipu ([PR #85](https://github.com/9Erza/PlayTape/pull/85)) | P2 | M | L-07 |
