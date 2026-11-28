@@ -7,6 +7,8 @@
 
 #include "playtape/logic/recording_math.hpp"
 
+struct config_data;
+
 namespace playtape::core {
 
 using logic::VideoCodec;
@@ -101,8 +103,19 @@ struct RecordingSettings {
 	uint32_t replay_duration_sec = 60;
 	uint32_t replay_memory_mb = 1024;
 	std::string output_path;
+	std::string scale_type = "lanczos";
 
 	bool advanced_mode_enabled = false;
+};
+
+struct RecordingProfileChanges {
+	bool base_dimensions = false;
+	bool output_dimensions = false;
+	bool fps = false;
+	bool scale = false;
+	bool encoder = false;
+	bool rate_control = false;
+	bool bitrate = false;
 };
 
 class RecordingProfileService {
@@ -118,7 +131,8 @@ public:
 	static DisplayInfo get_primary_display();
 	static bool is_ultrawide(uint32_t width, uint32_t height);
 	static RecordingSettings get_recommended_settings();
-	static bool apply_settings_to_obs(const RecordingSettings &settings);
+	static bool save_settings(config_data *profile, const RecordingSettings &settings,
+				  const RecordingProfileChanges &changes);
 	static uint32_t make_even(uint32_t v) { return v & ~1u; }
 };
 

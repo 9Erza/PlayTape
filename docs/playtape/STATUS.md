@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-15 po STUDIO-01)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-03)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,13 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-03 · [PR #107](https://github.com/9Erza/PlayTape/pull/107) · „Zastosuj / Cofnij”
+  w Nagrywaniu dotyczy ustawień obrazu i kodowania. Szkic przeżywa zmianę karty i błąd zapisu.
+  Zapis aktualizuje zmienione pola aktywnego profilu i przywraca poprzednie wartości w razie błędu.
+  Testy sprawdzają też zachowanie formatu nagrywania, ułamkowego FPS i rozdzielczości bazowej.
+  Kompilacja Windows tak, `agent-check.ps1 -Tour` GREEN (40 PNG), testy 0 FAIL.
+  Zmiana ustawień w grze przy aktywnym buforze powtórek: **NOT TESTED**. Następna karta to UX-14.
 
 - 2026-11-28 · STUDIO-01 · [PR #105](https://github.com/9Erza/PlayTape/pull/105) · Studio
   znów jest stałym ekranem (bez trybu zaawansowanego): wybór sceny, „+ Nowa scena”,
