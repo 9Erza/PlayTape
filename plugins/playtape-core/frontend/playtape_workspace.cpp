@@ -51,6 +51,7 @@
 #include "views/games_view.hpp"
 #include "views/project_links_footer.hpp"
 #include "views/studio_view.hpp"
+#include "views/studio_scene_dialog.hpp"
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -1148,7 +1149,6 @@ void PlayTapeWorkspace::setup_header()
 	menu->addSeparator();
 	menu->addAction(tr_text("PlayTape.Ws.MenuFolder", "📁  Otwórz folder nagrań"), this, &PlayTapeWorkspace::on_clips_open_folder_clicked);
 	menu->addAction(tr_text("PlayTape.Ws.MenuSettings", "⚙  Ustawienia PlayTape"), this, &PlayTapeWorkspace::on_nav_settings_clicked);
-	menu->addAction(tr_text("PlayTape.Ws.MenuClassic", "🔄  Przełącz do Classic OBS Studio"), [this]() { set_playtape_mode(false); });
 	menu->addSeparator();
 	menu->addAction(tr_text("PlayTape.Ws.MenuAbout", "ℹ  O programie PlayTape"), this, &PlayTapeWorkspace::on_about_playtape_clicked);
 	menu->addAction(tr_text("PlayTape.Ws.MenuQuit", "🚪  Zakończ PlayTape"), []() {
@@ -1923,27 +1923,105 @@ void PlayTapeWorkspace::on_scene_name_selected(const QString &name)
 	obs_source_release(source);
 }
 
+namespace {
+
+bool scene_name_is_taken(const QString &name)
+{
+	auto *source = obs_get_source_by_name(name.toUtf8().constData());
+	if (!source) {
+		return false;
+	}
+	obs_source_release(source);
+	return true;
+}
+
+QString scene_name_error(const QString &name)
+{
+	return scene_name_is_taken(name)
+		? tr_text("PlayTape.Studio.SceneDuplicateName", "Tej nazwy używa już scena lub źródło.")
+		: QString();
+}
+
+struct StudioSceneIdentity {
+	QString uuid;
+	QString name;
+};
+
+StudioSceneIdentity current_studio_scene()
+{
+	auto *source = obs_frontend_get_current_scene();
+	if (!source) {
+		return {};
+	}
+	StudioSceneIdentity scene{QString::fromUtf8(obs_source_get_uuid(source)),
+				  QString::fromUtf8(obs_source_get_name(source))};
+	obs_source_release(source);
+	return scene;
+}
+
+QString scene_action_failure()
+{
+	return tr_text("PlayTape.Studio.SceneActionFailed",
+		       "Nie udało się zmienić sceny. Sprawdź wybraną scenę i spróbuj ponownie.");
+}
+
+} // namespace
+
 void PlayTapeWorkspace::on_scene_new_requested()
 {
-	if (s_main_window &&
-	    !QMetaObject::invokeMethod(s_main_window, "on_actionAddScene_triggered", Qt::QueuedConnection)) {
-		Logger::warning("PlayTape: OBS add-scene action is not available.");
+	const auto format = tr_text("PlayTape.Studio.SceneDefaultName", "Scena %1");
+	int index = 2;
+	QString suggestion = format.arg(index);
+	while (scene_name_is_taken(suggestion)) {
+		suggestion = format.arg(++index);
+	}
+	StudioSceneDialog dialog(StudioSceneDialog::Action::Create, suggestion, this, scene_name_error);
+	if (dialog.exec() != QDialog::Accepted) {
+		return;
+	}
+
+	bool created = false;
+	if (!s_main_window || !QMetaObject::invokeMethod(s_main_window, "PlayTapeCreateScene",
+				Q_RETURN_ARG(bool, created), Q_ARG(QString, dialog.scene_name())) || !created) {
+		show_notification(scene_action_failure(), true);
 	}
 }
 
 void PlayTapeWorkspace::on_scene_rename_requested()
 {
-	if (s_main_window &&
-	    !QMetaObject::invokeMethod(s_main_window, "EditSceneName", Qt::QueuedConnection)) {
-		Logger::warning("PlayTape: OBS rename-scene action is not available.");
+	const auto scene = current_studio_scene();
+	if (scene.uuid.isEmpty()) {
+		return;
+	}
+	StudioSceneDialog dialog(StudioSceneDialog::Action::Rename, scene.name, this,
+		[&scene](const QString &name) { return name == scene.name ? QString() : scene_name_error(name); });
+	if (dialog.exec() != QDialog::Accepted || dialog.scene_name() == scene.name) {
+		return;
+	}
+
+	bool renamed = false;
+	if (!s_main_window || !QMetaObject::invokeMethod(s_main_window, "PlayTapeRenameScene",
+				Q_RETURN_ARG(bool, renamed), Q_ARG(QString, scene.uuid),
+				Q_ARG(QString, dialog.scene_name())) || !renamed) {
+		show_notification(scene_action_failure(), true);
 	}
 }
 
 void PlayTapeWorkspace::on_scene_delete_requested()
 {
-	if (s_main_window &&
-	    !QMetaObject::invokeMethod(s_main_window, "on_actionRemoveScene_triggered", Qt::QueuedConnection)) {
-		Logger::warning("PlayTape: OBS remove-scene action is not available.");
+	const auto scene = current_studio_scene();
+	if (scene.uuid.isEmpty()) {
+		return;
+	}
+	StudioSceneDialog dialog(StudioSceneDialog::Action::Remove, scene.name, this);
+	if (dialog.exec() != QDialog::Accepted) {
+		return;
+	}
+
+	bool removed = false;
+	if (!s_main_window || !QMetaObject::invokeMethod(s_main_window, "PlayTapeRemoveScene",
+				Q_RETURN_ARG(bool, removed), Q_ARG(QString, scene.uuid)) || !removed) {
+		show_notification(scene_action_failure(), true);
 	}
 }
 

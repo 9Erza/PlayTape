@@ -756,6 +756,13 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   tylko w Ustawienia → Zaawansowane (UX-06). Własna ikona w tray, oknie, instalatorze.
 - **Akceptacja:** lista sprawdzonych ekranów w PR + zrzuty.
 
+### UX-14b · Okna scen w Studio
+`P1` · `S` · część UX-14
+- Własne okna tworzenia, zmiany nazwy i potwierdzania usunięcia sceny, w tym walidacja pustych i zajętych nazw.
+- Zachowanie cofania operacji w silniku oraz ochrona ostatniej sceny. Zmiana nazwy i usunięcie sprawdzają tożsamość sceny po zamknięciu dialogu.
+- Usunięcie jawnego odwołania do OBS z podglądu Studio i skrótu z menu nagłówka. Tryb Classic pozostaje dostępny przez opcje aplikacji.
+- **Akceptacja:** zrzuty trzech dialogów, testy walidacji i bezpiecznej akcji domyślnej.
+
 ### UX-15 · Skalowanie DPI i klawiatura
 `P2` · `M` · zależności: A-01e
 - Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny

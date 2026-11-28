@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-03)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-14b)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,13 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-14b · [PR #108](https://github.com/9Erza/PlayTape/pull/108) · Studio otwiera
+  okna PlayTape przy tworzeniu, zmianie nazwy i usuwaniu scen. Usuwanie domyślnie anuluje operację
+  i chroni ostatnią scenę. Operacje zachowują obsługę cofania w silniku. Usunięto skrót Classic
+  z menu nagłówka, zmieniono opis podglądu i sprawdzono zgodność używanej ikony z PlayTape-Brand.
+  Kompilacja Windows tak, `agent-check.ps1 -Tour` GREEN (43 PNG, trzy nowe dialogi), testy 0 FAIL.
+  Operacje na scenach, zapis po ponownym uruchomieniu i cofanie w Classic: **NOT TESTED**.
 
 - 2026-11-28 · UX-03 · [PR #107](https://github.com/9Erza/PlayTape/pull/107) · „Zastosuj / Cofnij”
   w Nagrywaniu dotyczy ustawień obrazu i kodowania. Szkic przeżywa zmianę karty i błąd zapisu.

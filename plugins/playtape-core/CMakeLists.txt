@@ -164,6 +164,8 @@ target_sources(
     frontend/views/studio_view.hpp
     frontend/views/studio_view.cpp
     frontend/views/studio_source_actions.cpp
+    frontend/views/studio_scene_dialog.hpp
+    frontend/views/studio_scene_dialog.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
     frontend/ui_tour.hpp

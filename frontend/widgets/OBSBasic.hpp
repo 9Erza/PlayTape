@@ -1289,6 +1289,12 @@ private slots:
 
 	void DuplicateSelectedScene();
 	void RemoveSelectedScene();
+	void RemoveSceneWithUndo(OBSScene scene);
+
+	// PlayTape supplies its own dialogs and reuses the scene undo operations.
+	bool PlayTapeCreateScene(const QString &name);
+	bool PlayTapeRenameScene(const QString &uuid, const QString &name);
+	bool PlayTapeRemoveScene(const QString &uuid);
 
 	SourceTreeItem *GetItemWidgetFromSceneItem(obs_sceneitem_t *sceneItem);
 
