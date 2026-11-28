@@ -270,9 +270,15 @@ void NotificationManager::notify_smart_clip_saved(const std::string &description
 
 void NotificationManager::notify_replay_error(const std::string &error_msg)
 {
+	++m_replay_errors;
 	play_error_sound();
 
 	auto &cfg = Config::instance().data();
+	// N-01: the player is usually in a full-screen game; the in-game toast is the visible signal.
+	if (!m_test_mode && cfg.ingame_toast_enabled) {
+		emit toast_requested(QString(QChar(0x26A0)) + "  " +
+				     tr_text("PlayTape.Toast.SaveFailed", "Nie udało się zapisać klipu"));
+	}
 	if (!cfg.notifications_enabled || !cfg.notify_on_errors) {
 		return;
 	}

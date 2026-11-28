@@ -87,6 +87,8 @@ public:
 	static constexpr int kSaveTimeoutMs = 20000;
 	uint64_t save_generation() const;
 	void on_save_timeout(uint64_t generation);
+	// N-01: tells the user (error sound, in-game toast, tray) that the last save failed.
+	void report_save_error();
 
 	// R-06: apply settings that need inactive outputs (video reset/output recreate). The
 	// callback must only write config/settings - no ResetOutputs/ResetVideo/start. Returns

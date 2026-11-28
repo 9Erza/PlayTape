@@ -8,6 +8,7 @@
 #include "recording_profile.hpp"
 #include "obs_profile_migration.hpp"
 #include "main_thread.hpp"
+#include "notification_manager.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <QCoreApplication>
@@ -522,6 +523,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 				set_state(ReplayState::Error);
 			}
 			notify_listeners();
+			report_save_error();
 			return false;
 		} catch (...) {
 			Logger::error("Unknown native exception in obs_frontend_replay_buffer_save.");
@@ -533,6 +535,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 				set_state(ReplayState::Error);
 			}
 			notify_listeners();
+			report_save_error();
 			return false;
 		}
 	}
@@ -553,7 +556,18 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 
 save_fail:
 	notify_listeners();
+	report_save_error();
 	return false;
+}
+
+void ReplayController::report_save_error()
+{
+	std::string err;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		err = diagnostics_.last_error;
+	}
+	core::post_to_main([err]() { core::NotificationManager::instance().notify_replay_error(err); });
 }
 
 void ReplayController::toggle_auto_replay()
@@ -1037,6 +1051,7 @@ void ReplayController::on_save_timeout(uint64_t generation)
 		}
 	}
 	notify_listeners();
+	report_save_error();
 	if (perform_stop) {
 		stop_replay(perform_stop_forced);
 	}
