@@ -49,7 +49,6 @@ sprzątanie). Najważniejsze funkcje dziś:
 - Kolejność pracy: lista **„Next up”** na górze `ROADMAP.md`.
 - 51 zadań 🧪 czeka na jeden przebieg testów właściciela w grze (M6-T) — to największe ryzyko projektu.
 - Nieudany zapis (N-01) i utrata przechwytywania (N-02) mają już sygnał w grze; wymagają testu właściciela.
-- „Doktor kompozycji” (narzędzie dev) dostępny w zwykłym buildzie (DEV-01).
 - Licencja GPL, repo prywatne: przed publiczną dystrybucją binarek trzeba udostępnić źródła (REL-01, decyzja właściciela).
 - Folder repo może zostać przemianowany z `PlayTape-OBS` na `PlayTape`; repo nie zależy od nazwy folderu
   (po zmianie: usuń `build_x64\CMakeCache.txt` i `build_x64\CMakeFiles`, `cmake --preset windows-x64`).
@@ -57,6 +56,12 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · DEV-01 · PR #80 · zwykły build nie zawiera już „Doktora kompozycji” (przycisk w Studio, skrót
+  `PlayTape.OpenDoctor`) ani 5 skrótów demo (`PlayTape.Demo*`), które było widać w ustawieniach skrótów OBS — są tylko
+  w buildzie `-DPLAYTAPE_DEV_TOOLS=ON`. Build dev nie kompilował się od refaktoru A-01 (capture suite M4-F3 odwoływał się
+  do usuniętych pól); capture suite (1 240 linii) i `run-capture-suite-supervised.ps1` usunięte — zrzuty robi
+  `--ui-tour` · skompilowane: **tak** (zwykły i dev), `agent-check -Tour` GREEN
 
 - 2026-11-28 · N-02 · PR #79 · `notify_capture_lost` podłączone: gdy przechwytywanie działało w tej sesji gry, a potem
   przechodzi w `CaptureFailed`, gracz dostaje dźwięk błędu, toast „Utracono obraz gry — powtórka może być czarna” i

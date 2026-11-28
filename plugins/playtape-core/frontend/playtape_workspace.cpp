@@ -32,7 +32,9 @@
 #include "no_sources_dialog.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
+#ifdef PLAYTAPE_DEV_TOOLS
 #include "composition_doctor.hpp"
+#endif
 #include "about_dialog.hpp"
 #include "tray_manager.hpp"
 #include "crash_details_dialog.hpp"
@@ -216,6 +218,8 @@ void on_hk_open_editor(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 	}
 }
 
+#ifdef PLAYTAPE_DEV_TOOLS
+// DEV-01: demo/screenshot hotkeys and the Composition Doctor exist only in developer builds.
 void on_hk_demo_trim(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 {
 	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_editor()) {
@@ -277,6 +281,8 @@ void on_hk_doctor(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "on_composition_doctor_clicked", Qt::QueuedConnection);
 	}
 }
+
+#endif // PLAYTAPE_DEV_TOOLS
 
 void on_hk_preview(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 {
@@ -484,12 +490,14 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleMixer", "PlayTape: Toggle Audio Mixer", on_hk_toggle_mixer, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.SelectNextSource", "PlayTape: Select Next Source", on_hk_select_source, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenEditor", "PlayTape: Open Clip Editor", on_hk_open_editor, nullptr));
+#ifdef PLAYTAPE_DEV_TOOLS
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoTrim", "PlayTape: Demo Trim", on_hk_demo_trim, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoProgress", "PlayTape: Demo Progress", on_hk_demo_progress, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoSearch", "PlayTape: Demo Search", on_hk_demo_search, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterFav", "PlayTape: Demo Filter Fav", on_hk_demo_filter_fav, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterGame", "PlayTape: Demo Filter Game", on_hk_demo_filter_game, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenDoctor", "PlayTape: Open Composition Doctor", on_hk_doctor, nullptr));
+#endif
 	}
 
 	// Determine starting mode
@@ -537,8 +545,8 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		}
 	});
 
-	// M3-E: Initialize Windows Single Instance Manager (bypassed in --capture-suite)
-	bool allow_multi = args.contains("--multi") || args.contains("--capture-suite");
+	// M3-E: Initialize Windows Single Instance Manager (bypassed with --multi)
+	bool allow_multi = args.contains("--multi");
 	platform::SingleInstanceManager::instance().check_and_claim_instance(allow_multi);
 
 	// M3-E: Initialize System Tray Manager & Notifications
@@ -792,13 +800,6 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
-	if (args.contains("--capture-suite")) {
-		int idx = args.indexOf("--capture-suite");
-		QString out_dir = (idx >= 0 && idx + 1 < args.size()) ? args.at(idx + 1) : "docs/images";
-		QTimer::singleShot(500, [out_dir]() {
-			run_capture_suite(out_dir);
-		});
-	}
 #endif
 
 	return true;
@@ -1386,12 +1387,14 @@ void PlayTapeWorkspace::setup_studio_view()
 	connect(m_profile_new_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_profile_new_clicked);
 	top_bar_layout->addWidget(m_profile_new_btn);
 
+#ifdef PLAYTAPE_DEV_TOOLS
 	m_composition_doctor_btn = new QPushButton(tr_text("PlayTape.Studio.Doctor", "Diagnostyka"), m_studio_top_bar);
 	m_composition_doctor_btn->setIcon(IconHelper::filters_icon(13, QColor("#cbd5e1")));
 	m_composition_doctor_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_composition_doctor_btn->setToolTip(tr_text("PlayTape.Studio.DoctorTooltip", "Skanuj i usuń syntetyczne karty testowe oraz zanieczyszczenia scen"));
 	connect(m_composition_doctor_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_composition_doctor_clicked);
 	top_bar_layout->addWidget(m_composition_doctor_btn);
+#endif
 
 	m_profile_saved_indicator = new QLabel(tr_text("PlayTape.Profile.SavedNotice", "Profil zapisany!"), m_studio_top_bar);
 	m_profile_saved_indicator->setStyleSheet("color: #4ade80; font-weight: 700; font-size: 11px;");
@@ -3282,12 +3285,14 @@ void PlayTapeWorkspace::on_clips_refresh_clicked()
 // M4-E Recording Engine & Profiles Slots
 void PlayTapeWorkspace::on_composition_doctor_clicked()
 {
+#ifdef PLAYTAPE_DEV_TOOLS
 	auto *dlg = new CompositionDoctorDialog(this);
 	dlg->setAttribute(Qt::WA_DeleteOnClose);
 	connect(dlg, &QDialog::finished, this, [this](int) {
 		refresh_sources_list();
 	});
 	dlg->show();
+#endif
 }
 
 // Audio Settings Slots (M2-D)

@@ -9,7 +9,7 @@ find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network)
 find_package(FFmpeg 8.0 REQUIRED avcodec avformat avutil swscale swresample)
 
 # U-03: screenshot capture suite and --demo-* / --simulate-* flags are developer tools only.
-option(PLAYTAPE_DEV_TOOLS "Build PlayTape capture suite and demo flags" OFF)
+option(PLAYTAPE_DEV_TOOLS "Build PlayTape demo flags and the Composition Doctor" OFF)
 
 # T-03: one static library shared by the plugin and the test executable.
 # The plugin adds only plugin_main.cpp (module entry points) on top of it.
@@ -118,8 +118,6 @@ target_sources(
     frontend/clip_library_widget.cpp
     frontend/hotkey_recorder_widget.hpp
     frontend/hotkey_recorder_widget.cpp
-    frontend/composition_doctor.hpp
-    frontend/composition_doctor.cpp
     frontend/about_dialog.hpp
     frontend/about_dialog.cpp
     frontend/tray_manager.hpp
@@ -167,7 +165,8 @@ target_sources(
 )
 
 if(PLAYTAPE_DEV_TOOLS)
-  target_sources(playtape-core-static PRIVATE frontend/capture_suite_m4f3.cpp)
+  # DEV-01: developer-only tools (demo flags, Composition Doctor). Screenshots: --ui-tour (all builds).
+  target_sources(playtape-core-static PRIVATE frontend/composition_doctor.hpp frontend/composition_doctor.cpp)
   target_compile_definitions(playtape-core-static PUBLIC PLAYTAPE_DEV_TOOLS=1)
 endif()
 

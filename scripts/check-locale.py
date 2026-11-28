@@ -81,7 +81,7 @@ def dev_only(src, off):
 
 # Developer tools (capture suite, scene cleanup of its synthetic sources). Lines marked
 # "PT_DEV_ONLY" are dev-only too; "PT_NO_LOC" marks persisted identifiers / support-report text.
-DEV_FILES = {"capture_suite_m4f3.cpp", "composition_doctor.cpp"}
+DEV_FILES = {"composition_doctor.cpp"}
 
 
 def hardcoded_polish():

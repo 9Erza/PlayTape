@@ -17,7 +17,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 |---|---|---|---|---|
 | 1 | ~~N-01~~ ✅ PR #78 | Nieudany zapis powtórki → dźwięk błędu + toast/tray (`notify_replay_error` z `ReplayController`) | S | test: odrzucony/timeout zapis w trybie testowym wywołuje powiadomienie (licznik/typ), klucze EN/PL |
 | 2 | ~~N-02~~ ✅ PR #79 | Utrata przechwytywania → `notify_capture_lost` (debounce 60 s) | S | test w `test_capture_state.cpp`; brak powiadomień przy normalnym wyjściu z gry |
-| 3 | DEV-01 | „Doktor kompozycji” tylko w buildzie `PLAYTAPE_DEV_TOOLS` (skrót i menu znikają w zwykłym) | S | zwykły build bez `composition_doctor.cpp`; dev build kompiluje się |
+| 3 | ~~DEV-01~~ ✅ PR #80 | „Doktor kompozycji” tylko w buildzie `PLAYTAPE_DEV_TOOLS` (skrót i menu znikają w zwykłym) | S | zwykły build bez `composition_doctor.cpp`; dev build kompiluje się |
 | 4 | SC-07 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; instalator usuwa przy deinstalacji | S | test z katalogiem tymczasowym; wpis w `.iss` |
 | 5 | UX-15a | Strona Skróty przy 1280×720: przycięta prawa kolumna i przycisk „Przywróć” | S | zrzut `1280x720_05_settings-hotkeys.png` bez przycięć |
 | 6 | REL-08 | Podbić wersję do `0.19.0` (`scripts\bump-version.ps1`), zbudować portable + instalator, `verify-package.ps1` PASS | S | paczki w `dist\`, wpis w tabeli wersji `STATUS.md`; testu w grze nie deklarować |
@@ -193,7 +193,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | L-08c | Biblioteka: ikona gry przy nazwie gry na karcie klipu (z exe, zapamiętywana przy zapisie klipu) (PR #51; wygląd sprawdzony na ikonie CS2, zapamiętywanie w grze NOT TESTED) | P2 | S | L-08b |
 | 🧪 | UX-12 | Toast „Klip zapisany” nad grą bez kradzieży fokusu, przełącznik w Ustawieniach (PR #40; zrzut toastu OK, w grze NOT TESTED) | P1 | M | — |
 | 🧪 | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze (razem z L-06, PR #47) | P1 | M | L-06 |
-| ⬜ | DEV-01 | „Doktor kompozycji” (czyszczenie syntetycznych źródeł z capture suite, ścieżka `build_x64/...` na sztywno) tylko w buildzie `PLAYTAPE_DEV_TOOLS`; dziś dostępny skrótem w zwykłym buildzie | P2 | S | — |
+| ✅ | DEV-01 | „Doktor kompozycji” i skróty demo tylko w buildzie `PLAYTAPE_DEV_TOOLS`; usunięty zepsuty capture suite M4-F3 (zastąpiony `--ui-tour`) (PR #80; build dev skompilowany) | P2 | S | — |
 | ✅ | UX-14a | `--ui-tour` zapisuje też dialogi (O programie, brak źródeł, usuwanie, eksport diagnostyki, awaria); naprawione: data „1 1” i nieaktualny commit w „O programie”/raporcie (git info generowane przy buildzie), zepsuty „Stan ogólny” w raporcie (regresja z #71) (PR #72) | P1 | S | — |
 | ✅ | CL-01 | Usunięcie martwego kodu w `playtape-core` (28 metod bez wywołań) (PR #75) | P2 | S | — |
 | ✅ | CL-02 | Usunięte pozostałości CI/zasad projektu OBS, stare raporty w `docs/playtape/archive/`, brak twardych ścieżek do folderu repo (PR #76) | P2 | S | — |
