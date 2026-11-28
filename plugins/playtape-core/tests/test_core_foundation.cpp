@@ -98,6 +98,19 @@ int main(int argc, char *argv[])
 		PT_CHECK(studio.sources_list()->isHidden());
 		studio.set_sources_available(true);
 		PT_CHECK(!studio.sources_list()->isHidden());
+		int source_actions = 0;
+		const auto record_action = [&source_actions]() { ++source_actions; };
+		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
+		QObject::connect(&studio, &playtape::frontend::StudioView::aspect_mode_applied, &studio, record_action);
+		studio.remove_source(nullptr);
+		studio.rename_source(nullptr);
+		studio.open_source_properties(nullptr);
+		studio.open_source_filters(nullptr);
+		studio.fit_source(nullptr);
+		studio.center_source(nullptr);
+		studio.stretch_source(nullptr);
+		studio.reset_source(nullptr);
+		PT_CHECK(source_actions == 0);
 	}
 
 	// UX-17: project destinations and About are available without a network request.

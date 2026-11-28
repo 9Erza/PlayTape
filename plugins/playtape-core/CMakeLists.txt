@@ -156,6 +156,7 @@ target_sources(
     frontend/views/selected_source_card.cpp
     frontend/views/studio_view.hpp
     frontend/views/studio_view.cpp
+    frontend/views/studio_source_actions.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
     frontend/ui_tour.hpp

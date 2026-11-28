@@ -38,8 +38,19 @@ public:
 	void show_profile_saved();
 	void set_preview_dynamic_overlay_visible(bool visible);
 	void set_dynamic_test_pattern_enabled(bool enabled);
+	void show_add_source_menu();
+	void remove_source(obs_sceneitem_t *item);
+	void rename_source(obs_sceneitem_t *item);
+	void open_source_properties(obs_sceneitem_t *item);
+	void open_source_filters(obs_sceneitem_t *item);
+	void fit_source(obs_sceneitem_t *item);
+	void center_source(obs_sceneitem_t *item);
+	void stretch_source(obs_sceneitem_t *item);
+	void reset_source(obs_sceneitem_t *item);
 
 signals:
+	void source_list_changed();
+	void aspect_mode_applied(int index);
 	void profile_index_changed(int index);
 	void profile_save_requested();
 	void profile_pin_requested();
@@ -52,7 +63,6 @@ signals:
 	void source_lock_requested();
 	void source_selected(int row);
 	void source_double_clicked(QListWidgetItem *item);
-	void source_menu_requested();
 	void source_rename_requested();
 	void source_remove_requested();
 	void fit_requested();
@@ -61,11 +71,12 @@ signals:
 	void reset_requested();
 	void properties_requested();
 	void filters_requested();
-	void quick_source_requested(const QString &id, const QString &name);
 	void preview_requested(bool enabled);
 	void preview_size_changed();
 
 private:
+	void add_quick_source(const QString &id, const QString &name);
+
 	QComboBox *m_profile_combo = nullptr;
 	QPushButton *m_profile_pin_btn = nullptr;
 	QLabel *m_profile_saved_indicator = nullptr;

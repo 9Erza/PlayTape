@@ -304,32 +304,32 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	auto *btn_q_game = new QPushButton(tr_text("PlayTape.Studio.AddGame", "+ Przechwytywanie gry"), m_sources_empty_card);
 	btn_q_game->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_game, &QPushButton::clicked, this, [this]() { emit quick_source_requested("game_capture", "Przechwytywanie gry"); });
+	connect(btn_q_game, &QPushButton::clicked, this, [this]() { add_quick_source("game_capture", "Przechwytywanie gry"); });
 	quick_grid->addWidget(btn_q_game, 0, 0);
 
 	auto *btn_q_win = new QPushButton(tr_text("PlayTape.Studio.AddWindow", "+ Okno aplikacji"), m_sources_empty_card);
 	btn_q_win->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_win, &QPushButton::clicked, this, [this]() { emit quick_source_requested("window_capture", "Przechwytywanie okna"); });
+	connect(btn_q_win, &QPushButton::clicked, this, [this]() { add_quick_source("window_capture", "Przechwytywanie okna"); });
 	quick_grid->addWidget(btn_q_win, 0, 1);
 
 	auto *btn_q_mon = new QPushButton(tr_text("PlayTape.Studio.AddDisplay", "+ Cały ekran"), m_sources_empty_card);
 	btn_q_mon->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_mon, &QPushButton::clicked, this, [this]() { emit quick_source_requested("monitor_capture", "Przechwytywanie ekranu"); });
+	connect(btn_q_mon, &QPushButton::clicked, this, [this]() { add_quick_source("monitor_capture", "Przechwytywanie ekranu"); });
 	quick_grid->addWidget(btn_q_mon, 1, 0);
 
 	auto *btn_q_cam = new QPushButton(tr_text("PlayTape.Studio.AddCamera", "+ Kamera"), m_sources_empty_card);
 	btn_q_cam->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_cam, &QPushButton::clicked, this, [this]() { emit quick_source_requested("dshow_input", "Kamera"); });
+	connect(btn_q_cam, &QPushButton::clicked, this, [this]() { add_quick_source("dshow_input", "Kamera"); });
 	quick_grid->addWidget(btn_q_cam, 1, 1);
 
 	auto *btn_q_img = new QPushButton(tr_text("PlayTape.Studio.AddImage", "+ Obraz"), m_sources_empty_card);
 	btn_q_img->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_img, &QPushButton::clicked, this, [this]() { emit quick_source_requested("image_source", "Obraz"); });
+	connect(btn_q_img, &QPushButton::clicked, this, [this]() { add_quick_source("image_source", "Obraz"); });
 	quick_grid->addWidget(btn_q_img, 2, 0);
 
 	auto *btn_q_txt = new QPushButton(tr_text("PlayTape.Studio.AddText", "+ Tekst"), m_sources_empty_card);
 	btn_q_txt->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(btn_q_txt, &QPushButton::clicked, this, [this]() { emit quick_source_requested("text_gdiplus_v2", "Tekst"); });
+	connect(btn_q_txt, &QPushButton::clicked, this, [this]() { add_quick_source("text_gdiplus_v2", "Tekst"); });
 	quick_grid->addWidget(btn_q_txt, 2, 1);
 
 	empty_layout->addLayout(quick_grid);
@@ -340,7 +340,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło do sceny"), studio_sidebar);
 	add_source_btn->setProperty("class", "PlayTapePrimaryBtn");
 	add_source_btn->setMinimumHeight(32);
-	connect(add_source_btn, &QPushButton::clicked, this, &StudioView::source_menu_requested);
+	connect(add_source_btn, &QPushButton::clicked, this, &StudioView::show_add_source_menu);
 	side_layout->addWidget(add_source_btn);
 
 	auto *src_mgmt_row = new QHBoxLayout();

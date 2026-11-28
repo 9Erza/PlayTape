@@ -110,8 +110,6 @@
 #include <QScreen>
 #include <QWindow>
 #include <QMouseEvent>
-#include <QFileDialog>
-#include <QMessageBox>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QCryptographicHash>
@@ -125,21 +123,6 @@
 namespace playtape::frontend {
 
 namespace {
-
-std::string get_unique_source_name(const std::string &base_name)
-{
-	std::string name = base_name;
-	int index = 2;
-	while (true) {
-		obs_source_t *s = obs_get_source_by_name(name.c_str());
-		if (!s) {
-			break;
-		}
-		obs_source_release(s);
-		name = base_name + " " + std::to_string(index++);
-	}
-	return name;
-}
 
 QString find_ffmpeg_executable()
 {
@@ -1347,16 +1330,36 @@ void PlayTapeWorkspace::setup_studio_view()
 	connect(m_studio_view, &StudioView::source_lock_requested, this, &PlayTapeWorkspace::on_source_toggle_lock_clicked);
 	connect(m_studio_view, &StudioView::source_selected, this, &PlayTapeWorkspace::on_source_item_selected);
 	connect(m_studio_view, &StudioView::source_double_clicked, this, &PlayTapeWorkspace::on_source_item_double_clicked);
-	connect(m_studio_view, &StudioView::source_menu_requested, this, &PlayTapeWorkspace::on_source_add_menu_requested);
-	connect(m_studio_view, &StudioView::source_rename_requested, this, &PlayTapeWorkspace::on_source_rename_clicked);
-	connect(m_studio_view, &StudioView::source_remove_requested, this, &PlayTapeWorkspace::on_source_remove_clicked);
-	connect(m_studio_view, &StudioView::fit_requested, this, &PlayTapeWorkspace::on_transform_fit_clicked);
-	connect(m_studio_view, &StudioView::center_requested, this, &PlayTapeWorkspace::on_transform_center_clicked);
-	connect(m_studio_view, &StudioView::stretch_requested, this, &PlayTapeWorkspace::on_transform_stretch_clicked);
-	connect(m_studio_view, &StudioView::reset_requested, this, &PlayTapeWorkspace::on_transform_reset_clicked);
-	connect(m_studio_view, &StudioView::properties_requested, this, &PlayTapeWorkspace::on_source_properties_clicked);
-	connect(m_studio_view, &StudioView::filters_requested, this, &PlayTapeWorkspace::on_source_filters_clicked);
-	connect(m_studio_view, &StudioView::quick_source_requested, this, &PlayTapeWorkspace::on_add_quick_source);
+	connect(m_studio_view, &StudioView::source_rename_requested, this, [this]() {
+		m_studio_view->rename_source(selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::source_remove_requested, this, [this]() {
+		m_studio_view->remove_source(selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::fit_requested, this, [this]() {
+		m_studio_view->fit_source(get_active_or_selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::center_requested, this, [this]() {
+		m_studio_view->center_source(get_active_or_selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::stretch_requested, this, [this]() {
+		m_studio_view->stretch_source(get_active_or_selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::reset_requested, this, [this]() {
+		m_studio_view->reset_source(get_active_or_selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::properties_requested, this, [this]() {
+		m_studio_view->open_source_properties(selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::filters_requested, this, [this]() {
+		m_studio_view->open_source_filters(selected_scene_item());
+	});
+	connect(m_studio_view, &StudioView::source_list_changed, this, &PlayTapeWorkspace::refresh_sources_list);
+	connect(m_studio_view, &StudioView::aspect_mode_applied, this, [this](int index) {
+		if (m_games_view_page) {
+			m_games_view_page->set_aspect_index(index);
+		}
+	});
 	connect(m_studio_view, &StudioView::preview_requested, this, &PlayTapeWorkspace::set_preview_display_enabled);
 	connect(m_studio_view, &StudioView::preview_size_changed, this, []() {
 		if (s_main_window && Config::instance().data().preview_enabled) {
@@ -2233,7 +2236,7 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 				return;
 			} else if (action == NoSourcesAction::AddSource) {
 				on_nav_studio_clicked();
-				on_source_add_menu_requested();
+				m_studio_view->show_add_source_menu();
 				return;
 			}
 			// If Action::StartAnyway, proceed to start replay
@@ -2264,91 +2267,6 @@ void PlayTapeWorkspace::on_settings_category_changed(int index)
 	if (m_settings_stack && index >= 0 && index < m_settings_stack->count()) {
 		m_settings_stack->setCurrentIndex(index);
 	}
-}
-
-void PlayTapeWorkspace::on_add_quick_source(const QString &id, const QString &name)
-{
-	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
-	if (!current_scene_source) return;
-
-	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
-	if (!scene) {
-		obs_source_release(current_scene_source);
-		return;
-	}
-
-	std::string unique_name = get_unique_source_name(name.toStdString());
-	obs_source_t *src = nullptr;
-
-	if (id == "game_capture") {
-		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "capture_mode", "any");
-		src = obs_source_create("game_capture", unique_name.c_str(), settings, nullptr);
-		obs_data_release(settings);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM);
-			obs_source_release(src);
-		}
-	} else if (id == "window_capture") {
-		src = obs_source_create("window_capture", unique_name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (id == "monitor_capture") {
-		src = obs_source_create("monitor_capture", unique_name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (id == "dshow_input") {
-		src = obs_source_create("dshow_input", unique_name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			obs_video_info ovi;
-			if (obs_get_video_info(&ovi)) {
-				struct vec2 scale = {0.3f, 0.3f};
-				struct vec2 pos = {static_cast<float>(ovi.base_width) - 520.0f,
-				                   static_cast<float>(ovi.base_height) - 340.0f};
-				obs_sceneitem_set_scale(item, &scale);
-				obs_sceneitem_set_pos(item, &pos);
-			}
-			obs_source_release(src);
-		}
-	} else if (id == "image_source") {
-		QString file = QFileDialog::getOpenFileName(
-			this,
-			tr_text("PlayTape.Studio.SelectImage", "Wybierz plik graficzny (PNG/JPG)"),
-			QString(),
-			"Obrazy (*.png *.jpg *.jpeg *.bmp *.webp);;Wszystkie pliki (*.*)");
-		if (!file.isEmpty()) {
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "file", file.toUtf8().constData());
-			src = obs_source_create("image_source", unique_name.c_str(), settings, nullptr);
-			obs_data_release(settings);
-			if (src) {
-				obs_scene_add(scene, src);
-				obs_source_release(src);
-			}
-		}
-	} else if (id == "text_gdiplus") {
-		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "text", "PlayTape Gaming");
-		src = obs_source_create("text_gdiplus_v2", unique_name.c_str(), settings, nullptr);
-		if (!src) {
-			src = obs_source_create("text_gdiplus", unique_name.c_str(), settings, nullptr);
-		}
-		obs_data_release(settings);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	}
-
-	obs_source_release(current_scene_source);
-	obs_frontend_save();
-	refresh_sources_list();
 }
 
 void PlayTapeWorkspace::on_save_replay_clicked()
@@ -2477,262 +2395,49 @@ void PlayTapeWorkspace::on_source_item_selected(int row)
 
 void PlayTapeWorkspace::on_source_item_double_clicked(QListWidgetItem *)
 {
-	on_source_properties_clicked();
+	m_studio_view->open_source_properties(selected_scene_item());
 }
 
 void PlayTapeWorkspace::on_source_toggle_visible_clicked()
 {
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		if (item) {
-			bool vis = obs_sceneitem_visible(item);
-			obs_sceneitem_set_visible(item, !vis);
-			obs_frontend_save();
-			refresh_sources_list();
-		}
+	if (auto *item = selected_scene_item()) {
+		obs_sceneitem_set_visible(item, !obs_sceneitem_visible(item));
+		obs_frontend_save();
+		refresh_sources_list();
 	}
 }
 
 void PlayTapeWorkspace::on_source_toggle_lock_clicked()
 {
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		if (item) {
-			bool locked = obs_sceneitem_locked(item);
-			obs_sceneitem_set_locked(item, !locked);
-			obs_frontend_save();
-			refresh_sources_list();
-		}
+	if (auto *item = selected_scene_item()) {
+		obs_sceneitem_set_locked(item, !obs_sceneitem_locked(item));
+		obs_frontend_save();
+		refresh_sources_list();
 	}
 }
 
 void PlayTapeWorkspace::on_source_order_up_clicked()
 {
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		if (item) {
-			obs_sceneitem_set_order(item, OBS_ORDER_MOVE_UP);
-			obs_frontend_save();
-			refresh_sources_list();
-		}
+	if (auto *item = selected_scene_item()) {
+		obs_sceneitem_set_order(item, OBS_ORDER_MOVE_UP);
+		obs_frontend_save();
+		refresh_sources_list();
 	}
 }
 
 void PlayTapeWorkspace::on_source_order_down_clicked()
 {
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		if (item) {
-			obs_sceneitem_set_order(item, OBS_ORDER_MOVE_DOWN);
-			obs_frontend_save();
-			refresh_sources_list();
-		}
+	if (auto *item = selected_scene_item()) {
+		obs_sceneitem_set_order(item, OBS_ORDER_MOVE_DOWN);
+		obs_frontend_save();
+		refresh_sources_list();
 	}
 }
 
-void PlayTapeWorkspace::on_source_add_menu_requested()
+obs_sceneitem_t *PlayTapeWorkspace::selected_scene_item() const
 {
-	QMenu menu(this);
-	auto *act_game = menu.addAction("🎮  " + tr_text("PlayTape.Studio.SourceGameCapture", "Przechwytywanie gry"));
-	auto *act_win = menu.addAction("🪟  " + tr_text("PlayTape.Studio.SourceWindowCapture", "Przechwytywanie okna"));
-	auto *act_disp = menu.addAction("🖥  " + tr_text("PlayTape.Studio.SourceDisplayCapture", "Przechwytywanie ekranu (Pulpit)"));
-	auto *act_cam = menu.addAction("📹  " + tr_text("PlayTape.Studio.SourceWebcam", "Kamera internetowa"));
-	auto *act_img = menu.addAction("🖼  " + tr_text("PlayTape.Studio.SourceImage", "Obraz / Logo"));
-	auto *act_text = menu.addAction("✍  " + tr_text("PlayTape.Studio.SourceText", "Tekst / Napis"));
-	auto *act_color = menu.addAction("🎨  " + tr_text("PlayTape.Studio.SourceColor", "Źródło koloru"));
-
-	QAction *selected = menu.exec(QCursor::pos());
-	if (!selected) return;
-
-	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
-	if (!current_scene_source) return;
-
-	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
-	if (!scene) {
-		obs_source_release(current_scene_source);
-		return;
-	}
-
-	if (selected == act_game) {
-		std::string name = get_unique_source_name("Przechwytywanie gry");
-		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "capture_mode", "any");
-		obs_source_t *src = obs_source_create("game_capture", name.c_str(), settings, nullptr);
-		obs_data_release(settings);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM);
-			obs_source_release(src);
-		}
-	} else if (selected == act_win) {
-		std::string name = get_unique_source_name("Przechwytywanie okna");
-		obs_source_t *src = obs_source_create("window_capture", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (selected == act_disp) {
-		std::string name = get_unique_source_name("Przechwytywanie ekranu");
-		obs_source_t *src = obs_source_create("monitor_capture", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (selected == act_cam) {
-		std::string name = get_unique_source_name("Kamera");
-		obs_source_t *src = obs_source_create("dshow_input", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			// Position camera picture-in-picture in lower right by default
-			obs_video_info ovi;
-			if (obs_get_video_info(&ovi)) {
-				struct vec2 scale = {0.3f, 0.3f};
-				struct vec2 pos = {static_cast<float>(ovi.base_width) - 520.0f,
-				                   static_cast<float>(ovi.base_height) - 340.0f};
-				obs_sceneitem_set_scale(item, &scale);
-				obs_sceneitem_set_pos(item, &pos);
-			}
-			obs_source_release(src);
-		}
-	} else if (selected == act_img) {
-		QString file = QFileDialog::getOpenFileName(
-			this,
-			tr_text("PlayTape.Studio.SelectImage", "Wybierz plik graficzny (PNG/JPG)"),
-			QString(),
-			"Obrazy (*.png *.jpg *.jpeg *.bmp *.webp);;Wszystkie pliki (*.*)");
-
-		if (!file.isEmpty()) {
-			QFileInfo fi(file);
-			std::string base = fi.baseName().isEmpty() ? "Logo" : fi.baseName().toStdString();
-			std::string name = get_unique_source_name(base);
-
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "file", file.toUtf8().constData());
-			obs_source_t *src = obs_source_create("image_source", name.c_str(), settings, nullptr);
-			obs_data_release(settings);
-			if (src) {
-				obs_scene_add(scene, src);
-				obs_source_release(src);
-			}
-		}
-	} else if (selected == act_text) {
-		bool ok = false;
-		QString text = QInputDialog::getText(
-			this,
-			tr_text("PlayTape.Studio.AddTextTitle", "Dodaj tekst"),
-			tr_text("PlayTape.Studio.AddTextPrompt", "Wprowadź napis:"),
-			QLineEdit::Normal,
-			"PlayTape",
-			&ok);
-
-		if (ok && !text.isEmpty()) {
-			std::string name = get_unique_source_name("Tekst");
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "text", text.toUtf8().constData());
-			obs_source_t *src = obs_source_create("text_gdiplus_v3", name.c_str(), settings, nullptr);
-			if (!src) {
-				src = obs_source_create("text_gdiplus_v2", name.c_str(), settings, nullptr);
-			}
-			if (!src) {
-				src = obs_source_create("text_gdiplus", name.c_str(), settings, nullptr);
-			}
-			obs_data_release(settings);
-			if (src) {
-				obs_scene_add(scene, src);
-				obs_source_release(src);
-			}
-		}
-	} else if (selected == act_color) {
-		std::string name = get_unique_source_name(tr_text("PlayTape.Studio.ColorSourceName", "Źródło koloru").toStdString());
-		obs_source_t *src = obs_source_create("color_source_v3", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	}
-
-	obs_source_release(current_scene_source);
-	obs_frontend_save();
-	refresh_sources_list();
-}
-
-void PlayTapeWorkspace::on_source_remove_clicked()
-{
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		if (item) {
-			obs_source_t *src = obs_sceneitem_get_source(item);
-			const QString name = src ? QString::fromUtf8(obs_source_get_name(src)) : tr_text("PlayTape.Studio.SourceFallback", "źródło");
-
-			auto res = QMessageBox::question(
-				this,
-				tr_text("PlayTape.Studio.RemoveConfirmTitle", "Usunięcie źródła"),
-				tr_text("PlayTape.Studio.RemoveConfirmMsg", "Czy na pewno chcesz usunąć źródło '%1' ze sceny?").arg(name),
-				QMessageBox::Yes | QMessageBox::No,
-				QMessageBox::No);
-
-			if (res == QMessageBox::Yes) {
-				obs_sceneitem_remove(item);
-				obs_frontend_save();
-				refresh_sources_list();
-			}
-		}
-	}
-}
-
-void PlayTapeWorkspace::on_source_rename_clicked()
-{
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
-		if (src) {
-			const char *current_name = obs_source_get_name(src);
-			bool ok = false;
-			QString new_name = QInputDialog::getText(
-				this,
-				tr_text("PlayTape.Studio.RenameTitle", "Zmiana nazwy źródła"),
-				tr_text("PlayTape.Studio.RenamePrompt", "Nowa nazwa źródła:"),
-				QLineEdit::Normal,
-				QString::fromUtf8(current_name),
-				&ok);
-
-			if (ok && !new_name.trimmed().isEmpty() && new_name.toUtf8().constData() != current_name) {
-				obs_source_set_name(src, new_name.trimmed().toUtf8().constData());
-				obs_frontend_save();
-				refresh_sources_list();
-			}
-		}
-	}
-}
-
-void PlayTapeWorkspace::on_source_properties_clicked()
-{
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
-		if (src) {
-			obs_frontend_open_source_properties(src);
-		}
-	}
-}
-
-void PlayTapeWorkspace::on_source_filters_clicked()
-{
-	int row = sources_list()->currentRow();
-	if (row >= 0 && row < static_cast<int>(m_current_scene_items.size())) {
-		obs_sceneitem_t *item = m_current_scene_items[row];
-		obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
-		if (src) {
-			obs_frontend_open_source_filters(src);
-		}
-	}
+	const int row = sources_list() ? sources_list()->currentRow() : -1;
+	return row >= 0 && row < static_cast<int>(m_current_scene_items.size()) ? m_current_scene_items[row] : nullptr;
 }
 
 obs_sceneitem_t *PlayTapeWorkspace::get_active_or_selected_scene_item() const
@@ -2761,152 +2466,6 @@ obs_sceneitem_t *PlayTapeWorkspace::get_active_or_selected_scene_item() const
 		target = m_current_scene_items[0];
 	}
 	return target;
-}
-
-// Transforms
-void PlayTapeWorkspace::on_transform_fit_clicked()
-{
-	obs_sceneitem_t *item = get_active_or_selected_scene_item();
-	if (!item) {
-		Logger::warning("PlayTapeWorkspace: FitToScreen called with no active scene item.");
-		return;
-	}
-
-	obs_video_info ovi;
-	if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
-		obs_source_t *src = obs_sceneitem_get_source(item);
-		float sw = static_cast<float>(obs_source_get_width(src));
-		float sh = static_cast<float>(obs_source_get_height(src));
-		if (sw > 0.0f && sh > 0.0f) {
-			float sx = static_cast<float>(ovi.base_width) / sw;
-			float sy = static_cast<float>(ovi.base_height) / sh;
-			float s = (sx < sy) ? sx : sy;
-			struct vec2 scale = {s, s};
-			struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw * s) * 0.5f,
-			                   (static_cast<float>(ovi.base_height) - sh * s) * 0.5f};
-			obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
-			obs_sceneitem_set_scale(item, &scale);
-			obs_sceneitem_set_pos(item, &pos);
-			obs_frontend_save();
-			update_selected_source_properties(item);
-
-			// Synchronize with CaptureStateManager and GameProfile
-			ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Fit);
-			auto &pm = ServiceManager::instance().profile_manager();
-			auto prof = pm.active_profile();
-			prof.aspect_ratio_mode = core::AspectRatioMode::Fit;
-			prof.manual_override = true;
-			pm.save_or_update_profile(prof);
-
-			if (m_games_view_page) { m_games_view_page->set_aspect_index(0); }
-
-			Logger::info(QString("PlayTapeWorkspace: FitToScreen successfully applied: scale=(%1, %2), pos=(%3, %4) on canvas %5x%6")
-			             .arg(s).arg(s).arg(pos.x).arg(pos.y).arg(ovi.base_width).arg(ovi.base_height).toStdString());
-		}
-	}
-}
-
-void PlayTapeWorkspace::on_transform_center_clicked()
-{
-	obs_sceneitem_t *item = get_active_or_selected_scene_item();
-	if (!item) {
-		Logger::warning("PlayTapeWorkspace: CenterToScreen called with no active scene item.");
-		return;
-	}
-
-	obs_video_info ovi;
-	if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
-		obs_source_t *src = obs_sceneitem_get_source(item);
-		struct vec2 scale;
-		obs_sceneitem_get_scale(item, &scale);
-		float sw = static_cast<float>(obs_source_get_width(src)) * scale.x;
-		float sh = static_cast<float>(obs_source_get_height(src)) * scale.y;
-		struct vec2 pos = {(static_cast<float>(ovi.base_width) - sw) * 0.5f,
-		                   (static_cast<float>(ovi.base_height) - sh) * 0.5f};
-		obs_sceneitem_set_pos(item, &pos);
-		obs_frontend_save();
-		update_selected_source_properties(item);
-
-		// Synchronize Manual aspect ratio mode so tick() does not reposition it
-		ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Manual);
-		auto &pm = ServiceManager::instance().profile_manager();
-		auto prof = pm.active_profile();
-		prof.aspect_ratio_mode = core::AspectRatioMode::Manual;
-		prof.manual_override = true;
-		pm.save_or_update_profile(prof);
-
-		if (m_games_view_page) { m_games_view_page->set_aspect_index(3); }
-
-		Logger::info(QString("PlayTapeWorkspace: CenterToScreen successfully applied: pos=(%1, %2)").arg(pos.x).arg(pos.y).toStdString());
-	}
-}
-
-void PlayTapeWorkspace::on_transform_stretch_clicked()
-{
-	obs_sceneitem_t *item = get_active_or_selected_scene_item();
-	if (!item) {
-		Logger::warning("PlayTapeWorkspace: StretchToScreen called with no active scene item.");
-		return;
-	}
-
-	obs_video_info ovi;
-	if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
-		obs_source_t *src = obs_sceneitem_get_source(item);
-		float sw = static_cast<float>(obs_source_get_width(src));
-		float sh = static_cast<float>(obs_source_get_height(src));
-		if (sw > 0.0f && sh > 0.0f) {
-			struct vec2 scale = {static_cast<float>(ovi.base_width) / sw,
-			                     static_cast<float>(ovi.base_height) / sh};
-			struct vec2 pos = {0.0f, 0.0f};
-			obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
-			obs_sceneitem_set_scale(item, &scale);
-			obs_sceneitem_set_pos(item, &pos);
-			obs_frontend_save();
-			update_selected_source_properties(item);
-
-			// Synchronize with CaptureStateManager and GameProfile
-			ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Stretch);
-			auto &pm = ServiceManager::instance().profile_manager();
-			auto prof = pm.active_profile();
-			prof.aspect_ratio_mode = core::AspectRatioMode::Stretch;
-			prof.manual_override = true;
-			pm.save_or_update_profile(prof);
-
-			if (m_games_view_page) { m_games_view_page->set_aspect_index(2); }
-
-			Logger::info(QString("PlayTapeWorkspace: StretchToScreen successfully applied: scale=(%1, %2), pos=(0, 0)")
-			             .arg(scale.x).arg(scale.y).toStdString());
-		}
-	}
-}
-
-void PlayTapeWorkspace::on_transform_reset_clicked()
-{
-	obs_sceneitem_t *item = get_active_or_selected_scene_item();
-	if (!item) {
-		Logger::warning("PlayTapeWorkspace: ResetTransform called with no active scene item.");
-		return;
-	}
-
-	struct vec2 scale = {1.0f, 1.0f};
-	struct vec2 pos = {0.0f, 0.0f};
-	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
-	obs_sceneitem_set_scale(item, &scale);
-	obs_sceneitem_set_pos(item, &pos);
-	obs_frontend_save();
-	update_selected_source_properties(item);
-
-	// In ResetTransform, switch to Manual so automated ticks do not overwrite
-	ServiceManager::instance().capture_manager().set_aspect_ratio_mode(core::AspectRatioMode::Manual);
-	auto &pm = ServiceManager::instance().profile_manager();
-	auto prof = pm.active_profile();
-	prof.aspect_ratio_mode = core::AspectRatioMode::Manual;
-	prof.manual_override = true;
-	pm.save_or_update_profile(prof);
-
-	if (m_games_view_page) { m_games_view_page->set_aspect_index(3); }
-
-	Logger::info("PlayTapeWorkspace: ResetTransform successfully applied: scale=(1, 1), pos=(0, 0)");
 }
 
 // Clips Slots
