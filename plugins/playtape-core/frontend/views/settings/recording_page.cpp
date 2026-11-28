@@ -195,6 +195,14 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	m_auto_save_check = new QCheckBox(
 		tr_text("PlayTape.Settings.AutoSaveOnExit", "Automatycznie zapisuj klip po zakończeniu gry"), recording_card);
 	m_auto_save_check->setChecked(Config::instance().data().auto_save_on_game_exit);
+	{
+		auto *name_check = new QCheckBox(
+			tr_text("PlayTape.Settings.NameClipsAfterGame", "Nazywaj klipy nazwą gry i datą (np. „Counter-Strike 2 2026-11-28 21-15-03”)"),
+			recording_card);
+		name_check->setChecked(Config::instance().data().name_clips_after_game);
+		connect(name_check, &QCheckBox::toggled, this, &RecordingSettingsPage::on_name_clips_toggled);
+		rec_layout->addWidget(name_check);
+	}
 	connect(m_auto_save_check, &QCheckBox::toggled, this, &RecordingSettingsPage::on_auto_save_toggled);
 	rec_layout->addWidget(m_auto_save_check);
 
@@ -838,6 +846,11 @@ void RecordingSettingsPage::on_auto_replay_toggled(bool checked)
 {
 	ServiceManager::instance().replay_controller().set_auto_replay_enabled(checked);
 	emit auto_replay_changed(checked);
+}
+
+void RecordingSettingsPage::on_name_clips_toggled(bool checked)
+{
+	Config::instance().update([&](ConfigData &d) { d.name_clips_after_game = checked; });
 }
 
 void RecordingSettingsPage::on_auto_save_toggled(bool checked)

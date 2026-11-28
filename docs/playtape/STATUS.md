@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-02a · PR #48 · po zapisie klipu w trakcie gry plik dostaje nazwę „<gra> RRRR-MM-DD GG-mm-ss.mp4”
+  (`logic::clip_base_name`/`sanitize_file_component`: znaki niedozwolone w Windows usuwane, max 80 znaków, UTF-8
+  zachowane; testy), przy kolizji „ (2)”; gdy plik jest zablokowany, zostaje nazwa OBS. Ścieżka aktualizowana w
+  `ReplayController` przed Smart Clips i indeksem. Przełącznik w Ustawienia → Nagrywanie (domyślnie wł.) · skompilowane:
+  **tak**, testy 0 FAIL, logic PASS, `--ui-tour` OK · test właściciela: zapis w grze → nazwa pliku z grą **NOT TESTED**
+
 - 2026-11-28 · L-06 + ED-02 · PR #47 · edytor: presety „Discord (do 10 MB)” i „Discord Nitro / WhatsApp (do 50 MB)” —
   `logic::plan_share_export` (testy) liczy bitrate z długości zakresu (zapas 8 %, audio 128 kb/s), przy niskim bitrate
   skaluje do 720p, za długi klip → komunikat „skróć do ok. N s”; eksport H.264 z `-maxrate/-bufsize`. Po eksporcie

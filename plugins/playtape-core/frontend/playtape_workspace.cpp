@@ -5,6 +5,7 @@
 #include "frontend/first_run_wizard.hpp"
 #include "core/release_check.hpp"
 #include "playtape/logic/quality_preset.hpp"
+#include "playtape/logic/clip_naming.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -96,6 +97,8 @@
 #include <QScrollArea>
 #include <QTimer>
 #include <QDir>
+#include <QDateTime>
+#include <QFile>
 #include <QFileInfo>
 #include <QDesktopServices>
 #include <QUrl>
@@ -3447,6 +3450,29 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 	}
 	{
 		auto session = ServiceManager::instance().discovery_service().current_session();
+
+		// L-02: name the clip after the game ("Counter-Strike 2 2026-11-28 01-23-45.mp4"). The file is
+		// complete at REPLAY_BUFFER_SAVED; if it is still locked we simply keep OBS's name.
+		const std::string game = session.identity.game_name;
+		if (Config::instance().data().name_clips_after_game && !game.empty()) {
+			const QFileInfo src(QString::fromStdString(clip.path));
+			const QDateTime when = src.lastModified();
+			const QString base = QString::fromStdString(logic::clip_base_name(
+				game, when.date().year(), when.date().month(), when.date().day(), when.time().hour(),
+				when.time().minute(), when.time().second()));
+			QString target = src.dir().filePath(base + "." + src.suffix());
+			for (int n = 2; QFileInfo::exists(target) && n < 100; ++n) {
+				target = src.dir().filePath(QString("%1 (%2).%3").arg(base).arg(n).arg(src.suffix()));
+			}
+			if (QFile::rename(src.absoluteFilePath(), target)) {
+				Logger::info("L-02: clip renamed to " + target.toStdString());
+				clip.path = QDir::toNativeSeparators(target).toStdString();
+				ServiceManager::instance().replay_controller().update_last_saved_path(clip.path);
+			} else {
+				Logger::warning("L-02: could not rename " + clip.path + ", keeping the OBS name.");
+			}
+		}
+
 		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
 		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
 

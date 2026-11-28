@@ -3,6 +3,7 @@
 #include "playtape/logic/aspect_fit.hpp"
 #include "playtape/logic/audio_channels.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
+#include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/game_identity.hpp"
@@ -407,6 +408,14 @@ static void test_session_summary()
 	plan = plan_share_export(kDiscordLimitBytes, 0);
 	PT_CHECK(!plan.feasible);
 	std::cout << "[PASS] logic: share export plan (L-06)" << std::endl;
+
+	PT_CHECK(clip_base_name("Counter-Strike 2", 2026, 11, 28, 1, 2, 3) == "Counter-Strike 2 2026-11-28 01-02-03");
+	PT_CHECK(sanitize_file_component("Tom Clancy's: Rainbow Six\\Siege?") == "Tom Clancy's Rainbow Six Siege");
+	PT_CHECK(sanitize_file_component("  ...  ") == "Clip");
+	PT_CHECK(sanitize_file_component("Game.") == "Game");
+	PT_CHECK(sanitize_file_component("Wied\xC5\xBAmin 3") == "Wied\xC5\xBAmin 3"); // UTF-8 kept
+	PT_CHECK(sanitize_file_component(std::string(200, 'a')).size() == 80);
+	std::cout << "[PASS] logic: clip file names (L-02)" << std::endl;
 }
 
 static void test_quality_preset()

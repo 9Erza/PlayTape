@@ -43,6 +43,7 @@ private slots:
 	void on_duration_changed(int value);
 	void on_auto_replay_toggled(bool checked);
 	void on_auto_save_toggled(bool checked);
+	void on_name_clips_toggled(bool checked);
 	void on_browse_folder_clicked();
 	void on_reset_folder_clicked();
 	void on_apply_clicked();

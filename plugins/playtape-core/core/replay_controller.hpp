@@ -46,6 +46,8 @@ public:
 	ReplayOwnership ownership() const;
 	ReplayDiagnostics diagnostics() const;
 	SavedClipInfo last_saved_clip() const;
+	// L-02: the saved file was renamed (e.g. "<game> <date>"); keep the controller in sync.
+	void update_last_saved_path(const std::string &new_path) { last_saved_clip_.path = new_path; }
 
 	// Scene & Configuration inspections
 	CaptureSourceStatus check_current_scene_capture_source();
