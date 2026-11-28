@@ -7,6 +7,7 @@
 #include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/clip_naming.hpp"
 #include "frontend/short_clip_trimmer.hpp"
+#include "frontend/game_icon_cache.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -3473,6 +3474,10 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 				Logger::warning("L-02: could not rename " + clip.path + ", keeping the OBS name.");
 			}
 		}
+
+		// L-08c: cache the game's exe icon for the clip library.
+		remember_game_icon(QString::fromStdString(session.identity.game_name),
+				   QString::fromStdWString(session.identity.exe_path));
 
 		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
 		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);

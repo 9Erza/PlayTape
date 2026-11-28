@@ -162,6 +162,8 @@ target_sources(
     frontend/first_run_wizard.cpp
     frontend/short_clip_trimmer.hpp
     frontend/short_clip_trimmer.cpp
+    frontend/game_icon_cache.hpp
+    frontend/game_icon_cache.cpp
 )
 
 if(PLAYTAPE_DEV_TOOLS)

@@ -1,6 +1,7 @@
 #include "clip_card_widget.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
+#include "game_icon_cache.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -160,7 +161,7 @@ void ClipCardWidget::setup_ui()
 
 	// Game Badge row
 	m_game_badge = new QLabel(this);
-	m_game_badge->setFixedHeight(16);
+	m_game_badge->setFixedHeight(18);
 	m_game_badge->setStyleSheet(
 		"color: #8B7BFF;"
 		"font-size: 11px;"
@@ -264,7 +265,16 @@ void ClipCardWidget::setup_ui()
 void ClipCardWidget::refresh_display()
 {
 	// Game badge
-	m_game_badge->setText(QString::fromStdString(m_meta.game_name.empty() ? "Inne nagrania" : m_meta.game_name));
+	const QString game = QString::fromStdString(m_meta.game_name.empty() ? "Inne nagrania" : m_meta.game_name);
+	const QString icon = game_icon_path(game); // L-08c
+	if (!icon.isEmpty()) {
+		m_game_badge->setTextFormat(Qt::RichText);
+		m_game_badge->setText(QString("<img src=\"%1\" width=\"13\" height=\"13\">&nbsp;%2")
+					      .arg(QUrl::fromLocalFile(icon).toString(), game.toHtmlEscaped()));
+	} else {
+		m_game_badge->setTextFormat(Qt::PlainText);
+		m_game_badge->setText(game);
+	}
 
 	// Title
 	QString disp = QString::fromStdString(m_meta.display_title.empty() ? m_meta.file_name : m_meta.display_title);
