@@ -32,6 +32,8 @@ skróty (Alt+Spacja, Alt+F4, Tab) na dostępnym sprzęcie.
 - Tura UX-03 w PR #107 zawiera **40 PNG**, w tym stan niezapisanych zmian w Nagrywaniu w obu rozmiarach.
 - Tura UX-14b w PR #108 zawiera **43 PNG**, w tym trzy okna scen Studio (`dialog_scene_*.png`).
 - Tura UX-14d w PR #110 zawiera **45 PNG**, w tym syntetyczny błąd startu bufora w obu rozmiarach.
+- Tura UX-14e w PR #111 zawiera **47 PNG**, w tym rzeczywiste okna Właściwości i Filtry
+  (`dialog_source_properties.png` i `dialog_source_filters.png`).
 - Tura ze skalowaniem używa rzeczywistego dostępnego widoku zmaksymalizowanego okna. Sam stan „maksymalizowane” jest niewystarczający. Kontrola wymaga dopasowania klienta do obu boków i dolnej krawędzi obszaru roboczego oraz przywrócenia wcześniejszego położenia i rozmiaru.
 - Testy klawiatury wysyłają zdarzenia Qt do własnych widgetów w środowisku headless. Sprawdzają pełne przejście Tab przez widoczne i aktywne elementy czterech formularzy ustawień, kolejność GitHub → wsparcie → menu, Enter w kreatorze, dialogu braku źródeł i dialogu Kosza oraz Esc w kreatorze.
 

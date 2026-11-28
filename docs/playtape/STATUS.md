@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-14d)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-14e)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,13 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-14e · [PR #111](https://github.com/9Erza/PlayTape/pull/111) · okna Właściwości
+  i Filtry źródła używają ikony i palety PlayTape oraz własnego wyróżnienia akcji domyślnej.
+  Silnik kontrolek wtyczek i podgląd pozostały na dotychczasowej ścieżce, Classic stosuje swój motyw.
+  Kompilacja Windows tak, `agent-check.ps1 -Tour` GREEN (47 PNG), testy 0 FAIL.
+  Sprawdzono zrzuty obu rzeczywistych okien z prywatnym źródłem testowym. Edycja filtrów,
+  ręczna nawigacja i kontrolki rzeczywistej kamery lub CEF: **NOT TESTED**.
 
 - 2026-11-28 · UX-14d · [PR #110](https://github.com/9Erza/PlayTape/pull/110) · błędy startu
   i przerwania nagrania lub bufora trafiają do PlayTape z przyciskiem do Nagrywania lub Diagnostyki.

@@ -41,7 +41,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 3 | UX-14b | 🧪 Własne okna scen w Studio, odrębny tryb Classic w ustawieniach ([PR #108](https://github.com/9Erza/PlayTape/pull/108)). |
 | 4 | UX-14c | 🧪 Komunikaty przy nieudanym dodawaniu kamery lub nakładki URL ([PR #109](https://github.com/9Erza/PlayTape/pull/109)). |
 | 5 | UX-14d | 🧪 Komunikaty PlayTape dla błędów nagrywania i bufora z akcją naprawczą ([PR #110](https://github.com/9Erza/PlayTape/pull/110)). |
-| 6 | UX-14e | 🧪 Właściwości i filtry źródeł stosują wygląd PlayTape oraz zachowują możliwości wtyczek. |
+| 6 | UX-14e | 🧪 Właściwości i filtry źródeł stosują wygląd PlayTape oraz zachowują możliwości wtyczek ([PR #111](https://github.com/9Erza/PlayTape/pull/111)). |
 | 7 | STUDIO-02 | Uczytelnij akcję tworzenia sceny i dostęp do menu scen przy 1280×720 i skalowaniu Windows. |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
