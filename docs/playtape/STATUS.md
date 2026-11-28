@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · REL-04c · PR #43 · w rundir/paczce brakowało backendu TLS Qt (`tls/qschannelbackend.dll`), więc każde HTTPS
+  z PlayTape kończyłoby się błędem. CMake kopiuje `Qt6::QSchannelBackendPlugin` do `bin/64bit/tls` po buildzie pluginu,
+  `package-portable.ps1` pakuje katalog `tls`. Sprawdzone: przy włączonym sprawdzaniu (tymczasowo w configu portable,
+  przywrócony) log pokazuje odpowiedź GitHuba HTTP 404 (repo prywatne) — połączenie TLS działa · test właściciela:
+  paczka portable zawiera `bin4bit	ls` **NOT TESTED** (nie budowałem paczki)
+
 - 2026-11-28 · REL-04 · PR #42 · aktualizacje = tylko powiadomienie (DEC-6): `core/release_check.*` pyta GitHub Releases
   (`releases/latest`, `QNetworkAccessManager`, timeout 10 s, ogólny User-Agent), porównuje wersję i pokazuje link do strony
   wydania; nic nie pobiera ani nie instaluje. Ustawienia → Aktualizacje: przełącznik „Sprawdzaj przy starcie (raz

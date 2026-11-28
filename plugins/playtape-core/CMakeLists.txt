@@ -266,6 +266,23 @@ set_target_properties_obs(
     AUTOMOC ON
 )
 
+# REL-04: HTTPS (update check) needs a Qt TLS backend next to the executable. OBS only deploys the
+# Qt plugins it uses itself, so ship Qt's Schannel backend (Windows' own TLS stack) as bin/64bit/tls.
+if(OS_WINDOWS AND TARGET Qt6::QSchannelBackendPlugin)
+  add_custom_command(
+    TARGET playtape-core
+    POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${OBS_OUTPUT_DIR}/$<CONFIG>/${OBS_EXECUTABLE_DESTINATION}/tls"
+    COMMAND
+      "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:Qt6::QSchannelBackendPlugin>"
+      "${OBS_OUTPUT_DIR}/$<CONFIG>/${OBS_EXECUTABLE_DESTINATION}/tls/"
+    COMMENT "Deploy Qt TLS backend (Schannel) for HTTPS"
+    VERBATIM
+  )
+elseif(OS_WINDOWS)
+  message(WARNING "PlayTape: Qt6::QSchannelBackendPlugin not found, HTTPS update checks will fail")
+endif()
+
 # ---------------------------------------------------------------------------
 # Tests: same static library as the plugin, so both always see the same code.
 # ---------------------------------------------------------------------------
