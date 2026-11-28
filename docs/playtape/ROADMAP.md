@@ -253,6 +253,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | UX-14c | Informacja o błędzie dodawania kamery lub nakładki URL | P1 | S | UX-14b |
 | 🧪 | UX-14d | Komunikaty o błędach nagrywania i bufora | P1 | S | UX-14c |
 | 🧪 | UX-14e | Okna właściwości i filtrów w stylu PlayTape | P1 | S | UX-14d |
+| 🧪 | UX-14f | Kliknięcie błędu w zasobniku przywraca PlayTape ([PR #112](https://github.com/9Erza/PlayTape/pull/112)) | P1 | S | UX-14d |
 | 🧪 | UX-14 | Tożsamość aplikacji w normalnym użyciu (sceny, źródła, błędy wyjść, właściwości i filtry) | P1 | M | UX-14e |
 | ⬜ | STUDIO-02 | Czytelne akcje zarządzania scenami przy małej szerokości | P1 | S | STUDIO-01, UX-14e |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |

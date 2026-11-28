@@ -143,6 +143,26 @@ void run_background_runtime_tests()
 		nm.notify_replay_saved("League of Legends", 60, "C:\\test\\clip.mp4");
 		PT_CHECK(nm.last_saved_clip_path() == "C:\\test\\clip.mp4");
 
+		// UX-14f: the error must not inherit the previously saved replay's click target.
+		QString action;
+		QString target;
+		const auto connection = QObject::connect(&nm, &NotificationManager::notification_clicked,
+			&nm, [&action, &target](const QString &type, const QString &path) {
+				action = type;
+				target = path;
+			});
+		Config::instance().data().notify_on_errors = false;
+		nm.notify_output_error(QStringLiteral("Output error"));
+		PT_CHECK(QMetaObject::invokeMethod(&nm, "on_tray_message_clicked"));
+		PT_CHECK(action == "replay_saved");
+		PT_CHECK(!target.isEmpty());
+		Config::instance().data().notify_on_errors = true;
+		nm.notify_output_error(QStringLiteral("Output error"));
+		PT_CHECK(QMetaObject::invokeMethod(&nm, "on_tray_message_clicked"));
+		PT_CHECK(action == "output_error");
+		PT_CHECK(target.isEmpty());
+		QObject::disconnect(connection);
+
 		// Test disk space check without crash
 		nm.check_disk_space("C:\\");
 
