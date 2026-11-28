@@ -90,6 +90,8 @@ private:
 	QLabel *m_preview_empty = nullptr;
 	QWidget *m_transport = nullptr;
 	QWidget *m_timeline_panel = nullptr;
+	QWidget *m_inspector = nullptr;
+	QLabel *m_keys_hint = nullptr;
 
 	// UI Controls
 	QPushButton *m_back_btn = nullptr;

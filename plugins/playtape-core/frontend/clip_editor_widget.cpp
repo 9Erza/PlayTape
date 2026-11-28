@@ -62,7 +62,7 @@ void ClipEditorWidget::setup_ui()
 		unload_clip();
 		emit back_to_library_requested();
 	});
-	header_bar->addWidget(m_back_btn);
+	header_bar->addWidget(m_back_btn, 0, Qt::AlignLeft);
 
 	m_title_label = new QLabel(tr_text("PlayTape.Editor.TitleDefault", "Edytor Klipu"), this);
 	m_title_label->setObjectName("PlayTapeEditorHeading");
@@ -220,6 +220,7 @@ void ClipEditorWidget::setup_ui()
 	media_column->addWidget(timeline_panel);
 
 	auto *inspector = new QFrame(this);
+	m_inspector = inspector;
 	inspector->setObjectName("PlayTapeEditorInspector");
 	inspector->setMinimumWidth(260);
 	inspector->setMaximumWidth(292);
@@ -355,13 +356,13 @@ void ClipEditorWidget::setup_ui()
 	inspector_layout->addStretch(1);
 
 	// Preserve editor shortcuts after pointer clicks and let keyboard users tab to the controls.
-	auto *keys_hint = new QLabel(tr_text("PlayTape.Editor.KeysHint",
+	m_keys_hint = new QLabel(tr_text("PlayTape.Editor.KeysHint",
 					     "Spacja: odtwórz/pauza • J / K / L: −5 s / pauza / odtwórz • ← →: 1 s (Shift: 5 s) • "
 					     ", .: klatka • I / O: początek / koniec • Home / End: skocz • Ctrl+E: eksport • Ctrl+kółko: zoom osi"),
 				     this);
-	keys_hint->setObjectName("PlayTapeEditorKeys");
-	keys_hint->setWordWrap(true);
-	main_layout->addWidget(keys_hint);
+	m_keys_hint->setObjectName("PlayTapeEditorKeys");
+	m_keys_hint->setWordWrap(true);
+	main_layout->addWidget(m_keys_hint);
 	for (auto *btn : findChildren<QPushButton *>()) {
 		btn->setFocusPolicy(Qt::TabFocus);
 	}
@@ -779,8 +780,11 @@ void ClipEditorWidget::update_controls()
 {
 	const bool has_clip = m_duration_ms > 0 && !m_clip_path.isEmpty();
 	const bool editable = has_clip && !m_export_running;
-	m_transport->setEnabled(has_clip);
+	m_transport->setVisible(has_clip);
+	m_timeline_panel->setVisible(has_clip);
 	m_timeline_panel->setEnabled(editable);
+	m_inspector->setVisible(has_clip);
+	m_keys_hint->setVisible(has_clip);
 	m_mark_in_btn->setEnabled(editable);
 	m_mark_out_btn->setEnabled(editable);
 	m_reset_range_btn->setEnabled(editable);

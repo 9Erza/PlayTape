@@ -243,8 +243,14 @@ void run_clip_editor_tests()
 			auto *copy_button = editor.findChild<QPushButton *>("PlayTapeEditorCopyExport");
 			PT_CHECK(export_button && range_button && copy_button);
 			if (export_button && range_button && copy_button) {
+				auto *timeline_panel = editor.findChild<QWidget *>("PlayTapeEditorTimeline");
+				auto *inspector = editor.findChild<QWidget *>("PlayTapeEditorInspector");
+				PT_CHECK(timeline_panel && timeline_panel->isHidden());
+				PT_CHECK(inspector && inspector->isHidden());
 				PT_CHECK(!export_button->isEnabled() && !range_button->isEnabled());
 				editor.load_clip(workbench_src);
+				PT_CHECK(timeline_panel && !timeline_panel->isHidden());
+				PT_CHECK(inspector && !inspector->isHidden());
 				PT_CHECK(export_button->isEnabled() && range_button->isEnabled());
 				editor.set_trim_range_for_demo(1000, 2000);
 				editor.set_export_preset_index(3);
@@ -270,6 +276,8 @@ void run_clip_editor_tests()
 				PT_CHECK(!copy_button->isHidden() && export_button->isEnabled());
 				editor.unload_clip();
 				PT_CHECK(copy_button->isHidden() && !export_button->isEnabled());
+				PT_CHECK(timeline_panel && timeline_panel->isHidden());
+				PT_CHECK(inspector && inspector->isHidden());
 			}
 		}
 
