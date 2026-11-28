@@ -1305,6 +1305,14 @@ void PlayTapeWorkspace::setup_games_view()
 	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
 	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
 	connect(m_games_view_page, &GamesView::open_settings_requested, this, &PlayTapeWorkspace::on_nav_settings_clicked);
+	// D-01a: the user decides about an unknown app in the foreground.
+	connect(m_games_view_page, &GamesView::mark_game_requested, this, []() {
+		ServiceManager::instance().discovery_service().mark_candidate_as_game();
+	});
+	connect(m_games_view_page, &GamesView::ignore_game_requested, this, [this]() {
+		ServiceManager::instance().discovery_service().ignore_candidate();
+		if (m_games_view_page) m_games_view_page->set_candidate(QString(), QString());
+	});
 	connect(m_games_view_page, &GamesView::open_audio_settings_requested, this, [this]() {
 		switch_tab(WorkspaceTab::Settings);
 		if (m_settings_nav_list) {
@@ -2013,6 +2021,14 @@ void PlayTapeWorkspace::update_game_status_ui()
 	auto active_p = ServiceManager::instance().profile_manager().active_profile();
 	if (m_games_view_page) {
 		m_games_view_page->set_session(session, active_p);
+		const auto unknown = ServiceManager::instance().discovery_service().pending_unknown_game();
+		if (!session.has_active_game() && !unknown.exe_name.empty()) {
+			m_games_view_page->set_candidate(
+				QString::fromStdString(unknown.window_title.empty() ? unknown.exe_name : unknown.window_title),
+				QString::fromStdString(unknown.exe_name));
+		} else {
+			m_games_view_page->set_candidate(QString(), QString());
+		}
 	}
 
 	update_window_title();

@@ -233,6 +233,30 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	empty_btn_row->addWidget(open_clips_btn);
 
 	empty_layout->addLayout(empty_btn_row);
+
+	// D-01a: "is this a game?" for an unknown app in the foreground.
+	m_candidate_row = new QFrame(m_game_empty_card);
+	m_candidate_row->setObjectName("PlayTapeCandidateRow");
+	m_candidate_row->setStyleSheet(
+		"#PlayTapeCandidateRow { background-color: rgba(139, 123, 255, 0.10); border: 1px solid #8B7BFF; border-radius: 10px; }");
+	auto *cand_layout = new QHBoxLayout(m_candidate_row);
+	cand_layout->setContentsMargins(14, 10, 14, 10);
+	cand_layout->setSpacing(10);
+	m_candidate_label = new QLabel(m_candidate_row);
+	m_candidate_label->setStyleSheet("color: #E2E8F0; font-size: 13px;");
+	m_candidate_label->setWordWrap(true);
+	cand_layout->addWidget(m_candidate_label, 1);
+	auto *mark_btn = new QPushButton(tr_text("PlayTape.Discovery.MarkGame", "To gra — nagrywaj"), m_candidate_row);
+	mark_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(mark_btn, &QPushButton::clicked, this, &GamesView::mark_game_requested);
+	cand_layout->addWidget(mark_btn);
+	auto *ignore_btn = new QPushButton(tr_text("PlayTape.Discovery.Ignore", "Nigdy nie nagrywaj"), m_candidate_row);
+	ignore_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(ignore_btn, &QPushButton::clicked, this, &GamesView::ignore_game_requested);
+	cand_layout->addWidget(ignore_btn);
+	m_candidate_row->setVisible(false);
+	empty_layout->addWidget(m_candidate_row);
+
 	empty_layout->addStretch(1);
 	layout->addWidget(m_game_empty_card);
 
@@ -577,6 +601,20 @@ void GamesView::set_smart_status(const QString &text, const QString &style)
 		m_game_smart_status_lbl->setText(text);
 		m_game_smart_status_lbl->setStyleSheet(style);
 	}
+}
+
+void GamesView::set_candidate(const QString &title, const QString &exe)
+{
+	if (!m_candidate_row) {
+		return;
+	}
+	if (exe.isEmpty()) {
+		m_candidate_row->setVisible(false);
+		return;
+	}
+	m_candidate_label->setText(tr_text("PlayTape.Discovery.Question", "<b>%1</b> (%2) działał na pełnym ekranie. Czy to gra?")
+					   .arg(title.toHtmlEscaped(), exe.toHtmlEscaped()));
+	m_candidate_row->setVisible(true);
 }
 
 void GamesView::set_studio_available(bool available)

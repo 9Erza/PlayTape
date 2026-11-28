@@ -40,6 +40,13 @@ public:
 	// Manual override / test hooks
 	void trigger_process_event(const platform::ForegroundWindowEvent &evt);
 
+	// D-01a: the user decides about the current unknown candidate (main thread).
+	bool mark_candidate_as_game(); // remembered in Config, recording starts right away
+	bool ignore_candidate();       // never recorded again
+	// The last unknown app that ran full screen (empty exe_name when none). Survives focusing PlayTape.
+	GameIdentity pending_unknown_game() const;
+	void apply_user_lists();       // loads both lists from Config into the catalog
+
 private:
 	GameDiscoveryService();
 	~GameDiscoveryService();
@@ -56,6 +63,8 @@ private:
 	mutable std::mutex state_mutex_;
 	GameSessionInfo active_session_;
 	GameIdentity current_candidate_;
+	platform::ForegroundWindowEvent last_candidate_event_; // D-01a: replayed after "this is a game"
+	GameIdentity pending_unknown_;                         // D-01a: last full-screen unknown app
 
 	GameCatalog catalog_;
 	platform::GameProcessMonitor monitor_;
