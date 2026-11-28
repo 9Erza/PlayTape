@@ -1,0 +1,46 @@
+# QA-01 — macierz okna i dostępności (raport automatyczny)
+
+Data: 2026-11-28 · PR: [#103](https://github.com/9Erza/PlayTape/pull/103)
+
+Cel karty: sprawdzić normalne okno, maksymalizację, przywracanie, Snap, przeciąganie
+pustym nagłówkiem, podwójne kliknięcie, zasobnik, powrót do Classic oraz kluczowe
+skróty (Alt+Spacja, Alt+F4, Tab) na dostępnym sprzęcie.
+
+## Środowisko przebiegu
+
+- Windows 11 x64, pulpit 1920×1080, skalowanie systemowe **100%** (`AppliedDPI=96`).
+- Obszar roboczy: `0,0 1920×1032` (pasek zadań 48 px na dole).
+- `PlayTape.exe --portable --multi --ui-tour` (build RelWithDebInfo, `main` po UX-27).
+- `scripts\agent-check.ps1 -Tour`: **GREEN** (build, testy, logika, locale, 36 PNG).
+
+## Wynik automatyczny
+
+| Obszar | Wynik | Dowód |
+|---|---|---|
+| Maksymalizacja mieści się w obszarze roboczym | **PASS** | `window_geometry.txt`: `result=PASS`, `maximized_client=0,23 1920×1009` |
+| Przywrócenie poprzedniej geometrii | **PASS** | `restored=yes`, `result=PASS` |
+| Widoki Gry / Klipy / Studio / Ustawienia / Edytor przy 1280×720 | **PASS** | 36 zrzutów w `scratch\ui-tour\` |
+| Te same widoki przy 1920×1080 | **PASS** | 36 zrzutów, bez poziomego przycięcia |
+| Stopka projektu i menu linków | **PASS** | `project_footer.png`, `menu_project_links.png` |
+| Fokus klawiatury w formularzach ustawień | **PASS** | test `QA-01` w `test_core_foundation.cpp`: każdy przycisk/pole/suwak ma politykę fokusu inną niż `NoFocus` |
+| Motyw, brak nieznanych tokenów QSS | **PASS** | test motywu w `test_core_foundation.cpp` |
+| Natywny pasek tytułu w kolorze nagłówka | **PASS** | `window_maximized.png` (WIN-01) |
+
+## Czego automaty nie zastąpią — NOT TESTED (właściciel)
+
+Poniższe wymagają fizycznej myszy, wielu monitorów lub zmiany skalowania systemu.
+Nie były uruchamiane i nie są oznaczone jako zaliczone:
+
+- Snap (przeciągnięcie do krawędzi/rogu), przyciąganie do połowy ekranu.
+- Przeciąganie okna za pusty fragment nagłówka i podwójne kliknięcie nagłówka.
+- Alt+Spacja (menu systemowe) i Alt+F4 (zamknięcie do zasobnika).
+- Minimalizacja do zasobnika, przywrócenie z zasobnika, powrót z Classic do PlayTape.
+- Skalowanie 125% i 150% na tym samym i na drugim monitorze.
+- Monitor po lewej stronie (ujemne współrzędne), pasek zadań z autoukrywaniem.
+- Rzeczywista kolejność Tab i widoczny pierścień fokusu w każdym formularzu (test
+  sprawdza politykę fokusu, nie przejście klawiszem przez całą stronę).
+
+## Następny krok właściciela
+
+Wykonać punkty z `MANUAL_TEST_CHECKLIST.md` → sekcja `QA-01`, zanotować wynik i
+skalowanie monitora. Dopiero wtedy QA-01 można oznaczyć jako ✅.

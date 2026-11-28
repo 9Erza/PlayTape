@@ -2,13 +2,17 @@
 #include <iostream>
 #include <QApplication>
 #include <QAction>
+#include <QAbstractButton>
+#include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QPushButton>
+#include <QSlider>
 #include <QUrl>
 #include <QToolButton>
 #include <obs-module.h>
@@ -21,6 +25,10 @@
 #include "../frontend/views/games_view.hpp"
 #include "../frontend/views/project_links_footer.hpp"
 #include "../frontend/views/studio_view.hpp"
+#include "../frontend/views/settings/application_page.hpp"
+#include "../frontend/views/settings/audio_page.hpp"
+#include "../frontend/views/settings/hotkeys_page.hpp"
+#include "../frontend/views/settings/recording_page.hpp"
 #include "../frontend/workspace_theme.hpp"
 #include "../frontend/workspace_window_frame.hpp"
 #include "../platform/windows/platform_win.hpp"
@@ -194,6 +202,38 @@ int main(int argc, char *argv[])
 		studio.hide();
 		QCoreApplication::processEvents();
 		PT_CHECK(!studio.audio_mixer()->meter_updates_active());
+	}
+
+	// QA-01: every settings control can receive keyboard focus (Tab traversal).
+	{
+		const auto check_page = [](QWidget &page) {
+			int interactive = 0;
+			int unfocusable = 0;
+			for (auto *child : page.findChildren<QWidget *>()) {
+				const bool is_interactive = qobject_cast<QAbstractButton *>(child) ||
+							    qobject_cast<QComboBox *>(child) ||
+							    qobject_cast<QLineEdit *>(child) ||
+							    qobject_cast<QAbstractSpinBox *>(child) ||
+							    qobject_cast<QSlider *>(child);
+				if (!is_interactive) {
+					continue;
+				}
+				++interactive;
+				if (child->focusPolicy() == Qt::NoFocus) {
+					++unfocusable;
+				}
+			}
+			PT_CHECK(interactive > 0);
+			PT_CHECK(unfocusable == 0);
+		};
+		playtape::frontend::RecordingSettingsPage recording;
+		playtape::frontend::ApplicationSettingsPage application;
+		playtape::frontend::AudioSettingsPage audio;
+		playtape::frontend::HotkeysSettingsPage hotkeys;
+		check_page(recording);
+		check_page(application);
+		check_page(audio);
+		check_page(hotkeys);
 	}
 
 	// UX-17: project destinations and About are available without a network request.
