@@ -1,6 +1,7 @@
 #include "core/clip_export_service.hpp"
 #include "core/logger.hpp"
 #include "frontend/native_video_player.hpp"
+#include "frontend/clip_timeline_widget.hpp"
 
 #include "pt_check.hpp"
 #include <iostream>
@@ -15,6 +16,7 @@
 #include <QVideoFrame>
 #include <QEventLoop>
 #include <QTimer>
+#include <QWheelEvent>
 
 namespace fs = std::filesystem;
 using namespace playtape;
@@ -310,6 +312,53 @@ void run_clip_editor_tests()
 		QFile::remove(av1_file);
 
 		std::cout << "[PASS] Test 5: NativeVideoPlayer video playback, frame decoding, and seek verified for H.264 and AV1" << std::endl;
+	}
+
+	// Test 6 (ED-01c): Ctrl+wheel zooms the timeline around the cursor, the wheel then scrolls it.
+	{
+		frontend::ClipTimelineWidget tl;
+		tl.resize(1028, 80); // track = 1000 px between the 14 px margins
+		tl.set_duration(60000);
+		PT_CHECK(!tl.is_zoomed());
+		auto wheel = [&tl](int x, int dy, Qt::KeyboardModifiers mods) {
+			QWheelEvent ev(QPointF(x, 50), tl.mapToGlobal(QPointF(x, 50)), QPoint(), QPoint(0, dy), Qt::NoButton, mods,
+				       Qt::NoScrollPhase, false);
+			QCoreApplication::sendEvent(&tl, &ev);
+			return ev.isAccepted();
+		};
+		// Unzoomed, a plain wheel is left to the page.
+		PT_CHECK(!wheel(514, -120, Qt::NoModifier));
+		// Zoom in 4 notches at the middle: the middle of the clip stays in the middle.
+		for (int i = 0; i < 4; ++i) PT_CHECK(wheel(514, 120, Qt::ControlModifier));
+		PT_CHECK(tl.is_zoomed());
+		// Clicking the middle of the track still seeks to ~30 s.
+		qint64 sought = -1;
+		QObject::connect(&tl, &frontend::ClipTimelineWidget::seek_requested, [&sought](qint64 ms) { sought = ms; });
+		QMouseEvent press(QEvent::MouseButtonPress, QPointF(514, 50), tl.mapToGlobal(QPointF(514, 50)), Qt::LeftButton,
+				  Qt::LeftButton, Qt::NoModifier);
+		QCoreApplication::sendEvent(&tl, &press);
+		QMouseEvent release(QEvent::MouseButtonRelease, QPointF(514, 50), tl.mapToGlobal(QPointF(514, 50)), Qt::LeftButton,
+				    Qt::NoButton, Qt::NoModifier);
+		QCoreApplication::sendEvent(&tl, &release);
+		PT_CHECK(sought > 29500 && sought < 30500);
+		// Scrolling moves the window: the middle now shows a later time.
+		PT_CHECK(wheel(514, -120, Qt::NoModifier));
+		QCoreApplication::sendEvent(&tl, &press);
+		QCoreApplication::sendEvent(&tl, &release);
+		PT_CHECK(sought > 30500);
+		// Optional screenshot for reviewers: set PT_TEST_GRAB_DIR.
+		if (qEnvironmentVariableIsSet("PT_TEST_GRAB_DIR")) {
+			tl.set_in_point(28000);
+			tl.set_out_point(34000);
+			tl.grab().save(qEnvironmentVariable("PT_TEST_GRAB_DIR") + "/timeline_zoomed.png");
+		}
+		// A new clip starts unzoomed; reset_zoom() too.
+		tl.set_duration(90000);
+		PT_CHECK(!tl.is_zoomed());
+		for (int i = 0; i < 3; ++i) wheel(514, 120, Qt::ControlModifier);
+		tl.reset_zoom();
+		PT_CHECK(!tl.is_zoomed());
+		std::cout << "[PASS] Test 6: timeline zoom and scroll (ED-01c)" << std::endl;
 	}
 
 	std::cout << "All M3-A Clip Editor & Timeline tests passed successfully!" << std::endl;

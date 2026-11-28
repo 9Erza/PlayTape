@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · ED-01c · PR #66 · oś czasu edytora: Ctrl+kółko przybliża wokół kursora (min. 2 s widoku), kółko przewija
+  przybliżoną oś, cienki pasek na linijce pokazuje widoczny fragment, odtwarzanie przewija widok za głowicą, linijka
+  dobiera odstęp znaczników (1 s … 30 min) tak, by etykiety się nie nakładały; nowy klip startuje bez zoomu.
+  Logika w `logic/timeline_view.hpp` (testy) + test widgetu (syntetyczne zdarzenia kółka/kliknięcia w procesie testów);
+  podpowiedź skrótów EN/PL · skompilowane: **tak**, testy 0 FAIL · test myszą u właściciela: **NOT TESTED**
+
 - 2026-11-28 · ED-03 (nowy błąd) · PR #65 · pasek klatek na osi czasu edytora nigdy się nie generował: `QString::arg()`
   zjadał `%01` z wzorca `frame_%%01d.jpg`, więc ffmpeg pisał pod nieprawidłową nazwę (błąd „Error muxing a packet”
   w każdym logu). Teraz jedno wywołanie ffmpeg z 8 osobnymi seekami (środek każdego kafelka,

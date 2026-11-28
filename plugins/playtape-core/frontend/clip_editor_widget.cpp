@@ -270,7 +270,7 @@ void ClipEditorWidget::setup_ui()
 	// after a click (a focused QPushButton would swallow Space).
 	auto *keys_hint = new QLabel(tr_text("PlayTape.Editor.KeysHint",
 					     "Spacja: odtwórz/pauza • J / K / L: −5 s / pauza / odtwórz • ← →: 1 s (Shift: 5 s) • "
-					     ", .: klatka • I / O: początek / koniec • Home / End: skocz • Ctrl+E: eksport"),
+					     ", .: klatka • I / O: początek / koniec • Home / End: skocz • Ctrl+E: eksport • Ctrl+kółko: zoom osi"),
 				     this);
 	keys_hint->setStyleSheet("color: #6B778C; font-size: 11px; padding: 2px 4px;");
 	keys_hint->setWordWrap(true);

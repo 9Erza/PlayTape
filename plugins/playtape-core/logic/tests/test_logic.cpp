@@ -7,6 +7,7 @@
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/filmstrip.hpp"
+#include "playtape/logic/timeline_view.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/grid_layout.hpp"
@@ -462,6 +463,43 @@ static void test_session_summary()
 		PT_CHECK(filmstrip_seek_times(0.0, 8).empty());
 		PT_CHECK(filmstrip_seek_times(10.0, 0).empty());
 		std::cout << "[PASS] logic: filmstrip frames from the middle of each tile (ED-03)" << std::endl;
+	}
+
+	{
+		TimelineView v;
+		v.reset(60000);
+		PT_CHECK(!v.zoomed());
+		PT_CHECK(v.ms_at(500, 1000) == 30000);
+		PT_CHECK(v.x_of(30000, 1000) > 499.9 && v.x_of(30000, 1000) < 500.1);
+		// Zooming keeps the time under the cursor in place.
+		v.zoom_at(15000, 4.0);
+		PT_CHECK(v.zoomed());
+		PT_CHECK(v.span_ms == 15000);
+		PT_CHECK(v.x_of(15000, 1000) > 249.0 && v.x_of(15000, 1000) < 251.0);
+		// Cannot zoom past the minimum span or scroll outside the clip.
+		for (int i = 0; i < 20; ++i) v.zoom_at(15000, 4.0);
+		PT_CHECK(v.span_ms == TimelineView::kMinSpanMs);
+		v.scroll_by(-1000000);
+		PT_CHECK(v.start_ms == 0);
+		v.scroll_by(1000000);
+		PT_CHECK(v.end_ms() == 60000);
+		// Zooming out all the way shows the whole clip again.
+		for (int i = 0; i < 20; ++i) v.zoom_at(30000, 0.25);
+		PT_CHECK(!v.zoomed() && v.start_ms == 0);
+		// Playback pages the view.
+		v.zoom_at(0, 6.0);
+		v.ensure_visible(40000);
+		PT_CHECK(v.start_ms <= 40000 && v.end_ms() >= 40000);
+		// Short clips: the minimum span never exceeds the clip.
+		TimelineView s;
+		s.reset(1500);
+		s.zoom_at(700, 10.0);
+		PT_CHECK(s.span_ms == 1500 && !s.zoomed());
+		// Ruler steps grow with the visible span.
+		PT_CHECK(ruler_step_ms(60000, 1200) == 5000);
+		PT_CHECK(ruler_step_ms(5000, 1200) == 1000);
+		PT_CHECK(ruler_step_ms(600000, 1200) == 60000);
+		std::cout << "[PASS] logic: timeline zoom and scroll (ED-01c)" << std::endl;
 	}
 }
 
