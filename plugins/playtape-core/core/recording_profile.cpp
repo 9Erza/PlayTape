@@ -1,4 +1,5 @@
 #include "recording_profile.hpp"
+#include "core_text.hpp"
 #include "encoder_manager.hpp"
 #include "logger.hpp"
 
@@ -97,7 +98,7 @@ std::vector<DisplayInfo> RecordingProfileService::detect_displays()
 			di.name = std::string("Monitor ") + std::to_string(di.id + 1) + " — " +
 			          std::to_string(di.width) + "x" + std::to_string(di.height) + " · " +
 			          std::to_string(di.refresh_rate) + " Hz · " +
-			          (di.is_primary ? "Główny" : "Dodatkowy");
+			          (di.is_primary ? core_text("PlayTape.Display.Primary", "Główny") : core_text("PlayTape.Display.Secondary", "Dodatkowy"));
 
 			c->list->push_back(di);
 		}
@@ -111,7 +112,7 @@ std::vector<DisplayInfo> RecordingProfileService::detect_displays()
 		DisplayInfo fallback;
 		fallback.id = 0;
 		fallback.device_id = "\\\\.\\DISPLAY1";
-		fallback.name = "Monitor 1 — 1920x1080 · 60 Hz · Główny";
+		fallback.name = core_text("PlayTape.Display.FallbackPrimary", "Monitor 1 — 1920x1080 · 60 Hz · Główny");
 		fallback.width = 1920;
 		fallback.height = 1080;
 		fallback.refresh_rate = 60;
@@ -152,7 +153,7 @@ DisplayInfo RecordingProfileService::get_primary_display()
 	fallback.width = 1920;
 	fallback.height = 1080;
 	fallback.is_primary = true;
-	fallback.name = "Monitor 1 (Domyślny)";
+	fallback.name = core_text("PlayTape.Display.FallbackDefault", "Monitor 1 (Domyślny)");
 	return fallback;
 }
 

@@ -38,9 +38,10 @@ def duplicate_keys(path):
 PL_CHARS = re.compile(r"[\u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c"
                       r"\u0104\u0106\u0118\u0141\u0143\u00d3\u015a\u0179\u017b]")
 ALLOWED_BEFORE = re.compile(
-    r'(?:tr_text|obs_module_text)\(\s*"PlayTape[^"]*"\s*,\s*(?:"(?:[^"\\]|\\.)*"\s*)*$'
+    r'(?:tr_text|core_text|core_text_arg|obs_module_text)\(\s*"PlayTape[^"]*"\s*,\s*(?:"(?:[^"\\]|\\.)*"\s*)*$'
     r'|"PlayTape\.[A-Za-z0-9_.]+"\s*,\s*$'
     r'|static const char \*\w*fallback\w*\[\]\s*=\s*\{[^;]*$'
+    r'|(?<![A-Za-z_])fallback\s*=\s*$'
     r'|Logger::\w+\([^;]*$|blog\([^;]*$', re.S)
 FUNC_DEF = re.compile(r'^[A-Za-z][^\n;]*::(\w+)\([^\n]*$', re.M)
 
@@ -79,7 +80,7 @@ def dev_only(src, off):
 
 
 # Developer tools (capture suite, scene cleanup of its synthetic sources). Lines marked
-# "PT_DEV_ONLY" are dev-only too.
+# "PT_DEV_ONLY" are dev-only too; "PT_NO_LOC" marks persisted identifiers / support-report text.
 DEV_FILES = {"capture_suite_m4f3.cpp", "composition_doctor.cpp"}
 
 
@@ -93,7 +94,8 @@ def hardcoded_polish():
             if not PL_CHARS.search(text) or ALLOWED_BEFORE.search(src[max(0, off - 600):off]) or dev_only(src, off):
                 continue
             line_end = src.find("\n", off)
-            if "PT_DEV_ONLY" in src[src.rfind("\n", 0, off) + 1:line_end if line_end >= 0 else None]:
+            line = src[src.rfind("\n", 0, off) + 1:line_end if line_end >= 0 else None]
+            if "PT_DEV_ONLY" in line or "PT_NO_LOC" in line:
                 continue
             hits.append(f"{p.relative_to(ROOT)}:{src.count(chr(10), 0, off) + 1}: {text[:60]}")
     return hits

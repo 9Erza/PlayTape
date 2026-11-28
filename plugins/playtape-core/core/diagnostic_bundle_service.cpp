@@ -1,4 +1,5 @@
 #include "diagnostic_bundle_service.hpp"
+#include "core_text.hpp"
 #include "path_utils.hpp"
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
@@ -55,21 +56,21 @@ DiagnosticExportPreview DiagnosticBundleService::prepare_preview(bool include_cr
 	// Health summary
 	auto diag = RecordingDiagnosticsService::instance().query_current_status();
 	std::ostringstream ss_health;
-	ss_health << "Stan ogólny: " << health_level_to_string(diag.health) << "\n"
+	ss_health << "Stan ogólny: " // PT_NO_LOC: support report text << health_level_to_string(diag.health) << "\n"
 		  << "Podsumowanie: " << diag.status_summary_pl << "\n"
 		  << "Gra: " << (diag.game.is_running ? diag.game.game_name : "Brak") << "\n"
-		  << "Przechwytywanie: " << (diag.source.is_hooked ? "Podłączone" : "Bezczynne")
+		  << "Przechwytywanie: " << (diag.source.is_hooked ? "Podłączone" : "Bezczynne") // PT_NO_LOC
 		  << " (" << diag.source.width << "x" << diag.source.height << ")\n"
 		  << "Bufor Replay: " << replay_state_to_string(diag.replay.state)
 		  << " (" << diag.replay.buffer_seconds << "s)\n";
 	prev.health_summary = ss_health.str();
 
 	// File list
-	prev.file_entries.push_back("system_info.json (Konfiguracja sprzętowa i wersja)");
+	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileSystemInfo", "system_info.json (Konfiguracja sprzętowa i wersja)"));
 	prev.file_entries.push_back("health_report.json (5-domenowy stan przechwytywania)");
-	prev.file_entries.push_back("diagnostics.log (Zanonimizowane logi zdarzeń)");
+	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileLog", "diagnostics.log (Zanonimizowane logi zdarzeń)"));
 	prev.file_entries.push_back("obs_current.log (Zanonimizowany log silnika)");
-	prev.file_entries.push_back("recent_errors.json (Ostatnie błędy i ścieżka breadcrumbs)");
+	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileErrors", "recent_errors.json (Ostatnie błędy i ścieżka breadcrumbs)"));
 
 	size_t estimated = 128 * 1024; // Base estimate ~128 KB for JSONs + logs
 
@@ -95,7 +96,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 					    std::string &error_msg)
 {
 	if (destination_zip_path.empty()) {
-		error_msg = "Nieprawidłowa ścieżka docelowa pliku ZIP.";
+		error_msg = core_text("PlayTape.DiagBundle.BadPath", "Nieprawidłowa ścieżka docelowa pliku ZIP.");
 		return false;
 	}
 
@@ -110,7 +111,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	std::filesystem::path staging = temp_dir / ("playtape_diag_" + std::to_string(now_ns));
 	std::filesystem::create_directories(staging, ec);
 	if (ec) {
-		error_msg = "Nie udało się utworzyć tymczasowego katalogu przygotowawczego.";
+		error_msg = core_text("PlayTape.DiagBundle.TempDirFailed", "Nie udało się utworzyć tymczasowego katalogu przygotowawczego.");
 		return false;
 	}
 
@@ -237,7 +238,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 
 	int res = _wsystem(ps_cmd.c_str());
 	if (res != 0 && !std::filesystem::exists(out_zip, ec)) {
-		error_msg = "Błąd kompresji archiwum diagnostycznego (kod " + std::to_string(res) + ").";
+		error_msg = core_text_arg("PlayTape.DiagBundle.ZipFailed", "Błąd kompresji archiwum diagnostycznego (kod %1).", std::to_string(res));
 		std::filesystem::remove_all(staging, ec);
 		return false;
 	}

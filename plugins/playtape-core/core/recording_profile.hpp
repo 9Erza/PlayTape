@@ -21,16 +21,6 @@ inline const char *video_codec_to_string(VideoCodec codec)
 	}
 }
 
-inline const char *video_codec_to_display_name(VideoCodec codec)
-{
-	switch (codec) {
-	case VideoCodec::AV1: return "AV1 (Najlepsza jakość / rozmiar, wymaga nowszego sprzętu)";
-	case VideoCodec::HEVC: return "HEVC / H.265 (Wysoka wydajność)";
-	case VideoCodec::H264: return "H.264 / AVC (Zalecany, maksymalna kompatybilność)";
-	default: return "H.264";
-	}
-}
-
 inline VideoCodec video_codec_from_string(const std::string &str)
 {
 	if (str == "hevc" || str == "h265" || str == "h.265" || str == "amd_hevc" || str == "nvenc_hevc" || str == "qsv_hevc") {

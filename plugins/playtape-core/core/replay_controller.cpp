@@ -1,4 +1,5 @@
 #include "replay_controller.hpp"
+#include "core_text.hpp"
 #include "logger.hpp"
 #include "config.hpp"
 #include "game_discovery_service.hpp"
@@ -453,7 +454,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 		// 2. State verification: ensure Replay Buffer is running
 		bool is_active = test_mode_ || obs_frontend_replay_buffer_active();
 		if (!is_active && state_ != ReplayState::Buffering && state_ != ReplayState::ExternallyControlled) {
-			diagnostics_.last_error = "Nie można zapisać powtórki: Replay Buffer nie jest aktywny. Uruchom Replay Buffer, aby zapisywać klipy.";
+			diagnostics_.last_error = core::core_text("PlayTape.Replay.ErrBufferInactive", "Nie można zapisać powtórki: Replay Buffer nie jest aktywny. Uruchom Replay Buffer, aby zapisywać klipy.");
 			save_op_state_ = ReplaySaveOperationState::Failed;
 			Logger::warning(diagnostics_.last_error);
 			core::DiagnosticsService::instance().warning("replay", "save_rejected", diagnostics_.last_error, op_id);
@@ -466,7 +467,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 			if (rec_path.empty()) rec_path = ".";
 			double free_gb = core::RecordingDiagnosticsService::get_free_disk_space_gb(rec_path);
 			if (free_gb > 0.0 && free_gb < 0.25) { // < 250 MB
-				diagnostics_.last_error = "Zbyt mało miejsca na dysku (< 250 MB). Zwolnij miejsce, aby zapisać powtórkę.";
+				diagnostics_.last_error = core::core_text("PlayTape.Replay.ErrLowDisk", "Zbyt mało miejsca na dysku (< 250 MB). Zwolnij miejsce, aby zapisać powtórkę.");
 				save_op_state_ = ReplaySaveOperationState::Failed;
 				Logger::error(diagnostics_.last_error);
 				core::DiagnosticsService::instance().warning("replay", "save_rejected_low_disk", diagnostics_.last_error, op_id);
@@ -506,7 +507,7 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 				std::lock_guard<std::recursive_mutex> lock(mutex_);
 				save_requested_.store(false);
 				save_op_state_ = ReplaySaveOperationState::Failed;
-				diagnostics_.last_error = "Nieznany błąd podczas wywołania zapisu powtórki.";
+				diagnostics_.last_error = core::core_text("PlayTape.Replay.ErrUnknown", "Nieznany błąd podczas wywołania zapisu powtórki.");
 				set_state(ReplayState::Error);
 			}
 			notify_listeners();
@@ -983,7 +984,7 @@ void ReplayController::inject_obs_event(enum obs_frontend_event event)
 void ReplayController::record_game_transition(const std::string &prev_game, const std::string &new_game)
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
-	diagnostics_.last_transition_note = "Przełączono z '" + prev_game + "' do '" + new_game + "'";
+	diagnostics_.last_transition_note = "Switched from '" + prev_game + "' to '" + new_game + "'"; // diagnostics log note
 	Logger::info("ReplayController: " + diagnostics_.last_transition_note);
 }
 
@@ -1009,7 +1010,7 @@ void ReplayController::on_save_timeout(uint64_t generation)
 				std::to_string(kSaveTimeoutMs / 1000) + "s, recovering.");
 		save_requested_.store(false);
 		save_op_state_ = ReplaySaveOperationState::Failed;
-		diagnostics_.last_error = "Zapis powtórki nie został potwierdzony przez OBS (przekroczono czas). Spróbuj ponownie.";
+		diagnostics_.last_error = core::core_text("PlayTape.Replay.ErrTimeout", "Zapis powtórki nie został potwierdzony przez OBS (przekroczono czas). Spróbuj ponownie.");
 		core::DiagnosticsService::instance().warning("replay", "save_timeout", diagnostics_.last_error);
 
 		set_state(ownership_ == ReplayOwnership::ExternalOrUser ? ReplayState::ExternallyControlled

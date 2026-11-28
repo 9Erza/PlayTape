@@ -87,7 +87,7 @@ for compile errors (includes, signatures, Qt/OBS API names) — nobody else will
 catch them before the owner builds.
 
 What *does* run on Linux today: Python scripts in `scripts/` (e.g.
-`python scripts/check-locale.py` — must exit 0: every key used in code exists in both
+`python scripts/check-locale.py --strict` — must exit 0: every key used in code exists in both
 `en-US.ini` and `pl-PL.ini`). After task T-02 the pure-logic
 library will build and test on Linux too — the command will be documented here.
 
@@ -139,9 +139,9 @@ library will build and test on Linux too — the command will be documented here
   rate control). Set defaults once; change values only on explicit user action.
 - **Replay buffer length** lives in OBS (`SimpleOutput/RecRBTime`, `AdvOut/RecRBTime`),
   not only in PlayTape's `Config` (audit R-1).
-- **UI strings:** use `tr_text("PlayTape.Area.Key", ...)`/`obs_module_text` and add
-  the key to both `.ini` files. There are ~340 legacy hardcoded Polish strings
-  (task I-01) — don't add new ones.
+- **UI strings:** use `tr_text("PlayTape.Area.Key", ...)` (frontend) or `core_text(...)`/`core_text_arg(...)`
+  (`core/core_text.hpp`) and add the key to both `.ini` files. `check-locale.py --strict` fails on any
+  hardcoded Polish literal (mark persisted identifiers with `// PT_NO_LOC`, dev-only fixtures with `// PT_DEV_ONLY`).
 - **`playtape_workspace.cpp` is 6,000+ lines.** Don't add new views or settings
   pages to it; create a new file (see task A-01) and keep the workspace as glue.
 - **Polling.** No new periodic timers that run while the window is hidden or no

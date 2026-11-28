@@ -1,4 +1,5 @@
 #include "capture_state_manager.hpp"
+#include "core_text.hpp"
 #include "game_profile_manager.hpp"
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
@@ -441,7 +442,7 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			status_.aspect_mode = profile.aspect_ratio_mode;
 			status_.scene_name = profile.scene_name;
 			status_.retry_count = 0;
-			should_notify = update_state_internal(CaptureState::Preparing, "Nawiązywanie połączenia z grą...", notify_status);
+			should_notify = update_state_internal(CaptureState::Preparing, core_text("PlayTape.Capture.Connecting", "Nawiązywanie połączenia z grą..."), notify_status);
 		}
 		if (should_notify) {
 			notify_listeners(notify_status);
@@ -497,7 +498,7 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 			last_was_hooked_ = false;
 			last_scaled_w_ = 0;
 			last_scaled_h_ = 0;
-			should_notify = update_state_internal(CaptureState::Stopped, "Gra została zamknięta", notify_status);
+			should_notify = update_state_internal(CaptureState::Stopped, core_text("PlayTape.Capture.GameClosed", "Gra została zamknięta"), notify_status);
 		}
 		if (should_notify) {
 			notify_listeners(notify_status);
@@ -731,7 +732,7 @@ void CaptureStateManager::tick()
 					}, &capture_item);
 
 					if (!capture_item) {
-						should_notify = update_state_internal(CaptureState::Preparing, "Przygotowywanie źródła przechwytywania...", notify_status);
+						should_notify = update_state_internal(CaptureState::Preparing, core_text("PlayTape.Capture.PreparingSource", "Przygotowywanie źródła przechwytywania..."), notify_status);
 					} else {
 						obs_source_t *src = obs_sceneitem_get_source(capture_item);
 						watch_capture_source(src);
@@ -791,16 +792,16 @@ void CaptureStateManager::tick()
 							}
 
 							if (status_.retry_count <= 6) { // ~3 seconds grace
-								should_notify = update_state_internal(CaptureState::Preparing, "Nawiązywanie połączenia z grą...", notify_status);
+								should_notify = update_state_internal(CaptureState::Preparing, core_text("PlayTape.Capture.Connecting", "Nawiązywanie połączenia z grą..."), notify_status);
 							} else {
 								std::string msg;
 								if (status_.method == CaptureMethod::GameCapture &&
 								    (current_identity_.exe_name == "cs2.exe" || current_identity_.extra_id == "730")) {
-									msg = "Counter-Strike 2: jeśli Game Capture nie przesyła klatek (tryb zaufany VAC), przełącz na Window Capture (WGC).";
+									msg = core_text("PlayTape.Capture.Cs2NoFrames", "Counter-Strike 2: jeśli Game Capture nie przesyła klatek (tryb zaufany VAC), przełącz na Window Capture (WGC).");
 								} else if (status_.method == CaptureMethod::GameCapture) {
-									msg = "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.";
+									msg = core_text("PlayTape.Capture.NoFramesAntiCheat", "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.");
 								} else {
-									msg = "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.";
+									msg = core_text("PlayTape.Capture.NoFramesMinimized", "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.");
 								}
 								should_notify = update_state_internal(CaptureState::CaptureFailed, msg, notify_status);
 							}

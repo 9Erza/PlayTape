@@ -1,4 +1,5 @@
 #include "game_profile_manager.hpp"
+#include "core_text.hpp"
 #include "path_utils.hpp"
 #include "logger.hpp"
 
@@ -208,9 +209,9 @@ bool GameProfileManager::initialize()
 	if (profiles_.find("default") == profiles_.end()) {
 		GameProfile def;
 		def.profile_id = "default";
-		def.game_name = "Gra ogólna";
+		def.game_name = core_text("PlayTape.Profiles.GenericGame", "Gra ogólna");
 		def.exe_name = "";
-		def.scene_name = "PlayTape - Scena domyślna";
+		def.scene_name = "PlayTape - Scena domyślna"; // PT_NO_LOC: OBS scene identifier
 		def.replay_seconds = 60;
 		def.capture_method = CaptureMethod::GameCapture;
 		def.aspect_ratio_mode = AspectRatioMode::Fit;
@@ -595,8 +596,8 @@ GameProfile GameProfileManager::active_profile() const
 	}
 	GameProfile fallback;
 	fallback.profile_id = "default";
-	fallback.game_name = "Gra domyślna";
-	fallback.scene_name = "PlayTape - Scena domyślna";
+	fallback.game_name = core_text("PlayTape.Profiles.DefaultGame", "Gra domyślna");
+	fallback.scene_name = "PlayTape - Scena domyślna"; // PT_NO_LOC: OBS scene identifier
 	return fallback;
 }
 

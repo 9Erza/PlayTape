@@ -1,4 +1,5 @@
 #include "clip_metadata.hpp"
+#include "core_text.hpp"
 #include "playtape/logic/clip_naming.hpp"
 
 #include <cstdio>
@@ -107,9 +108,7 @@ std::string ClipMetadata::audio_tracks_badge() const
 	if (audio_track_count == 1) {
 		return "Stereo";
 	}
-	char buf[32];
-	std::snprintf(buf, sizeof(buf), "%d ścieżki", audio_track_count);
-	return std::string(buf);
+	return core_text_arg("PlayTape.Clips.AudioTracks", "%1 ścieżki", std::to_string(audio_track_count));
 }
 
 std::string ClipMetadata::smart_clip_badge() const

@@ -138,14 +138,9 @@ void NotificationManager::notify_update_available(const std::string &version, co
 	m_last_notification_type = "update_available";
 	m_last_saved_clip_path = url; // click target (see PlayTapeWorkspace::on_notification_clicked)
 	if (m_tray_icon && m_tray_icon->isVisible()) {
-		const char *title = obs_module_text("PlayTape.Update.NotifyTitle");
-		const char *body = obs_module_text("PlayTape.Update.NotifyBody");
 		m_tray_icon->showMessage(
-			QString::fromUtf8((title && std::string(title) != "PlayTape.Update.NotifyTitle") ? title
-													 : "PlayTape — dostępna aktualizacja"),
-			QString::fromUtf8((body && std::string(body) != "PlayTape.Update.NotifyBody")
-						  ? body
-						  : "Wersja %1 jest dostępna. Kliknij, aby otworzyć stronę wydania.")
+			tr_text("PlayTape.Update.NotifyTitle", "PlayTape — dostępna aktualizacja"),
+			tr_text("PlayTape.Update.NotifyBody", "Wersja %1 jest dostępna. Kliknij, aby otworzyć stronę wydania.")
 				.arg(QString::fromStdString(version)),
 			QSystemTrayIcon::Information, 8000);
 	}
@@ -256,7 +251,7 @@ void NotificationManager::notify_smart_clip_saved(const std::string &description
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
 		QString title = tr_text("PlayTape.Notif.SmartTitle", "PlayTape — Smart Clip");
-		QString msg = QString("⚡ Automatycznie zapisano klip: %1\nKliknij, aby otworzyć edytor.")
+		QString msg = tr_text("PlayTape.Notif.SmartSavedBody", "⚡ Automatycznie zapisano klip: %1\nKliknij, aby otworzyć edytor.")
 		              .arg(QString::fromStdString(description));
 
 		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Information, 6000);
@@ -282,7 +277,8 @@ void NotificationManager::notify_replay_error(const std::string &error_msg)
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
 		QString title = tr_text("PlayTape.Notif.ErrorTitle", "PlayTape — Błąd Zapisu Powtórki");
-		QString msg = QString::fromStdString(error_msg.empty() ? "Nie udało się zapisać powtórki. Sprawdź dostępne miejsce na dysku." : error_msg);
+		QString msg = error_msg.empty() ? tr_text("PlayTape.Notif.SaveFailedBody", "Nie udało się zapisać powtórki. Sprawdź dostępne miejsce na dysku.")
+		                                : QString::fromStdString(error_msg);
 
 		m_tray_icon->showMessage(title, msg, QSystemTrayIcon::Warning, 6000);
 		Logger::warning("NotificationManager: Dispatched replay error notification.");
