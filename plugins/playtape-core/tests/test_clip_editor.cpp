@@ -18,6 +18,7 @@
 #include <QVideoFrame>
 #include <QEventLoop>
 #include <QTimer>
+#include <QTemporaryDir>
 #include <QWheelEvent>
 
 namespace fs = std::filesystem;
@@ -228,6 +229,49 @@ void run_clip_editor_tests()
 		PT_CHECK(probe_ok && probe_proc.exitCode() == 0);
 		double probed_dur = probe_proc.readAllStandardOutput().trimmed().toDouble();
 		PT_CHECK(probed_dur >= 0.8 && probed_dur <= 1.5);
+
+		// UX-20: go through the actual editor controls with a local fixture.
+		const QTemporaryDir workbench_dir;
+		PT_CHECK(workbench_dir.isValid());
+		const QString workbench_src = workbench_dir.filePath("source.mp4");
+		const bool fixture_copied = QFile::copy(synthetic_src, workbench_src);
+		PT_CHECK(fixture_copied);
+		if (fixture_copied) {
+			frontend::ClipEditorWidget editor;
+			auto *export_button = editor.findChild<QPushButton *>("PlayTapeEditorExport");
+			auto *range_button = editor.findChild<QPushButton *>("PlayTapeEditorPlayRange");
+			auto *copy_button = editor.findChild<QPushButton *>("PlayTapeEditorCopyExport");
+			PT_CHECK(export_button && range_button && copy_button);
+			if (export_button && range_button && copy_button) {
+				PT_CHECK(!export_button->isEnabled() && !range_button->isEnabled());
+				editor.load_clip(workbench_src);
+				PT_CHECK(export_button->isEnabled() && range_button->isEnabled());
+				editor.set_trim_range_for_demo(1000, 2000);
+				editor.set_export_preset_index(3);
+				auto *estimate = editor.findChild<QLabel *>("PlayTapeEditorEstimate");
+				PT_CHECK(estimate && estimate->text().contains("10 MB"));
+				editor.set_export_preset_index(0);
+
+				export_button->click();
+				PT_CHECK(ClipExportService::instance().is_exporting() && !export_button->isEnabled());
+				QMetaObject::invokeMethod(&editor, "on_cancel_export_clicked", Qt::DirectConnection);
+				PT_CHECK(!ClipExportService::instance().is_exporting() && export_button->isEnabled());
+
+				QEventLoop finish;
+				QString exported;
+				QObject::connect(&editor, &frontend::ClipEditorWidget::clip_exported, &finish,
+						 [&](const QString &path) { exported = path; finish.quit(); });
+				export_button->click();
+				if (ClipExportService::instance().is_exporting()) {
+					QTimer::singleShot(10000, &finish, &QEventLoop::quit);
+					finish.exec();
+				}
+				PT_CHECK(QFileInfo::exists(exported));
+				PT_CHECK(!copy_button->isHidden() && export_button->isEnabled());
+				editor.unload_clip();
+				PT_CHECK(copy_button->isHidden() && !export_button->isEnabled());
+			}
+		}
 
 		// Clean up test files
 		QFile::remove(synthetic_src);

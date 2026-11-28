@@ -15,6 +15,9 @@
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
+#include <QGridLayout>
+#include <QFrame>
+#include <QStackedWidget>
 #include <QFileInfo>
 #include <QDir>
 #include <QMessageBox>
@@ -44,8 +47,8 @@ void ClipEditorWidget::setup_ui()
 	setAttribute(Qt::WA_StyledBackground);
 
 	auto *main_layout = new QVBoxLayout(this);
-	main_layout->setContentsMargins(16, 12, 16, 14);
-	main_layout->setSpacing(10);
+	main_layout->setContentsMargins(24, 16, 24, 16);
+	main_layout->setSpacing(12);
 
 	// 1. Top Header Bar
 	auto *header_bar = new QHBoxLayout();
@@ -53,7 +56,7 @@ void ClipEditorWidget::setup_ui()
 	header_bar->setSpacing(12);
 
 	m_back_btn = new QPushButton(tr_text("PlayTape.Editor.BackToLibrary", "← Wróć do biblioteki"), this);
-	m_back_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_back_btn->setProperty("class", "PlayTapeDashboardLink");
 	m_back_btn->setToolTip(tr_text("PlayTape.Editor.BackToLibrary", "Wróć do biblioteki"));
 	connect(m_back_btn, &QPushButton::clicked, [this]() {
 		unload_clip();
@@ -65,217 +68,291 @@ void ClipEditorWidget::setup_ui()
 	m_title_label->setObjectName("PlayTapeEditorHeading");
 	m_title_label->setTextFormat(Qt::PlainText);
 	m_title_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+	m_title_label->hide();
 	header_bar->addWidget(m_title_label, 1);
 
 	m_meta_badge = new QLabel(this);
-	m_meta_badge->setStyleSheet(
-		"background-color: #161a22; border: 1px solid #283142; border-radius: 12px; padding: 3px 12px; color: #94a3b8; font-size: 12px; font-weight: 600;");
-	m_meta_badge->setText("1080p60 • MP4");
+	m_meta_badge->setObjectName("PlayTapeEditorFileMeta");
+	m_meta_badge->hide();
 	header_bar->addWidget(m_meta_badge);
 
 	main_layout->addLayout(header_bar);
 
-	// 2. Video Player Area (Native FFmpeg Video Player - AV1 & H.264 supported)
-	m_native_player = new NativeVideoPlayer(this);
-	m_native_player->setStyleSheet("background-color: #000000; border: 1px solid #1e2430; border-radius: 8px;");
+	auto *workbench = new QHBoxLayout();
+	workbench->setSpacing(16);
+	main_layout->addLayout(workbench, 1);
+
+	auto *media_column = new QVBoxLayout();
+	media_column->setSpacing(12);
+	workbench->addLayout(media_column, 1);
+
+	// The transport and video share a single frame.
+	auto *screen = new QFrame(this);
+	screen->setObjectName("PlayTapeEditorScreen");
+	auto *screen_layout = new QVBoxLayout(screen);
+	screen_layout->setContentsMargins(1, 1, 1, 1);
+	screen_layout->setSpacing(0);
+	media_column->addWidget(screen, 1);
+
+	m_preview_stack = new QStackedWidget(screen);
+	m_preview_stack->setMinimumHeight(180);
+	m_native_player = new NativeVideoPlayer(m_preview_stack);
 	m_native_player->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-	m_native_player->setMinimumHeight(280);
+	m_preview_stack->addWidget(m_native_player);
+	m_preview_empty = new QLabel(tr_text("PlayTape.Editor.EmptyPreview", "Wybierz klip z biblioteki, aby rozpocząć."), m_preview_stack);
+	m_preview_empty->setObjectName("PlayTapeEditorEmptyPreview");
+	m_preview_empty->setAlignment(Qt::AlignCenter);
+	m_preview_empty->setWordWrap(true);
+	m_preview_stack->addWidget(m_preview_empty);
+	m_preview_stack->setCurrentWidget(m_preview_empty);
 
 	connect(m_native_player, &NativeVideoPlayer::position_changed, this, &ClipEditorWidget::on_player_position_changed);
 	connect(m_native_player, &NativeVideoPlayer::duration_changed, this, &ClipEditorWidget::on_player_duration_changed);
 	connect(m_native_player, &NativeVideoPlayer::playback_state_changed, this, &ClipEditorWidget::on_player_playback_state_changed);
 	connect(m_native_player, &NativeVideoPlayer::error_occurred, this, &ClipEditorWidget::on_player_error_occurred);
 
-	main_layout->addWidget(m_native_player, 1);
+	screen_layout->addWidget(m_preview_stack, 1);
 
-	// 3. Playback Controls Bar
-	auto *controls_card = new QWidget(this);
-	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
-	controls_card->setObjectName("PlayTapeScoped_controls_card");
-	controls_card->setStyleSheet("#PlayTapeScoped_controls_card { background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 4px; }");
-	auto *controls_layout = new QHBoxLayout(controls_card);
-	controls_layout->setContentsMargins(10, 4, 10, 4);
-	controls_layout->setSpacing(10);
+	auto *controls_card = new QFrame(screen);
+	m_transport = controls_card;
+	controls_card->setObjectName("PlayTapeEditorTransport");
+	auto *controls_layout = new QGridLayout(controls_card);
+	controls_layout->setContentsMargins(12, 7, 12, 7);
+	controls_layout->setHorizontalSpacing(10);
+	controls_layout->setColumnStretch(0, 1);
+	controls_layout->setColumnStretch(2, 1);
+	auto *transport = new QHBoxLayout();
+	transport->setSpacing(4);
+	controls_layout->addLayout(transport, 0, 1);
 
 	m_jump_in_btn = new QPushButton("[<", controls_card);
 	m_jump_in_btn->setToolTip(tr_text("PlayTape.Editor.JumpInTip", "Skocz do punktu początkowego (IN)"));
+	m_jump_in_btn->setProperty("class", "PlayTapeTransportButton");
 	m_jump_in_btn->setFixedSize(36, 32);
-	m_jump_in_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
 	connect(m_jump_in_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_jump_to_in);
-	controls_layout->addWidget(m_jump_in_btn);
+	transport->addWidget(m_jump_in_btn);
 
 	m_seek_back_btn = new QPushButton("-5s", controls_card);
 	m_seek_back_btn->setToolTip(tr_text("PlayTape.Editor.Back5Tip", "Przewiń o 5 sekund wstecz (Shift+Strzałka w lewo)"));
+	m_seek_back_btn->setProperty("class", "PlayTapeTransportButton");
 	m_seek_back_btn->setFixedSize(38, 32);
-	m_seek_back_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
 	connect(m_seek_back_btn, &QPushButton::clicked, [this]() { on_seek_step(-5000); });
-	controls_layout->addWidget(m_seek_back_btn);
+	transport->addWidget(m_seek_back_btn);
 
 	m_play_pause_btn = new QPushButton(controls_card);
 	m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#FFFFFF")));
 	m_play_pause_btn->setToolTip(tr_text("PlayTape.Editor.PlayPauseTip", "Odtwórz / Wstrzymaj (Spacja)"));
+	m_play_pause_btn->setProperty("class", "PlayTapeTransportPrimary");
 	m_play_pause_btn->setFixedSize(44, 32);
-	m_play_pause_btn->setStyleSheet("padding: 0px; background-color: #8178FF; border: none; border-radius: 6px;");
 	connect(m_play_pause_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_play_pause_clicked);
-	controls_layout->addWidget(m_play_pause_btn);
+	transport->addWidget(m_play_pause_btn);
 
 	m_stop_btn = new QPushButton(controls_card);
 	m_stop_btn->setIcon(IconHelper::stop_icon(12, QColor("#cbd5e1")));
 	m_stop_btn->setToolTip(tr_text("PlayTape.Editor.StopTip", "Zatrzymaj"));
+	m_stop_btn->setProperty("class", "PlayTapeTransportButton");
 	m_stop_btn->setFixedSize(36, 32);
-	m_stop_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
 	connect(m_stop_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_stop_clicked);
-	controls_layout->addWidget(m_stop_btn);
+	transport->addWidget(m_stop_btn);
 
 	m_seek_fwd_btn = new QPushButton("+5s", controls_card);
 	m_seek_fwd_btn->setToolTip(tr_text("PlayTape.Editor.Fwd5Tip", "Przewiń o 5 sekund w przód (Shift+Strzałka w prawo)"));
+	m_seek_fwd_btn->setProperty("class", "PlayTapeTransportButton");
 	m_seek_fwd_btn->setFixedSize(38, 32);
-	m_seek_fwd_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-size: 11px;");
 	connect(m_seek_fwd_btn, &QPushButton::clicked, [this]() { on_seek_step(5000); });
-	controls_layout->addWidget(m_seek_fwd_btn);
+	transport->addWidget(m_seek_fwd_btn);
 
 	m_jump_out_btn = new QPushButton(">]", controls_card);
 	m_jump_out_btn->setToolTip(tr_text("PlayTape.Editor.JumpOutTip", "Skocz do punktu końcowego (OUT)"));
+	m_jump_out_btn->setProperty("class", "PlayTapeTransportButton");
 	m_jump_out_btn->setFixedSize(36, 32);
-	m_jump_out_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px; color: #cbd5e1; font-weight: 700;");
 	connect(m_jump_out_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_jump_to_out);
-	controls_layout->addWidget(m_jump_out_btn);
+	transport->addWidget(m_jump_out_btn);
 
 	m_time_label = new QLabel("00:00:00.000 / 00:00:00.000", controls_card);
 	m_time_label->setObjectName("PlayTapeEditorTime");
-	controls_layout->addWidget(m_time_label);
-
-	controls_layout->addStretch(1);
+	controls_layout->addWidget(m_time_label, 0, 0, Qt::AlignLeft);
 
 	// Volume Controls
 	m_mute_btn = new QPushButton(controls_card);
 	m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
 	m_mute_btn->setToolTip(tr_text("PlayTape.Editor.MuteTip", "Wycisz"));
+	m_mute_btn->setProperty("class", "PlayTapeTransportButton");
 	m_mute_btn->setFixedSize(32, 32);
-	m_mute_btn->setStyleSheet("padding: 0px; background-color: #1c212c; border: 1px solid #2e3748; border-radius: 5px;");
 	connect(m_mute_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mute_toggled);
-	controls_layout->addWidget(m_mute_btn);
+	auto *volume_controls = new QHBoxLayout();
+	volume_controls->setSpacing(6);
+	volume_controls->addStretch(1);
+	volume_controls->addWidget(m_mute_btn);
+	controls_layout->addLayout(volume_controls, 0, 2);
 
 	m_volume_slider = new QSlider(Qt::Horizontal, controls_card);
 	m_volume_slider->setRange(0, 100);
 	m_volume_slider->setValue(80);
-	m_volume_slider->setFixedWidth(100);
-	m_volume_slider->setStyleSheet(
-		"QSlider::groove:horizontal { height: 4px; background: #232834; border-radius: 2px; }"
-		"QSlider::sub-page:horizontal { background: #8178FF; border-radius: 2px; }"
-		"QSlider::handle:horizontal { width: 12px; height: 12px; margin: -4px 0; border-radius: 6px; background: #ffffff; }");
+	m_volume_slider->setFixedWidth(60);
+	m_volume_slider->setAccessibleName(tr_text("PlayTape.Editor.Volume", "Głośność podglądu"));
 	connect(m_volume_slider, &QSlider::valueChanged, this, &ClipEditorWidget::on_volume_changed);
-	controls_layout->addWidget(m_volume_slider);
+	volume_controls->addWidget(m_volume_slider);
+	screen_layout->addWidget(controls_card);
 
-	main_layout->addWidget(controls_card);
+	auto *timeline_panel = new QFrame(this);
+	m_timeline_panel = timeline_panel;
+	timeline_panel->setObjectName("PlayTapeEditorTimeline");
+	auto *timeline_layout = new QVBoxLayout(timeline_panel);
+	timeline_layout->setContentsMargins(12, 8, 12, 8);
+	timeline_layout->setSpacing(5);
+	auto *timeline_bar = new QHBoxLayout();
+	auto *timeline_heading = new QLabel(tr_text("PlayTape.Editor.Timeline", "Oś czasu"), timeline_panel);
+	timeline_heading->setProperty("class", "PlayTapeEditorSectionHeading");
+	timeline_bar->addWidget(timeline_heading, 1);
+	auto *fit = new QPushButton(tr_text("PlayTape.Editor.FitTimeline", "Pokaż cały klip"), timeline_panel);
+	fit->setProperty("class", "PlayTapeDashboardLink");
+	fit->setObjectName("PlayTapeEditorFitTimeline");
+	timeline_bar->addWidget(fit);
+	timeline_layout->addLayout(timeline_bar);
 
-	// 4. Timeline Widget
-	m_timeline = new ClipTimelineWidget(this);
+	m_timeline = new ClipTimelineWidget(timeline_panel);
+	connect(fit, &QPushButton::clicked, m_timeline, &ClipTimelineWidget::reset_zoom);
 	connect(m_timeline, &ClipTimelineWidget::position_changed, this, &ClipEditorWidget::on_timeline_position_changed);
 	connect(m_timeline, &ClipTimelineWidget::range_changed, this, &ClipEditorWidget::on_timeline_range_changed);
 	connect(m_timeline, &ClipTimelineWidget::seek_requested, this, &ClipEditorWidget::on_timeline_seek_requested);
-	main_layout->addWidget(m_timeline);
+	timeline_layout->addWidget(m_timeline);
+	media_column->addWidget(timeline_panel);
 
-	// 5. Trim Action Bar & Range Badge
+	auto *inspector = new QFrame(this);
+	inspector->setObjectName("PlayTapeEditorInspector");
+	inspector->setMinimumWidth(260);
+	inspector->setMaximumWidth(292);
+	inspector->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+	workbench->addWidget(inspector);
+	auto *inspector_layout = new QVBoxLayout(inspector);
+	inspector_layout->setContentsMargins(16, 14, 16, 14);
+	inspector_layout->setSpacing(8);
+	auto *trim_heading = new QLabel(tr_text("PlayTape.Editor.TrimSection", "Zakres klipu"), inspector);
+	trim_heading->setProperty("class", "PlayTapeEditorSectionHeading");
+	inspector_layout->addWidget(trim_heading);
+
+	m_range_label = new QLabel(inspector);
+	m_range_label->setObjectName("PlayTapeEditorRange");
+	m_estimate_label = new QLabel(inspector);
+	m_estimate_label->setObjectName("PlayTapeEditorEstimate");
+	m_estimate_label->setWordWrap(true);
+	m_range_label->setWordWrap(true);
+	inspector_layout->addWidget(m_range_label);
+
 	auto *trim_row = new QHBoxLayout();
-	trim_row->setContentsMargins(4, 0, 4, 0);
-	trim_row->setSpacing(10);
-
-	m_mark_in_btn = new QPushButton(tr_text("PlayTape.Editor.SetIn", "Ustaw początek [IN] (I)"), this);
+	trim_row->setSpacing(6);
+	m_mark_in_btn = new QPushButton(tr_text("PlayTape.Editor.MarkInShort", "Początek (I)"), inspector);
+	m_mark_in_btn->setToolTip(tr_text("PlayTape.Editor.SetIn", "Ustaw początek (I)"));
 	m_mark_in_btn->setObjectName("PlayTapeEditorMarkIn");
 	connect(m_mark_in_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mark_in_clicked);
-	trim_row->addWidget(m_mark_in_btn);
+	trim_row->addWidget(m_mark_in_btn, 1);
 
-	m_mark_out_btn = new QPushButton(tr_text("PlayTape.Editor.SetOut", "Ustaw koniec [OUT] (O)"), this);
+	m_mark_out_btn = new QPushButton(tr_text("PlayTape.Editor.MarkOutShort", "Koniec (O)"), inspector);
+	m_mark_out_btn->setToolTip(tr_text("PlayTape.Editor.SetOut", "Ustaw koniec (O)"));
 	m_mark_out_btn->setObjectName("PlayTapeEditorMarkOut");
 	connect(m_mark_out_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_mark_out_clicked);
-	trim_row->addWidget(m_mark_out_btn);
+	trim_row->addWidget(m_mark_out_btn, 1);
+	inspector_layout->addLayout(trim_row);
 
-	m_reset_range_btn = new QPushButton(tr_text("PlayTape.Editor.FullRange", "Pełny zakres"), this);
+	m_reset_range_btn = new QPushButton(tr_text("PlayTape.Editor.FullRange", "Pełny zakres"), inspector);
 	m_reset_range_btn->setObjectName("PlayTapeEditorResetRange");
 	connect(m_reset_range_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_reset_range_clicked);
-	trim_row->addWidget(m_reset_range_btn);
+	auto *range_actions = new QHBoxLayout();
+	range_actions->setSpacing(4);
+	range_actions->addWidget(m_reset_range_btn);
+	m_preview_range_btn = new QPushButton(tr_text("PlayTape.Editor.PlayRange", "Odtwórz zakres"), inspector);
+	m_preview_range_btn->setObjectName("PlayTapeEditorPlayRange");
+	m_preview_range_btn->setProperty("class", "PlayTapeDashboardLink");
+	connect(m_preview_range_btn, &QPushButton::clicked, this, [this]() {
+		if (m_duration_ms > 0) {
+			m_native_player->pause();
+			m_native_player->seek(m_in_ms);
+			m_native_player->play();
+		}
+	});
+	range_actions->addWidget(m_preview_range_btn);
+	range_actions->addStretch(1);
+	inspector_layout->addLayout(range_actions);
 
-	m_range_label = new QLabel(this);
-	m_range_label->setObjectName("PlayTapeEditorRange");
-	trim_row->addWidget(m_range_label);
+	auto *divider = new QFrame(inspector);
+	divider->setObjectName("PlayTapeEditorDivider");
+	divider->setFixedHeight(1);
+	inspector_layout->addWidget(divider);
+	auto *export_heading = new QLabel(tr_text("PlayTape.Editor.ExportSection", "Eksport"), inspector);
+	export_heading->setProperty("class", "PlayTapeEditorSectionHeading");
+	inspector_layout->addWidget(export_heading);
 
-	trim_row->addStretch(1);
-	main_layout->addLayout(trim_row);
-
-	// 6. Export Options Panel
-	auto *export_card = new QWidget(this);
-	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
-	export_card->setObjectName("PlayTapeScoped_export_card");
-	export_card->setStyleSheet("#PlayTapeScoped_export_card { background-color: #13161c; border: 1px solid #232834; border-radius: 8px; padding: 6px 10px; }");
-	auto *export_card_layout = new QVBoxLayout(export_card);
-	export_card_layout->setContentsMargins(10, 6, 10, 6);
-	export_card_layout->setSpacing(4);
-	auto *export_layout = new QHBoxLayout();
-	export_layout->setSpacing(12);
-
-	auto *preset_lbl = new QLabel(tr_text("PlayTape.Editor.ExportMode", "Tryb eksportu:"), export_card);
+	auto *preset_lbl = new QLabel(tr_text("PlayTape.Editor.ExportMode", "Tryb eksportu:"), inspector);
 	preset_lbl->setObjectName("PlayTapeEditorPresetLabel");
-	export_layout->addWidget(preset_lbl);
+	inspector_layout->addWidget(preset_lbl);
 
-	m_export_preset_combo = new QComboBox(export_card);
+	m_export_preset_combo = new QComboBox(inspector);
 	m_export_preset_combo->setAccessibleName(preset_lbl->text());
 	m_export_preset_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	m_export_preset_combo->setMinimumContentsLength(18);
+	m_export_preset_combo->setMinimumContentsLength(12);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetCopy", "Błyskawiczny (Stream Copy) — Bez ponownego kodowania, ~1s"), 0);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetH264Full", "Zgodny MP4 (H.264) — Dokładne klatki, wysoka zgodność"), 1);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetAV1Full", "Wysoka jakość (AV1) — Dokładne klatki, mały rozmiar pliku"), 2);
 	// L-06: size-limited presets for sharing.
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetDiscord", "Discord (do 10 MB)"), 3);
 	m_export_preset_combo->addItem(tr_text("PlayTape.Editor.PresetDiscordNitro", "Discord Nitro / WhatsApp (do 50 MB)"), 4);
-	export_layout->addWidget(m_export_preset_combo, 2);
+	inspector_layout->addWidget(m_export_preset_combo);
 
-	auto *audio_lbl = new QLabel(tr_text("PlayTape.Editor.AudioLabel", "Dźwięk:"), export_card);
+	auto *audio_lbl = new QLabel(tr_text("PlayTape.Editor.AudioLabel", "Dźwięk:"), inspector);
 	audio_lbl->setObjectName("PlayTapeEditorAudioLabel");
-	export_layout->addWidget(audio_lbl);
+	inspector_layout->addWidget(audio_lbl);
 
-	m_audio_track_combo = new QComboBox(export_card);
+	m_audio_track_combo = new QComboBox(inspector);
 	m_audio_track_combo->setAccessibleName(audio_lbl->text());
 	m_audio_track_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	m_audio_track_combo->setMinimumContentsLength(15);
+	m_audio_track_combo->setMinimumContentsLength(12);
 	m_audio_track_combo->addItem(tr_text("PlayTape.Editor.AudioMasterMix", "Domyślny miks stereo (Master Mix)"), 0);
 	m_audio_track_combo->addItem(tr_text("PlayTape.Editor.AudioAllTracks", "Wszystkie ścieżki (Multi-track)"), 1);
-	export_layout->addWidget(m_audio_track_combo, 1);
+	inspector_layout->addWidget(m_audio_track_combo);
+	inspector_layout->addWidget(m_estimate_label);
 
-	m_export_btn = new QPushButton(tr_text("PlayTape.Editor.ExportBtn", "Eksportuj klip (Ctrl+E)"), export_card);
+	m_export_btn = new QPushButton(tr_text("PlayTape.Editor.ExportBtn", "Eksportuj klip (Ctrl+E)"), inspector);
 	m_export_btn->setObjectName("PlayTapeEditorExport");
 	m_export_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_export_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_export_clicked);
-	export_layout->addWidget(m_export_btn);
-	export_card_layout->addLayout(export_layout);
+	inspector_layout->addSpacing(4);
+	inspector_layout->addWidget(m_export_btn);
 
-	auto *feedback = new QHBoxLayout();
-	feedback->setSpacing(10);
-	m_export_status_lbl = new QLabel(export_card);
-	m_export_status_lbl->setStyleSheet("color: #8178FF; font-weight: 600; font-size: 12px;");
+	m_export_status_lbl = new QLabel(inspector);
+	m_export_status_lbl->setObjectName("PlayTapeEditorExportStatus");
+	m_export_status_lbl->setTextFormat(Qt::PlainText);
+	m_export_status_lbl->setWordWrap(true);
 	m_export_status_lbl->setVisible(false);
-	feedback->addWidget(m_export_status_lbl);
+	inspector_layout->addWidget(m_export_status_lbl);
 
-	m_export_progress = new QProgressBar(export_card);
+	m_export_progress = new QProgressBar(inspector);
 	m_export_progress->setRange(0, 100);
 	m_export_progress->setValue(0);
-	m_export_progress->setFixedWidth(160);
 	m_export_progress->setFixedHeight(16);
-	m_export_progress->setStyleSheet(
-		"QProgressBar { background-color: #1e2430; border: 1px solid #2d3546; border-radius: 4px; text-align: center; font-size: 10px; color: #ffffff; }"
-		"QProgressBar::chunk { background-color: #8178FF; border-radius: 3px; }");
+	m_export_progress->setObjectName("PlayTapeEditorExportProgress");
 	m_export_progress->setVisible(false);
-	feedback->addWidget(m_export_progress);
+	inspector_layout->addWidget(m_export_progress);
 
-	m_export_cancel_btn = new QPushButton(tr_text("PlayTape.Editor.CancelBtn", "Anuluj"), export_card);
-	m_export_cancel_btn->setStyleSheet("background-color: #be123c; color: #ffffff; font-weight: 600; font-size: 11px; border: none; border-radius: 4px; padding: 4px 10px;");
+	m_export_cancel_btn = new QPushButton(tr_text("PlayTape.Editor.CancelBtn", "Anuluj"), inspector);
+	m_export_cancel_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_export_cancel_btn->setVisible(false);
 	connect(m_export_cancel_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_cancel_export_clicked);
-	feedback->addWidget(m_export_cancel_btn);
-
-	feedback->addStretch();
-	export_card_layout->addLayout(feedback);
-	main_layout->addWidget(export_card);
+	inspector_layout->addWidget(m_export_cancel_btn);
+	m_copy_export_btn = new QPushButton(tr_text("PlayTape.Editor.CopyFile", "Kopiuj plik"), inspector);
+	m_copy_export_btn->setObjectName("PlayTapeEditorCopyExport");
+	m_copy_export_btn->setProperty("class", "PlayTapeDashboardLink");
+	m_copy_export_btn->hide();
+	connect(m_copy_export_btn, &QPushButton::clicked, this, [this]() {
+		if (QFileInfo::exists(m_exported_path)) {
+			auto *mime = new QMimeData();
+			mime->setUrls({QUrl::fromLocalFile(m_exported_path)});
+			QGuiApplication::clipboard()->setMimeData(mime);
+			m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportCopied", "Skopiowano klip do schowka."));
+		}
+	});
+	inspector_layout->addWidget(m_copy_export_btn);
+	inspector_layout->addStretch(1);
 
 	// Preserve editor shortcuts after pointer clicks and let keyboard users tab to the controls.
 	auto *keys_hint = new QLabel(tr_text("PlayTape.Editor.KeysHint",
@@ -294,6 +371,10 @@ void ClipEditorWidget::setup_ui()
 		this, &ClipEditorWidget::on_export_progress);
 	connect(&core::ClipExportService::instance(), &core::ClipExportService::export_completed,
 		this, &ClipEditorWidget::on_export_completed);
+	connect(m_export_preset_combo, &QComboBox::currentIndexChanged, this, &ClipEditorWidget::update_range_display);
+	update_controls();
+	update_time_display();
+	update_range_display();
 }
 
 void ClipEditorWidget::set_export_preset_index(int idx)
@@ -305,8 +386,10 @@ void ClipEditorWidget::set_export_preset_index(int idx)
 
 void ClipEditorWidget::set_trim_range_for_demo(qint64 in_ms, qint64 out_ms)
 {
-	m_in_ms = std::clamp<qint64>(in_ms, 0, m_duration_ms > 0 ? m_duration_ms : 60000);
-	m_out_ms = std::clamp<qint64>(out_ms, m_in_ms + 200, m_duration_ms > 0 ? m_duration_ms : 60000);
+	const qint64 duration = m_duration_ms > 0 ? m_duration_ms : 60000;
+	const qint64 minimum_range = std::min<qint64>(200, duration);
+	m_in_ms = std::clamp<qint64>(in_ms, 0, duration - minimum_range);
+	m_out_ms = std::clamp(out_ms, m_in_ms + minimum_range, duration);
 	if (m_timeline) {
 		m_timeline->set_in_point(m_in_ms);
 		m_timeline->set_out_point(m_out_ms);
@@ -416,20 +499,29 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 
 	m_clip_path = file_path;
 	QFileInfo fi(file_path);
-	m_title_label->setText(fi.fileName());
+	m_title_label->setText(fi.completeBaseName());
+	m_title_label->show();
+	m_title_label->setToolTip(fi.fileName());
 
 	probe_media_info(file_path);
 
 	bool loaded = m_native_player->load(file_path);
 	m_native_player->set_volume(static_cast<float>(m_volume_slider->value()) / 100.0f);
 
-	if (loaded) {
-		qint64 dur = m_native_player->duration();
-		if (dur > 0) m_duration_ms = dur;
+	if (!loaded) {
+		m_preview_empty->setText(tr_text("PlayTape.Editor.PlaybackError", "Błąd odtwarzania"));
+		update_controls();
+		return;
 	}
 
-	// Load filmstrip in timeline
-	qint64 dur = m_duration_ms > 0 ? m_duration_ms : 60000;
+	m_preview_stack->setCurrentWidget(m_native_player);
+	const qint64 dur = m_native_player->duration();
+	m_duration_ms = dur;
+	if (dur <= 0) {
+		update_controls();
+		return;
+	}
+	// Load filmstrip after a decodable source has reported its length.
 	m_timeline->load_filmstrip(file_path, dur);
 	m_timeline->set_duration(dur);
 	m_timeline->reset_range();
@@ -457,13 +549,18 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 		m_timeline->set_highlight_marker(-1);
 	}
 
+	m_meta_badge->setVisible(!m_meta_badge->text().isEmpty());
+	update_controls();
 	update_time_display();
 	update_range_display();
 }
 
 void ClipEditorWidget::unload_clip()
 {
-	if (core::ClipExportService::instance().is_exporting()) {
+	const bool was_exporting = m_export_running;
+	m_export_running = false;
+	m_cancel_requested = false;
+	if (was_exporting) {
 		core::ClipExportService::instance().cancel_export();
 	}
 
@@ -480,10 +577,25 @@ void ClipEditorWidget::unload_clip()
 	m_duration_ms = 0;
 	m_in_ms = 0;
 	m_out_ms = 0;
-	m_export_progress->setVisible(false);
-	m_export_status_lbl->setVisible(false);
-	m_export_cancel_btn->setVisible(false);
-	m_export_btn->setEnabled(true);
+	m_exported_path.clear();
+	m_preview_empty->setText(tr_text("PlayTape.Editor.EmptyPreview", "Wybierz klip z biblioteki, aby rozpocząć."));
+	m_preview_stack->setCurrentWidget(m_preview_empty);
+	m_title_label->clear();
+	m_title_label->hide();
+	m_title_label->setToolTip({});
+	m_meta_badge->clear();
+	m_meta_badge->hide();
+	m_export_progress->hide();
+	m_export_status_lbl->hide();
+	m_export_cancel_btn->hide();
+	m_copy_export_btn->hide();
+	m_timeline->set_duration(0);
+	m_timeline->set_position(0);
+	m_timeline->reset_range();
+	m_timeline->reset_zoom();
+	update_controls();
+	update_time_display();
+	update_range_display();
 }
 
 void ClipEditorWidget::on_play_pause_clicked()
@@ -553,22 +665,31 @@ void ClipEditorWidget::on_mute_toggled()
 
 void ClipEditorWidget::on_mark_in_clicked()
 {
+	if (m_duration_ms <= 0 || m_export_running) {
+		return;
+	}
 	qint64 current_pos = m_native_player->position();
-	m_in_ms = std::clamp<qint64>(current_pos, 0, m_out_ms - 200);
+	m_in_ms = std::clamp<qint64>(current_pos, 0, std::max<qint64>(0, m_out_ms - 200));
 	m_timeline->set_in_point(m_in_ms);
 	update_range_display();
 }
 
 void ClipEditorWidget::on_mark_out_clicked()
 {
+	if (m_duration_ms <= 0 || m_export_running) {
+		return;
+	}
 	qint64 current_pos = m_native_player->position();
-	m_out_ms = std::clamp<qint64>(current_pos, m_in_ms + 200, m_duration_ms);
+	m_out_ms = std::clamp<qint64>(current_pos, std::min(m_in_ms + 200, m_duration_ms), m_duration_ms);
 	m_timeline->set_out_point(m_out_ms);
 	update_range_display();
 }
 
 void ClipEditorWidget::on_reset_range_clicked()
 {
+	if (m_duration_ms <= 0 || m_export_running) {
+		return;
+	}
 	m_in_ms = 0;
 	m_out_ms = m_duration_ms;
 	m_timeline->reset_range();
@@ -622,6 +743,7 @@ void ClipEditorWidget::on_player_duration_changed(qint64 ms)
 			m_out_ms = ms;
 			m_timeline->set_out_point(ms);
 		}
+		update_controls();
 		update_time_display();
 		update_range_display();
 	}
@@ -630,10 +752,10 @@ void ClipEditorWidget::on_player_duration_changed(qint64 ms)
 void ClipEditorWidget::on_player_playback_state_changed(bool playing)
 {
 	if (playing) {
-		m_play_pause_btn->setIcon(IconHelper::pause_icon(14, QColor("#081318")));
+		m_play_pause_btn->setIcon(IconHelper::pause_icon(14, QColor("#FFFFFF")));
 		m_play_pause_btn->setToolTip(tr_text("PlayTape.Editor.PauseTip", "Wstrzymaj (Spacja)"));
 	} else {
-		m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#081318")));
+		m_play_pause_btn->setIcon(IconHelper::play_icon(14, QColor("#FFFFFF")));
 		m_play_pause_btn->setToolTip(tr_text("PlayTape.Editor.PlayTip", "Odtwórz (Spacja)"));
 	}
 }
@@ -642,7 +764,7 @@ void ClipEditorWidget::on_player_error_occurred(const QString &err)
 {
 	Logger::error(QString("ClipEditor NativePlayer error: %1").arg(err).toStdString());
 	m_meta_badge->setText(tr_text("PlayTape.Editor.PlaybackError", "Błąd odtwarzania"));
-	m_meta_badge->setStyleSheet("background-color: #451a1a; color: #f87171; border: 1px solid #ef4444;");
+	m_meta_badge->show();
 }
 
 void ClipEditorWidget::update_time_display()
@@ -653,30 +775,61 @@ void ClipEditorWidget::update_time_display()
 	m_time_label->setText(QString("%1 / %2").arg(pos_str, dur_str));
 }
 
+void ClipEditorWidget::update_controls()
+{
+	const bool has_clip = m_duration_ms > 0 && !m_clip_path.isEmpty();
+	const bool editable = has_clip && !m_export_running;
+	m_transport->setEnabled(has_clip);
+	m_timeline_panel->setEnabled(editable);
+	m_mark_in_btn->setEnabled(editable);
+	m_mark_out_btn->setEnabled(editable);
+	m_reset_range_btn->setEnabled(editable);
+	m_preview_range_btn->setEnabled(has_clip);
+	m_export_preset_combo->setEnabled(editable);
+	m_audio_track_combo->setEnabled(editable);
+	m_export_btn->setEnabled(editable);
+}
+
 void ClipEditorWidget::update_range_display()
 {
-	qint64 range_ms = m_out_ms - m_in_ms;
-	QString in_str = core::ClipExportService::format_time_hms_ms(m_in_ms);
-	QString out_str = core::ClipExportService::format_time_hms_ms(m_out_ms);
-	QString len_str = core::ClipExportService::format_time_hms_ms(range_ms);
-
-	QString text = tr_text("PlayTape.Editor.RangeLine", "%1 → %2  •  długość %3")
-			       .arg(in_str)
-			       .arg(out_str)
-			       .arg(len_str);
-	// ED-01b: live size estimate of the exported clip (proportional to the range).
-	const QFileInfo fi(m_clip_path);
-	const uint64_t est = logic::estimate_trimmed_bytes(fi.exists() ? static_cast<uint64_t>(fi.size()) : 0,
-							   m_duration_ms, m_in_ms, m_out_ms);
-	if (est > 0) {
-		text += "  •  " + tr_text("PlayTape.Editor.SizeEstimate", "rozmiar ok. %1")
-					  .arg(QString::fromStdString(logic::format_size_short(est)));
+	if (m_duration_ms <= 0) {
+		m_range_label->setText(tr_text("PlayTape.Editor.EmptyRange", "Wybierz klip, aby ustawić zakres."));
+		m_estimate_label->hide();
+		return;
 	}
-	m_range_label->setText(text);
+
+	const qint64 range_ms = m_out_ms - m_in_ms;
+	m_range_label->setText(tr_text("PlayTape.Editor.RangeSummary", "%1 → %2\nWybrano %3")
+				       .arg(core::ClipExportService::format_time_hms_ms(m_in_ms),
+					    core::ClipExportService::format_time_hms_ms(m_out_ms),
+					    core::ClipExportService::format_time_hms_ms(range_ms)));
+
+	const int preset = m_export_preset_combo->currentData().toInt();
+	QString estimate;
+	if (preset == 3 || preset == 4) {
+		const bool nitro = preset == 4;
+		const auto plan = logic::plan_share_export(nitro ? logic::kDiscordNitroLimitBytes : logic::kDiscordLimitBytes, range_ms);
+		estimate = plan.feasible
+			? tr_text("PlayTape.Editor.SizeTarget", "Docelowy limit: %1 MB").arg(nitro ? 50 : 10)
+			: tr_text("PlayTape.Editor.RangeTooLong", "Skróć zakres do około %1 s.").arg(plan.max_duration_ms / 1000);
+	} else if (preset == 0) {
+		const QFileInfo file(m_clip_path);
+		const auto bytes = logic::estimate_trimmed_bytes(file.exists() ? static_cast<uint64_t>(file.size()) : 0,
+								 m_duration_ms, m_in_ms, m_out_ms);
+		if (bytes > 0) {
+			estimate = tr_text("PlayTape.Editor.SizeApprox", "Szacowany rozmiar: %1")
+					.arg(QString::fromStdString(logic::format_size_short(bytes)));
+		}
+	}
+	m_estimate_label->setText(estimate);
+	m_estimate_label->setVisible(!estimate.isEmpty());
 }
 
 void ClipEditorWidget::on_export_clicked()
 {
+	if (m_export_running || m_duration_ms <= 0 || core::ClipExportService::instance().is_exporting()) {
+		return;
+	}
 	if (m_clip_path.isEmpty() || !QFileInfo::exists(m_clip_path)) {
 		QMessageBox::warning(this, tr_text("PlayTape.Editor.ErrorTitle", "Błąd"), tr_text("PlayTape.Editor.NoFile", "Brak aktywnego pliku wideo do eksportu."));
 		return;
@@ -721,69 +874,71 @@ void ClipEditorWidget::on_export_clicked()
 	int audio_idx = m_audio_track_combo->currentData().toInt();
 	opts.audio_mode = (audio_idx == 0) ? core::ClipAudioExportMode::MasterMixOnly : core::ClipAudioExportMode::AllTracks;
 
-	m_export_btn->setEnabled(false);
+	m_export_running = true;
+	m_exported_path.clear();
+	m_copy_export_btn->hide();
+	update_controls();
+	m_export_status_lbl->setToolTip({});
 	m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportingZero", "Eksportowanie... 0%"));
-	m_export_status_lbl->setVisible(true);
+	m_export_status_lbl->show();
 	m_export_progress->setValue(0);
-	m_export_progress->setVisible(true);
-	m_export_cancel_btn->setVisible(true);
+	m_export_progress->show();
+	m_export_cancel_btn->show();
 
-	bool started = core::ClipExportService::instance().start_export(opts);
-	if (!started) {
-		m_export_btn->setEnabled(true);
-		m_export_status_lbl->setVisible(false);
-		m_export_progress->setVisible(false);
-		m_export_cancel_btn->setVisible(false);
+	if (!core::ClipExportService::instance().start_export(opts) && m_export_running) {
+		on_export_completed(false, {}, {});
 	}
 }
 
 void ClipEditorWidget::on_cancel_export_clicked()
 {
-	core::ClipExportService::instance().cancel_export();
+	if (m_export_running) {
+		m_cancel_requested = true;
+		core::ClipExportService::instance().cancel_export();
+	}
 }
 
-void ClipEditorWidget::on_export_progress(int percent, qint64 processed_ms, qint64 total_ms)
+void ClipEditorWidget::on_export_progress(int percent, qint64, qint64)
 {
-	m_export_progress->setValue(percent);
-	m_export_status_lbl->setText(QString(tr_text("PlayTape.Editor.ExportingPct", "Eksportowanie... %1%")).arg(percent));
+	if (m_export_running) {
+		m_export_progress->setValue(percent);
+		m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportingPct", "Eksportowanie... %1%").arg(percent));
+	}
 }
 
 void ClipEditorWidget::on_export_completed(bool success, const QString &output_path, const QString &error_message)
 {
-	m_export_progress->setVisible(false);
-	m_export_cancel_btn->setVisible(false);
-	m_export_btn->setEnabled(true);
+	if (!m_export_running) {
+		return;
+	}
+	m_export_running = false;
+	const bool cancelled = m_cancel_requested;
+	m_cancel_requested = false;
+	m_export_progress->hide();
+	m_export_cancel_btn->hide();
+	update_controls();
 
 	if (success) {
+		m_exported_path = output_path;
 		m_export_status_lbl->setText(tr_text("PlayTape.Editor.Saved", "Zapisano pomyślnie!"));
-		m_export_status_lbl->setStyleSheet("color: #4ade80; font-weight: 700; font-size: 12px;");
-
+		m_export_status_lbl->setToolTip(output_path);
+		m_copy_export_btn->show();
 		emit clip_exported(output_path);
-
-		// L-06: one click to put the file on the clipboard (Ctrl+V in Discord uploads it).
-		QMessageBox box(QMessageBox::Information, tr_text("PlayTape.Editor.ExportDoneTitle", "Eksport zakończony"),
-				tr_text("PlayTape.Editor.ExportDoneText", "Klip został pomyślnie zapisany:\n\n%1").arg(output_path), QMessageBox::Ok, this);
-		QPushButton *copy_btn =
-			box.addButton(tr_text("PlayTape.Editor.CopyExported", "Kopiuj plik (wklej w Discordzie)"),
-				      QMessageBox::ActionRole);
-		box.exec();
-		if (box.clickedButton() == copy_btn) {
-			auto *mime = new QMimeData();
-			mime->setUrls({QUrl::fromLocalFile(output_path)});
-			QGuiApplication::clipboard()->setMimeData(mime);
-		}
+	} else if (cancelled) {
+		m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportCancelled", "Eksport anulowany."));
+		m_export_status_lbl->setToolTip({});
 	} else {
 		m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportErrorTitle", "Błąd eksportu"));
-		m_export_status_lbl->setStyleSheet("color: #f43f5e; font-weight: 700; font-size: 12px;");
-
-		if (!error_message.isEmpty()) {
-			QMessageBox::warning(this, tr_text("PlayTape.Editor.ExportErrorTitle", "Błąd eksportu"), error_message);
-		}
+		m_export_status_lbl->setToolTip(error_message);
 	}
 }
 
 void ClipEditorWidget::keyPressEvent(QKeyEvent *event)
 {
+	if (m_duration_ms <= 0 && event->key() != Qt::Key_Escape) {
+		QWidget::keyPressEvent(event);
+		return;
+	}
 	switch (event->key()) {
 	case Qt::Key_Space:
 		on_play_pause_clicked();
@@ -859,7 +1014,7 @@ void ClipEditorWidget::keyPressEvent(QKeyEvent *event)
 		}
 		break;
 	case Qt::Key_Escape:
-		if (core::ClipExportService::instance().is_exporting()) {
+		if (m_export_running) {
 			on_cancel_export_clicked();
 		} else {
 			unload_clip();
