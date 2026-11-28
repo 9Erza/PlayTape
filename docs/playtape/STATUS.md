@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-25, WIN-01)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-15 po STUDIO-01)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -116,6 +116,13 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   nagrań i długość bufora przed enkoderem, podpowiedzi o momencie działania zmian.
   `agent-check.ps1 -Tour` GREEN (34 PNG, 1280/1920, maximize/restore PASS); testy 0 FAIL,
   locale OK. 125% DPI, EN i fokus klawiatury: **NOT TESTED** (właściciel).
+
+- 2026-11-28 · UX-15 · [PR #106](https://github.com/9Erza/PlayTape/pull/106) · zwarta
+  obsługa edytora, stale widoczna akcja eksportu i jawne akcje domyślne dialogów. Windows GREEN
+  z 38 PNG i bez porażek. Automaty przechodzą Tab w czterech formularzach oraz w stopce,
+  sprawdzają Enter i Esc w wybranych dialogach. Skale Qt 100/125/150/200% PASS dla geometrii.
+  Drugi monitor, fizyczna zmiana DPI, Snap i autoukrywanie paska: **NOT TESTED**.
+  Następna karta: UX-03.
 
 - 2026-11-28 · UX-25 · [PR #97](https://github.com/9Erza/PlayTape/pull/97) · stopka projektu:
   wersja, stałe ikony GitHub i Buy Me a Coffee, kompaktowe menu; wspólne adresy i akcje,

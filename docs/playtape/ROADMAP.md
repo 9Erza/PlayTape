@@ -36,7 +36,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 
 | Kolejność | ID | Następny wynik |
 |---|---|---|
-| 1 | UX-15 | Spójne skalowanie okna i podstawowa nawigacja klawiaturą. |
+| 1 | UX-15 | 🧪 Skalowanie Qt i nawigacja klawiaturą w [PR #106](https://github.com/9Erza/PlayTape/pull/106). Macierz fizyczna w QA-01. |
 | 2 | UX-03 | Jeden stan zmian w Ustawieniach. Zacznij od Nagrywania z działającym „Zastosuj / Cofnij”. |
 | 3 | UX-14 | Przejrzyj dialogi scen i źródeł w PlayTape. Zachowaj widoczne Studio i odrębny tryb Classic. |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
@@ -248,7 +248,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
 | ✅ | L-09 | Podgląd po najechaniu na kartę klipu ([PR #85](https://github.com/9Erza/PlayTape/pull/85)) | P2 | M | L-07 |
-| ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
+| 🧪 | UX-15 | Skalowanie Qt 100–200% i testy klawiatury ([PR #106](https://github.com/9Erza/PlayTape/pull/106)). Fizyczna macierz w QA-01 | P2 | M | A-01e |
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |
 | ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |
 | ✅ | UX-16b | Karty wskazówek i banner przechwytywania w widoku Gier bez ramek wokół etykiet (PR #55) | P2 | S | UX-16 |
