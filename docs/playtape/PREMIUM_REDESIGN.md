@@ -13,6 +13,10 @@ Po uruchomieniu PlayTape od razu widać stan przechwytywania, sposób zapisania 
 
 ## Kolejność prac i kryteria odbioru
 
+Bieżącą kolejność określa tabela „Przebudowa produktu” w [ROADMAP.md](ROADMAP.md).
+Karty wymagające gry albo sprzętu właściciela blokują tylko zależne wydanie, więc równolegle można wykonywać niezależne prace produktowe.
+
+
 ### WIN-01 · Okno Windows
 
 - Zachować systemowe przyciski, menu okna i Snap. Dopasować barwę paska tytułu do nagłówka PlayTape i użyć natywnego przeciągania tylko poza przyciskami w nagłówku.
@@ -43,11 +47,45 @@ Po uruchomieniu PlayTape od razu widać stan przechwytywania, sposób zapisania 
 - Zachować filtr i pozycję klipu po powrocie z edycji. Zaprojektować stany pierwszego uruchomienia, braku wyników i brakującego pliku.
 - Odbiór z klipami o długich nazwach, różnymi grami i grupami dat. Sprawdzić klawiaturę, odtwarzanie i filtrowanie. Pomiar przewijania dużej biblioteki należy do UX-23.
 
-### UX-22 · Ustawienia, kreator i Studio
+### UX-25 · Stopka projektu
 
-- Podzielić ustawienia między nagrywanie, dźwięk, skróty i opcje zaawansowane. Ujednolicić etykiety, formularze i przyciski w kreatorze oraz dialogach.
-- Ułożyć Studio wokół podglądu, listy źródeł i miksera. Odtworzyć przypadki ST-01 i ST-02 z backlogu. Przełączanie trybu zaawansowanego pozostaje funkcją ustawień.
-- Odbiór z klawiaturą i przy 125% skalowania Windows. Sprawdzić ustawienia zapisu, skróty, źródła i profile po ponownym uruchomieniu.
+- W podstawowym stanie stopki mają być widoczne wersja i dwa skróty ikonowe. GitHub prowadzi do repozytorium PlayTape, Buy Me a Coffee do wsparcia 9Erza. Menu skupia erza.studio, profil autora i „O programie” oraz zachowuje skróty.
+- Ikony, podpowiedzi i nazwy dla czytnika ekranu muszą działać w PL/EN i z klawiatury. Odbiór obejmuje oba stany stopki, poprawne adresy i zachowanie podczas maksymalizacji.
+
+### UX-22a · Ustawienia nagrywania i aplikacji
+
+- Zacznij od kart Nagrywanie i Aplikacja. Grupuj ustawienia według decyzji użytkownika. Najczęstsze operacje, takie jak długość powtórki i folder nagrań, pokaż przed ustawieniami enkodera i parametrów jakości.
+- Użyj stałej osi etykiet, spójnych wysokości pól i ograniczonej szerokości formularza na dużych ekranach. Przy mniejszej szerokości przenieś pole pod etykietę. Przewijanie dotyczy treści, a nawigacja pozostaje dostępna.
+- Dla opcji zmieniających zachowanie w bieżącej sesji pokaż, czy zmiana działa od razu, przy następnym uruchomieniu bufora lub po wymaganym zastosowaniu ustawień. Testuj istniejące profile i odczyt ustawień po restarcie.
+- Odbiór w 1280×720 i 1920×1080 w PL/EN. Dodatkowy przypadek to 125% DPI. Test klawiatury obejmuje cały formularz, walidację ścieżki w katalogu testowym i widoczny fokus.
+
+### UX-22b · Dźwięk, skróty i pierwsze uruchomienie
+
+- Rozdziel źródła dźwięku gry, systemu i mikrofonu. Pokazuj stan urządzenia oraz wyciszenia. Przetestuj brak urządzenia i jego ponowne podłączenie w miarę dostępności sprzętu.
+- Dodaj czytelne wskazanie konfliktu skrótu przed zapisem i możliwość wyczyszczenia przypisania. Sprawdź istniejące ustawienia, cofnięcie zmian i skróty z modyfikatorami.
+- Skróć kreator do niezbędnych decyzji dotyczących bufora, folderu i skrótu. Po ukończeniu użytkownik powinien wiedzieć, jak zrobić pierwszy klip. Sprawdź przerwanie i ponowne uruchomienie bez utraty wcześniejszych ustawień.
+
+### UX-22c · Studio
+
+- Za podstawę przyjmij podgląd, zgrupowane akcje źródeł i mikser. Najważniejsza treść pozostaje widoczna przy małym oknie. Zachowaj oddzielny tryb Classic.
+- Odtwórz ST-01 i ST-02. Sprawdź tworzenie i zmianę nazwy źródła, fokus, zaznaczenie, blokadę, kolejność oraz ponowne otwarcie profilu. Użyj lokalnych źródeł demonstracyjnych w portable.
+- Sekcje, których aktualnie nie widać, powinny wstrzymywać własne kosztowne odświeżanie. Zmiany stanu przechwytywania testuj niezależnie od jego prezentacji.
+
+### QA-01 · Macierz okna i dostępności
+
+- Sprawdź normalne okno, maksymalizację, przywracanie, Snap, przeciąganie pustym nagłówkiem, podwójne kliknięcie, zasobnik i powrót do Classic. Kluczowe skróty to Alt+Spacja, Alt+F4 i Tab.
+- Uruchom turę na bieżącym ekranie i sprawdź wynik w window_geometry.txt. Jeśli jest sprzęt, przetestuj przejście między ekranami na 100% i 125% lub 150% DPI, monitor po lewej i pasek zadań z autoukrywaniem. Brakujące kombinacje opisz jako NOT TESTED.
+- Odbiór oznacza brak zasłoniętych elementów, zgodny rozmiar po przywróceniu i przewidywalny fokus. Jeżeli konfiguracja wymaga zmian w systemie właściciela, jest to test ręczny.
+
+### UX-26 · Odzyskiwanie po błędzie zapisu lub eksportu
+
+- Użytkownik ma zobaczyć, jaki krok zawiódł, i dostać możliwy następny ruch. Obsłuż brak dostępu do pliku, pełny dysk, rozłączone urządzenie i niedostępny enkoder bez utraty oryginalnego klipu.
+- Dodaj ponowienie, jeśli wynik jest powtarzalny i wejście nadal istnieje. Nowy plik zapisuj atomowo. Anulowanie i ponowienie nie mogą tworzyć duplikatów ani zostawiać tymczasowego wyniku. Odbiór przez testy na katalogu tymczasowym.
+
+### UX-27 · Porządkowanie biblioteki
+
+- Zaprojektuj wielokrotne zaznaczanie i operacje, które nie wymagają otwierania każdego klipu osobno. Zacznij od ulubionych albo kopiowania zaznaczonych plików. Zachowaj pozycję i aktualny filtr po operacji.
+- Operacje trwałe i porządkowanie pojemności wymagają ochrony nagrań oraz właściwego Kosza z dotychczasowych reguł. Sprawdź częściowy błąd, brakujący plik i co najmniej 300 pozycji.
 
 ### UX-23 · Przebieg w grze i wydajność
 
