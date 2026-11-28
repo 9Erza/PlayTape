@@ -854,7 +854,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 `P1` · `M` · zależności: UX-17, A-01e
 - Przenieść typografię i hierarchię akcji z ekranu Gry do pozostałych głównych widoków. Ograniczyć obramowania wewnątrz kart.
 - Biblioteka: zdjęcie klipu, czytelna nazwa i zwięzłe metadane. Edytor: oś czasu i akcja eksportu widoczne w pierwszym planie. Ustawienia: powtarzalne nagłówki, sekcje i stany fokusu.
-- **Akceptacja:** [ ] przegląd w `--ui-tour` przy 1280×720 i 1920×1080; [ ] podstawowe działania widoczne w obu językach i dostępne z klawiatury.
+- **Akceptacja:** [x] przegląd w `--ui-tour` przy 1280×720 i 1920×1080; [x] podstawowe działania widoczne w obu językach i dostępne z klawiatury.
 
 ### WEB-01 · Karta PlayTape na erza.studio
 `P2` · `M` · zależności: UX-17

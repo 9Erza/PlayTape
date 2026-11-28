@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (D-01b2)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-18)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -40,7 +40,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
 | Gry inne niż CS2 / LoL; biblioteki GOG, Ubisoft, EA app, Battle.net i Xbox | **NOT TESTED** w grze |
-| Przełączenie OBS na English (lokalizacja w praktyce) | **NOT TESTED** |
+| Interfejs EN i PL | Biblioteka, edytor i skróty sprawdzone w oddzielnych turach z klipami demonstracyjnymi |
 | Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
 | Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja w katalogach tymczasowych |
 
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-18 · [PR #90](https://github.com/9Erza/PlayTape/pull/90) · doszlifowane karty i filtr biblioteki,
+  krótsze opcje w edytorze, osobny wiersz postępu eksportu i spójne nagłówki ustawień. Skompilowane: **tak**,
+  `agent-check -Tour` GREEN, dodatkowe tury PL i EN z klipami demonstracyjnymi, test fokusu Tab.
 
 - 2026-11-28 · D-01b2 · [PR #89](https://github.com/9Erza/PlayTape/pull/89) · rejestr EA app i Battle.net
   oraz walidacja pakietu Xbox względem konfiguracji wykonywalnej gry. Skompilowane: **tak**, `agent-check`
