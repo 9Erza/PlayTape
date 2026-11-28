@@ -52,7 +52,13 @@ if ($Tour) {
     $out = Join-Path $root "scratch\ui-tour"
     Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
     $p = Start-Process (Join-Path $bin "PlayTape.exe") -ArgumentList "--portable", "--multi", "--ui-tour", $out -WorkingDirectory $bin -PassThru
-    if ($p.WaitForExit(180000) -and $p.ExitCode -eq 0) { "TOUR: OK -> $out (" + (Get-ChildItem $out -Filter *.png).Count + " png)" }
+    $windowReport = Join-Path $out 'window_geometry.txt'
+    if ($p.WaitForExit(180000) -and $p.ExitCode -eq 0) {
+        if ((Test-Path -LiteralPath $windowReport) -and (Select-String -LiteralPath $windowReport -Pattern '^result=PASS$' -Quiet)) {
+            "TOUR: OK -> $out (" + (Get-ChildItem $out -Filter *.png).Count + " png, maximize/restore PASS)"
+        }
+        else { $fail = $true; "TOUR: FAIL (window geometry, see $windowReport)" }
+    }
     else { $fail = $true; "TOUR: FAIL (timeout or exit code)" }
 }
 

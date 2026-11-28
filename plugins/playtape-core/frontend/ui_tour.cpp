@@ -25,6 +25,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QSize>
+#include <QScreen>
 #include <QTimer>
 
 #include <functional>
@@ -107,6 +108,42 @@ void finish(const std::shared_ptr<TourState> &state)
 	TrayManager::instance().request_exit();
 }
 
+void finish_after_maximize(const std::shared_ptr<TourState> &state)
+{
+	auto *window = state->window.data();
+	const QRect work_area = window->screen()->availableGeometry();
+	window->resize(QSize(1120, 700).boundedTo(work_area.size() - QSize(48, 64)));
+	window->move(work_area.topLeft() + QPoint(24, 24));
+	const QRect restored = window->geometry();
+	window->showMaximized();
+
+	QTimer::singleShot(500, window, [state, restored]() {
+		auto *window = state->window.data();
+		const QRect work_area = window->screen()->availableGeometry();
+		const QRect maximized = window->geometry();
+		// Check the client rect. Win32 includes invisible resize borders in the outer rect.
+		const bool fits = window->isMaximized() && work_area.adjusted(-1, -1, 1, 1).contains(maximized);
+		if (window->grab().save(QDir(state->out_dir).filePath("window_maximized.png"), "PNG")) {
+			++state->saved;
+		}
+		window->showNormal();
+		QTimer::singleShot(250, window, [state, fits, restored, maximized, work_area]() {
+			const bool returned = !state->window->isMaximized() && state->window->geometry() == restored;
+			QFile report(QDir(state->out_dir).filePath("window_geometry.txt"));
+			if (report.open(QIODevice::WriteOnly | QIODevice::Text)) {
+				const auto describe = [](const QRect &rect) {
+					return QString("%1,%2 %3x%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height());
+				};
+				const QString result = QString("result=%1\nwork_area=%2\nmaximized_client=%3\nrestored=%4\n")
+					.arg(fits && returned ? "PASS" : "FAIL", describe(work_area), describe(maximized),
+					     returned ? "yes" : "no");
+				report.write(result.toUtf8());
+			}
+			finish(state);
+		});
+	});
+}
+
 void next_step(const std::shared_ptr<TourState> &state)
 {
 	if (!state->workspace || !state->window) {
@@ -117,7 +154,7 @@ void next_step(const std::shared_ptr<TourState> &state)
 		++state->size_index;
 	}
 	if (state->size_index >= state->sizes.size()) {
-		finish(state);
+		finish_after_maximize(state);
 		return;
 	}
 	if (state->step_index == 0) {

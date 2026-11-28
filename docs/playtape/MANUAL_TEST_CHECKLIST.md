@@ -39,6 +39,7 @@
 | **Oznacz moment** | UX-13 | W grze Ctrl+F8, po ~10 s Alt+0 (zapis), otwórz klip w edytorze | Toast „Moment oznaczony”; na osi fioletowy znacznik ~10 s przed końcem; klik w znacznik nic nie psuje |
 | **Sygnały błędów** | N-01, N-02 | Zatrzymaj bufor i naciśnij Alt+0 w grze; zminimalizuj grę na dłużej niż kilka sekund | Dźwięk błędu + toast „Nie udało się zapisać klipu”; przy utracie obrazu toast „Utracono obraz gry” (raz na minutę) |
 | **Przechwytywanie i ostatni klip** | UX-19, UX-23 | Otwórz Przechwytywanie bez gry, uruchom grę, zapisz klip i otwórz go z panelu ostatniego klipu | Stan gry, długość powtórki i akcje odpowiadają bieżącej sesji. Zapis pojawia się w ostatnim klipie, działa odtwarzanie i edycja |
+| **Okno Windows** | WIN-01, QA-01 | Maksymalizuj, przywróć i przeciągnij za pusty nagłówek. Sprawdź Snap, menu Alt+Spacja, Alt+F4 i tryb Classic. Powtórz na drugim monitorze i z automatycznym ukrywaniem paska zadań | Pasek zadań i stopka widoczne, przyciski dostępne, przywrócony rozmiar poprawny, Classic zachowuje standardowy pasek |
 | **FPS / frametime** | P-01 | Metoda z `M5B_REAL_WORLD_STABILITY.md`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
 | **Wariant slim** | B-01 | Porównaj paczkę pełną i slim | Rozmiar paczki, RAM w idle, czas startu → `STATUS.md` |
 

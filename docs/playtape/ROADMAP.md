@@ -15,6 +15,7 @@ Zadania UX-19–UX-24 mają pierwszeństwo przed rozszerzaniem listy funkcji.
 
 | ID | Zadanie | Zależy od | Stan |
 |---|---|---|---|
+| WIN-01 | Pasek okna i obszar roboczy Windows | — | ✅ [PR #96](https://github.com/9Erza/PlayTape/pull/96) |
 | UX-19 | Główna nawigacja i ekran Przechwytywanie | — | 🧪 [PR #92](https://github.com/9Erza/PlayTape/pull/92) |
 | UX-20 | Edytor z dużym podglądem, panelem zakresu i eksportu | UX-19 | ✅ [PR #93](https://github.com/9Erza/PlayTape/pull/93) |
 | UX-20b | Pusty edytor z powrotem do biblioteki | UX-20 | ✅ [PR #95](https://github.com/9Erza/PlayTape/pull/95) |
