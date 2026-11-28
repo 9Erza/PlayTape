@@ -107,7 +107,8 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ | D-01b | Dostawcy GOG / EA / Ubisoft / Battle.net / Xbox | P1 | L | T-02 |
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
 | ⬜ | L-01 | Skan biblioteki w tle | P1 | M | R-04 |
-| ⬜ | L-02 | Nazwy plików z grą/datą, foldery per gra, `QSaveFile` | P2 | M | R-04 |
+| 🧪 | L-02a | Nazwy klipów z grą i datą (przełącznik w Ustawieniach → Nagrywanie) (PR #48; zmiana nazwy w grze NOT TESTED) | P2 | S | R-04 |
+| ⬜ | L-02b | Opcjonalne foldery per gra, zapis indeksu przez `QSaveFile`, kategoria „inne” jako klucz lokalizacji (migracja) | P2 | M | L-02a |
 | 🧪 | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) + „Kopiuj plik” po eksporcie (PR #47; polecenie ffmpeg sprawdzone ręcznie: 56 s → 5,4 MB) | P2 | M | E-01 |
 | ⬜ | UX-07a | Kilka skrótów zapisu o różnej długości | P2 | M | R-01 |
 | ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
