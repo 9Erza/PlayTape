@@ -231,7 +231,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 
 	auto *duration_hint = new QLabel(
 		tr_text("PlayTape.Rec.DurationHint",
-			"Zmiana działa od razu przy zatrzymanym buforze. Podczas gry zostanie zastosowana po jego zatrzymaniu."),
+			"Długość bufora zmienia się od razu, gdy bufor jest zatrzymany. Podczas gry zmiana czeka na jego zatrzymanie."),
 		recording_card);
 	duration_hint->setWordWrap(true);
 	duration_hint->setStyleSheet("color: #64748b; font-size: 11px;");
