@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (REL-08)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-17)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -35,7 +35,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
 | Pełny build | PASS (2026-11-28) |
-| Zrzuty UI (`--ui-tour`, 28 PNG: widoki 1280/1920, kreator, toast, dialogi) | Strona Skróty mieści prawą kolumnę przy 1280 i 1920 px (UX-15a, 2026-11-28) |
+| Zrzuty UI (`--ui-tour`, 29 PNG: widoki 1280/1920, kreator, toast, dialogi, menu) | Sprawdzone ekran Gry i menu projektu (UX-17) oraz układ Skrótów (UX-15a, 2026-11-28) |
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-17 · [PR #84](https://github.com/9Erza/PlayTape/pull/84) · uproszczony ekran Gry, większa okładka
+  ostatniego klipu i menu projektu pod przyciskiem wersji w stopce. Plan dalszego stylu (UX-18) i karty na erza.studio (WEB-01).
+  Skompilowane: **tak**, `agent-check -Tour` GREEN. Zapis w grze: **NOT TESTED**.
 
 - 2026-11-28 · REL-08 · [PR #83](https://github.com/9Erza/PlayTape/pull/83) · paczki `0.19.0` w `dist/0.19.0/`,
   bez ustawień z katalogu deweloperskiego. Próbna deinstalacja zachowuje plik integracji CS2 (SHA-256 bez zmian).

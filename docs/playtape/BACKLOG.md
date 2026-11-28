@@ -838,7 +838,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 `P1` · `M` · zależności: UX-15a
 - Pierwszy widok prowadzi od stanu bufora do zapisu i ostatniego klipu. Spójna typografia, spokojny akcent fioletu i jedna dominująca akcja.
 - Element wersji w stopce otwiera menu Erza Studio, repozytorium PlayTape, profilu 9Erza, Buy Me a Coffee oraz dialogu „O programie”.
-- **Akceptacja:** [ ] zrzuty ekranu Gry w obu rozmiarach i menu w `--ui-tour`; [ ] EN/PL; [ ] test adresów, dialogu i stanu ręcznego bufora.
+- **Akceptacja:** [x] zrzuty ekranu Gry w obu rozmiarach i menu w `--ui-tour`; [x] EN/PL; [x] test adresów, dialogu i stanu ręcznego bufora.
 
 ### UX-18 · Wspólny styl biblioteki, edytora i ustawień
 `P1` · `M` · zależności: UX-17, A-01e

@@ -21,7 +21,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 4 | ~~SC-07~~ ✅ PR #81 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; instalator usuwa przy deinstalacji | S | test z katalogiem tymczasowym; wpis w `.iss` |
 | 5 | ~~UX-15a~~ ✅ [PR #82](https://github.com/9Erza/PlayTape/pull/82) | Strona Skróty przy 1280×720: cała prawa kolumna i przycisk „Przywróć” | S | zrzuty 1280 i 1920 bez poziomych przycięć |
 | 6 | ~~REL-08~~ ✅ [PR #83](https://github.com/9Erza/PlayTape/pull/83) | Wersja `0.19.0`, portable i instalator, `verify-package.ps1` PASS | S | paczki w `dist/0.19.0/`, wpis w `STATUS.md` |
-| 6a | UX-17 | Ekran Gry i stopka z linkami projektu (priorytet właściciela) | M | zrzuty Gry i menu, test adresów |
+| 6a | ~~UX-17~~ ✅ [PR #84](https://github.com/9Erza/PlayTape/pull/84) | Ekran Gry i stopka z linkami projektu (priorytet właściciela) | M | zrzuty Gry i menu, test adresów |
 | 7 | L-09 | Podgląd po najechaniu na kartę klipu (krótka pętla klatek, bez ffmpeg na każdy hover) | M | zrzut w tourze, brak procesów ffmpeg przy przewijaniu |
 | 8 | A-01d | Wydzielić resztę Studio z `playtape_workspace.cpp` do `frontend/views/studio_view.*` | M | workspace < 3 000 linii, tour bez zmian wizualnych |
 | 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
