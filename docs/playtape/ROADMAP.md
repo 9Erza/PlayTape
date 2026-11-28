@@ -160,7 +160,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
 | ✅ | L-08b | Biblioteka: nagłówki „Dziś / Wczoraj / Ostatnie 7 dni / 30 dni / Wcześniej” przy sortowaniu po dacie (PR #45) | P1 | M | L-08a |
-| ⬜ | L-08c | Biblioteka: ikony gier (z exe przez `SHGetFileInfoW` lub katalogu Steam) na kartach i w filtrze | P2 | M | L-08b |
+| 🧪 | L-08c | Biblioteka: ikona gry przy nazwie gry na karcie klipu (z exe, zapamiętywana przy zapisie klipu) (PR #51; wygląd sprawdzony na ikonie CS2, zapamiętywanie w grze NOT TESTED) | P2 | S | L-08b |
 | 🧪 | UX-12 | Toast „Klip zapisany” nad grą bez kradzieży fokusu, przełącznik w Ustawieniach (PR #40; zrzut toastu OK, w grze NOT TESTED) | P1 | M | — |
 | 🧪 | ED-02 | Eksport z presetami „Do udostępnienia” w edytorze (razem z L-06, PR #47) | P1 | M | L-06 |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |

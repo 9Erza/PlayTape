@@ -60,6 +60,11 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-08c · PR #51 · `frontend/game_icon_cache.*`: przy zapisie klipu w grze ikona z jej .exe
+  (`QFileIconProvider`) trafia do `thumbnails/game_icons/<gra>.png`; karty klipów pokazują ją przy nazwie gry · skompilowane:
+  **tak**, testy 0 FAIL; `--ui-tour` z ikoną CS2 wstawioną ręcznie do cache portable: ikona widoczna na karcie ·
+  test właściciela: ikona pojawia się po zapisaniu klipu w nowej grze **NOT TESTED**
+
 - 2026-11-28 · P-03 · PR #50 · `scripts/measure-idle.ps1`: uruchamia PlayTape (`--portable --multi`), mierzy czas do
   okna, po 10 s próbkuje przez N s pamięć prywatną, working set, wątki i CPU; zapis Markdown, bez interpretacji.
   **Pomiar 2026-11-28 (Eryk-PC, Ryzen 7 7800X3D, build RelWithDebInfo z main po PR #49, bez gry, 30 s):** okno po
