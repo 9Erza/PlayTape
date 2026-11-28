@@ -24,6 +24,15 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	auto *outer = new QVBoxLayout(this);
 	outer->setContentsMargins(0, 0, 0, 0);
 	outer->setSpacing(16);
+	outer->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+
+	auto *form_host = new QWidget(this);
+	form_host->setMaximumWidth(960);
+	form_host->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	auto *form_layout = new QVBoxLayout(form_host);
+	form_layout->setContentsMargins(0, 0, 0, 0);
+	form_layout->setSpacing(16);
+	outer->addWidget(form_host);
 
 	// --- Interface mode card ---
 	auto *ui_card = new QFrame(this);
@@ -40,6 +49,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	mode_row->addWidget(mode_lbl);
 
 	m_ui_mode_combo = new QComboBox(ui_card);
+	m_ui_mode_combo->setMaximumWidth(420);
 	m_ui_mode_combo->addItem(tr_text("PlayTape.Settings.UiModePlayTape", "Nowoczesny PlayTape Gaming UI"));
 	m_ui_mode_combo->addItem(tr_text("PlayTape.Settings.UiModeClassic", "Klasyczny OBS Studio"));
 	m_ui_mode_combo->setCurrentIndex(Config::instance().data().classic_ui ? 1 : 0);
@@ -102,6 +112,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	close_row->addWidget(close_lbl);
 
 	m_close_action_combo = new QComboBox(bg_card);
+	m_close_action_combo->setMaximumWidth(520);
 	m_close_action_combo->addItem(
 		tr_text("PlayTape.Settings.CloseActionTray", "Minimalizuj do zasobnika systemowego (działa w tle)"), "tray");
 	m_close_action_combo->addItem(tr_text("PlayTape.Settings.CloseActionExit", "Zakończ aplikację PlayTape"),
@@ -183,11 +194,13 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	sound_volume_row->addWidget(sound_volume_lbl);
 
 	m_sound_volume_slider = new QSlider(Qt::Horizontal, bg_card);
+	m_sound_volume_slider->setMaximumWidth(360);
 	m_sound_volume_slider->setRange(0, 100);
 	m_sound_volume_slider->setValue(Config::instance().data().sound_volume);
 	sound_volume_row->addWidget(m_sound_volume_slider, 1);
 
 	m_sound_volume_spin = new QSpinBox(bg_card);
+	m_sound_volume_spin->setMaximumWidth(120);
 	m_sound_volume_spin->setRange(0, 100);
 	m_sound_volume_spin->setSuffix(" %");
 	m_sound_volume_spin->setValue(Config::instance().data().sound_volume);
@@ -230,8 +243,8 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 
 	bg_layout->addLayout(about_row);
 
-	outer->addWidget(bg_card);
-	outer->addWidget(ui_card);
+	form_layout->addWidget(bg_card);
+	form_layout->addWidget(ui_card);
 }
 
 void ApplicationSettingsPage::on_ui_mode_changed(int index)

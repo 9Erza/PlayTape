@@ -38,6 +38,15 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	auto *outer = new QVBoxLayout(this);
 	outer->setContentsMargins(0, 0, 0, 0);
 	outer->setSpacing(16);
+	outer->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+
+	auto *form_host = new QWidget(this);
+	form_host->setMaximumWidth(960);
+	form_host->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	auto *form_layout = new QVBoxLayout(form_host);
+	form_layout->setContentsMargins(0, 0, 0, 0);
+	form_layout->setSpacing(16);
+	outer->addWidget(form_host);
 
 	// --- Recording parameters card (M4-E) ---
 	auto *recording_card = new QFrame(this);
@@ -73,94 +82,10 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	auto *param_grid = new QGridLayout();
 	param_grid->setSpacing(10);
 
-	// 1. Display selection
-	auto *disp_lbl = new QLabel(tr_text("PlayTape.Rec.SourceDisplay", "Ekran źródłowy:"), recording_card);
-	disp_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px; min-width: 150px;");
-	param_grid->addWidget(disp_lbl, 0, 0);
-
-	m_display_combo = new QComboBox(recording_card);
-	connect(m_display_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&RecordingSettingsPage::on_display_changed);
-	param_grid->addWidget(m_display_combo, 0, 1);
-
-	// 2. Output Resolution
-	auto *res_lbl = new QLabel(tr_text("PlayTape.Rec.OutputResolution", "Rozdzielczość wyjściowa:"), recording_card);
-	res_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	param_grid->addWidget(res_lbl, 1, 0);
-
-	m_res_combo = new QComboBox(recording_card);
-	connect(m_res_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&RecordingSettingsPage::on_res_changed);
-	param_grid->addWidget(m_res_combo, 1, 1);
-
-	// 3. FPS
-	auto *fps_lbl = new QLabel(tr_text("PlayTape.Rec.Fps", "Płynność klatek (FPS):"), recording_card);
-	fps_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	param_grid->addWidget(fps_lbl, 2, 0);
-
-	m_fps_combo = new QComboBox(recording_card);
-	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps60", "60 FPS (Zalecane dla gier)"), 60);
-	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps30", "30 FPS (Oszczędne dla słabszych GPU)"), 30);
-	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps120", "120 FPS (Wysoka płynność / High Refresh)"), 120);
-	m_fps_combo->setCurrentIndex(0);
-	connect(m_fps_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&RecordingSettingsPage::on_fps_changed);
-	param_grid->addWidget(m_fps_combo, 2, 1);
-
-	// 4. Codec
-	auto *codec_lbl = new QLabel(tr_text("PlayTape.Rec.Codec", "Kodek wideo:"), recording_card);
-	codec_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	param_grid->addWidget(codec_lbl, 3, 0);
-
-	m_codec_combo = new QComboBox(recording_card);
-	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecH264", "H.264 / AVC (Zalecany, maksymalna kompatybilność)"), "h264");
-	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecAV1", "AV1 (Najlepsza jakość / rozmiar, nowszy sprzęt)"), "av1");
-	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecHEVC", "HEVC / H.265 (Wysoka wydajność sprzętowa)"), "hevc");
-	{
-		// E-04: start from the codec OBS really records with, not always H.264.
-		std::string current_id;
-		EncoderManager::instance().current_recording_encoder(&current_id);
-		const int idx = m_codec_combo->findData(
-			QString::fromStdString(logic::codec_of_encoder_id(current_id)));
-		if (idx >= 0) {
-			m_codec_combo->setCurrentIndex(idx);
-		}
-	}
-	connect(m_codec_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&RecordingSettingsPage::on_codec_changed);
-	param_grid->addWidget(m_codec_combo, 3, 1);
-
-	// 5. Rate Control
-	auto *rc_lbl = new QLabel(tr_text("PlayTape.Rec.RateControl", "Tryb jakości (Rate Control):"), recording_card);
-	rc_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	param_grid->addWidget(rc_lbl, 4, 0);
-
-	m_rc_combo = new QComboBox(recording_card);
-	m_rc_combo->addItem(tr_text("PlayTape.Rec.RcCqp", "Stała jakość (CQP 22, zalecana — wysoka jakość wizualna)"), "cqp");
-	m_rc_combo->addItem(tr_text("PlayTape.Rec.RcCbr", "Stały bitrate (CBR — zoptymalizowany pod rozdzielczość)"), "cbr");
-	connect(m_rc_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&RecordingSettingsPage::on_rc_changed);
-	param_grid->addWidget(m_rc_combo, 4, 1);
-
-	// 6. CBR Bitrate (active when CBR selected)
-	m_cbr_lbl = new QLabel(tr_text("PlayTape.Rec.CbrBitrate", "Przepływność CBR (kbps):"), recording_card);
-	m_cbr_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	param_grid->addWidget(m_cbr_lbl, 5, 0);
-
-	m_cbr_spin = new QSpinBox(recording_card);
-	m_cbr_spin->setRange(2000, 150000);
-	m_cbr_spin->setSingleStep(500);
-	m_cbr_spin->setSuffix(" kbps");
-	m_cbr_spin->setValue(12000);
-	connect(m_cbr_spin, QOverload<int>::of(&QSpinBox::valueChanged), this, &RecordingSettingsPage::on_cbr_changed);
-	param_grid->addWidget(m_cbr_spin, 5, 1);
-	m_cbr_lbl->setVisible(false);
-	m_cbr_spin->setVisible(false);
-
-	// 7. Replay duration slider
+	// 0. Replay duration (the most frequent decision, first)
 	auto *dur_lbl = new QLabel(tr_text("PlayTape.Rec.BufferLength", "Długość bufora powtórek:"), recording_card);
 	dur_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	param_grid->addWidget(dur_lbl, 6, 0);
+	param_grid->addWidget(dur_lbl, 0, 0);
 
 	auto *dur_box = new QHBoxLayout();
 	m_duration_slider = new QSlider(Qt::Horizontal, recording_card);
@@ -176,9 +101,107 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	connect(m_duration_slider, &QSlider::valueChanged, m_duration_spin, &QSpinBox::setValue);
 	connect(m_duration_spin, &QSpinBox::valueChanged, m_duration_slider, &QSlider::setValue);
 	connect(m_duration_spin, &QSpinBox::valueChanged, this, &RecordingSettingsPage::on_duration_changed);
-	param_grid->addLayout(dur_box, 6, 1);
+	param_grid->addLayout(dur_box, 0, 1);
+
+	// 1. Display selection
+	auto *disp_lbl = new QLabel(tr_text("PlayTape.Rec.SourceDisplay", "Ekran źródłowy:"), recording_card);
+	disp_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px; min-width: 150px;");
+	param_grid->addWidget(disp_lbl, 1, 0);
+
+	m_display_combo = new QComboBox(recording_card);
+	m_display_combo->setMaximumWidth(480);
+	connect(m_display_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+		&RecordingSettingsPage::on_display_changed);
+	param_grid->addWidget(m_display_combo, 1, 1);
+
+	// 2. Output Resolution
+	auto *res_lbl = new QLabel(tr_text("PlayTape.Rec.OutputResolution", "Rozdzielczość wyjściowa:"), recording_card);
+	res_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(res_lbl, 2, 0);
+
+	m_res_combo = new QComboBox(recording_card);
+	m_res_combo->setMaximumWidth(480);
+	connect(m_res_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+		&RecordingSettingsPage::on_res_changed);
+	param_grid->addWidget(m_res_combo, 2, 1);
+
+	// 3. FPS
+	auto *fps_lbl = new QLabel(tr_text("PlayTape.Rec.Fps", "Płynność klatek (FPS):"), recording_card);
+	fps_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(fps_lbl, 3, 0);
+
+	m_fps_combo = new QComboBox(recording_card);
+	m_fps_combo->setMaximumWidth(480);
+	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps60", "60 FPS (Zalecane dla gier)"), 60);
+	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps30", "30 FPS (Oszczędne dla słabszych GPU)"), 30);
+	m_fps_combo->addItem(tr_text("PlayTape.Rec.Fps120", "120 FPS (Wysoka płynność / High Refresh)"), 120);
+	m_fps_combo->setCurrentIndex(0);
+	connect(m_fps_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+		&RecordingSettingsPage::on_fps_changed);
+	param_grid->addWidget(m_fps_combo, 3, 1);
+
+	// 4. Codec
+	auto *codec_lbl = new QLabel(tr_text("PlayTape.Rec.Codec", "Kodek wideo:"), recording_card);
+	codec_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(codec_lbl, 4, 0);
+
+	m_codec_combo = new QComboBox(recording_card);
+	m_codec_combo->setMaximumWidth(480);
+	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecH264", "H.264 / AVC (Zalecany, maksymalna kompatybilność)"), "h264");
+	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecAV1", "AV1 (Najlepsza jakość / rozmiar, nowszy sprzęt)"), "av1");
+	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecHEVC", "HEVC / H.265 (Wysoka wydajność sprzętowa)"), "hevc");
+	{
+		// E-04: start from the codec OBS really records with, not always H.264.
+		std::string current_id;
+		EncoderManager::instance().current_recording_encoder(&current_id);
+		const int idx = m_codec_combo->findData(
+			QString::fromStdString(logic::codec_of_encoder_id(current_id)));
+		if (idx >= 0) {
+			m_codec_combo->setCurrentIndex(idx);
+		}
+	}
+	connect(m_codec_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+		&RecordingSettingsPage::on_codec_changed);
+	param_grid->addWidget(m_codec_combo, 4, 1);
+
+	// 5. Rate Control
+	auto *rc_lbl = new QLabel(tr_text("PlayTape.Rec.RateControl", "Tryb jakości (Rate Control):"), recording_card);
+	rc_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(rc_lbl, 5, 0);
+
+	m_rc_combo = new QComboBox(recording_card);
+	m_rc_combo->setMaximumWidth(480);
+	m_rc_combo->addItem(tr_text("PlayTape.Rec.RcCqp", "Stała jakość (CQP 22, zalecana — wysoka jakość wizualna)"), "cqp");
+	m_rc_combo->addItem(tr_text("PlayTape.Rec.RcCbr", "Stały bitrate (CBR — zoptymalizowany pod rozdzielczość)"), "cbr");
+	connect(m_rc_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+		&RecordingSettingsPage::on_rc_changed);
+	param_grid->addWidget(m_rc_combo, 5, 1);
+
+	// 6. CBR Bitrate (active when CBR selected)
+	m_cbr_lbl = new QLabel(tr_text("PlayTape.Rec.CbrBitrate", "Przepływność CBR (kbps):"), recording_card);
+	m_cbr_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
+	param_grid->addWidget(m_cbr_lbl, 6, 0);
+
+	m_cbr_spin = new QSpinBox(recording_card);
+	m_cbr_spin->setRange(2000, 150000);
+	m_cbr_spin->setMaximumWidth(220);
+	m_cbr_spin->setSingleStep(500);
+	m_cbr_spin->setSuffix(" kbps");
+	m_cbr_spin->setValue(12000);
+	connect(m_cbr_spin, QOverload<int>::of(&QSpinBox::valueChanged), this, &RecordingSettingsPage::on_cbr_changed);
+	param_grid->addWidget(m_cbr_spin, 6, 1);
+	m_cbr_lbl->setVisible(false);
+	m_cbr_spin->setVisible(false);
 
 	rec_layout->addLayout(param_grid);
+
+	auto *duration_hint = new QLabel(
+		tr_text("PlayTape.Rec.DurationHint",
+			"Zmiana działa od razu przy zatrzymanym buforze. Podczas gry zostanie zastosowana po jego zatrzymaniu."),
+		recording_card);
+	duration_hint->setWordWrap(true);
+	duration_hint->setStyleSheet("color: #64748b; font-size: 11px;");
+	rec_layout->addWidget(duration_hint);
 
 	// Dynamic RAM calculation badge
 	m_ram_calc_lbl = new QLabel(tr_text("PlayTape.Rec.RamInitial", "Szacowane zużycie RAM bufora: ~256 MB (dynamicznie przydzielane)"), recording_card);
@@ -323,7 +346,6 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	action_btn_row->addWidget(m_apply_btn);
 
 	rec_layout->addLayout(action_btn_row);
-	outer->addWidget(recording_card);
 
 	// --- Output folder card ---
 	auto *folder_card = new QFrame(this);
@@ -384,6 +406,14 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	m_folder_warning_badge->setVisible(is_test_dir);
 	folder_layout->addWidget(m_folder_warning_badge);
 
+	auto *folder_hint = new QLabel(
+		tr_text("PlayTape.Rec.FolderHint",
+			"Nowe nagrania trafią tutaj od razu. Istniejące pliki nie są przenoszone ani usuwane."),
+		folder_card);
+	folder_hint->setWordWrap(true);
+	folder_hint->setStyleSheet("color: #64748b; font-size: 11px;");
+	folder_layout->addWidget(folder_hint);
+
 	// UX-07b: optional library size limit; over it the oldest non-favorite clips go to the Recycle Bin.
 	{
 		auto *limit_row = new QHBoxLayout();
@@ -411,7 +441,9 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 		update_limit_preview(limit_spin->value());
 	}
 
-	outer->addWidget(folder_card);
+	// Folder first: choosing where clips go is a more frequent decision than encoder tuning.
+	form_layout->addWidget(folder_card);
+	form_layout->addWidget(recording_card);
 
 	refresh_displays();
 }

@@ -56,6 +56,18 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-22a · [PR #98](https://github.com/9Erza/PlayTape/pull/98) · Ustawienia
+  Nagrywanie i Aplikacja: wspólna kolumna formularza max 960 px, pola max 480 px, folder
+  nagrań i długość bufora przed enkoderem, podpowiedzi o momencie działania zmian.
+  `agent-check.ps1 -Tour` GREEN (34 PNG, 1280/1920, maximize/restore PASS); testy 0 FAIL,
+  locale OK. 125% DPI, EN i fokus klawiatury: **NOT TESTED** (właściciel).
+
+- 2026-11-28 · UX-25 · [PR #97](https://github.com/9Erza/PlayTape/pull/97) · stopka projektu:
+  wersja, stałe ikony GitHub i Buy Me a Coffee, kompaktowe menu; wspólne adresy i akcje,
+  teksty PL/EN, zrzut `project_footer.png` w turze. WIN-01: natywny pasek tytułu w kolorze
+  nagłówka, poprawne przywracanie okna i praca w obszarze roboczym (`window_geometry.txt` PASS).
+  Skompilowane: **tak**, tura GREEN. Test właściciela DPI/Snap: **NOT TESTED**.
+
 - 2026-11-28 · UX-25 · [PR #97](https://github.com/9Erza/PlayTape/pull/97) · dyskretna wersja,
   widoczne skróty do GitHuba i Buy Me a Coffee oraz menu projektu w stopce. Test akcji
   sprawdza oba adresy źródłowe i obecność ikon. Rozwinięta roadmapa i [prompt OpenCode](OPENCODE_HANDOFF.md)
