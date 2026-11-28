@@ -26,7 +26,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 8 | ~~A-01d2~~ ✅ [PR #86](https://github.com/9Erza/PlayTape/pull/86) | Oddzielny widok Studio i zrzuty w tourze | M | identyczne zrzuty w obu rozmiarach |
 | 8a | ~~A-01d3~~ ✅ [PR #87](https://github.com/9Erza/PlayTape/pull/87) | Akcje źródeł w Studio | M | workspace 2 984 linie, identyczne zrzuty |
 | 9 | ~~A-01e~~ ✅ [PR #88](https://github.com/9Erza/PlayTape/pull/88) | Wspólny QSS i paleta, migracja Studio i karty ostatniego klipu | M | bez inline QSS w tych plikach, identyczne zrzuty |
-| 10 | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX) w katalogu gier | M | testy parserów w `logic/`; log z liczbą tytułów |
+| 10 | ~~D-01b2~~ 🧪 [PR #89](https://github.com/9Erza/PlayTape/pull/89) | EA app / Battle.net / Xbox (MSIX) w katalogu | M | testy parserów i log; sprawdzenie gier na żywo pozostaje na liście ręcznej |
 | 11 | UX-18 | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty w 1280 i 1920, nawigacja z klawiatury |
 | 12 | WEB-01 | Karta PlayTape na erza.studio | M | osobny PR w repo Erza Studio, podgląd desktop/mobile |
 
@@ -132,7 +132,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | UX-02 | Kreator pierwszego uruchomienia: skrót, dźwięk, folder + bufor, jakość (PR #41; zrzuty stron OK, przejście w aplikacji NOT TESTED) | P1 | M | R-01, R-05, E-04 |
 | 🧪 | D-01a | Nieznana aplikacja na pełnym ekranie (bez paska tytułu) → pytanie „To gra — nagrywaj / Nigdy” w widoku Gier, zapamiętywane w configu (PR #61; w grze NOT TESTED) | P1 | M | R-04 |
 | 🧪 | D-01b1 | Gry z GOG i Ubisoft Connect (rejestr) w katalogu (PR #62; na Eryk-PC brak takich gier → 0, wykrywanie NOT TESTED) | P1 | M | T-02 |
-| ⬜ | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX `GetPackageFamilyName`) | P2 | M | D-01b1 |
+| 🧪 | D-01b2 | EA app / Battle.net / Xbox (MSIX `GetPackageFamilyName`; [PR #89](https://github.com/9Erza/PlayTape/pull/89)) | P2 | M | D-01b1 |
 | ✅ | D-02 | Mniej fałszywych trafień (Steam tools, LoL client, javaw, crash handlery) (PR #13; testy PASS) | P2 | S | — |
 | 🧪 | L-01 | Skan biblioteki w tle: lista plików od razu, ffprobe asynchronicznie (max 2), zapis/odświeżenie partiami co 500 ms (PR #64; 200 plików: 22 ms; duży folder u właściciela NOT TESTED) | P1 | M | R-04 |
 | 🧪 | L-02a | Nazwy klipów z grą i datą (przełącznik w Ustawieniach → Nagrywanie) (PR #48; zmiana nazwy w grze NOT TESTED) | P2 | S | R-04 |

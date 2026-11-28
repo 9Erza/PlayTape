@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (A-01e)
+**Ostatnia aktualizacja:** 2026-11-28 (D-01b2)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -22,7 +22,7 @@ sprzątanie). Najważniejsze funkcje dziś:
   (opcja), limit rozmiaru z Koszem (opcja), filtry, kopiowanie/przeciąganie plików.
 - Edytor: J/K/L, klatki, zoom osi czasu, pasek klatek, znaczniki (Smart Clips / Oznacz moment), eksport
   „Do udostępnienia” (Discord ≤10/50 MB) z szacowaniem rozmiaru.
-- Wykrywanie gier: Steam, Epic, GOG, Ubisoft, lista znanych gier, pytanie „czy to gra?” dla nieznanej
+- Wykrywanie gier: Steam, Epic, GOG, Ubisoft, EA app, Battle.net, Xbox, lista znanych gier, pytanie „czy to gra?” dla nieznanej
   aplikacji na pełnym ekranie, lista „nigdy nie nagrywaj”.
 - Kreator pierwszego uruchomienia, aktualizacje opt-in (tylko powiadomienie, GitHub Releases), pełna
   lokalizacja EN/PL (0 twardych polskich tekstów, CI pilnuje).
@@ -39,7 +39,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
-| Gry inne niż CS2 / LoL; gry GOG/Ubisoft (brak na Eryk-PC) | **NOT TESTED** |
+| Gry inne niż CS2 / LoL; biblioteki GOG, Ubisoft, EA app, Battle.net i Xbox | **NOT TESTED** w grze |
 | Przełączenie OBS na English (lokalizacja w praktyce) | **NOT TESTED** |
 | Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
 | Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja w katalogach tymczasowych |
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · D-01b2 · [PR #89](https://github.com/9Erza/PlayTape/pull/89) · rejestr EA app i Battle.net
+  oraz walidacja pakietu Xbox względem konfiguracji wykonywalnej gry. Skompilowane: **tak**, `agent-check`
+  GREEN, testy syntetyczne. Lokalny log EA app=0, Battle.net=0. Rzeczywiste gry: **NOT TESTED**.
 
 - 2026-11-28 · A-01e · [PR #88](https://github.com/9Erza/PlayTape/pull/88) · wspólny arkusz QSS w zasobie Qt
   i jedna paleta. Studio i ostatni klip korzystają z selektorów. Skompilowane: **tak**, `agent-check -Tour`
