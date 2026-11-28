@@ -56,10 +56,17 @@ Filename: "{app}\bin\64bit\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#S
 [Code]
 // Protect User Data: Notify user that recordings and profiles are preserved
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  SteamPath: String;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
     // Notice: User recordings in Videos\PlayTape and profiles in AppData\PlayTape
     // are strictly preserved by the uninstaller.
+
+    // SC-07: remove only PlayTape's own CS2 Game State Integration file.
+    if RegQueryStringValue(HKCU, 'Software\Valve\Steam', 'SteamPath', SteamPath) then
+      DeleteFile(AddBackslash(SteamPath) + 'steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\gamestate_integration_playtape.cfg');
+    DeleteFile(ExpandConstant('{commonpf32}') + '\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\gamestate_integration_playtape.cfg');
   end;
 end;
