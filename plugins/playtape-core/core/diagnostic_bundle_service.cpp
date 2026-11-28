@@ -56,7 +56,8 @@ DiagnosticExportPreview DiagnosticBundleService::prepare_preview(bool include_cr
 	// Health summary
 	auto diag = RecordingDiagnosticsService::instance().query_current_status();
 	std::ostringstream ss_health;
-	ss_health << "Stan ogólny: " // PT_NO_LOC: support report text << health_level_to_string(diag.health) << "\n"
+	// Support report text (read by the developer): not localized.
+	ss_health << "Stan ogólny: " << health_level_to_string(diag.health) << "\n" // PT_NO_LOC
 		  << "Podsumowanie: " << diag.status_summary_pl << "\n"
 		  << "Gra: " << (diag.game.is_running ? diag.game.game_name : "Brak") << "\n"
 		  << "Przechwytywanie: " << (diag.source.is_hooked ? "Podłączone" : "Bezczynne") // PT_NO_LOC

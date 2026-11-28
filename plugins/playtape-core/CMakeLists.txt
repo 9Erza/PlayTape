@@ -171,37 +171,23 @@ if(PLAYTAPE_DEV_TOOLS)
   target_compile_definitions(playtape-core-static PUBLIC PLAYTAPE_DEV_TOOLS=1)
 endif()
 
-execute_process(
-  COMMAND git rev-parse --short HEAD
-  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-  OUTPUT_VARIABLE PLAYTAPE_GIT_COMMIT
-  OUTPUT_STRIP_TRAILING_WHITESPACE
-  ERROR_QUIET
-  RESULT_VARIABLE _git_rev_res
+# UX-14: commit, dirty flag and commit date are generated at build time (the old configure-time
+# values went stale until CMake re-ran, and __DATE__ is "1" under /Brepro).
+set(PLAYTAPE_GITINFO_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+add_custom_target(
+  playtape-gitinfo
+  COMMAND ${CMAKE_COMMAND} -DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${PLAYTAPE_GITINFO_DIR}/playtape_gitinfo.h -P
+          ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gitinfo.cmake
+  BYPRODUCTS ${PLAYTAPE_GITINFO_DIR}/playtape_gitinfo.h
+  COMMENT "PlayTape git info"
+  VERBATIM
 )
-execute_process(
-  COMMAND git status --porcelain
-  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-  OUTPUT_VARIABLE _git_status_porcelain
-  OUTPUT_STRIP_TRAILING_WHITESPACE
-  ERROR_QUIET
-)
-if(_git_rev_res EQUAL 0 AND PLAYTAPE_GIT_COMMIT)
-  if(_git_status_porcelain)
-    set(PLAYTAPE_GIT_DIRTY_STR " (dirty)")
-  else()
-    set(PLAYTAPE_GIT_DIRTY_STR "")
-  endif()
-else()
-  set(PLAYTAPE_GIT_COMMIT "551f4c538")
-  set(PLAYTAPE_GIT_DIRTY_STR "")
-endif()
+add_dependencies(playtape-core-static playtape-gitinfo)
+target_include_directories(playtape-core-static PUBLIC ${PLAYTAPE_GITINFO_DIR})
 
 target_compile_definitions(
   playtape-core-static
   PUBLIC
-    PLAYTAPE_GIT_COMMIT="${PLAYTAPE_GIT_COMMIT}"
-    PLAYTAPE_GIT_DIRTY_STR="${PLAYTAPE_GIT_DIRTY_STR}"
     PLAYTAPE_BUILD_CONFIG="$<CONFIG>"
     PLAYTAPE_VERSION_STRING="${PLAYTAPE_VERSION_FULL}"
     PLAYTAPE_BUILD_NUMBER=${PLAYTAPE_BUILD_NUMBER}
