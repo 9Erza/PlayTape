@@ -1057,7 +1057,8 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
 	sleepInhibitor = os_inhibit_sleep_create("OBS Video/audio");
 
 #ifndef __APPLE__
-	setWindowIcon(QIcon(":/res/images/playtape.png"));
+	const QIcon playtapeIcon(":/res/images/playtape.ico");
+	setWindowIcon(playtapeIcon.isNull() ? QIcon(":/res/images/playtape.png") : playtapeIcon);
 #endif
 
 	setDesktopFileName("com.playtape.PlayTape");

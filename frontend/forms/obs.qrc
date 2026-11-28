@@ -19,6 +19,8 @@
     <file>images/up.svg</file>
     <file>images/obs.png</file>
     <file>images/playtape.png</file>
+    <file alias="images/playtape.ico">../cmake/windows/playtape.ico</file>
+    <file>images/playtape-wordmark.png</file>
     <file>images/obs_macos.svg</file>
     <file>images/obs_paused.png</file>
     <file>images/obs_paused_macos.svg</file>
