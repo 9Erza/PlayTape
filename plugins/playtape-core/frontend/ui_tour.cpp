@@ -28,6 +28,7 @@ namespace {
 struct TourStep {
 	QString name;
 	std::function<void()> enter;
+	int settle_ms = 0; // 0 = kSettleMs
 };
 
 struct TourState {
@@ -83,7 +84,7 @@ void next_step(const std::shared_ptr<TourState> &state)
 	const TourStep &step = state->steps[state->step_index];
 	step.enter();
 
-	QTimer::singleShot(kSettleMs, state->window, [state]() {
+	QTimer::singleShot(step.settle_ms > 0 ? step.settle_ms : kSettleMs, state->window, [state]() {
 		if (!state->window) {
 			return;
 		}
@@ -143,7 +144,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 						}
 					}
 					ws->switch_tab(WorkspaceTab::ClipEditor);
-				}});
+				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
 
 	Logger::info("UI tour: starting, output " + state->out_dir.toStdString());
 	next_step(state);

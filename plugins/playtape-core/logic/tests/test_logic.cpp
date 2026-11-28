@@ -6,6 +6,7 @@
 #include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
+#include "playtape/logic/filmstrip.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/grid_layout.hpp"
@@ -452,6 +453,16 @@ static void test_session_summary()
 	PT_CHECK(name_from_install_dir("").empty());
 	PT_CHECK(std::string(game_source_to_string(GameSource::Gog)) == "GOG");
 	std::cout << "[PASS] logic: launcher names from install folders (D-01b)" << std::endl;
+
+	{
+		const auto t = filmstrip_seek_times(8.0, 8);
+		PT_CHECK(t.size() == 8);
+		PT_CHECK(t.front() > 0.49 && t.front() < 0.51);
+		PT_CHECK(t.back() > 7.49 && t.back() < 7.51);
+		PT_CHECK(filmstrip_seek_times(0.0, 8).empty());
+		PT_CHECK(filmstrip_seek_times(10.0, 0).empty());
+		std::cout << "[PASS] logic: filmstrip frames from the middle of each tile (ED-03)" << std::endl;
+	}
 }
 
 static void test_quality_preset()
