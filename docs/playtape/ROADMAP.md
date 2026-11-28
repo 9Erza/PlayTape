@@ -113,6 +113,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | UX-07a | Skrót „Zapisz krótki klip” (Shift+F8, ostatnie 30 s; pełny zapis do Kosza po udanym cięciu) (PR #49; polecenie ffmpeg sprawdzone, w grze NOT TESTED) | P2 | M | R-01 |
 | ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
 | 🧪 | I-01a | Lokalizacja: biblioteka klipów (`clip_library_widget.cpp`) + prawdziwy skrót w pustym stanie zamiast „Alt+0” (PR #52) | P1 | S | T-05 |
+| 🧪 | I-01b | Lokalizacja: strona Ustawienia → Nagrywanie (~40 napisów) (PR #53) | P1 | S | I-01a |
 | ⬜ | I-01 | Pozostałe teksty UI w lokalizacji (PR per plik: karta klipu, edytor, widok Gier, Studio, dialogi, tray) + `check-locale.py --strict` | P1 | L | T-05 |
 | ✅ | UX-06 | „Klasyczny OBS” tylko w trybie zaawansowanym (nawigacja) i w Ustawienia → Aplikacja (PR #37) | P2 | S | A-04 |
 | ⬜ | UX-03..05 | Dopracowanie układu (zapis ustawień, ucięte napisy, CTA) | P2 | M | A-01, I-01 |
