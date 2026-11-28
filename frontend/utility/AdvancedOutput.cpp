@@ -854,7 +854,9 @@ bool AdvancedOutput::StartRecording()
 		} else {
 			error_reason = QTStr("Output.StartFailedGeneric");
 		}
-		QMessageBox::critical(main, QTStr("Output.StartRecordingFailed"), error_reason);
+		if (!main->ReportPlayTapeOutputError(false, true, OBS_OUTPUT_ERROR, error_reason)) {
+			QMessageBox::critical(main, QTStr("Output.StartRecordingFailed"), error_reason);
+		}
 		return false;
 	}
 
@@ -922,7 +924,9 @@ bool AdvancedOutput::StartReplayBuffer()
 		} else {
 			error_reason = QTStr("Output.StartFailedGeneric");
 		}
-		QMessageBox::critical(main, QTStr("Output.StartReplayFailed"), error_reason);
+		if (!main->ReportPlayTapeOutputError(true, true, OBS_OUTPUT_ERROR, error_reason)) {
+			QMessageBox::critical(main, QTStr("Output.StartReplayFailed"), error_reason);
+		}
 		return false;
 	}
 

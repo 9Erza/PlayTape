@@ -24,6 +24,23 @@ QLabel#PlayTapeStudioSceneError {
     color: @danger@;
 }
 
+QPushButton#PlayTapeNotificationDismiss {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+QPushButton#PlayTapeNotificationDismiss:hover {
+    background: @control@;
+}
+
+QPushButton#PlayTapeNotificationDismiss:focus {
+    border-color: @accent@;
+}
+
 /* Navigation and workspace header */
 QFrame#PlayTapeHeader {
     background-color: @canvas@;

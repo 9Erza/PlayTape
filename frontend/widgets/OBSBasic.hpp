@@ -760,7 +760,7 @@ private:
 
 	bool IsFFmpegOutputToURL() const;
 	bool OutputPathValid();
-	void OutputPathInvalidMessage();
+	bool OutputPathInvalidMessage(bool replay = false);
 
 	// TODO: Unimplemented, remove.
 	void SetupEncoders();
@@ -772,6 +772,8 @@ private:
 public:
 	bool Active() const;
 	void ResetOutputs();
+	// Routes capture failures to the PlayTape workspace when it is the active UI.
+	bool ReportPlayTapeOutputError(bool replay, bool starting, int code, const QString &detail = {});
 
 	inline void EnableOutputs(bool enable)
 	{
@@ -1006,7 +1008,7 @@ private:
 	void UpdateIsRecordingPausable();
 
 	bool LowDiskSpace();
-	void DiskSpaceMessage();
+	bool DiskSpaceMessage(bool replay = false, bool starting = false);
 
 private slots:
 	void on_actionShow_Recordings_triggered();

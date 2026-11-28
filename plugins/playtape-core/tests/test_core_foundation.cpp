@@ -25,6 +25,7 @@
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../frontend/first_run_wizard.hpp"
 #include "../frontend/no_sources_dialog.hpp"
+#include "../frontend/output_error_text.hpp"
 #include "../frontend/delete_clip_dialog.hpp"
 #include "../frontend/audio_mixer_card.hpp"
 #include "../frontend/tr_text.hpp"
@@ -129,6 +130,23 @@ int main(int argc, char *argv[])
 		QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
 		QApplication::sendEvent(&remove, &enter);
 		PT_CHECK(remove.result() != QDialog::Accepted);
+	}
+
+	// UX-14d: successful stops are quiet and a refused buffer start has its own recovery text.
+	{
+		using playtape::frontend::output_error_text;
+		using playtape::frontend::tr_text;
+		const auto bad_path = tr_text("PlayTape.Output.BadPath", "Wybierz dostępny folder nagrań.");
+		const auto replay_start = tr_text("PlayTape.Output.ReplayStart", "Nie udało się uruchomić bufora powtórek.");
+		const auto record_stop = tr_text("PlayTape.Output.RecordStopped", "Nagrywanie zostało przerwane.");
+		const auto no_space = tr_text("PlayTape.Output.NoSpace", "Zwolnij miejsce na dysku lub zmień folder nagrań.");
+		const auto diagnostics = tr_text("PlayTape.Output.SeeDiagnostics", "Szczegóły znajdziesz w diagnostyce.");
+		PT_CHECK(output_error_text(false, false, OBS_OUTPUT_SUCCESS).isEmpty());
+		PT_CHECK(output_error_text(true, true, OBS_OUTPUT_BAD_PATH) == replay_start + " " + bad_path);
+		PT_CHECK(output_error_text(false, false, OBS_OUTPUT_NO_SPACE) == record_stop + " " + no_space);
+		PT_CHECK(output_error_text(true, false, OBS_OUTPUT_ERROR).endsWith(diagnostics));
+		PT_CHECK(output_error_text(false, true, OBS_OUTPUT_ENCODE_ERROR) !=
+			 output_error_text(false, false, OBS_OUTPUT_ENCODE_ERROR));
 	}
 
 	// A-01e: load the same embedded and token-resolved stylesheet as the plugin.

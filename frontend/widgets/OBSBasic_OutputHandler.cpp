@@ -122,11 +122,29 @@ const char *OBSBasic::GetCurrentOutputPath()
 	return path;
 }
 
-void OBSBasic::OutputPathInvalidMessage()
+bool OBSBasic::ReportPlayTapeOutputError(bool replay, bool starting, int code, const QString &detail)
+{
+	auto *workspace = findChild<QWidget *>(QStringLiteral("PlayTapeWorkspace"));
+	if (code == OBS_OUTPUT_SUCCESS || !workspace || workspace->isHidden() ||
+	    !QMetaObject::invokeMethod(workspace, "show_output_error", Qt::DirectConnection,
+				       Q_ARG(bool, replay), Q_ARG(bool, starting), Q_ARG(int, code))) {
+		return false;
+	}
+
+	blog(LOG_WARNING, "[PlayTape] %s %s failed (%d)%s%s", replay ? "replay buffer" : "recording",
+	     starting ? "start" : "stop", code, detail.isEmpty() ? "" : ": ", QT_TO_UTF8(detail));
+	return true;
+}
+
+bool OBSBasic::OutputPathInvalidMessage(bool replay)
 {
 	blog(LOG_ERROR, "Recording stopped because of bad output path");
 
+	if (ReportPlayTapeOutputError(replay, true, OBS_OUTPUT_BAD_PATH)) {
+		return true;
+	}
 	OBSMessageBox::critical(this, QTStr("Output.BadPath.Title"), QTStr("Output.BadPath.Text"));
+	return false;
 }
 
 bool OBSBasic::IsFFmpegOutputToURL() const

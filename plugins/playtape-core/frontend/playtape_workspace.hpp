@@ -100,6 +100,7 @@ public:
 
 public slots:
 	void refresh_status();
+	void show_output_error(bool replay, bool starting, int code);
 	void refresh_sources_list();
 	void refresh_clips_library();
 	void refresh_profiles_list();
