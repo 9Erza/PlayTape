@@ -5,6 +5,7 @@
 #include "core/path_utils.hpp"
 #include "core/replay_controller.hpp"
 #include "core/service_manager.hpp"
+#include "frontend/clip_cover.hpp"
 #include "frontend/icon_helper.hpp"
 #include "frontend/replay_status_text.hpp"
 #include "frontend/tr_text.hpp"
@@ -15,7 +16,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QStandardPaths>
@@ -24,32 +24,6 @@
 #include <QCryptographicHash>
 
 namespace playtape::frontend {
-
-namespace {
-
-class ClipCover final : public QLabel {
-public:
-	using QLabel::QLabel;
-
-protected:
-	void paintEvent(QPaintEvent *) override
-	{
-		const QPixmap image = pixmap();
-		if (image.isNull()) {
-			return;
-		}
-		QPainter painter(this);
-		painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-		QPainterPath clip;
-		clip.addRoundedRect(rect(), 7, 7);
-		painter.setClipPath(clip);
-		QRect target(QPoint(), image.size().scaled(size(), Qt::KeepAspectRatioByExpanding));
-		target.moveCenter(rect().center());
-		painter.drawPixmap(target, image);
-	}
-};
-
-} // namespace
 
 RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 {

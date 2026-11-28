@@ -30,7 +30,7 @@ Po uruchomieniu PlayTape od razu widać stan przechwytywania, sposób zapisania 
 
 - Zbudować spójny nagłówek wyników, pasek filtrów i regularną siatkę klipów z miniaturami 16:9. Umieścić odtwarzanie i edycję przy materiale, a operacje na pliku w czytelnym menu.
 - Zachować filtr i pozycję klipu po powrocie z edycji. Zaprojektować stany pierwszego uruchomienia, braku wyników i brakującego pliku.
-- Odbiór z klipami o długich nazwach, różnymi grami i grupami dat. Sprawdzić klawiaturę, odtwarzanie, filtrowanie i koszt przewijania miniatur.
+- Odbiór z klipami o długich nazwach, różnymi grami i grupami dat. Sprawdzić klawiaturę, odtwarzanie i filtrowanie. Pomiar przewijania dużej biblioteki należy do UX-23.
 
 ### UX-22 · Ustawienia, kreator i Studio
 
@@ -41,7 +41,7 @@ Po uruchomieniu PlayTape od razu widać stan przechwytywania, sposób zapisania 
 ### UX-23 · Przebieg w grze i wydajność
 
 - Sprawdzić ścieżkę gra → bufor → klip → biblioteka → przycięcie → gotowy plik według listy testów ręcznych. Zmierzyć CPU/RAM w spoczynku i FPS/frametime w grze z buforem włączonym i wyłączonym.
-- Odbiór na dwóch rzeczywistych grach z różnymi metodami przechwytywania. Wyniki pomiarów, sprzęt i ograniczenia zapisać w statusie projektu.
+- Odbiór na dwóch rzeczywistych grach z różnymi metodami przechwytywania. Sprawdzić opóźnienia otwierania i przewijania biblioteki z co najmniej 300 klipami. Wyniki pomiarów, sprzęt i ograniczenia zapisać w statusie projektu.
 
 ### UX-24 · Materiały projektu i paczki
 

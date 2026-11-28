@@ -17,6 +17,8 @@
 #include "../core/clip_index_manager.hpp"
 #include "clip_card_widget.hpp"
 
+class QButtonGroup;
+
 namespace playtape::frontend {
 
 class ClipPreviewCache;
@@ -41,6 +43,7 @@ public:
 	bool grab_preview_for_tour(const QString &path);
 
 signals:
+	void capture_requested();
 	void play_clip_requested(const QString &file_path);
 	void edit_clip_requested(const QString &file_path);
 
@@ -90,7 +93,7 @@ private:
 	QPushButton *m_cat_manual_btn = nullptr;
 
 	QComboBox *m_game_filter_combo = nullptr;
-	QComboBox *m_source_filter_combo = nullptr;
+	QButtonGroup *m_source_group = nullptr;
 	QComboBox *m_date_filter_combo = nullptr;
 	QComboBox *m_sort_combo = nullptr;
 	QPushButton *m_reset_filters_btn = nullptr;
@@ -103,6 +106,7 @@ private:
 	QLabel *m_empty_state_title = nullptr;
 	QLabel *m_empty_state_desc = nullptr;
 	QPushButton *m_empty_state_reset_btn = nullptr;
+	QPushButton *m_empty_state_capture_btn = nullptr;
 
 	// Pagination
 	QPushButton *m_load_more_btn = nullptr;
@@ -110,6 +114,7 @@ private:
 
 	// State
 	core::ClipFilterOptions m_current_filter;
+	int m_grid_revision = 0;
 	std::vector<core::ClipMetadata> m_matching_clips;
 	std::vector<ClipCardWidget *> m_card_widgets;
 	// L-08b: "Today", "Yesterday", ... rows. QPointer: the grid rebuild may delete them first.

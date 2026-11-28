@@ -11,6 +11,8 @@
 
 #include <QFile>
 #include "playtape/logic/grid_layout.hpp"
+#include <QScrollBar>
+#include <QButtonGroup>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QFileInfo>
@@ -126,7 +128,7 @@ bool ClipLibraryWidget::grab_preview_for_tour(const QString &path)
 void ClipLibraryWidget::setup_ui()
 {
 	auto *main_layout = new QVBoxLayout(this);
-	main_layout->setContentsMargins(20, 16, 20, 16);
+	main_layout->setContentsMargins(24, 16, 24, 16);
 	main_layout->setSpacing(12);
 
 	// Header Bar
@@ -210,34 +212,11 @@ void ClipLibraryWidget::setup_ui()
 	m_cat_manual_btn->setProperty("class", "PlayTapeLibraryCategory");
 	row1->addWidget(m_cat_manual_btn);
 
-	// Connect pill exclusivity and source combo
-	auto update_source_pills = [this](int source_mode) {
-		m_cat_all_btn->blockSignals(true);
-		m_cat_smart_btn->blockSignals(true);
-		m_cat_manual_btn->blockSignals(true);
-		m_cat_all_btn->setChecked(source_mode == static_cast<int>(core::ClipSourceFilter::All));
-		m_cat_smart_btn->setChecked(source_mode == static_cast<int>(core::ClipSourceFilter::SmartOnly));
-		m_cat_manual_btn->setChecked(source_mode == static_cast<int>(core::ClipSourceFilter::ManualOnly));
-		m_cat_all_btn->blockSignals(false);
-		m_cat_smart_btn->blockSignals(false);
-		m_cat_manual_btn->blockSignals(false);
-		if (m_source_filter_combo && m_source_filter_combo->currentIndex() != source_mode) {
-			m_source_filter_combo->setCurrentIndex(source_mode);
-		}
-	};
-
-	connect(m_cat_all_btn, &QPushButton::clicked, [this, update_source_pills]() {
-		update_source_pills(static_cast<int>(core::ClipSourceFilter::All));
-		on_source_filter_changed(static_cast<int>(core::ClipSourceFilter::All));
-	});
-	connect(m_cat_smart_btn, &QPushButton::clicked, [this, update_source_pills]() {
-		update_source_pills(static_cast<int>(core::ClipSourceFilter::SmartOnly));
-		on_source_filter_changed(static_cast<int>(core::ClipSourceFilter::SmartOnly));
-	});
-	connect(m_cat_manual_btn, &QPushButton::clicked, [this, update_source_pills]() {
-		update_source_pills(static_cast<int>(core::ClipSourceFilter::ManualOnly));
-		on_source_filter_changed(static_cast<int>(core::ClipSourceFilter::ManualOnly));
-	});
+	m_source_group = new QButtonGroup(filter_card);
+	m_source_group->addButton(m_cat_all_btn, static_cast<int>(core::ClipSourceFilter::All));
+	m_source_group->addButton(m_cat_smart_btn, static_cast<int>(core::ClipSourceFilter::SmartOnly));
+	m_source_group->addButton(m_cat_manual_btn, static_cast<int>(core::ClipSourceFilter::ManualOnly));
+	connect(m_source_group, &QButtonGroup::idClicked, this, &ClipLibraryWidget::on_source_filter_changed);
 
 	filter_layout->addLayout(row1);
 
@@ -251,14 +230,6 @@ void ClipLibraryWidget::setup_ui()
 	m_game_filter_combo->setMinimumWidth(150);
 	connect(m_game_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_game_filter_changed);
 	row2->addWidget(m_game_filter_combo);
-
-	// Hidden source combo for internal state sync
-	m_source_filter_combo = new QComboBox(filter_card);
-	m_source_filter_combo->addItem(tr_text("PlayTape.Clips.SourceAll", "Wszystkie źródła"), static_cast<int>(core::ClipSourceFilter::All));
-	m_source_filter_combo->addItem(tr_text("PlayTape.Clips.SmartClips", "⚡ Smart Clips"), static_cast<int>(core::ClipSourceFilter::SmartOnly));
-	m_source_filter_combo->addItem(tr_text("PlayTape.Clips.SourceManual", "Ręczne"), static_cast<int>(core::ClipSourceFilter::ManualOnly));
-	m_source_filter_combo->setVisible(false);
-	connect(m_source_filter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ClipLibraryWidget::on_source_filter_changed);
 
 	// Date Filter Combo
 	m_date_filter_combo = new QComboBox(filter_card);
@@ -301,63 +272,55 @@ void ClipLibraryWidget::setup_ui()
 	// Scroll Area & Grid Container
 	m_scroll_area = new QScrollArea(this);
 	m_scroll_area->setWidgetResizable(true);
+	m_scroll_area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	m_scroll_area->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
 	m_scroll_area->setFrameShape(QFrame::NoFrame);
 	m_scroll_area->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
 
 	m_grid_container = new QWidget();
 
 	auto *container_layout = new QVBoxLayout(m_grid_container);
-	container_layout->setContentsMargins(0, 0, 8, 0);
+	container_layout->setContentsMargins(0, 0, 0, 0);
 	container_layout->setSpacing(16);
 
 	m_grid_layout = new QGridLayout();
 	m_grid_layout->setContentsMargins(0, 0, 0, 0);
 	m_grid_layout->setSpacing(16);
-	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 	container_layout->addLayout(m_grid_layout);
 
 	// Empty State Frame
 	m_empty_state_frame = new QFrame(m_grid_container);
-	m_empty_state_frame->setStyleSheet(
-		"background-color: #161B26;"
-		"border: 1px dashed #303847;"
-		"border-radius: 12px;"
-		"padding: 40px 20px;"
-	);
+	m_empty_state_frame->setObjectName("PlayTapeLibraryEmpty");
+	m_empty_state_frame->setMinimumHeight(275);
 	auto *empty_layout = new QVBoxLayout(m_empty_state_frame);
 	empty_layout->setSpacing(10);
+	empty_layout->setContentsMargins(28, 22, 28, 22);
 	empty_layout->setAlignment(Qt::AlignCenter);
 
 	m_empty_state_title = new QLabel(tr_text("PlayTape.Clips.NoneYetTitle", "Nie masz jeszcze nagrań"), m_empty_state_frame);
-	m_empty_state_title->setStyleSheet("font-size: 16px; font-weight: 700; color: #FFFFFF;");
+	m_empty_state_title->setObjectName("PlayTapeLibraryEmptyTitle");
 	m_empty_state_title->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_title);
 
 	m_empty_state_desc = new QLabel(empty_library_hint(), m_empty_state_frame);
-	m_empty_state_desc->setStyleSheet("color: #8995A9; font-size: 13px; line-height: 1.5;");
+	m_empty_state_desc->setObjectName("PlayTapeLibraryEmptyDescription");
+	m_empty_state_desc->setWordWrap(true);
 	m_empty_state_desc->setAlignment(Qt::AlignCenter);
 	empty_layout->addWidget(m_empty_state_desc);
 
 	m_empty_state_reset_btn = new QPushButton(tr_text("PlayTape.Clips.ResetAndShowAll", "Wyczyść filtry i pokaż wszystkie nagrania"), m_empty_state_frame);
 	m_empty_state_reset_btn->setIcon(IconHelper::refresh_icon(14, QColor("#FFFFFF")));
 	m_empty_state_reset_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_empty_state_reset_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #8B7BFF;"
-		"  color: #FFFFFF;"
-		"  font-size: 12px;"
-		"  font-weight: 700;"
-		"  padding: 8px 18px;"
-		"  border-radius: 6px;"
-		"  margin-top: 8px;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #A095FF;"
-		"}"
-	);
 	m_empty_state_reset_btn->setVisible(false);
 	connect(m_empty_state_reset_btn, &QPushButton::clicked, this, &ClipLibraryWidget::reset_filters);
 	empty_layout->addWidget(m_empty_state_reset_btn, 0, Qt::AlignCenter);
+
+	m_empty_state_capture_btn = new QPushButton(tr_text("PlayTape.Clips.OpenCapture", "Przejdź do przechwytywania"), m_empty_state_frame);
+	m_empty_state_capture_btn->setObjectName("PlayTapeLibraryOpenCapture");
+	m_empty_state_capture_btn->setProperty("class", "PlayTapePrimaryBtn");
+	connect(m_empty_state_capture_btn, &QPushButton::clicked, this, &ClipLibraryWidget::capture_requested);
+	empty_layout->addWidget(m_empty_state_capture_btn, 0, Qt::AlignCenter);
 
 	container_layout->addWidget(m_empty_state_frame);
 
@@ -433,7 +396,7 @@ void ClipLibraryWidget::clear_grid_layout(bool delete_widgets)
 		m_grid_layout = new QGridLayout();
 		m_grid_layout->setContentsMargins(0, 0, 0, 0);
 		m_grid_layout->setSpacing(16);
-		m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+		m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 		auto *container_layout = qobject_cast<QVBoxLayout *>(m_grid_container ? m_grid_container->layout() : nullptr);
 		if (container_layout) {
 			container_layout->insertLayout(0, m_grid_layout);
@@ -446,13 +409,28 @@ void ClipLibraryWidget::clear_grid_layout(bool delete_widgets)
 
 void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 {
+	const auto previous_filter = m_current_filter;
 	m_current_filter.search_query = m_search_input->text().trimmed().toStdString();
 	m_current_filter.game_filter = m_game_filter_combo->currentData().toString().toStdString();
-	m_current_filter.source_filter = static_cast<core::ClipSourceFilter>(m_source_filter_combo->currentData().toInt());
+	m_current_filter.source_filter = static_cast<core::ClipSourceFilter>(m_source_group->checkedId());
 	m_current_filter.date_filter = static_cast<core::ClipDateFilter>(m_date_filter_combo->currentData().toInt());
 	m_current_filter.sort_mode = static_cast<core::ClipSortMode>(m_sort_combo->currentData().toInt());
 	m_current_filter.favorites_only = m_fav_filter_btn->isChecked();
 
+	const int revision = ++m_grid_revision;
+	const bool same_filter = previous_filter == m_current_filter;
+	const int previous_scroll = same_filter ? m_scroll_area->verticalScrollBar()->value() : 0;
+	std::string anchor;
+	int anchor_offset = 0;
+	if (previous_scroll > 0) {
+		for (auto *card : m_card_widgets) {
+			if (card->geometry().bottom() >= previous_scroll) {
+				anchor = card->metadata().id;
+				anchor_offset = previous_scroll - card->y();
+				break;
+			}
+		}
+	}
 	m_matching_clips = core::ClipIndexManager::instance().get_filtered_clips(m_current_filter);
 
 	// Update pills
@@ -477,6 +455,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 		m_preview_cache->cancel();
 		m_empty_state_frame->setVisible(true);
 		m_load_more_btn->setVisible(false);
+		m_empty_state_capture_btn->setVisible(total_clips == 0);
 		if (total_clips == 0) {
 			m_empty_state_title->setText(tr_text("PlayTape.Clips.NoneYetTitle", "Nie masz jeszcze nagrań"));
 			m_empty_state_desc->setText(empty_library_hint());
@@ -521,6 +500,19 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	}
 
 	relayout_grid();
+	QTimer::singleShot(0, this, [this, revision, anchor, anchor_offset, previous_scroll] {
+		if (revision != m_grid_revision) {
+			return;
+		}
+		int value = previous_scroll;
+		for (const auto *card : m_card_widgets) {
+			if (!anchor.empty() && card->metadata().id == anchor) {
+				value = card->y() + anchor_offset;
+				break;
+			}
+		}
+		m_scroll_area->verticalScrollBar()->setValue(value);
+	});
 	prepare_previews();
 }
 
@@ -541,23 +533,23 @@ void ClipLibraryWidget::relayout_grid()
 		return;
 	}
 
-	int avail_w = m_scroll_area->viewport()->width();
-	if (avail_w <= 0) avail_w = width();
-
-	int card_w = 270;
-	int card_h = 275;
-	int spacing = 16;
-	// L-08a: spread the columns over the whole width (no empty strip on the right).
-	const auto fit = logic::fit_grid(avail_w - 4, card_w, spacing, 40);
-	int cols = fit.columns;
+	const int available_width = m_scroll_area->viewport()->width();
+	constexpr int spacing = 16;
+	constexpr int min_card_width = 260;
+	const int cols = std::min(5, logic::fit_grid(available_width, min_card_width, spacing, spacing).columns);
+	const int card_w = std::max(min_card_width, (available_width - spacing * (cols - 1)) / cols);
+	for (auto *card : m_card_widgets) {
+		card->set_card_width(card_w);
+	}
+	const int card_h = m_card_widgets.front()->height();
 
 	// Recreate QGridLayout to completely reset rowCount and row heights
 	delete m_grid_layout;
 	m_grid_layout = new QGridLayout();
 	m_grid_layout->setContentsMargins(0, 0, 0, 0);
-	m_grid_layout->setHorizontalSpacing(fit.spacing);
+	m_grid_layout->setHorizontalSpacing(spacing);
 	m_grid_layout->setVerticalSpacing(spacing);
-	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+	m_grid_layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 	auto *container_layout = qobject_cast<QVBoxLayout *>(m_grid_container ? m_grid_container->layout() : nullptr);
 	if (container_layout) {
 		container_layout->insertLayout(0, m_grid_layout);
@@ -570,6 +562,7 @@ void ClipLibraryWidget::relayout_grid()
 	// L-08b: when sorted by date, start a new row with a section header for each day group.
 	for (const auto &header : m_group_headers) {
 		if (header) {
+			header->hide();
 			header->deleteLater();
 		}
 	}
@@ -600,7 +593,7 @@ void ClipLibraryWidget::relayout_grid()
 				static const char *fallbacks[] = {"Dziś", "Wczoraj", "Ostatnie 7 dni", "Ostatnie 30 dni",
 								  "Wcześniej"};
 				auto *header = new QLabel(tr_text(keys[group], fallbacks[group]), m_grid_container);
-				header->setStyleSheet("color: #F5F6FC; font-size: 15px; font-weight: 800; padding: 6px 2px 0 2px;");
+				header->setObjectName("PlayTapeLibraryDate");
 				header->setFixedHeight(header_h);
 				m_grid_layout->addWidget(header, row, 0, 1, cols, Qt::AlignLeft | Qt::AlignBottom);
 				m_grid_layout->setRowMinimumHeight(row, header_h);
@@ -693,11 +686,6 @@ void ClipLibraryWidget::reset_filters()
 		m_game_filter_combo->setCurrentIndex(0);
 		m_game_filter_combo->blockSignals(false);
 	}
-	if (m_source_filter_combo) {
-		m_source_filter_combo->blockSignals(true);
-		m_source_filter_combo->setCurrentIndex(0);
-		m_source_filter_combo->blockSignals(false);
-	}
 	if (m_date_filter_combo) {
 		m_date_filter_combo->blockSignals(true);
 		m_date_filter_combo->setCurrentIndex(0);
@@ -713,21 +701,7 @@ void ClipLibraryWidget::reset_filters()
 		m_fav_filter_btn->setChecked(false);
 		m_fav_filter_btn->blockSignals(false);
 	}
-	if (m_cat_all_btn) {
-		m_cat_all_btn->blockSignals(true);
-		m_cat_all_btn->setChecked(true);
-		m_cat_all_btn->blockSignals(false);
-	}
-	if (m_cat_smart_btn) {
-		m_cat_smart_btn->blockSignals(true);
-		m_cat_smart_btn->setChecked(false);
-		m_cat_smart_btn->blockSignals(false);
-	}
-	if (m_cat_manual_btn) {
-		m_cat_manual_btn->blockSignals(true);
-		m_cat_manual_btn->setChecked(false);
-		m_cat_manual_btn->blockSignals(false);
-	}
+	m_cat_all_btn->setChecked(true);
 	apply_filters_and_rebuild_grid();
 }
 
@@ -821,8 +795,13 @@ void ClipLibraryWidget::select_game_filter_for_demo(int index)
 
 void ClipLibraryWidget::select_source_filter_for_demo(int index)
 {
-	if (m_source_filter_combo && index >= 0 && index < m_source_filter_combo->count()) {
-		m_source_filter_combo->setCurrentIndex(index);
+	constexpr core::ClipSourceFilter sources[] = {
+		core::ClipSourceFilter::All, core::ClipSourceFilter::SmartOnly, core::ClipSourceFilter::ManualOnly,
+	};
+	if (index >= 0 && index < 3) {
+		const int id = static_cast<int>(sources[index]);
+		m_source_group->button(id)->setChecked(true);
+		on_source_filter_changed(id);
 	}
 }
 
@@ -839,6 +818,7 @@ void ClipLibraryWidget::show_search_no_results_state_for_demo(const QString &que
 	m_visible_count_label->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(8));
 	m_size_label->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(1.2, 0, 'f', 1));
 	m_empty_state_frame->setVisible(true);
+	m_empty_state_capture_btn->hide();
 	m_empty_state_title->setText(tr_text("PlayTape.Clips.NoMatchTitle", "Nie znaleziono nagrań"));
 	m_empty_state_desc->setText(tr_text("PlayTape.Clips.NoMatchText", "Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry."));
 	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(true);
@@ -902,9 +882,9 @@ bool ClipLibraryWidget::verify_grid_geometries(QString *error_out) const
 	for (size_t i = 0; i < m_card_widgets.size(); ++i) {
 		const auto *card_a = m_card_widgets[i];
 		QRect ra = card_a->geometry();
-		if (ra.width() != 270 || ra.height() != 275) {
+		if (ra.size() != card_a->sizeHint()) {
 			if (error_out) {
-				*error_out = QString("Card %1 has invalid size %2x%3 (expected 270x275)")
+				*error_out = QString("Card %1 has invalid size %2x%3")
 					.arg(i).arg(ra.width()).arg(ra.height());
 			}
 			return false;

@@ -5,6 +5,7 @@
 #include "../core/logger.hpp"
 #include "../core/replay_controller.hpp"
 #include "../frontend/clip_card_widget.hpp"
+#include "../frontend/clip_library_widget.hpp"
 #include "../frontend/clip_preview_cache.hpp"
 
 #include "pt_check.hpp"
@@ -13,6 +14,7 @@
 #include <vector>
 #include <algorithm>
 #include <string>
+#include <QButtonGroup>
 #include <QCoreApplication>
 #include <QProcess>
 #include <QDir>
@@ -75,6 +77,37 @@ void run_clip_library_tests()
 			file.close();
 			PT_CHECK(clip_preview_path(path) != original_cache_key);
 		}
+	}
+
+	// UX-21: equal responsive columns and explicit missing-file cards.
+	{
+		using namespace playtape::frontend;
+		ClipMetadata missing;
+		missing.is_missing = true;
+		missing.display_title = "A long title that requires elision at the smallest column width";
+		ClipCardWidget card(missing);
+		card.set_card_width(312);
+		PT_CHECK(card.width() == 312);
+		const auto *badge = card.findChild<QLabel *>("PlayTapeClipMissing");
+		PT_CHECK(badge && !badge->isHidden());
+		const auto *play = card.findChild<QPushButton *>("PlayTapeClipPlay");
+		const auto *edit = card.findChild<QPushButton *>("PlayTapeClipEdit");
+		PT_CHECK(play && !play->isEnabled());
+		PT_CHECK(edit && !edit->isEnabled());
+
+		ClipLibraryWidget library;
+		library.resize(1032, 620);
+		library.show();
+		library.populate_fixture_clips_for_demo(12);
+		QCoreApplication::processEvents();
+		const auto narrow = library.findChildren<ClipCardWidget *>();
+		PT_CHECK(narrow.size() == 12 && library.verify_grid_geometries());
+		if (!narrow.isEmpty()) {
+			PT_CHECK(narrow.front()->width() > 270);
+		}
+		library.resize(1672, 880);
+		QCoreApplication::processEvents();
+		PT_CHECK(library.verify_grid_geometries());
 	}
 
 	// Test 1: Clip metadata formatting helpers
@@ -256,6 +289,36 @@ void run_clip_library_tests()
 		PT_CHECK(found_exp->is_exported == true);
 		PT_CHECK(found_exp->source_clip_id == reg_id);
 		PT_CHECK(found_exp->game_name == "League of Legends");
+
+		// UX-21: the two source buttons select their own categories.
+		const QString smart_path = temp_dir + "/smart.mp4";
+		PT_CHECK(QFile::copy(clip1_path, smart_path));
+		ClipMetadata smart;
+		smart.id = "test-smart-source";
+		smart.file_name = "smart.mp4";
+		smart.file_path = smart_path.toStdString();
+		smart.is_smart_clip = true;
+		PT_CHECK(mgr.add_or_update_clip(smart));
+		{
+			frontend::ClipLibraryWidget library;
+			auto *group = library.findChild<QButtonGroup *>();
+			PT_CHECK(group);
+			if (group) {
+				for (const auto filter : {ClipSourceFilter::SmartOnly, ClipSourceFilter::ManualOnly}) {
+					auto *button = group->button(static_cast<int>(filter));
+					PT_CHECK(button);
+					if (button) {
+						button->click();
+						const auto cards = library.findChildren<frontend::ClipCardWidget *>();
+						PT_CHECK(!cards.isEmpty());
+						for (const auto *card : cards) {
+							PT_CHECK(card->metadata().is_smart_clip == (filter == ClipSourceFilter::SmartOnly));
+						}
+					}
+				}
+			}
+		}
+		mgr.remove_clip(smart.id);
 
 		// Clean up
 		mgr.remove_clip(reg_id);
