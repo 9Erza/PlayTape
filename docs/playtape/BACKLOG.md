@@ -833,3 +833,22 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 - `scriptsump-version.ps1 -Version 0.19.0 -Suffix m12`, `package-portable.ps1`, `build-installer.ps1`,
   `verify-package.ps1`. Tabela wersji w `STATUS.md`. Nie publikować wydania na GitHubie bez zgody właściciela.
 - **Akceptacja:** [ ] `verify-package.ps1` PASS; [ ] wpis w STATUS z wynikiem.
+
+### UX-17 · Ekran Gry i linki projektu
+`P1` · `M` · zależności: UX-15a
+- Pierwszy widok prowadzi od stanu bufora do zapisu i ostatniego klipu. Spójna typografia, spokojny akcent fioletu i jedna dominująca akcja.
+- Element wersji w stopce otwiera menu Erza Studio, repozytorium PlayTape, profilu 9Erza, Buy Me a Coffee oraz dialogu „O programie”.
+- **Akceptacja:** [x] zrzuty ekranu Gry w obu rozmiarach i menu w `--ui-tour`; [x] EN/PL; [x] test adresów, dialogu i stanu ręcznego bufora.
+
+### UX-18 · Wspólny styl biblioteki, edytora i ustawień
+`P1` · `M` · zależności: UX-17, A-01e
+- Przenieść typografię i hierarchię akcji z ekranu Gry do pozostałych głównych widoków. Ograniczyć obramowania wewnątrz kart.
+- Biblioteka: zdjęcie klipu, czytelna nazwa i zwięzłe metadane. Edytor: oś czasu i akcja eksportu widoczne w pierwszym planie. Ustawienia: powtarzalne nagłówki, sekcje i stany fokusu.
+- **Akceptacja:** [ ] przegląd w `--ui-tour` przy 1280×720 i 1920×1080; [ ] podstawowe działania widoczne w obu językach i dostępne z klawiatury.
+
+### WEB-01 · Karta PlayTape na erza.studio
+`P2` · `M` · zależności: UX-17
+- W repozytorium [Erza Studio](https://github.com/9Erza/erza-studio-pages) przygotować kartę w sekcji narzędzi Windows oraz ścieżkę `/playtape/`. Użyć wspólnego arkusza i skryptu oraz przełącznika EN/PL.
+- Opisać zapis powtórek, bibliotekę i przycinanie klipów jednym krótkim przebiegiem. Użyć zrzutów z neutralnym materiałem demonstracyjnym. Dodać Buy Me a Coffee oraz powrót do katalogu Erza Studio.
+- Na etapie prywatnego repo pokazać status rozwoju. Linki publicznego repo i pobierania dodać po REL-01.
+- **Akceptacja:** [ ] osobny PR z podglądem desktop/mobile w EN/PL; [ ] zweryfikowana nawigacja i adresy.

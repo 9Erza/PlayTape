@@ -1,13 +1,19 @@
 #include "pt_check.hpp"
 #include <iostream>
 #include <QApplication>
+#include <QAction>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QMenu>
+#include <QUrl>
 #include <obs-module.h>
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
 #include "../core/main_thread.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
+#include "../frontend/tr_text.hpp"
+#include "../frontend/views/games_view.hpp"
+#include "../frontend/views/project_links_button.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
 #include "test_replay_controller.hpp"
@@ -73,6 +79,51 @@ int main(int argc, char *argv[])
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
+
+	// UX-17: project destinations and About are available without a network request.
+	{
+		playtape::frontend::ProjectLinksButton button;
+		QList<QUrl> destinations;
+		QAction *about = nullptr;
+		for (auto *action : button.menu()->actions()) {
+			if (action->isSeparator()) {
+				continue;
+			}
+			if (action->data().isValid()) {
+				destinations.append(action->data().toUrl());
+			} else {
+				about = action;
+			}
+		}
+		const QList<QUrl> expected{
+			QUrl("https://erza.studio/"), QUrl("https://github.com/9Erza/PlayTape"),
+			QUrl("https://github.com/9Erza"), QUrl("https://buymeacoffee.com/9erza"),
+		};
+		PT_CHECK(destinations == expected);
+		PT_CHECK(about != nullptr);
+		if (about) {
+			bool opened = false;
+			QObject::connect(&button, &playtape::frontend::ProjectLinksButton::about_requested,
+					 &button, [&opened]() { opened = true; });
+			about->trigger();
+			PT_CHECK(opened);
+		}
+	}
+	{
+		playtape::frontend::GamesView games;
+		auto *manual = games.findChild<QPushButton *>("PlayTapeManualReplay");
+		PT_CHECK(manual != nullptr);
+		if (manual) {
+			games.set_replay_state(playtape::ReplayState::Disabled, 60);
+			PT_CHECK(manual->isEnabled());
+			games.set_replay_state(playtape::ReplayState::Starting, 60);
+			PT_CHECK(!manual->isEnabled());
+			games.set_replay_state(playtape::ReplayState::Buffering, 60);
+			PT_CHECK(manual->isEnabled());
+			PT_CHECK(manual->text() == playtape::frontend::tr_text("PlayTape.Games.StopReplay",
+									   "Zatrzymaj bufor powtórek"));
+		}
+	}
 
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
 	playtape::ConfigData cfg;

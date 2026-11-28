@@ -12,6 +12,7 @@
 #include "frontend/first_run_wizard.hpp"
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
+#include "frontend/views/project_links_button.hpp"
 
 #include <QDialog>
 #include <QDir>
@@ -19,6 +20,7 @@
 #include <QFile>
 #include <QListWidget>
 #include <QMainWindow>
+#include <QMenu>
 #include <QPixmap>
 #include <QPointer>
 #include <QSize>
@@ -83,6 +85,14 @@ void finish(const std::shared_ptr<TourState> &state)
 		state->saved += grab_dialog(diag, state->out_dir, "diagnostic_export");
 		CrashDetailsDialog crash(state->window);
 		state->saved += grab_dialog(crash, state->out_dir, "crash_details");
+	}
+	if (auto *button = state->workspace->findChild<ProjectLinksButton *>()) {
+		auto *menu = button->menu();
+		menu->ensurePolished();
+		menu->resize(menu->sizeHint());
+		if (menu->grab().save(QDir(state->out_dir).filePath("menu_project_links.png"), "PNG")) {
+			++state->saved;
+		}
 	}
 	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
 	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2");

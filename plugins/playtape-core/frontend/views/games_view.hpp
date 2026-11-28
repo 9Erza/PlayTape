@@ -73,6 +73,7 @@ private:
 	QPushButton *m_save_clip_card_btn = nullptr;
 	QPushButton *m_studio_btn = nullptr;
 	QPushButton *m_empty_studio_btn = nullptr;
+	QPushButton *m_empty_replay_btn = nullptr;
 
 	QFrame *m_game_empty_card = nullptr;
 	QLabel *m_game_empty_subtitle = nullptr;

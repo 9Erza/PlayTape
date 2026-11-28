@@ -15,13 +15,41 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QCryptographicHash>
 
 namespace playtape::frontend {
+
+namespace {
+
+class ClipCover final : public QLabel {
+public:
+	using QLabel::QLabel;
+
+protected:
+	void paintEvent(QPaintEvent *) override
+	{
+		const QPixmap image = pixmap();
+		if (image.isNull()) {
+			return;
+		}
+		QPainter painter(this);
+		painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+		QPainterPath clip;
+		clip.addRoundedRect(rect(), 7, 7);
+		painter.setClipPath(clip);
+		QRect target(QPoint(), image.size().scaled(size(), Qt::KeepAspectRatioByExpanding));
+		target.moveCenter(rect().center());
+		painter.drawPixmap(target, image);
+	}
+};
+
+} // namespace
 
 RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 {
@@ -37,7 +65,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	icon->setPixmap(IconHelper::film_icon(16, QColor("#8B7BFF")).pixmap(16, 16));
 	header_row->addWidget(icon);
 
-	auto *hdr = new QLabel(tr_text("PlayTape.Recent.Header", "Ostatnio Zapisana Powtórka"), this);
+	auto *hdr = new QLabel(tr_text("PlayTape.Recent.Header", "Ostatni klip"), this);
 	hdr->setStyleSheet("font-weight: 800; color: #F5F6FC; font-size: 14px;");
 	header_row->addWidget(hdr);
 	header_row->addStretch(1);
@@ -50,11 +78,10 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	m_thumb_box->setObjectName("PlayTapeScoped_thumb_box");
 	m_thumb_box->setStyleSheet("#PlayTapeScoped_thumb_box { background-color: #10141D; border: 1px solid #303847; border-radius: 8px; }");
 	auto *thumb_box_layout = new QVBoxLayout(m_thumb_box);
-	thumb_box_layout->setContentsMargins(0, 0, 0, 0);
+	thumb_box_layout->setContentsMargins(1, 1, 1, 1);
 
-	m_thumb = new QLabel(m_thumb_box);
-	m_thumb->setAlignment(Qt::AlignCenter);
-	m_thumb->setStyleSheet("border-radius: 8px;");
+	m_thumb = new ClipCover(m_thumb_box);
+	m_thumb->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
 	thumb_box_layout->addWidget(m_thumb);
 
 	// Overlay badges layout on top of thumbnail
@@ -120,8 +147,9 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	auto *btns_row = new QHBoxLayout();
 	btns_row->setSpacing(8);
 
-	m_play_btn = new QPushButton(tr_text("PlayTape.Recent.Play", "▶ Odtwórz"), this);
-	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_play_btn = new QPushButton(tr_text("PlayTape.Recent.Play", "Odtwórz"), this);
+	m_play_btn->setIcon(IconHelper::play_icon(13, QColor("#B9C2D1")));
+	m_play_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_play_btn->setVisible(false);
 	connect(m_play_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();
@@ -131,7 +159,8 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	});
 	btns_row->addWidget(m_play_btn);
 
-	m_edit_btn = new QPushButton(tr_text("PlayTape.Recent.Edit", "✂ Edytuj"), this);
+	m_edit_btn = new QPushButton(tr_text("PlayTape.Recent.Edit", "Edytuj"), this);
+	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#B9C2D1")));
 	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_edit_btn->setVisible(false);
 	connect(m_edit_btn, &QPushButton::clicked, this, [this]() {
@@ -142,7 +171,8 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	});
 	btns_row->addWidget(m_edit_btn);
 
-	m_folder_btn = new QPushButton(tr_text("PlayTape.Recent.Folder", "📁 Folder"), this);
+	m_folder_btn = new QPushButton(tr_text("PlayTape.Recent.Folder", "Otwórz folder"), this);
+	m_folder_btn->setIcon(IconHelper::folder_icon(13, QColor("#B9C2D1")));
 	m_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_folder_btn->setVisible(false);
 	connect(m_folder_btn, &QPushButton::clicked, this, [this]() {
@@ -156,6 +186,14 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	btns_row->addStretch(1);
 	layout->addLayout(btns_row);
+}
+
+void RecentClipCard::resizeEvent(QResizeEvent *event)
+{
+	QFrame::resizeEvent(event);
+	const int media_height = qBound(145, (event->size().width() - 72) * 9 / 20, 225);
+	m_thumb_box->setFixedHeight(media_height);
+	m_empty_box->setFixedHeight(media_height);
 }
 
 QString RecentClipCard::resolve_clip_path() const
@@ -255,8 +293,9 @@ void RecentClipCard::refresh()
 				core::ClipIndexManager::instance().request_thumbnail(existing_meta->id, true);
 			}
 		}
+		m_title->show();
 		if (!thumb_cand.isEmpty() && QFile::exists(thumb_cand) && pm.load(thumb_cand)) {
-			m_thumb->setPixmap(pm.scaled(280, 145, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+			m_thumb->setPixmap(pm);
 		} else {
 			QPixmap placeholder(280, 145);
 			placeholder.fill(QColor("#161B26"));
@@ -279,7 +318,7 @@ void RecentClipCard::refresh()
 	} else {
 		m_thumb_box->setVisible(false);
 		m_empty_box->setVisible(true);
-		m_title->setText(tr_text("PlayTape.Recent.NoneSession", "Brak zapisanych powtórek w tej sesji"));
+		m_title->hide();
 		// I-01c: real save hotkey instead of a hardcoded "Alt+0".
 		const QString key = hotkey_text(core::PlayTapeHotkeyId::SaveReplay);
 		m_meta->setText(key.isEmpty() ? tr_text("PlayTape.Recent.HintNoKey", "Kliknij „Zapisz powtórkę” w nagłówku, aby utworzyć klip.")

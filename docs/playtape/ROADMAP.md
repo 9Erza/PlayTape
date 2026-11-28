@@ -21,10 +21,13 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 4 | ~~SC-07~~ ✅ PR #81 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; instalator usuwa przy deinstalacji | S | test z katalogiem tymczasowym; wpis w `.iss` |
 | 5 | ~~UX-15a~~ ✅ [PR #82](https://github.com/9Erza/PlayTape/pull/82) | Strona Skróty przy 1280×720: cała prawa kolumna i przycisk „Przywróć” | S | zrzuty 1280 i 1920 bez poziomych przycięć |
 | 6 | ~~REL-08~~ ✅ [PR #83](https://github.com/9Erza/PlayTape/pull/83) | Wersja `0.19.0`, portable i instalator, `verify-package.ps1` PASS | S | paczki w `dist/0.19.0/`, wpis w `STATUS.md` |
+| 6a | ~~UX-17~~ ✅ [PR #84](https://github.com/9Erza/PlayTape/pull/84) | Ekran Gry i stopka z linkami projektu (priorytet właściciela) | M | zrzuty Gry i menu, test adresów |
 | 7 | L-09 | Podgląd po najechaniu na kartę klipu (krótka pętla klatek, bez ffmpeg na każdy hover) | M | zrzut w tourze, brak procesów ffmpeg przy przewijaniu |
 | 8 | A-01d | Wydzielić resztę Studio z `playtape_workspace.cpp` do `frontend/views/studio_view.*` | M | workspace < 3 000 linii, tour bez zmian wizualnych |
 | 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
 | 10 | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX) w katalogu gier | M | testy parserów w `logic/`; log z liczbą tytułów |
+| 11 | UX-18 | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty w 1280 i 1920, nawigacja z klawiatury |
+| 12 | WEB-01 | Karta PlayTape na erza.studio | M | osobny PR w repo Erza Studio, podgląd desktop/mobile |
 
 Czeka na właściciela (nie rób): M6-T (test 0.18.x/0.19 w grze wg `MANUAL_TEST_CHECKLIST.md`), P-01 (FPS w CS2),
 REL-01 (decyzja: repo publiczne), REL-02 (certyfikat), B-01 (DEC-3), C-06 (wymaga testu anti-cheat po PR).

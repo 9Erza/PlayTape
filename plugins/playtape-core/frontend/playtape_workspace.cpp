@@ -48,6 +48,7 @@
 #include "views/clips_view.hpp"
 #include "views/recent_clip_card.hpp"
 #include "views/games_view.hpp"
+#include "views/project_links_button.hpp"
 #include "views/selected_source_card.hpp"
 #include <QCryptographicHash>
 #include <QThread>
@@ -58,7 +59,6 @@
 #include <set>
 #include <map>
 #include "obs_frontend_gateway.hpp"
-#include "../core/playtape_version.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "../core/clip_export_service.hpp"
@@ -1245,11 +1245,9 @@ void PlayTapeWorkspace::setup_nav_rail()
 	connect(m_nav_classic_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_classic_clicked);
 	layout->addWidget(m_nav_classic_btn);
 
-	auto *version_lbl = new QLabel(QString("PlayTape v%1").arg(playtape::version()), m_nav_rail);
-	version_lbl->setToolTip(QString::fromStdString(playtape::full_version_string()));
-	version_lbl->setStyleSheet("color: #8390A5; font-size: 11px; margin-top: 8px; font-weight: 500;");
-	version_lbl->setAlignment(Qt::AlignCenter);
-	layout->addWidget(version_lbl);
+	auto *project_links = new ProjectLinksButton(m_nav_rail);
+	connect(project_links, &ProjectLinksButton::about_requested, this, &PlayTapeWorkspace::on_about_playtape_clicked);
+	layout->addWidget(project_links);
 
 	// Navigation shortcuts for instant view switching (F1: Games, F2: Clips, F3: Studio, F4: Settings, F6: Editor)
 	new QShortcut(QKeySequence(Qt::Key_F1), this, [this]() { switch_tab(WorkspaceTab::Games); });
