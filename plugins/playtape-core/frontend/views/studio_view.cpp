@@ -47,7 +47,11 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	m_profile_combo = new QComboBox(studio_top_bar);
 	m_profile_combo->setMinimumWidth(180);
+	m_profile_combo->setMaximumWidth(420);
+	m_profile_combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
 	connect(m_profile_combo, &QComboBox::currentIndexChanged, this, &StudioView::profile_index_changed);
+	connect(m_profile_combo, &QComboBox::currentIndexChanged, this,
+		[this]() { refresh_profile_tooltip(); });
 	top_bar_layout->addWidget(m_profile_combo);
 
 	m_scene_name_label = new QLabel(tr_text("PlayTape.Studio.SceneNone", "Scena: --"), studio_top_bar);
@@ -386,6 +390,14 @@ void StudioView::set_preview_enabled(bool enabled)
 void StudioView::set_scene_caption(const QString &caption)
 {
 	m_scene_name_label->setText(caption);
+	m_scene_name_label->setToolTip(caption);
+}
+
+void StudioView::refresh_profile_tooltip()
+{
+	const int index = m_profile_combo->currentIndex();
+	const QString full = index >= 0 ? m_profile_combo->itemData(index, Qt::ToolTipRole).toString() : QString();
+	m_profile_combo->setToolTip(full.isEmpty() ? m_profile_combo->currentText() : full);
 }
 
 void StudioView::set_sources_available(bool available)

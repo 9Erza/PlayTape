@@ -2,6 +2,7 @@
 #include <iostream>
 #include <QApplication>
 #include <QAction>
+#include <QComboBox>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QLabel>
@@ -15,6 +16,7 @@
 #include "../core/service_manager.hpp"
 #include "../core/main_thread.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
+#include "../frontend/audio_mixer_card.hpp"
 #include "../frontend/tr_text.hpp"
 #include "../frontend/views/games_view.hpp"
 #include "../frontend/views/project_links_footer.hpp"
@@ -144,6 +146,54 @@ int main(int argc, char *argv[])
 		studio.stretch_source(nullptr);
 		studio.reset_source(nullptr);
 		PT_CHECK(source_actions == 0);
+	}
+
+	// UX-22c / ST-02: compact labels and tooltips keep Studio readable at 1280x720.
+	{
+		playtape::frontend::StudioView studio;
+		const auto check_button = [](QPushButton *btn) {
+			PT_CHECK(btn != nullptr);
+			if (!btn) return;
+			PT_CHECK(btn->text().size() <= 12);
+			PT_CHECK(!btn->toolTip().isEmpty());
+		};
+		check_button(studio.findChild<QPushButton *>("PlayTapeStudioFitBtn"));
+		check_button(studio.findChild<QPushButton *>("PlayTapeStudioCenterBtn"));
+		check_button(studio.findChild<QPushButton *>("PlayTapeStudioStretchBtn"));
+		check_button(studio.findChild<QPushButton *>("PlayTapeStudioResetBtn"));
+
+		const auto check_label = [](QLabel *label, int max_chars, bool needs_tooltip) {
+			PT_CHECK(label != nullptr);
+			if (!label) return;
+			QString plain = label->text();
+			plain.remove("<b>").remove("</b>");
+			PT_CHECK(plain.size() <= max_chars);
+			if (needs_tooltip) PT_CHECK(!label->toolTip().isEmpty());
+		};
+		check_label(studio.findChild<QLabel *>("PlayTapeMixerGameTitle"), 12, false);
+		check_label(studio.findChild<QLabel *>("PlayTapeMixerMicTitle"), 12, false);
+		check_label(studio.findChild<QLabel *>("PlayTapeMixerSystemTitle"), 12, false);
+		check_label(studio.findChild<QLabel *>("PlayTapeMixerGameStatus"), 10, true);
+		check_label(studio.findChild<QLabel *>("PlayTapeMixerMicStatus"), 10, true);
+		check_label(studio.findChild<QLabel *>("PlayTapeMixerSystemStatus"), 10, true);
+
+		// A long profile keeps the full name in the tooltip, not in the clipped combo text.
+		auto *combo = studio.profile_combo();
+		combo->addItem(QStringLiteral("Counter-Strike 2"), QStringLiteral("cs2"));
+		combo->setItemData(0, QStringLiteral("Counter-Strike 2 (PlayTape - Counter-Strike 2)"),
+				   Qt::ToolTipRole);
+		combo->setCurrentIndex(0);
+		studio.refresh_profile_tooltip();
+		PT_CHECK(combo->toolTip() == QStringLiteral("Counter-Strike 2 (PlayTape - Counter-Strike 2)"));
+
+		// UX-22c: meters run only while Studio is on screen, and stop when hidden.
+		PT_CHECK(!studio.audio_mixer()->meter_updates_active());
+		studio.show();
+		QCoreApplication::processEvents();
+		PT_CHECK(studio.audio_mixer()->meter_updates_active());
+		studio.hide();
+		QCoreApplication::processEvents();
+		PT_CHECK(!studio.audio_mixer()->meter_updates_active());
 	}
 
 	// UX-17: project destinations and About are available without a network request.

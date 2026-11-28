@@ -38,6 +38,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	trans_grid->setSpacing(6);
 
 	m_fit_btn = new QPushButton(tr_text("PlayTape.Studio.FitToScreen", "Dopasuj"), this);
+	m_fit_btn->setObjectName("PlayTapeStudioFitBtn");
 	m_fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
 	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_fit_btn->setMinimumHeight(32);
@@ -46,6 +47,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	trans_grid->addWidget(m_fit_btn, 0, 0);
 
 	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Wyśrodkuj"), this);
+	m_center_btn->setObjectName("PlayTapeStudioCenterBtn");
 	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
 	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_center_btn->setMinimumHeight(32);
@@ -54,6 +56,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	trans_grid->addWidget(m_center_btn, 0, 1);
 
 	m_stretch_btn = new QPushButton(tr_text("PlayTape.Studio.StretchToScreen", "Rozciągnij"), this);
+	m_stretch_btn->setObjectName("PlayTapeStudioStretchBtn");
 	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
 	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_stretch_btn->setMinimumHeight(32);
@@ -63,6 +66,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	trans_grid->addWidget(m_stretch_btn, 1, 0);
 
 	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Resetuj"), this);
+	m_reset_btn->setObjectName("PlayTapeStudioResetBtn");
 	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
 	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_reset_btn->setMinimumHeight(32);

@@ -29,6 +29,7 @@ public:
 	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
 	QListWidget *sources_list() const { return m_sources_list; }
 	QComboBox *profile_combo() const { return m_profile_combo; }
+	void refresh_profile_tooltip();
 	void set_canvas_hint_visible(bool visible);
 	void set_preview_enabled(bool enabled);
 	void set_scene_caption(const QString &caption);

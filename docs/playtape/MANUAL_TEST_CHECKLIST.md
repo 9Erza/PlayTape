@@ -209,3 +209,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Podlacz/odlacz mikrofon: stan urzadzenia odswieza sie po ponownym otwarciu Ustawien; brak urzadzenia nie wywala strony.
 - [ ] Skroty: wpisz skrot zajety przez inna akcje -> widoczny konflikt przed zapisem; 'Wyczysc' usuwa przypisanie, 'Domyslny' przywraca.
 - [ ] Kreator: przerwij w polowie (X) i uruchom ponownie -> wczesniejsze ustawienia nie sa tracone; po 'Gotowe' pierwszy klip da sie zapisac.
+
+## UX-22c + ST-01/ST-02 - Studio (2026-11-28)
+- [ ] 1280x720 i 1920x1080: etykiety Dopasuj / Wysrodkuj / Rozciagnij / Resetuj oraz Gra / Mikrofon / System / Wyl. sa w calosci widoczne, a podpowiedzi pokazuja pelny stan kanalu.
+- [ ] W pustej scenie kliknij kafelek + Tekst: powstaje zrodlo tekstowe z napisem PlayTape (dziala dla text_gdiplus_v3/v2/v1).
+- [ ] Zmien nazwe zrodla na ta sama (albo same spacje) i zatwierdz: scena nie jest zapisywana, nazwa zostaje bez zmian.
+- [ ] Zmien nazwe na inna; sprawdz fokus, zaznaczenie, blokade, kolejnosc warstw i ponowne otwarcie profilu.
+- [ ] Przejdz na inna zakladke na 2 min: mikser nie odswieza wskaznikow w tle; po powrocie do Studio wskazniki dzialaja.
