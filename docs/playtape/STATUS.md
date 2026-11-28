@@ -60,6 +60,10 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01b · PR #53 · strona Ustawienia → Nagrywanie: ~40 napisów (etykiety, pozycje combo, komunikaty,
+  okno restartu bufora) przez `tr_text`, klucze `PlayTape.Rec.*` EN/PL · skompilowane: **tak**, testy 0 FAIL,
+  `check-locale` OK, `--ui-tour` OK (polski wygląd bez zmian) · test właściciela: wersja angielska **NOT TESTED**
+
 - 2026-11-28 · I-01a · PR #52 · biblioteka klipów: ~35 napisów przez `tr_text` (wykorzystane istniejące, wcześniej nieużywane
   klucze `PlayTape.Clips.*` + nowe EN/PL); pusty stan pokazywał na sztywno „(Alt+0)” — teraz prawdziwy skrót zapisu
   lub wersja bez skrótu · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK, `--ui-tour` OK · test właściciela:
