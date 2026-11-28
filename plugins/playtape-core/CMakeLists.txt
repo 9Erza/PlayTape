@@ -168,6 +168,8 @@ target_sources(
     frontend/views/studio_scene_dialog.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
+    frontend/output_error_text.hpp
+    frontend/output_error_text.cpp
     frontend/ui_tour.hpp
     frontend/ui_tour.cpp
     frontend/overlay_toast.hpp

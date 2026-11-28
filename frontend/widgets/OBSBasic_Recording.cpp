@@ -125,7 +125,7 @@ void OBSBasic::StartRecording()
 	}
 
 	if (!IsFFmpegOutputToURL() && LowDiskSpace()) {
-		DiskSpaceMessage();
+		DiskSpaceMessage(false, true);
 		return;
 	}
 
@@ -191,42 +191,44 @@ void OBSBasic::RecordingStop(int code, QString last_error)
 
 	blog(LOG_INFO, RECORDING_STOP);
 
-	if (code == OBS_OUTPUT_UNSUPPORTED && isVisible()) {
-		OBSMessageBox::critical(this, QTStr("Output.RecordFail.Title"), QTStr("Output.RecordFail.Unsupported"));
+	if (code != OBS_OUTPUT_SUCCESS && !ReportPlayTapeOutputError(false, false, code, last_error)) {
+		if (code == OBS_OUTPUT_UNSUPPORTED && isVisible()) {
+			OBSMessageBox::critical(this, QTStr("Output.RecordFail.Title"), QTStr("Output.RecordFail.Unsupported"));
 
-	} else if (code == OBS_OUTPUT_ENCODE_ERROR && isVisible()) {
-		QString msg = last_error.isEmpty()
-				      ? QTStr("Output.RecordError.EncodeErrorMsg")
-				      : QTStr("Output.RecordError.EncodeErrorMsg.LastError").arg(last_error);
-		OBSMessageBox::warning(this, QTStr("Output.RecordError.Title"), msg);
+		} else if (code == OBS_OUTPUT_ENCODE_ERROR && isVisible()) {
+			QString msg = last_error.isEmpty()
+					      ? QTStr("Output.RecordError.EncodeErrorMsg")
+					      : QTStr("Output.RecordError.EncodeErrorMsg.LastError").arg(last_error);
+			OBSMessageBox::warning(this, QTStr("Output.RecordError.Title"), msg);
 
-	} else if (code == OBS_OUTPUT_NO_SPACE && isVisible()) {
-		OBSMessageBox::warning(this, QTStr("Output.RecordNoSpace.Title"), QTStr("Output.RecordNoSpace.Msg"));
+		} else if (code == OBS_OUTPUT_NO_SPACE && isVisible()) {
+			OBSMessageBox::warning(this, QTStr("Output.RecordNoSpace.Title"), QTStr("Output.RecordNoSpace.Msg"));
 
-	} else if (code != OBS_OUTPUT_SUCCESS && isVisible()) {
+		} else if (code != OBS_OUTPUT_SUCCESS && isVisible()) {
 
-		const char *errorDescription;
-		DStr errorMessage;
-		bool use_last_error = true;
+			const char *errorDescription;
+			DStr errorMessage;
+			bool use_last_error = true;
 
-		errorDescription = Str("Output.RecordError.Msg");
+			errorDescription = Str("Output.RecordError.Msg");
 
-		if (use_last_error && !last_error.isEmpty()) {
-			dstr_printf(errorMessage, "%s<br><br>%s", errorDescription, QT_TO_UTF8(last_error));
-		} else {
-			dstr_copy(errorMessage, errorDescription);
+			if (use_last_error && !last_error.isEmpty()) {
+				dstr_printf(errorMessage, "%s<br><br>%s", errorDescription, QT_TO_UTF8(last_error));
+			} else {
+				dstr_copy(errorMessage, errorDescription);
+			}
+
+			OBSMessageBox::critical(this, QTStr("Output.RecordError.Title"), QT_UTF8(errorMessage));
+
+		} else if (code == OBS_OUTPUT_UNSUPPORTED && !isVisible()) {
+			SysTrayNotify(QTStr("Output.RecordFail.Unsupported"), QSystemTrayIcon::Warning);
+
+		} else if (code == OBS_OUTPUT_NO_SPACE && !isVisible()) {
+			SysTrayNotify(QTStr("Output.RecordNoSpace.Msg"), QSystemTrayIcon::Warning);
+
+		} else if (code != OBS_OUTPUT_SUCCESS && !isVisible()) {
+			SysTrayNotify(QTStr("Output.RecordError.Msg"), QSystemTrayIcon::Warning);
 		}
-
-		OBSMessageBox::critical(this, QTStr("Output.RecordError.Title"), QT_UTF8(errorMessage));
-
-	} else if (code == OBS_OUTPUT_UNSUPPORTED && !isVisible()) {
-		SysTrayNotify(QTStr("Output.RecordFail.Unsupported"), QSystemTrayIcon::Warning);
-
-	} else if (code == OBS_OUTPUT_NO_SPACE && !isVisible()) {
-		SysTrayNotify(QTStr("Output.RecordNoSpace.Msg"), QSystemTrayIcon::Warning);
-
-	} else if (code != OBS_OUTPUT_SUCCESS && !isVisible()) {
-		SysTrayNotify(QTStr("Output.RecordError.Msg"), QSystemTrayIcon::Warning);
 	} else if (code == OBS_OUTPUT_SUCCESS) {
 		if (outputHandler) {
 			std::string path = outputHandler->lastRecordingPath;
@@ -395,11 +397,15 @@ void OBSBasic::UpdateIsRecordingPausable()
 #define MBYTES_LEFT_STOP_REC 50ULL
 #define MAX_BYTES_LEFT (MBYTES_LEFT_STOP_REC * MBYTE)
 
-void OBSBasic::DiskSpaceMessage()
+bool OBSBasic::DiskSpaceMessage(bool replay, bool starting)
 {
 	blog(LOG_ERROR, "Recording stopped because of low disk space");
 
+	if (ReportPlayTapeOutputError(replay, starting, OBS_OUTPUT_NO_SPACE)) {
+		return true;
+	}
 	OBSMessageBox::critical(this, QTStr("Output.RecordNoSpace.Title"), QTStr("Output.RecordNoSpace.Msg"));
+	return false;
 }
 
 bool OBSBasic::LowDiskSpace()

@@ -771,6 +771,14 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 - **Akceptacja:** niedostępna scena nie powoduje zapisu ani odświeżenia listy, a błąd jest widoczny
   w Studio. Dodanie działającego źródła zachowuje dotychczasową pozycję i domyślne ustawienia.
 
+### UX-14d · Komunikaty o błędach nagrywania i bufora
+`P1` · `S` · część UX-14
+- W nowoczesnym interfejsie błąd wyjścia pokazuje się w pasku PlayTape z akcją do Nagrywania
+  lub Diagnostyki. Gdy okno jest schowane, działa powiadomienie w zasobniku zgodnie z ustawieniami.
+- Rozróżnij start, przerwanie, zły folder, brak miejsca i błąd kodowania. Zachowaj szczegóły w logu
+  oraz dotychczasowe komunikaty w Classic. Odmowa startu ma wyprowadzić bufor ze stanu uruchamiania.
+- **Akceptacja:** test składania komunikatów, zrzuty paska w dwóch rozmiarach, kroki do testu na żywo.
+
 ### UX-15 · Skalowanie DPI i klawiatura
 `P2` · `M` · zależności: A-01e
 - Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny

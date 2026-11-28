@@ -1,5 +1,6 @@
 #include "playtape_workspace.hpp"
 #include "frontend/replay_status_text.hpp"
+#include "frontend/output_error_text.hpp"
 #include "frontend/ui_tour.hpp"
 #include "frontend/overlay_toast.hpp"
 #include "frontend/first_run_wizard.hpp"
@@ -79,6 +80,7 @@
 #include <util/config-file.h>
 
 #include <QMainWindow>
+#include <QSystemTrayIcon>
 #include <QDockWidget>
 #include <QMenuBar>
 #include <QStatusBar>
@@ -969,6 +971,7 @@ void PlayTapeWorkspace::setup_ui()
 	notif_layout->setSpacing(12);
 
 	m_notification_label = new QLabel(m_notification_banner);
+	m_notification_label->setWordWrap(true);
 	m_notification_label->setStyleSheet("color: #6ee7b7; font-weight: 600; font-size: 12px;");
 	notif_layout->addWidget(m_notification_label, 1);
 
@@ -2421,11 +2424,8 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 			// If Action::StartAnyway, proceed to start replay
 		}
 
-		bool started = rc.start_replay(ReplayOwnership::PlayTapeManual);
-		if (started) {
-			show_notification(tr_text("PlayTape.Notif.ReplayStarted", "Uruchomiono bufor Replay."));
-		} else {
-			show_notification(tr_text("PlayTape.Notif.ReplayStartFailed", "Nie udało się uruchomić bufora Replay. Sprawdź konfigurację."), true);
+		if (!rc.start_replay(ReplayOwnership::PlayTapeManual)) {
+			show_output_error(true, true, OBS_OUTPUT_ERROR);
 		}
 	}
 	update_replay_status_ui();
@@ -2797,6 +2797,32 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 
 	update_window_title();
 }
+void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)
+{
+	const QString message = output_error_text(replay, starting, code);
+	if (message.isEmpty()) {
+		return;
+	}
+
+	const bool repeated = !m_notification_banner->isHidden() && m_notification_label->text() == message;
+	const bool settings_relevant = code == OBS_OUTPUT_BAD_PATH || code == OBS_OUTPUT_NO_SPACE ||
+				       code == OBS_OUTPUT_UNSUPPORTED || code == OBS_OUTPUT_ENCODE_ERROR;
+	const QString action_text = settings_relevant ? tr_text("PlayTape.Output.OpenRecording", "Ustawienia nagrywania")
+						      : tr_text("PlayTape.Output.OpenDiagnostics", "Diagnostyka");
+	show_notification(message, true, action_text, [this, settings_relevant]() {
+		switch_tab(WorkspaceTab::Settings);
+		m_settings_nav_list->setCurrentRow(settings_relevant ? 0 : 5);
+	});
+	m_notification_timer->stop(); // Keep the recovery action available on return from the tray.
+
+	const auto &config = Config::instance().data();
+	auto *tray = TrayManager::instance().tray_icon();
+	if (!repeated && (!window()->isVisible() || window()->isMinimized()) &&
+	    config.notifications_enabled && config.notify_on_errors && tray && tray->isVisible()) {
+		tray->showMessage(QStringLiteral("PlayTape"), message, QSystemTrayIcon::Warning, 6000);
+	}
+}
+
 void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, const QString &action_text, std::function<void()> action)
 {
 	if (!m_notification_banner || !m_notification_label) return;

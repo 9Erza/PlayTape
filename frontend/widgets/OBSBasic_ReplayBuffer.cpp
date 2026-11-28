@@ -82,12 +82,16 @@ void OBSBasic::StartReplayBuffer()
 	}
 
 	if (!OutputPathValid()) {
-		OutputPathInvalidMessage();
+		if (OutputPathInvalidMessage(true)) {
+			OnEvent(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		}
 		return;
 	}
 
 	if (LowDiskSpace()) {
-		DiskSpaceMessage();
+		if (DiskSpaceMessage(true, true)) {
+			OnEvent(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		}
 		return;
 	}
 
@@ -209,23 +213,26 @@ void OBSBasic::ReplayBufferStop(int code)
 
 	blog(LOG_INFO, REPLAY_BUFFER_STOP);
 
-	if (code == OBS_OUTPUT_UNSUPPORTED && isVisible()) {
-		OBSMessageBox::critical(this, QTStr("Output.RecordFail.Title"), QTStr("Output.RecordFail.Unsupported"));
+	if (code != OBS_OUTPUT_SUCCESS &&
+	    !ReportPlayTapeOutputError(true, false, code, QT_UTF8(obs_output_get_last_error(outputHandler->replayBuffer)))) {
+		if (code == OBS_OUTPUT_UNSUPPORTED && isVisible()) {
+			OBSMessageBox::critical(this, QTStr("Output.RecordFail.Title"), QTStr("Output.RecordFail.Unsupported"));
 
-	} else if (code == OBS_OUTPUT_NO_SPACE && isVisible()) {
-		OBSMessageBox::warning(this, QTStr("Output.RecordNoSpace.Title"), QTStr("Output.RecordNoSpace.Msg"));
+		} else if (code == OBS_OUTPUT_NO_SPACE && isVisible()) {
+			OBSMessageBox::warning(this, QTStr("Output.RecordNoSpace.Title"), QTStr("Output.RecordNoSpace.Msg"));
 
-	} else if (code != OBS_OUTPUT_SUCCESS && isVisible()) {
-		OBSMessageBox::critical(this, QTStr("Output.RecordError.Title"), QTStr("Output.RecordError.Msg"));
+		} else if (code != OBS_OUTPUT_SUCCESS && isVisible()) {
+			OBSMessageBox::critical(this, QTStr("Output.RecordError.Title"), QTStr("Output.RecordError.Msg"));
 
-	} else if (code == OBS_OUTPUT_UNSUPPORTED && !isVisible()) {
-		SysTrayNotify(QTStr("Output.RecordFail.Unsupported"), QSystemTrayIcon::Warning);
+		} else if (code == OBS_OUTPUT_UNSUPPORTED && !isVisible()) {
+			SysTrayNotify(QTStr("Output.RecordFail.Unsupported"), QSystemTrayIcon::Warning);
 
-	} else if (code == OBS_OUTPUT_NO_SPACE && !isVisible()) {
-		SysTrayNotify(QTStr("Output.RecordNoSpace.Msg"), QSystemTrayIcon::Warning);
+		} else if (code == OBS_OUTPUT_NO_SPACE && !isVisible()) {
+			SysTrayNotify(QTStr("Output.RecordNoSpace.Msg"), QSystemTrayIcon::Warning);
 
-	} else if (code != OBS_OUTPUT_SUCCESS && !isVisible()) {
-		SysTrayNotify(QTStr("Output.RecordError.Msg"), QSystemTrayIcon::Warning);
+		} else if (code != OBS_OUTPUT_SUCCESS && !isVisible()) {
+			SysTrayNotify(QTStr("Output.RecordError.Msg"), QSystemTrayIcon::Warning);
+		}
 	}
 
 	OnEvent(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);

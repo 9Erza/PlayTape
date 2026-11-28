@@ -18,6 +18,8 @@
 #include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
 
+#include <obs-defs.h>
+
 #include <QComboBox>
 #include <QDialog>
 #include <QPushButton>
@@ -286,6 +288,14 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 						 }
 					 }
 				 }});
+	// UX-14d: exercise the same notification slot without starting a capture or filling the drive.
+	state->steps.push_back({"replay-output-error", [ws]() {
+					if (!ws) return;
+					ws->switch_tab(WorkspaceTab::Games);
+					ws->show_output_error(true, true, OBS_OUTPUT_BAD_PATH);
+				}, 400, [ws]() {
+					if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
+				}});
 	state->steps.push_back({"editor", [ws]() {
 					if (!ws) return;
 					auto clips = core::ClipIndexManager::instance().get_all_clips();
