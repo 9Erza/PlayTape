@@ -4,6 +4,7 @@
 
 #include <QFrame>
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -35,6 +36,9 @@ private:
 	QComboBox *m_update_channel_combo = nullptr;
 	QPushButton *m_check_updates_btn = nullptr;
 	QPushButton *m_apply_update_btn = nullptr;
+	QCheckBox *m_update_on_start_check = nullptr;
+	QString m_release_url;
+	void show_release_check_result(int result, const QString &version, const QString &url, const QString &message);
 	QLabel *m_update_status_lbl = nullptr;
 	QLabel *m_diag_game_lbl = nullptr;
 	QLabel *m_diag_source_lbl = nullptr;

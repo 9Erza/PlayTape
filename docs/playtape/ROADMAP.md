@@ -136,7 +136,8 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ ❓ | REL-01 | Repo publiczne / dostępność źródeł (GPL) | P1 | — | DEC-5 |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
 | ✅ | REL-03 | GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`) (PR #17; składnia PowerShell OK) | P1 | M | E-03 |
-| ⬜ | REL-04 | Aktualizacje opt-in „tylko powiadomienie” (DEC-6; usunąć atrapę podpisów) | P0* | M | DEC-6 |
+| 🧪 | REL-04 | Aktualizacje opt-in „tylko powiadomienie” przez GitHub Releases (PR #42; parser testowany, zapytanie sieciowe NOT TESTED — repo prywatne → 404) | P0* | M | DEC-6 |
+| ⬜ | REL-04b | Usunąć martwy kod instalatora aktualizacji i atrapę weryfikacji podpisów (`update_manager` apply/rollback, `verify_package_authenticity`) | P1 | S | REL-04 |
 | 🧪 | REL-05 | README + strona „Prywatność” (PR #18; zrzuty ekranu i przewodnik PL/EN do uzupełnienia) | P2 | S | UX-03..06 |
 | 🧪 | REL-06 | Dokumentacja zgodna z kodem (ARCHITECTURE/DEVELOPMENT, PR #18; zrzuty ekranu do uzupełnienia) | P2 | M | A-01 |
 | ✅ | REL-07 | Propozycja trybu awaryjnego po 2 awariach (`SAFE_MODE_PROPOSAL.md`, PR #18) | P3 | S | — |

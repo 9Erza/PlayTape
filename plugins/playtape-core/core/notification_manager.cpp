@@ -127,6 +127,27 @@ void NotificationManager::request_saved_toast(const std::string &game_title, int
 	emit toast_requested(text);
 }
 
+void NotificationManager::notify_update_available(const std::string &version, const std::string &url)
+{
+	if (m_test_mode) {
+		return;
+	}
+	m_last_notification_type = "update_available";
+	m_last_saved_clip_path = url; // click target (see PlayTapeWorkspace::on_notification_clicked)
+	if (m_tray_icon && m_tray_icon->isVisible()) {
+		const char *title = obs_module_text("PlayTape.Update.NotifyTitle");
+		const char *body = obs_module_text("PlayTape.Update.NotifyBody");
+		m_tray_icon->showMessage(
+			QString::fromUtf8((title && std::string(title) != "PlayTape.Update.NotifyTitle") ? title
+													 : "PlayTape — dostępna aktualizacja"),
+			QString::fromUtf8((body && std::string(body) != "PlayTape.Update.NotifyBody")
+						  ? body
+						  : "Wersja %1 jest dostępna. Kliknij, aby otworzyć stronę wydania.")
+				.arg(QString::fromStdString(version)),
+			QSystemTrayIcon::Information, 8000);
+	}
+}
+
 void NotificationManager::session_started(const std::string &game_name)
 {
 	if (game_name == m_session_game) {
