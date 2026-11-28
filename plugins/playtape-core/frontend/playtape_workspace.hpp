@@ -129,7 +129,6 @@ private slots:
 	void on_preview_toggle_clicked();
 	void on_auto_replay_toggle_clicked();
 	void on_settings_category_changed(int index);
-	void on_add_quick_source(const QString &id, const QString &name);
 
 	// Profile Slots
 	void on_profile_combo_changed(int index);
@@ -146,17 +145,6 @@ private slots:
 	void on_source_toggle_lock_clicked();
 	void on_source_order_up_clicked();
 	void on_source_order_down_clicked();
-	void on_source_add_menu_requested();
-	void on_source_remove_clicked();
-	void on_source_rename_clicked();
-	void on_source_properties_clicked();
-	void on_source_filters_clicked();
-
-	// Transform Slots
-	void on_transform_fit_clicked();
-	void on_transform_center_clicked();
-	void on_transform_stretch_clicked();
-	void on_transform_reset_clicked();
 
 	void on_clips_open_folder_clicked();
 	void on_clips_refresh_clicked();
@@ -203,6 +191,7 @@ private:
 	void resizeEvent(QResizeEvent *event) override;
 	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
+	obs_sceneitem_t *selected_scene_item() const;
 	obs_sceneitem_t *get_active_or_selected_scene_item() const;
 	int count_video_sources();
 
