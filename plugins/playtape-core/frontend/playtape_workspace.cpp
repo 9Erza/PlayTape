@@ -1095,16 +1095,20 @@ void PlayTapeWorkspace::setup_header()
 	// Active Game Pill
 	m_game_status_pill = new QLabel(tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"), m_header_frame);
 	m_game_status_pill->setProperty("class", "PlayTapePill");
-	layout->addWidget(m_game_status_pill);
+	m_game_status_pill->setFixedHeight(28);
+	m_game_status_pill->setVisible(false); // UX-11: shown only while a game runs
+	layout->addWidget(m_game_status_pill, 0, Qt::AlignVCenter);
 
 	// Replay Buffer Pill
 	m_replay_status_pill = new QLabel(tr_text("PlayTape.Header.StatusReady", "Replay: Gotowy"), m_header_frame);
 	m_replay_status_pill->setProperty("class", "PlayTapePill");
-	layout->addWidget(m_replay_status_pill);
+	m_replay_status_pill->setFixedHeight(28);
+	layout->addWidget(m_replay_status_pill, 0, Qt::AlignVCenter);
 
 	// Hotkey Badge
 	m_header_hotkey_badge = new QLabel(m_header_frame);
 	m_header_hotkey_badge->setProperty("class", "PlayTapeHotkeyBadge");
+	m_header_hotkey_badge->setVisible(false); // UX-11: the hotkey is already on the save button
 	m_header_hotkey_badge->setToolTip(tr_text("PlayTape.Ws.HotkeyBadgeTip", "Globalny skrót klawiszowy zapisu powtórki"));
 	layout->addWidget(m_header_hotkey_badge);
 
@@ -1995,13 +1999,15 @@ void PlayTapeWorkspace::update_game_status_ui()
 	if (session.has_active_game()) {
 		QString title = QString::fromStdString(
 			session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
+		m_game_status_pill->setVisible(true);
 		m_game_status_pill->setText("●  " + title);
 		m_game_status_pill->setStyleSheet(
-			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 	} else {
+		m_game_status_pill->setVisible(false);
 		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
 		m_game_status_pill->setStyleSheet(
-			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 	}
 
 	auto active_p = ServiceManager::instance().profile_manager().active_profile();
@@ -2106,7 +2112,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 	case ReplayState::Buffering:
 		m_replay_status_pill->setText("●  " + replay_status_short(current_replay_status_kind(state)));
 		m_replay_status_pill->setStyleSheet(
-			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 		m_save_replay_btn->setEnabled(true);
 		if (m_toggle_replay_btn) {
 			m_toggle_replay_btn->setEnabled(true);
@@ -2119,7 +2125,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 	case ReplayState::Saving:
 		m_replay_status_pill->setText("●  " + replay_status_short(current_replay_status_kind(state)));
 		m_replay_status_pill->setStyleSheet(
-			"background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;");
+			"background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 		m_save_replay_btn->setEnabled(false);
 		if (m_toggle_replay_btn) m_toggle_replay_btn->setEnabled(false);
 		break;
@@ -2128,7 +2134,7 @@ void PlayTapeWorkspace::update_replay_status_ui()
 	default:
 		m_replay_status_pill->setText("○  " + replay_status_short(current_replay_status_kind(state)));
 		m_replay_status_pill->setStyleSheet(
-			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 		m_save_replay_btn->setEnabled(false);
 		if (m_toggle_replay_btn) {
 			m_toggle_replay_btn->setEnabled(true);
@@ -3289,7 +3295,6 @@ void PlayTapeWorkspace::update_hotkey_labels()
 
 	if (m_header_hotkey_badge) {
 		m_header_hotkey_badge->setText(key_text);
-		m_header_hotkey_badge->setVisible(!key_text.isEmpty());
 	}
 
 	if (m_games_view_page) {
@@ -3350,13 +3355,15 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 	QString hk_str = QString::fromStdString(hk);
 
 	if (active_game) {
+		m_game_status_pill->setVisible(true);
 		m_game_status_pill->setText("●  " + game_title);
 		m_game_status_pill->setStyleSheet(
-			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;");
+			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 	} else {
+		m_game_status_pill->setVisible(false);
 		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
 		m_game_status_pill->setStyleSheet(
-			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;");
+			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
 	}
 
 	QString cap_text;
@@ -3395,7 +3402,6 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 
 	if (m_header_hotkey_badge) {
 		m_header_hotkey_badge->setText(hk_str);
-		m_header_hotkey_badge->setVisible(!hk_str.isEmpty());
 	}
 	if (m_save_replay_btn) {
 		m_save_replay_btn->setText(hk_str.isEmpty() ? QString(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"))

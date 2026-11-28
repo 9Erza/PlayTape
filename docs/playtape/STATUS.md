@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-11 · PR #60 · nagłówek: pigułki stanu miały inline'owe style bez zaokrągleń i paddingu, przez co były
+  wysokimi prostokątami na całą wysokość paska — teraz 28 px, wyśrodkowane, z zachowanym kształtem we wszystkich stanach;
+  pigułka gry widoczna tylko gdy gra działa; osobna odznaka skrótu ukryta (skrót jest na przycisku „Zapisz powtórkę”) ·
+  skompilowane: **tak**, testy 0 FAIL, `--ui-tour` OK, zrzut `screenshots/2026-11-28_header_ux11.png` · test
+  właściciela: nagłówek w trakcie gry **NOT TESTED**
+
 - 2026-11-28 · I-01g · PR #59 · powiadomienia w zasobniku (zapis, Smart Clip, błąd, mało miejsca, utrata przechwytywania)
   przez `tr_text` zamiast `tr()` (`PlayTape.Notif.*` EN/PL) · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK
 
