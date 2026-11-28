@@ -6,6 +6,7 @@
 #include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
+#include "playtape/logic/export_recovery.hpp"
 #include "playtape/logic/filmstrip.hpp"
 #include "playtape/logic/timeline_view.hpp"
 #include "playtape/logic/library_cleanup.hpp"
@@ -609,6 +610,66 @@ static void test_studio_source()
 	std::cout << "[PASS] logic: studio text tiles and unchanged rename (ST-01)" << std::endl;
 }
 
+static void test_export_recovery()
+{
+	ExportFailureContext ctx;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::ProcessError);
+
+	ctx.source_exists = false;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::SourceMissing);
+	PT_CHECK(export_failure_is_retryable(ExportFailureKind::SourceMissing));
+
+	ctx = {};
+	ctx.source_readable = false;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::SourceUnreadable);
+	PT_CHECK(export_failure_is_retryable(ExportFailureKind::SourceUnreadable));
+
+	ctx = {};
+	ctx.range_valid = false;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::InvalidRange);
+	PT_CHECK(!export_failure_is_retryable(ExportFailureKind::InvalidRange));
+
+	ctx = {};
+	ctx.destination_writable = false;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::DestinationUnwritable);
+	PT_CHECK(export_failure_is_retryable(ExportFailureKind::DestinationUnwritable));
+
+	ctx = {};
+	ctx.required_bytes = 1000;
+	ctx.available_bytes = 999;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::DiskFull);
+	ctx.available_bytes = 1000;
+	PT_CHECK(classify_export_failure(ctx) != ExportFailureKind::DiskFull);
+
+	ctx = {};
+	ctx.encoder_available = false;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::EncoderUnavailable);
+	PT_CHECK(export_failure_needs_software_fallback(ExportFailureKind::EncoderUnavailable));
+
+	PT_CHECK(export_failure_from_stderr("No space left on device") == ExportFailureKind::DiskFull);
+	PT_CHECK(export_failure_from_stderr("Permission denied") == ExportFailureKind::DestinationUnwritable);
+	PT_CHECK(export_failure_from_stderr("Unknown encoder 'h264_nvenc'") ==
+		 ExportFailureKind::EncoderUnavailable);
+	PT_CHECK(export_failure_from_stderr("could not open input") == ExportFailureKind::SourceUnreadable);
+	PT_CHECK(export_failure_from_stderr("some random error") == ExportFailureKind::None);
+
+	ctx = {};
+	ctx.output_empty = true;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::EmptyOutput);
+
+	ctx = {};
+	ctx.cancelled = true;
+	PT_CHECK(classify_export_failure(ctx) == ExportFailureKind::Cancelled);
+	PT_CHECK(!export_failure_is_retryable(ExportFailureKind::Cancelled));
+
+	// 60 s at 12 Mbps + 192 kbps ≈ 91 MB, plus 10% and 8 MB headroom.
+	const uint64_t encoded = export_required_bytes(0, 60000, 0, 60000, 12000, 192, false);
+	PT_CHECK(encoded > 90ULL * 1024 * 1024 && encoded < 110ULL * 1024 * 1024);
+	const uint64_t copy = export_required_bytes(1000, 10000, 0, 5000, 0, 0, true);
+	PT_CHECK(copy >= 8ULL * 1024 * 1024 + 500 && copy < 8ULL * 1024 * 1024 + 700);
+	std::cout << "[PASS] logic: export failure classification and retry rules (UX-26)" << std::endl;
+}
+
 int main()
 {
 	test_vdf_parser();
@@ -627,6 +688,7 @@ int main()
 	test_session_summary();
 	test_quality_preset();
 	test_studio_source();
+	test_export_recovery();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;
