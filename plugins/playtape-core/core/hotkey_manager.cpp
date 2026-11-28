@@ -2,6 +2,7 @@
 #include "logger.hpp"
 #include "config.hpp"
 #include "replay_controller.hpp"
+#include "notification_manager.hpp"
 #include "audio_manager.hpp"
 #include "diagnostics_service.hpp"
 #include "main_thread.hpp"
@@ -136,6 +137,17 @@ void HotkeyManager::init_definitions()
 		"Zapisz krótki klip (ostatnie sekundy)",
 		"Shift+F8",
 		"Shift+F8",
+		OBS_INVALID_HOTKEY_ID,
+		false
+	});
+
+	definitions_.push_back({
+		PlayTapeHotkeyId::MarkMoment,
+		"MarkMoment",
+		"PlayTape.MarkMoment",
+		"Oznacz moment (znacznik w następnym klipie)",
+		"Ctrl+F8",
+		"Ctrl+F8",
 		OBS_INVALID_HOTKEY_ID,
 		false
 	});
@@ -374,6 +386,14 @@ void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 		if (pressed) {
 			Logger::info("[Hotkey] Triggered: SaveShortReplay");
 			ReplayController::instance().request_short_save(Config::instance().data().short_clip_seconds);
+		}
+		break;
+
+	case PlayTapeHotkeyId::MarkMoment:
+		if (pressed) {
+			Logger::info("[Hotkey] Triggered: MarkMoment");
+			ReplayController::instance().mark_moment();
+			NotificationManager::instance().request_marked_toast();
 		}
 		break;
 

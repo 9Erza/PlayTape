@@ -9,6 +9,7 @@
 #include "playtape/logic/filmstrip.hpp"
 #include "playtape/logic/timeline_view.hpp"
 #include "playtape/logic/library_cleanup.hpp"
+#include "playtape/logic/bookmarks.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/grid_layout.hpp"
@@ -535,6 +536,27 @@ static void test_session_summary()
 		PT_CHECK(plan.still_over);
 		PT_CHECK(gigabytes_to_bytes(0) == 0 && gigabytes_to_bytes(2) == 2048 * MB);
 		std::cout << "[PASS] logic: library size limit picks the oldest non-favorites (UX-07b)" << std::endl;
+	}
+
+	{
+		BookmarkLog log;
+		const int64_t t0 = 1'000'000;
+		log.add(t0 + 10'000);  // 50 s before the save
+		log.add(t0 + 52'000);  // 8 s before the save
+		log.add(t0 + 70'000);  // after the save: ignored
+		const int64_t save = t0 + 60'000;
+		PT_CHECK(log.seconds_before_end(save, 120.0) > 7.9 && log.seconds_before_end(save, 120.0) < 8.1);
+		// A 5 s clip contains no mark; a 30 s clip contains the 8 s one.
+		PT_CHECK(log.seconds_before_end(save, 5.0) < 0.0);
+		PT_CHECK(marker_offset_in_clip(8.0, 30.0) > 21.9 && marker_offset_in_clip(8.0, 30.0) < 22.1);
+		PT_CHECK(marker_offset_in_clip(8.0, 5.0) < 0.0);
+		PT_CHECK(marker_offset_in_clip(-1.0, 30.0) < 0.0);
+		// Marks older than the buffer are dropped (privacy), future ones too.
+		log.prune(save, 30'000);
+		PT_CHECK(log.size() == 1);
+		log.clear();
+		PT_CHECK(log.seconds_before_end(save, 120.0) < 0.0);
+		std::cout << "[PASS] logic: moment bookmarks map to a position in the clip (UX-13)" << std::endl;
 	}
 }
 

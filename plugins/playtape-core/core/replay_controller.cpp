@@ -434,6 +434,25 @@ bool ReplayController::restart_with(std::function<void()> apply)
 }
 
 // Canonical thread-safe, non-crashing save entry point
+void ReplayController::mark_moment()
+{
+	const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+				    std::chrono::system_clock::now().time_since_epoch())
+				    .count();
+	const int64_t keep_ms = (static_cast<int64_t>(Config::instance().data().replay_buffer_seconds) + 30) * 1000;
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	bookmarks_.prune(now, keep_ms);
+	bookmarks_.add(now);
+	Logger::info("UX-13: moment marked (" + std::to_string(bookmarks_.size()) + " in the buffer window).");
+}
+
+double ReplayController::mark_seconds_before_end_of_last_save(double duration_sec) const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	const int64_t end = last_save_request_ms_.load();
+	return end > 0 ? bookmarks_.seconds_before_end(end, duration_sec) : -1.0;
+}
+
 bool ReplayController::RequestSaveReplay(const std::string &trigger)
 {
 	std::string op_id = "rb_save_" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -476,6 +495,9 @@ bool ReplayController::RequestSaveReplay(const std::string &trigger)
 		}
 
 		// 4. Update operation state to SaveRequested / Saving
+		last_save_request_ms_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
+						    std::chrono::system_clock::now().time_since_epoch())
+						    .count());
 		save_requested_.store(true);
 		save_op_state_ = ReplaySaveOperationState::SaveRequested;
 		++save_generation_;

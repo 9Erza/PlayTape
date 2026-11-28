@@ -496,7 +496,21 @@ void run_replay_controller_tests()
 		std::cout << "[PASS] Case 25: R-06 settings restart waits for STOPPED and restarts auto buffer" << std::endl;
 	}
 
-	std::cout << "All 25 Replay Controller test cases PASSED successfully!\n" << std::endl;
+	// Case 26 (UX-13): a marked moment maps onto the clip saved right after it.
+	{
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTED);
+		rc.mark_moment();
+		PT_CHECK(rc.RequestSaveReplay("unit_test_mark"));
+		const double before_end = rc.mark_seconds_before_end_of_last_save(60.0);
+		PT_CHECK(before_end >= 0.0 && before_end < 2.0); // marked just before the save
+		PT_CHECK(rc.mark_seconds_before_end_of_last_save(-1.0) < 0.0);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED);
+		rc.inject_obs_event(OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED);
+		std::cout << "[PASS] Case 26: UX-13 marked moment inside the saved clip" << std::endl;
+	}
+
+	std::cout << "All 26 Replay Controller test cases PASSED successfully!\n" << std::endl;
 }
 
 } // namespace playtape::tests

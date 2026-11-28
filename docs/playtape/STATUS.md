@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-13 · PR #73 · nowy skrót „Oznacz moment” (domyślnie Ctrl+F8, toast w grze). Znaczniki są tylko
+  w pamięci i znikają, gdy są starsze niż bufor + 30 s (prywatność). Przy zapisie powtórki najnowszy znacznik z okna
+  klipu staje się znacznikiem na osi edytora (`highlight_marker_sec`, ten sam co w Smart Clips); działa też dla
+  krótkiego klipu z UX-07a. Logika `logic/bookmarks.hpp` (testy) + test kontrolera (case 26). Przy okazji opis
+  „Zapisz powtórkę” na stronie skrótów pokazuje prawdziwą długość bufora · skompilowane: **tak**, testy 0 FAIL ·
+  w grze: **NOT TESTED**
+
 - 2026-11-28 · UX-14a · PR #72 · `--ui-tour` renderuje poza ekranem i zapisuje dialogi osiągalne w zwykłym użyciu
   (`dialog_*.png`, kopie w `screenshots/ux14_dialog_*.png`). Przegląd znalazł: (1) „Data kompilacji: 1 1” — OBS
   buduje z `/Brepro`, więc `__DATE__` to „1”; (2) commit w „O programie” był z ostatniego uruchomienia CMake, nie

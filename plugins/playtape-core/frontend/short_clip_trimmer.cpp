@@ -4,6 +4,7 @@
 #include "core/clip_index_manager.hpp"
 #include "core/logger.hpp"
 #include "playtape/logic/short_clip.hpp"
+#include "playtape/logic/bookmarks.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -13,7 +14,7 @@
 namespace playtape::frontend {
 
 bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_seconds, int keep_seconds,
-				     const GameIdentity &identity)
+				     const GameIdentity &identity, double mark_seconds_before_end)
 {
 	const auto range = logic::short_clip_range(static_cast<int64_t>(duration_seconds * 1000.0),
 						   static_cast<int64_t>(keep_seconds) * 1000);
@@ -43,7 +44,8 @@ bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_s
 
 	auto *proc = new QProcess();
 	QObject::connect(proc, &QProcess::finished, proc,
-			 [proc, clip_path, target, identity](int exit_code, QProcess::ExitStatus status) {
+			 [proc, clip_path, target, identity, keep_seconds, mark_seconds_before_end](int exit_code,
+													 QProcess::ExitStatus status) {
 				 proc->deleteLater();
 				 const bool ok = status == QProcess::NormalExit && exit_code == 0 &&
 						 QFileInfo(target).size() > 0;
@@ -53,7 +55,15 @@ bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_s
 					 return;
 				 }
 				 auto &index = core::ClipIndexManager::instance();
-				 index.register_new_replay(QDir::toNativeSeparators(target).toStdString(), identity);
+				 auto short_meta = index.register_new_replay(QDir::toNativeSeparators(target).toStdString(), identity);
+				 // UX-13: a mark inside the kept seconds stays on the short clip's timeline.
+				 const double mark = logic::marker_offset_in_clip(
+					 mark_seconds_before_end,
+					 short_meta.duration_seconds > 0.0 ? short_meta.duration_seconds : keep_seconds);
+				 if (mark >= 0.0 && short_meta.highlight_marker_sec < 0.0) {
+					 short_meta.highlight_marker_sec = mark;
+					 index.add_or_update_clip(short_meta);
+				 }
 				 // The short clip exists: the full-length original goes to the Recycle Bin (never deleted).
 				 if (auto original = index.get_clip_by_path(clip_path.toStdString())) {
 					 index.delete_clip(original->id, true);

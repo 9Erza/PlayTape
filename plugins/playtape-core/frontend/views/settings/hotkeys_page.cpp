@@ -44,7 +44,11 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 
 	std::vector<HotkeyInfo> infos = {
 		{core::PlayTapeHotkeyId::SaveReplay, tr_text("PlayTape.Hotkeys.SaveReplay", "Zapisz powtórkę"),
-		 tr_text("PlayTape.Hotkeys.SaveReplayDesc", "Zapisuje ostatnie 60 sekund gry do pliku MP4")},
+		 tr_text("PlayTape.Hotkeys.SaveReplayDescN", "Zapisuje ostatnie %1 s gry do pliku")
+			 .arg(Config::instance().data().replay_buffer_seconds)},
+		{core::PlayTapeHotkeyId::MarkMoment, tr_text("PlayTape.Hotkeys.MarkMoment", "Oznacz moment"),
+		 tr_text("PlayTape.Hotkeys.MarkMomentDesc",
+			 "Zapamiętuje chwilę w grze; w następnym zapisanym klipie pojawi się znacznik na osi edytora")},
 		{core::PlayTapeHotkeyId::SaveShortReplay,
 		 tr_text("PlayTape.Hotkeys.SaveShort", "Zapisz krótki klip"),
 		 tr_text("PlayTape.Hotkeys.SaveShortDesc", "Zapisuje tylko ostatnie %1 s (pełny zapis trafia do Kosza)")

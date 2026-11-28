@@ -6,6 +6,7 @@
 #include "core/release_check.hpp"
 #include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/clip_naming.hpp"
+#include "playtape/logic/bookmarks.hpp"
 #include "frontend/short_clip_trimmer.hpp"
 #include "frontend/game_icon_cache.hpp"
 #include "workspace_theme.hpp"
@@ -3525,10 +3526,19 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 							     .arg(moved);
 			}
 		}
+		// UX-13: the newest "mark the moment" inside this clip becomes its timeline marker.
+		const double mark_before_end = ServiceManager::instance().replay_controller().mark_seconds_before_end_of_last_save(
+			registered_meta.duration_seconds > 0.0 ? registered_meta.duration_seconds
+								: Config::instance().data().replay_buffer_seconds);
+		if (const double mark = logic::marker_offset_in_clip(mark_before_end, registered_meta.duration_seconds);
+		    mark >= 0.0 && registered_meta.highlight_marker_sec < 0.0) {
+			registered_meta.highlight_marker_sec = mark;
+			core::ClipIndexManager::instance().add_or_update_clip(registered_meta);
+		}
 		// UX-07a: the "short clip" hotkey keeps only the last N seconds of this save.
 		if (const int keep = ServiceManager::instance().replay_controller().take_pending_short_seconds(); keep > 0) {
 			trim_saved_clip_to_last_seconds(QString::fromStdString(clip.path), registered_meta.duration_seconds, keep,
-							 session.identity);
+							 session.identity, mark_before_end);
 		}
 
 		QFileInfo fi(QString::fromStdString(clip.path));

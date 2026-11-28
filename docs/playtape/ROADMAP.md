@@ -176,7 +176,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ✅ | UX-14a | `--ui-tour` zapisuje też dialogi (O programie, brak źródeł, usuwanie, eksport diagnostyki, awaria); naprawione: data „1 1” i nieaktualny commit w „O programie”/raporcie (git info generowane przy buildzie), zepsuty „Stan ogólny” w raporcie (regresja z #71) (PR #72) | P1 | S | — |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
-| ⬜ | UX-13 | Znacznik momentu (bookmark) widoczny w edytorze | P2 | M | L-02 |
+| 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
 | ⬜ | L-09 | Podgląd po najechaniu na kartę klipu | P2 | M | L-07 |
 | ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |

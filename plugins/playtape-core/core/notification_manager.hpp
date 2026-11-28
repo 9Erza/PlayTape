@@ -33,6 +33,8 @@ public:
 	void notify_capture_fallback(const std::string &game_title);
 	// REL-04: a newer release exists; clicking opens the release page.
 	void notify_update_available(const std::string &version, const std::string &url);
+	// UX-13: in-game toast confirming the "mark the moment" hotkey.
+	void request_marked_toast();
 
 	// S-01: game session bookkeeping for the end-of-session summary notification.
 	void session_started(const std::string &game_name);
