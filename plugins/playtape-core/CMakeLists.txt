@@ -160,6 +160,8 @@ target_sources(
     frontend/overlay_toast.cpp
     frontend/first_run_wizard.hpp
     frontend/first_run_wizard.cpp
+    frontend/short_clip_trimmer.hpp
+    frontend/short_clip_trimmer.cpp
 )
 
 if(PLAYTAPE_DEV_TOOLS)

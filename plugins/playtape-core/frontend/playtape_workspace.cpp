@@ -6,6 +6,7 @@
 #include "core/release_check.hpp"
 #include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/clip_naming.hpp"
+#include "frontend/short_clip_trimmer.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
 
@@ -3475,6 +3476,11 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 
 		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
 		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
+		// UX-07a: the "short clip" hotkey keeps only the last N seconds of this save.
+		if (const int keep = ServiceManager::instance().replay_controller().take_pending_short_seconds(); keep > 0) {
+			trim_saved_clip_to_last_seconds(QString::fromStdString(clip.path), registered_meta.duration_seconds, keep,
+							 session.identity);
+		}
 
 		QFileInfo fi(QString::fromStdString(clip.path));
 		QString filename = fi.fileName();
