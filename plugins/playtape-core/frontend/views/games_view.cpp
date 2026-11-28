@@ -84,8 +84,9 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 
 	// Real-time Capture Diagnostic Banner
 	m_game_capture_banner = new QFrame(m_game_active_card);
+	m_game_capture_banner->setObjectName("PlayTapeCaptureBanner"); // UX-16b: scoped style
 	m_game_capture_banner->setStyleSheet(
-		"background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
+		"#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }");
 	auto *banner_layout = new QHBoxLayout(m_game_capture_banner);
 	banner_layout->setContentsMargins(12, 8, 12, 8);
 	m_game_capture_banner_text = new QLabel(
@@ -337,8 +338,9 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	auto make_tip_card = [](QWidget *parent, const QString &icon_text, const QString &title, const QString &desc) {
 		auto *card = new QFrame(parent);
 		card->setProperty("class", "PlayTapeCard");
+		card->setObjectName("PlayTapeTipCard"); // UX-16b: scoped, so labels inside get no border/padding
 		card->setStyleSheet(
-			"background-color: #161B26; border: 1px solid #303847; border-radius: 12px; padding: 12px 14px;");
+			"#PlayTapeTipCard { background-color: #161B26; border: 1px solid #303847; border-radius: 12px; padding: 12px 14px; }");
 		auto *cl = new QVBoxLayout(card);
 		cl->setContentsMargins(4, 4, 4, 4);
 		cl->setSpacing(4);
@@ -504,10 +506,10 @@ void GamesView::set_capture_status(const core::CaptureStatus &cap_status, const 
 	if (m_game_capture_banner) {
 		m_game_capture_banner->setStyleSheet(
 			(cap_status.state == core::CaptureState::Capturing)
-				? "background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px;"
+				? "#PlayTapeCaptureBanner { background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px; }"
 				: (cap_status.state == core::CaptureState::CaptureFailed)
-					? "background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px;"
-					: "background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
+					? "#PlayTapeCaptureBanner { background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px; }"
+					: "#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }");
 	}
 
 	m_updating_combos = true;
@@ -628,10 +630,10 @@ void GamesView::apply_snapshot(bool active_game, const QString &game_title, cons
 				: "font-size: 13px; font-weight: 600; color: #facc15;");
 	m_game_capture_banner->setStyleSheet(
 		(capture_state == core::CaptureState::Capturing)
-			? "background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px;"
+			? "#PlayTapeCaptureBanner { background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px; }"
 			: (capture_state == core::CaptureState::CaptureFailed)
-				? "background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px;"
-				: "background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px;");
+				? "#PlayTapeCaptureBanner { background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px; }"
+				: "#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }");
 
 	m_updating_combos = true;
 	if (capture_details.contains("Window") || capture_details.contains("WGC")) {

@@ -173,6 +173,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ⬜ | UX-15 | Skalowanie DPI 100–200 % i obsługa klawiaturą | P2 | M | A-01e |
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |
 | ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |
+| ✅ | UX-16b | Karty wskazówek i banner przechwytywania w widoku Gier bez ramek wokół etykiet (PR #55) | P2 | S | UX-16 |
 
 ## M11 — Premium (później)
 
