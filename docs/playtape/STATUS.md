@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01i · PR #70 · lokalizacja dialogów (O programie — `tr()` nic nie robił, brak źródeł, szczegóły awarii,
+  usuwanie klipu, eksport diagnostyki), rejestratora skrótów, błędów odtwarzacza i widoku Studio (podgląd, źródła);
+  `check-locale --strict` pomija narzędzia dev (`capture_suite`, „doktor kompozycji”, linie `PT_DEV_ONLY`); w `frontend/`
+  zostało **0** twardych polskich tekstów; nowy wpis DEV-01 (doktor kompozycji tylko w buildzie dev) · skompilowane:
+  **tak**, testy 0 FAIL
+
 - 2026-11-28 · I-01h · PR #69 · lokalizacja miksera audio (36 tekstów), karty klipu, odtwarzacza, stanów demo biblioteki
   (używają tych samych kluczy co prawdziwe), kanału aktualizacji; usunięty fałszywy tekst „Bufor RAM: Aktywny • 60 sekund”
   w widoku Gier; nowy tryb `check-locale.py --strict` / `--strict-report` (twarde polskie literały poza fallbackami

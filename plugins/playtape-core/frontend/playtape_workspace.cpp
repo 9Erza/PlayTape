@@ -1402,12 +1402,12 @@ void PlayTapeWorkspace::setup_studio_view()
 	// Studio Preview Toggle Button (Direct access in Studio)
 	m_studio_preview_toggle_btn = new QPushButton(m_studio_top_bar);
 	bool prev_active = Config::instance().data().preview_enabled;
-	m_studio_preview_toggle_btn->setText(prev_active ? "Podgląd: WŁ" : "Podgląd: WYŁ");
+	m_studio_preview_toggle_btn->setText(prev_active ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
 	m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(prev_active, 14, prev_active ? QColor("#8178FF") : QColor("#B0BACC")));
 	m_studio_preview_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_studio_preview_toggle_btn->setCheckable(true);
 	m_studio_preview_toggle_btn->setChecked(prev_active);
-	m_studio_preview_toggle_btn->setToolTip("Przełącz podgląd wideo na żywo (DirectX 11 swapchain)");
+	m_studio_preview_toggle_btn->setToolTip(tr_text("PlayTape.Studio.PreviewToggleTip", "Przełącz podgląd wideo na żywo (DirectX 11 swapchain)"));
 	connect(m_studio_preview_toggle_btn, &QPushButton::clicked, this, [this]() {
 		set_preview_display_enabled(!is_preview_display_enabled());
 	});
@@ -1454,19 +1454,19 @@ void PlayTapeWorkspace::setup_studio_view()
 	ph_icon->setAlignment(Qt::AlignCenter);
 	ph_layout->addWidget(ph_icon);
 
-	auto *ph_title = new QLabel("Podgląd sceny wstrzymany (oszczędzanie zasobów GPU)", m_preview_placeholder);
+	auto *ph_title = new QLabel(tr_text("PlayTape.Studio.PreviewPausedTitle", "Podgląd sceny wstrzymany (oszczędzanie zasobów GPU)"), m_preview_placeholder);
 	ph_title->setStyleSheet("color: #F3F5FC; font-size: 14px; font-weight: 700;");
 	ph_title->setAlignment(Qt::AlignCenter);
 	ph_title->setWordWrap(true);
 	ph_layout->addWidget(ph_title);
 
-	auto *ph_desc = new QLabel("Przechwytywanie gry, bufor powtórek i sprzętowy enkoder działają w tle z pełną wydajnością.", m_preview_placeholder);
+	auto *ph_desc = new QLabel(tr_text("PlayTape.Studio.PreviewPausedDesc", "Przechwytywanie gry, bufor powtórek i sprzętowy enkoder działają w tle z pełną wydajnością."), m_preview_placeholder);
 	ph_desc->setStyleSheet("color: #8390A5; font-size: 12px;");
 	ph_desc->setAlignment(Qt::AlignCenter);
 	ph_desc->setWordWrap(true);
 	ph_layout->addWidget(ph_desc);
 
-	m_preview_enable_btn = new QPushButton("Włącz podgląd w Studio", m_preview_placeholder);
+	m_preview_enable_btn = new QPushButton(tr_text("PlayTape.Studio.PreviewEnable", "Włącz podgląd w Studio"), m_preview_placeholder);
 	m_preview_enable_btn->setIcon(IconHelper::eye_icon(true, 14, QColor("#FFFFFF")));
 	m_preview_enable_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_preview_enable_btn->setFixedWidth(200);
@@ -1486,7 +1486,7 @@ void PlayTapeWorkspace::setup_studio_view()
 
 	// Studio Canvas Status Hint (explains black canvas when waiting for game)
 	m_studio_canvas_hint = new QLabel(
-		"Podgląd kompozycji OBS Studio\n(Obraz gry pojawi się automatycznie po wykryciu okna gry lub uruchomieniu przechwytywania)",
+		tr_text("PlayTape.Studio.CanvasHint", "Podgląd kompozycji OBS Studio\n(Obraz gry pojawi się automatycznie po wykryciu okna gry lub uruchomieniu przechwytywania)"),
 		m_canvas_holder
 	);
 	m_studio_canvas_hint->setAlignment(Qt::AlignCenter);
@@ -1513,7 +1513,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	dyn_dot->setStyleSheet("color: #35D5A1; font-size: 13px; font-weight: 900;");
 	dyn_layout->addWidget(dyn_dot);
 
-	m_preview_dynamic_label = new QLabel("AKTYWNY PODGLĄD SCENY • 1920x1080 @ 60 FPS • D3D11 SWAPCHAIN LIVE • KLATKA: 1420", m_preview_dynamic_overlay);
+	m_preview_dynamic_label = new QLabel("AKTYWNY PODGLĄD SCENY • 1920x1080 @ 60 FPS • D3D11 SWAPCHAIN LIVE • KLATKA: 1420", m_preview_dynamic_overlay); // PT_DEV_ONLY: capture-suite fixture
 	m_preview_dynamic_label->setStyleSheet("color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;");
 	m_preview_dynamic_label->setWordWrap(true);
 	dyn_layout->addWidget(m_preview_dynamic_label, 1);
@@ -1569,7 +1569,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_source_visible_btn = new QPushButton(m_studio_sidebar);
 	m_source_visible_btn->setIcon(IconHelper::eye_icon(true, 14, QColor("#cbd5e1")));
 	m_source_visible_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_visible_btn->setToolTip("Przełącz widoczność źródła");
+	m_source_visible_btn->setToolTip(tr_text("PlayTape.Studio.VisibleTip", "Przełącz widoczność źródła"));
 	m_source_visible_btn->setFixedWidth(32);
 	connect(m_source_visible_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_toggle_visible_clicked);
 	sidebar_title_row->addWidget(m_source_visible_btn);
@@ -1577,7 +1577,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	m_source_lock_btn = new QPushButton(m_studio_sidebar);
 	m_source_lock_btn->setIcon(IconHelper::lock_icon(false, 14, QColor("#cbd5e1")));
 	m_source_lock_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_source_lock_btn->setToolTip("Przełącz blokadę przekształceń");
+	m_source_lock_btn->setToolTip(tr_text("PlayTape.Studio.LockTip", "Przełącz blokadę przekształceń"));
 	m_source_lock_btn->setFixedWidth(32);
 	connect(m_source_lock_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_source_toggle_lock_clicked);
 	sidebar_title_row->addWidget(m_source_lock_btn);
@@ -1600,11 +1600,11 @@ void PlayTapeWorkspace::setup_studio_view()
 	auto *empty_layout = new QVBoxLayout(m_sources_empty_card);
 	empty_layout->setSpacing(8);
 
-	auto *empty_title = new QLabel("Brak źródeł w kompozycji", m_sources_empty_card);
+	auto *empty_title = new QLabel(tr_text("PlayTape.Studio.NoSourcesTitle", "Brak źródeł w kompozycji"), m_sources_empty_card);
 	empty_title->setStyleSheet("color: #ffffff; font-weight: 700; font-size: 13px;");
 	empty_layout->addWidget(empty_title);
 
-	auto *empty_desc = new QLabel("Dodaj źródła, aby przechwytywać gry lub ekran:", m_sources_empty_card);
+	auto *empty_desc = new QLabel(tr_text("PlayTape.Studio.NoSourcesDesc", "Dodaj źródła, aby przechwytywać gry lub ekran:"), m_sources_empty_card);
 	empty_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
 	empty_layout->addWidget(empty_desc);
 
@@ -1621,7 +1621,7 @@ void PlayTapeWorkspace::setup_studio_view()
 	connect(btn_q_win, &QPushButton::clicked, [this]() { on_add_quick_source("window_capture", "Przechwytywanie okna"); });
 	quick_grid->addWidget(btn_q_win, 0, 1);
 
-	auto *btn_q_mon = new QPushButton("+ Cały ekran", m_sources_empty_card);
+	auto *btn_q_mon = new QPushButton(tr_text("PlayTape.Studio.AddDisplay", "+ Cały ekran"), m_sources_empty_card);
 	btn_q_mon->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(btn_q_mon, &QPushButton::clicked, [this]() { on_add_quick_source("monitor_capture", "Przechwytywanie ekranu"); });
 	quick_grid->addWidget(btn_q_mon, 1, 0);
@@ -1919,7 +1919,7 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 		}
 		if (m_studio_preview_toggle_btn) {
 			m_studio_preview_toggle_btn->setChecked(prev_enabled);
-			m_studio_preview_toggle_btn->setText(prev_enabled ? "Podgląd: WŁ" : "Podgląd: WYŁ");
+			m_studio_preview_toggle_btn->setText(prev_enabled ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
 			m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(prev_enabled, 14, prev_enabled ? QColor("#8178FF") : QColor("#B0BACC")));
 		}
 	}
@@ -1970,7 +1970,7 @@ void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 	}
 	if (m_studio_preview_toggle_btn) {
 		m_studio_preview_toggle_btn->setChecked(enable);
-		m_studio_preview_toggle_btn->setText(enable ? "Podgląd: WŁ" : "Podgląd: WYŁ");
+		m_studio_preview_toggle_btn->setText(enable ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
 		m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(enable, 14, enable ? QColor("#8178FF") : QColor("#B0BACC")));
 	}
 }
@@ -3001,7 +3001,7 @@ void PlayTapeWorkspace::on_source_add_menu_requested()
 			}
 		}
 	} else if (selected == act_color) {
-		std::string name = get_unique_source_name("Źródło koloru");
+		std::string name = get_unique_source_name(tr_text("PlayTape.Studio.ColorSourceName", "Źródło koloru").toStdString());
 		obs_source_t *src = obs_source_create("color_source_v3", name.c_str(), nullptr, nullptr);
 		if (src) {
 			obs_scene_add(scene, src);
@@ -3021,12 +3021,12 @@ void PlayTapeWorkspace::on_source_remove_clicked()
 		obs_sceneitem_t *item = m_current_scene_items[row];
 		if (item) {
 			obs_source_t *src = obs_sceneitem_get_source(item);
-			const char *name = src ? obs_source_get_name(src) : "źródło";
+			const QString name = src ? QString::fromUtf8(obs_source_get_name(src)) : tr_text("PlayTape.Studio.SourceFallback", "źródło");
 
 			auto res = QMessageBox::question(
 				this,
 				tr_text("PlayTape.Studio.RemoveConfirmTitle", "Usunięcie źródła"),
-				tr_text("PlayTape.Studio.RemoveConfirmMsg", "Czy na pewno chcesz usunąć źródło '%1' ze sceny?").arg(QString::fromUtf8(name)),
+				tr_text("PlayTape.Studio.RemoveConfirmMsg", "Czy na pewno chcesz usunąć źródło '%1' ze sceny?").arg(name),
 				QMessageBox::Yes | QMessageBox::No,
 				QMessageBox::No);
 

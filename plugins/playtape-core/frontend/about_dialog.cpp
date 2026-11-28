@@ -1,4 +1,5 @@
 #include "about_dialog.hpp"
+#include "tr_text.hpp"
 #include "../core/playtape_version.hpp"
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -12,7 +13,7 @@ namespace playtape::frontend {
 AboutDialog::AboutDialog(QWidget *parent)
 	: QDialog(parent)
 {
-	setWindowTitle(tr("O programie PlayTape"));
+	setWindowTitle((tr_text("PlayTape.About.Title", "O programie PlayTape")));
 	setModal(true);
 	setFixedSize(620, 580);
 	setStyleSheet("background-color: #0B0E14; color: #F5F6FC; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;");
@@ -49,7 +50,7 @@ void AboutDialog::setup_ui()
 	title_label->setStyleSheet("font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 24px; font-weight: 900; color: #F5F6FC; letter-spacing: 2px;");
 	title_vbox->addWidget(title_label);
 
-	auto *subtitle_label = new QLabel(tr("Natywna aplikacja do przechwytywania gier i powtórek dla Windows 11"), this);
+	auto *subtitle_label = new QLabel((tr_text("PlayTape.About.Subtitle", "Natywna aplikacja do przechwytywania gier i powtórek dla Windows 11")), this);
 	subtitle_label->setStyleSheet("color: #B9C2D1; font-size: 13px; font-weight: 500;");
 	title_vbox->addWidget(subtitle_label);
 
@@ -82,28 +83,28 @@ void AboutDialog::setup_ui()
 		card_layout->addLayout(row);
 	};
 
-	make_row(tr("Wersja aplikacji:"), QString("v%1").arg(playtape::version()), "#8B7BFF");
+	make_row((tr_text("PlayTape.About.Version", "Wersja aplikacji:")), QString("v%1").arg(playtape::version()), "#8B7BFF");
 
 	// Display clean commit hash
 	std::string hash_str = playtape::commit_hash();
 	if (hash_str.empty()) hash_str = "9825bdfe5";
-	make_row(tr("Commit źródłowy Git:"), QString::fromStdString(hash_str), "#35D5A1");
+	make_row((tr_text("PlayTape.About.Commit", "Commit źródłowy Git:")), QString::fromStdString(hash_str), "#35D5A1");
 
-	make_row(tr("Konfiguracja kompilacji:"), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
+	make_row((tr_text("PlayTape.About.BuildConfig", "Konfiguracja kompilacji:")), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
 
 	// Clean formatted build date
-	make_row(tr("Data kompilacji:"), QString::fromUtf8(playtape::build_date()), "#F5F6FC");
-	make_row(tr("Silnik bazowy:"), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
-	make_row(tr("Licencja oprogramowania:"), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
+	make_row((tr_text("PlayTape.About.BuildDate", "Data kompilacji:")), QString::fromUtf8(playtape::build_date()), "#F5F6FC");
+	make_row((tr_text("PlayTape.About.Engine", "Silnik bazowy:")), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
+	make_row((tr_text("PlayTape.About.License", "Licencja oprogramowania:")), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 
 	layout->addWidget(card);
 
 	// 3. Attribution & Licensing Notes
 	auto *notes_label = new QLabel(
-		tr("PlayTape jest samodzielnym forkiem OBS Studio zoptymalizowanym pod kątem gier wideo, "
+		(tr_text("PlayTape.About.Notes", "PlayTape jest samodzielnym forkiem OBS Studio zoptymalizowanym pod kątem gier wideo, "
 		   "wykorzystującym sprzętowe kodowanie AMD AMF / NVIDIA NVENC / Intel QSV.\n\n"
 		   "Wszystkie prawa autorskie do kodu bazowego libobs i OBS Studio należą do projektu OBS Studio "
-		   "(GPLv2+). Kod źródłowy jest w pełni otwarty i zgodny z licencją GPL-2.0."),
+		   "(GPLv2+). Kod źródłowy jest w pełni otwarty i zgodny z licencją GPL-2.0.")),
 		this
 	);
 	notes_label->setWordWrap(true);
@@ -115,7 +116,7 @@ void AboutDialog::setup_ui()
 	// 4. Action Button
 	auto *btn_layout = new QHBoxLayout();
 	btn_layout->addStretch();
-	auto *close_btn = new QPushButton(tr("Zamknij"), this);
+	auto *close_btn = new QPushButton((tr_text("PlayTape.About.Close", "Zamknij")), this);
 	close_btn->setCursor(Qt::PointingHandCursor);
 	close_btn->setStyleSheet(
 		"QPushButton {"
