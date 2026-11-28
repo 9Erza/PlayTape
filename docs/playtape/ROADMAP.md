@@ -25,7 +25,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 7 | ~~L-09~~ ✅ [PR #85](https://github.com/9Erza/PlayTape/pull/85) | Osiem klatek na miniaturze klipu, gotowych przed najechaniem | M | zrzut w tourze, najechanie i przewijanie nie uruchamiają dekodowania |
 | 8 | ~~A-01d2~~ ✅ [PR #86](https://github.com/9Erza/PlayTape/pull/86) | Oddzielny widok Studio i zrzuty w tourze | M | identyczne zrzuty w obu rozmiarach |
 | 8a | ~~A-01d3~~ ✅ [PR #87](https://github.com/9Erza/PlayTape/pull/87) | Akcje źródeł w Studio | M | workspace 2 984 linie, identyczne zrzuty |
-| 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
+| 9 | ~~A-01e~~ ✅ [PR #88](https://github.com/9Erza/PlayTape/pull/88) | Wspólny QSS i paleta, migracja Studio i karty ostatniego klipu | M | bez inline QSS w tych plikach, identyczne zrzuty |
 | 10 | D-01b2 | Dostawcy EA app / Battle.net / Xbox (MSIX) w katalogu gier | M | testy parserów w `logic/`; log z liczbą tytułów |
 | 11 | UX-18 | Wspólny styl biblioteki, edytora i ustawień | M | zrzuty w 1280 i 1920, nawigacja z klawiatury |
 | 12 | WEB-01 | Karta PlayTape na erza.studio | M | osobny PR w repo Erza Studio, podgląd desktop/mobile |
@@ -117,7 +117,7 @@ mniejsze pliki, mniej ryzyka przy każdej zmianie.
 | ✅ | A-01d1 | Podział workspace: karta zaznaczonego źródła → `frontend/views/selected_source_card.*` (PR #10; zbudowane, testy PASS) | P1 | M | A-01c |
 | ✅ | A-01d2 | Podział workspace: widok Studio (płótno, lista źródeł, pasek profilu, [PR #86](https://github.com/9Erza/PlayTape/pull/86)) | P1 | M | A-01d1 |
 | ✅ | A-01d3 | Podział workspace: akcje źródeł i ich przekształcenia ([PR #87](https://github.com/9Erza/PlayTape/pull/87)) | P1 | M | A-01d2 |
-| ⬜ | A-01e | Motyw z tokenów (jeden QSS), koniec inline kolorów | P2 | M | A-01d3 |
+| ✅ | A-01e | Motyw z tokenów i selektory Studio oraz ostatniego klipu ([PR #88](https://github.com/9Erza/PlayTape/pull/88)) | P2 | M | A-01d3 |
 | ⬜ | ST-01 | Szybkie dodawanie tekstu i porównanie nazw źródeł | P2 | S | A-01d3 |
 
 ## M8 — Pętla „graj → zapisz → udostępnij” (UX)

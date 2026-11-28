@@ -66,7 +66,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	header_row->addWidget(icon);
 
 	auto *hdr = new QLabel(tr_text("PlayTape.Recent.Header", "Ostatni klip"), this);
-	hdr->setStyleSheet("font-weight: 800; color: #F5F6FC; font-size: 14px;");
+	hdr->setObjectName("PlayTapeRecentHeading");
 	header_row->addWidget(hdr);
 	header_row->addStretch(1);
 	layout->addLayout(header_row);
@@ -76,7 +76,6 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	m_thumb_box->setFixedHeight(145);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	m_thumb_box->setObjectName("PlayTapeScoped_thumb_box");
-	m_thumb_box->setStyleSheet("#PlayTapeScoped_thumb_box { background-color: #10141D; border: 1px solid #303847; border-radius: 8px; }");
 	auto *thumb_box_layout = new QVBoxLayout(m_thumb_box);
 	thumb_box_layout->setContentsMargins(1, 1, 1, 1);
 
@@ -88,21 +87,18 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	auto *thumb_top_row = new QHBoxLayout();
 	thumb_top_row->setContentsMargins(8, 8, 8, 0);
 	m_game_badge = new QLabel("CS2", m_thumb_box);
-	m_game_badge->setStyleSheet(
-		"background-color: rgba(16, 20, 29, 0.85); border: 1px solid #303847; border-radius: 4px; color: #F5F6FC; font-size: 10px; font-weight: 700; padding: 2px 6px;");
+	m_game_badge->setObjectName("PlayTapeRecentGame");
 	thumb_top_row->addWidget(m_game_badge);
 	thumb_top_row->addStretch(1);
 
 	auto *thumb_bot_row = new QHBoxLayout();
 	thumb_bot_row->setContentsMargins(8, 0, 8, 8);
 	m_quality_badge = new QLabel(m_thumb_box);
-	m_quality_badge->setStyleSheet(
-		"background-color: rgba(16, 20, 29, 0.85); border: 1px solid #303847; border-radius: 4px; color: #35D5A1; font-size: 10px; font-weight: 700; padding: 2px 6px;");
+	m_quality_badge->setObjectName("PlayTapeRecentQuality");
 	thumb_bot_row->addWidget(m_quality_badge);
 	thumb_bot_row->addStretch(1);
 	m_duration_badge = new QLabel("0:30", m_thumb_box);
-	m_duration_badge->setStyleSheet(
-		"background-color: rgba(0, 0, 0, 0.85); border-radius: 4px; color: #F5F6FC; font-size: 10px; font-weight: 700; padding: 2px 6px;");
+	m_duration_badge->setObjectName("PlayTapeRecentDuration");
 	thumb_bot_row->addWidget(m_duration_badge);
 
 	auto *thumb_overlay = new QVBoxLayout(m_thumb);
@@ -118,7 +114,6 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	m_empty_box->setFixedHeight(145);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	m_empty_box->setObjectName("PlayTapeScoped_empty_box");
-	m_empty_box->setStyleSheet("#PlayTapeScoped_empty_box { background-color: #10141D; border: 1px dashed #303847; border-radius: 8px; }");
 	auto *empty_box_layout = new QVBoxLayout(m_empty_box);
 	empty_box_layout->setAlignment(Qt::AlignCenter);
 	empty_box_layout->setSpacing(6);
@@ -127,19 +122,19 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	empty_ico->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_ico);
 	auto *empty_txt = new QLabel(tr_text("PlayTape.Recent.NoneSession", "Brak zapisanych powtórek w tej sesji"), m_empty_box);
-	empty_txt->setStyleSheet("color: #8995A9; font-size: 12px; font-weight: 600;");
+	empty_txt->setObjectName("PlayTapeRecentEmpty");
 	empty_txt->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_txt);
 	layout->addWidget(m_empty_box);
 
 	// Title & Meta
 	m_title = new QLabel(tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), this);
-	m_title->setStyleSheet("color: #F5F6FC; font-size: 13px; font-weight: 700;");
+	m_title->setObjectName("PlayTapeRecentTitle");
 	m_title->setWordWrap(true);
 	layout->addWidget(m_title);
 
 	m_meta = new QLabel(this);
-	m_meta->setStyleSheet("color: #8995A9; font-size: 11px;");
+	m_meta->setObjectName("PlayTapeRecentMeta");
 	m_meta->setWordWrap(true);
 	layout->addWidget(m_meta);
 

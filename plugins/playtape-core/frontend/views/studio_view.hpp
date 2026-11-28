@@ -34,7 +34,7 @@ public:
 	void set_scene_caption(const QString &caption);
 	void set_sources_available(bool available);
 	void set_selected_source(obs_sceneitem_t *item);
-	void set_profile_pin(bool pinned, const QString &text, const QString &style);
+	void set_profile_pin(bool pinned, const QString &text);
 	void show_profile_saved();
 	void set_preview_dynamic_overlay_visible(bool visible);
 	void set_dynamic_test_pattern_enabled(bool enabled);
