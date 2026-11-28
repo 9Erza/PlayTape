@@ -73,29 +73,35 @@ QPushButton#PlayTapeHeaderMenu {
     padding-right: 0;
 }
 
-QPushButton#PlayTapeProjectLinksButton {
-    background-color: #191C24;
-    border: 1px solid #2A2D37;
-    border-radius: 8px;
-    color: #BFC1D0;
-    font-size: 12px;
+QFrame#PlayTapeProjectFooter {
+    border-top: 1px solid @stroke@;
+}
+
+QLabel#PlayTapeFooterVersion {
+    color: @textMuted@;
+    font-size: 11px;
     font-weight: 600;
-    text-align: left;
-    padding: 8px 28px 8px 12px;
 }
 
-QPushButton#PlayTapeProjectLinksButton:hover, QPushButton#PlayTapeProjectLinksButton:open {
-    background-color: #242138;
-    color: #F5F2FF;
+QFrame#PlayTapeProjectFooter QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0;
 }
 
-QPushButton#PlayTapeProjectLinksButton:focus {
-    border-color: #A998FF;
+QFrame#PlayTapeProjectFooter QToolButton:hover,
+QFrame#PlayTapeProjectFooter QToolButton:pressed {
+    background: @control@;
 }
 
-QPushButton#PlayTapeProjectLinksButton::menu-indicator {
-    subcontrol-origin: padding;
-    subcontrol-position: right center;
+QFrame#PlayTapeProjectFooter QToolButton:focus {
+    border-color: @accent@;
+}
+
+QToolButton#PlayTapeFooterMore::menu-indicator {
+    image: none;
+    width: 0;
 }
 
 QMenu#PlayTapeProjectLinksMenu {

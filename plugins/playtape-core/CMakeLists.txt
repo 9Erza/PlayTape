@@ -155,8 +155,8 @@ target_sources(
     frontend/views/clips_view.cpp
     frontend/views/recent_clip_card.hpp
     frontend/views/recent_clip_card.cpp
-    frontend/views/project_links_button.hpp
-    frontend/views/project_links_button.cpp
+    frontend/views/project_links_footer.hpp
+    frontend/views/project_links_footer.cpp
     frontend/views/games_view.hpp
     frontend/views/games_view.cpp
     frontend/views/selected_source_card.hpp

@@ -49,7 +49,7 @@
 #include "views/clips_view.hpp"
 #include "views/recent_clip_card.hpp"
 #include "views/games_view.hpp"
-#include "views/project_links_button.hpp"
+#include "views/project_links_footer.hpp"
 #include "views/studio_view.hpp"
 #include <QCryptographicHash>
 #include <QThread>
@@ -1247,8 +1247,8 @@ void PlayTapeWorkspace::setup_nav_rail()
 	connect(m_nav_classic_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_classic_clicked);
 	layout->addWidget(m_nav_classic_btn);
 
-	auto *project_links = new ProjectLinksButton(m_nav_rail);
-	connect(project_links, &ProjectLinksButton::about_requested, this, &PlayTapeWorkspace::on_about_playtape_clicked);
+	auto *project_links = new ProjectLinksFooter(m_nav_rail);
+	connect(project_links, &ProjectLinksFooter::about_requested, this, &PlayTapeWorkspace::on_about_playtape_clicked);
 	layout->addWidget(project_links);
 
 	// Navigation shortcuts for instant view switching (F1: Games, F2: Clips, F3: Studio, F4: Settings, F6: Editor)

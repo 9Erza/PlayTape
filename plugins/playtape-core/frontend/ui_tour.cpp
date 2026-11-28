@@ -13,7 +13,7 @@
 #include "frontend/first_run_wizard.hpp"
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
-#include "frontend/views/project_links_button.hpp"
+#include "frontend/views/project_links_footer.hpp"
 
 #include <QDialog>
 #include <QDir>
@@ -88,8 +88,11 @@ void finish(const std::shared_ptr<TourState> &state)
 		CrashDetailsDialog crash(state->window);
 		state->saved += grab_dialog(crash, state->out_dir, "crash_details");
 	}
-	if (auto *button = state->workspace->findChild<ProjectLinksButton *>()) {
-		auto *menu = button->menu();
+	if (auto *footer = state->workspace->findChild<ProjectLinksFooter *>()) {
+		if (footer->grab().save(QDir(state->out_dir).filePath("project_footer.png"), "PNG")) {
+			++state->saved;
+		}
+		auto *menu = footer->menu();
 		menu->ensurePolished();
 		menu->resize(menu->sizeHint());
 		if (menu->grab().save(QDir(state->out_dir).filePath("menu_project_links.png"), "PNG")) {

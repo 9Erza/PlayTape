@@ -7,7 +7,9 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
+#include <QPushButton>
 #include <QUrl>
+#include <QToolButton>
 #include <obs-module.h>
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
@@ -15,7 +17,7 @@
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../frontend/tr_text.hpp"
 #include "../frontend/views/games_view.hpp"
-#include "../frontend/views/project_links_button.hpp"
+#include "../frontend/views/project_links_footer.hpp"
 #include "../frontend/views/studio_view.hpp"
 #include "../frontend/workspace_theme.hpp"
 #include "../frontend/workspace_window_frame.hpp"
@@ -146,7 +148,7 @@ int main(int argc, char *argv[])
 
 	// UX-17: project destinations and About are available without a network request.
 	{
-		playtape::frontend::ProjectLinksButton button;
+		playtape::frontend::ProjectLinksFooter button;
 		QList<QUrl> destinations;
 		QAction *about = nullptr;
 		for (auto *action : button.menu()->actions()) {
@@ -164,10 +166,17 @@ int main(int argc, char *argv[])
 			QUrl("https://github.com/9Erza"), QUrl("https://buymeacoffee.com/9erza"),
 		};
 		PT_CHECK(destinations == expected);
+		const auto *repository = button.findChild<QToolButton *>("PlayTapeFooterRepository");
+		const auto *support = button.findChild<QToolButton *>("PlayTapeFooterSupport");
+		PT_CHECK(repository && repository->defaultAction() && !repository->icon().isNull() &&
+			 repository->defaultAction()->data().toUrl() == expected[1]);
+		PT_CHECK(support && support->defaultAction() && !support->icon().isNull() &&
+			 support->defaultAction()->data().toUrl() == expected[3]);
+
 		PT_CHECK(about != nullptr);
 		if (about) {
 			bool opened = false;
-			QObject::connect(&button, &playtape::frontend::ProjectLinksButton::about_requested,
+			QObject::connect(&button, &playtape::frontend::ProjectLinksFooter::about_requested,
 					 &button, [&opened]() { opened = true; });
 			about->trigger();
 			PT_CHECK(opened);
