@@ -216,3 +216,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Zmien nazwe zrodla na ta sama (albo same spacje) i zatwierdz: scena nie jest zapisywana, nazwa zostaje bez zmian.
 - [ ] Zmien nazwe na inna; sprawdz fokus, zaznaczenie, blokade, kolejnosc warstw i ponowne otwarcie profilu.
 - [ ] Przejdz na inna zakladke na 2 min: mikser nie odswieza wskaznikow w tle; po powrocie do Studio wskazniki dzialaja.
+
+## UX-26 - Odzyskiwanie po bledzie eksportu (2026-11-28)
+- [ ] Eksportuj klip przy pelnym dysku (lub bardzo malo miejsca): komunikat mowi o braku miejsca, jest przycisk 'Sprobuj ponownie', a oryginalny klip pozostaje niezmieniony.
+- [ ] Po zwolnieniu miejsca kliknij 'Sprobuj ponownie': powstaje jeden plik, bez duplikatow i bez plikow .tmp_export w folderze.
+- [ ] Zablokuj folder docelowy (ACL) i eksportuj: komunikat o braku praw do zapisu; po odblokowaniu retry konczy eksport.
+- [ ] Odlacz dysk/katalog sieciowy w trakcie eksportu: blad jest nazwany, nie ma tymczasowego pliku, oryginal zostaje.
+- [ ] Anuluj eksport i uruchom ponownie: brak duplikatow, brak plikow tymczasowych; EN/PL pokazuja krok i nastepny ruch.

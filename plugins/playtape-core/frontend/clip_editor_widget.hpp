@@ -66,8 +66,10 @@ private slots:
 
 	// Export slots
 	void on_export_clicked();
+	void on_retry_export_clicked();
 	void on_cancel_export_clicked();
 	void on_export_progress(int percent, qint64 processed_ms, qint64 total_ms);
+	void on_export_failed(int failure_kind, const QString &detail, bool retryable);
 	void on_export_completed(bool success, const QString &output_path, const QString &error_message);
 
 private:
@@ -118,6 +120,8 @@ private:
 	QPushButton *m_preview_range_btn = nullptr;
 	bool m_export_running = false;
 	bool m_cancel_requested = false;
+	int m_last_failure_kind = 0;
+	bool m_last_failure_retryable = false;
 	QString m_exported_path;
 
 	// Export UI
@@ -127,6 +131,7 @@ private:
 	QProgressBar *m_export_progress = nullptr;
 	QLabel *m_export_status_lbl = nullptr;
 	QPushButton *m_export_cancel_btn = nullptr;
+	QPushButton *m_export_retry_btn = nullptr;
 	QPushButton *m_copy_export_btn = nullptr;
 };
 

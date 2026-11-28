@@ -37,6 +37,9 @@ void run_clip_editor_tests()
 			const auto *action = editor.findChild<QPushButton *>(name);
 			PT_CHECK(action && action->focusPolicy() == Qt::TabFocus);
 		}
+		auto *retry = editor.findChild<QPushButton *>("PlayTapeEditorExportRetry");
+		PT_CHECK(retry && retry->isHidden());
+		PT_CHECK(retry->text().size() <= 24);
 	}
 
 	// Test 1: Timestamp Formatting & Parsing
@@ -286,6 +289,99 @@ void run_clip_editor_tests()
 		QFile::remove(export_dest);
 
 		std::cout << "[PASS] Test 4: Real FFmpeg stream export execution, atomic move, and probe validation verified" << std::endl;
+	}
+
+	// UX-26: every failure names the step, retry keeps the destination and nothing is left behind.
+	{
+		auto &service = ClipExportService::instance();
+		service.clear_failed_export();
+		const QTemporaryDir work_dir;
+		PT_CHECK(work_dir.isValid());
+
+		int last_kind = -1;
+		int failed_signals = 0;
+		int completed_signals = 0;
+		bool last_retryable = false;
+		QObject::connect(&service, &ClipExportService::export_failed, &service,
+				 [&](int kind, const QString &, bool retryable) {
+					 last_kind = kind;
+					 last_retryable = retryable;
+					 ++failed_signals;
+				 });
+		QObject::connect(&service, &ClipExportService::export_completed, &service,
+				 [&](bool success, const QString &, const QString &) {
+					 if (!success) ++completed_signals;
+				 });
+
+		ClipExportOptions missing;
+		missing.source_path = work_dir.filePath("missing.mp4");
+		missing.destination_path = work_dir.filePath("out.mp4");
+		missing.out_point_ms = 1000;
+
+		PT_CHECK(!service.start_export(missing));
+		PT_CHECK(last_kind == static_cast<int>(logic::ExportFailureKind::SourceMissing));
+		PT_CHECK(last_retryable);
+		PT_CHECK(service.has_retryable_export());
+		PT_CHECK(failed_signals == 1);
+		PT_CHECK(completed_signals == 1);
+		PT_CHECK(!QFileInfo::exists(work_dir.filePath("out.mp4")));
+
+		// Retry keeps the same destination and reports the cause again; no duplicates.
+		PT_CHECK(!service.retry_last_export());
+		PT_CHECK(last_kind == static_cast<int>(logic::ExportFailureKind::SourceMissing));
+		PT_CHECK(failed_signals == 2);
+		PT_CHECK(completed_signals == 2);
+		PT_CHECK(!QFileInfo::exists(work_dir.filePath("out.mp4")));
+
+		// A file where the destination folder should be is reported as unwritable.
+		const QString blocked_source = work_dir.filePath("source.bin");
+		QFile source_file(blocked_source);
+		PT_CHECK(source_file.open(QIODevice::WriteOnly));
+		source_file.write("not a video");
+		source_file.close();
+		QFile blocker(work_dir.filePath("blocked"));
+		PT_CHECK(blocker.open(QIODevice::WriteOnly));
+		blocker.write("x");
+		blocker.close();
+
+		ClipExportOptions blocked = missing;
+		blocked.source_path = blocked_source;
+		blocked.destination_path = work_dir.filePath("blocked/out.mp4");
+		PT_CHECK(!service.start_export(blocked));
+		PT_CHECK(last_kind == static_cast<int>(logic::ExportFailureKind::DestinationUnwritable));
+		PT_CHECK(service.has_retryable_export());
+
+		// Atomic commit: the old output survives a failed commit and is replaced on success.
+		const QString final_path = work_dir.filePath("final.mp4");
+		QFile final_file(final_path);
+		PT_CHECK(final_file.open(QIODevice::WriteOnly));
+		final_file.write("old");
+		final_file.close();
+
+		QString commit_error;
+		PT_CHECK(!ClipExportService::commit_export_file(work_dir.filePath("missing_new.mp4"),
+								final_path, &commit_error));
+		PT_CHECK(final_file.open(QIODevice::ReadOnly));
+		PT_CHECK(final_file.readAll() == "old");
+		final_file.close();
+
+		const QString temp_path = work_dir.filePath("new.mp4");
+		QFile temp_file(temp_path);
+		PT_CHECK(temp_file.open(QIODevice::WriteOnly));
+		temp_file.write("new");
+		temp_file.close();
+		PT_CHECK(ClipExportService::commit_export_file(temp_path, final_path, &commit_error));
+		PT_CHECK(final_file.open(QIODevice::ReadOnly));
+		PT_CHECK(final_file.readAll() == "new");
+		final_file.close();
+		PT_CHECK(!QFileInfo::exists(temp_path));
+
+		const QStringList leftovers = QDir(work_dir.path()).entryList(
+			QStringList{".tmp_export_*", ".tmp_probe_*", "*.old_*"}, QDir::Files);
+		PT_CHECK(leftovers.isEmpty());
+		service.clear_failed_export();
+		PT_CHECK(!service.has_retryable_export());
+		std::cout << "[PASS] UX-26: export failure steps, retry and atomic commit verified" << std::endl;
 	}
 
 	// Test 5: Real QMediaPlayer Video Playback & Frame Decoding (H.264 & AV1)

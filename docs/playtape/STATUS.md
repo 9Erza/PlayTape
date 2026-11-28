@@ -56,6 +56,15 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-26 · [PR #101](https://github.com/9Erza/PlayTape/pull/101) · Odzyskiwanie
+  po błędzie eksportu: klasyfikacja przyczyn (brak pliku, brak praw, pełny dysk, enkoder,
+  ffmpeg, pusty wynik), komunikat o nieudanym kroku i następnym ruchu, przycisk „Spróbuj
+  ponownie” dla powtarzalnych przypadków (z automatycznym enkoderem programowym), zapis
+  atomowy z zachowaniem poprzedniego pliku, sprzątanie plików tymczasowych. Testy logiki
+  i usługi na katalogu tymczasowym. `agent-check.ps1 -Tour` GREEN (34 PNG); testy 0 FAIL,
+  locale OK. Rzeczywisty pełny dysk, odłączony dysk sieciowy i enkoder sprzętowy:
+  **NOT TESTED** (właściciel).
+
 - 2026-11-28 · UX-22c / ST-01 / ST-02 · [PR #100](https://github.com/9Erza/PlayTape/pull/100) ·
   Studio: krótkie etykiety przekształceń i miksera z pełnymi podpowiedziami, skrócone nazwy
   kanałów (Gra / Mikrofon / System), profil bez zduplikowanej nazwy sceny, pełna nazwa profilu

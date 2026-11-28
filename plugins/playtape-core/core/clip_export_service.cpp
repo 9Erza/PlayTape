@@ -4,11 +4,13 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QDateTime>
 #include <QUuid>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <algorithm>
 
 namespace playtape::core {
@@ -246,6 +248,68 @@ QStringList ClipExportService::build_ffmpeg_args(const ClipExportOptions &option
 	return args;
 }
 
+namespace {
+
+// UX-26: a real write probe catches ACL-protected folders that QFileInfo::isWritable misses.
+bool destination_is_writable(const QString &final_path)
+{
+	const QDir dir = QFileInfo(final_path).absoluteDir();
+	if (!dir.exists()) {
+		return false;
+	}
+	const QString probe_path =
+		dir.filePath(QString(".tmp_probe_%1").arg(QUuid::createUuid().toString(QUuid::Id128)));
+	QFile probe(probe_path);
+	if (!probe.open(QIODevice::WriteOnly)) {
+		return false;
+	}
+	const bool wrote = probe.write("x", 1) == 1;
+	probe.close();
+	probe.remove();
+	return wrote;
+}
+
+} // namespace
+
+bool ClipExportService::commit_export_file(const QString &temp_path, const QString &final_path,
+					   QString *error_message)
+{
+	const QFileInfo temp_info(temp_path);
+	if (!temp_info.exists() || temp_info.size() <= 0) {
+		if (error_message) {
+			*error_message = tr("The export produced no file.");
+		}
+		return false;
+	}
+
+	// Keep the previous output until the new file is safely in place.
+	QString backup;
+	if (QFileInfo::exists(final_path)) {
+		backup = final_path + ".old_" + QUuid::createUuid().toString(QUuid::Id128);
+		if (!QFile::rename(final_path, backup)) {
+			if (error_message) {
+				*error_message = tr("Could not replace the existing output file.");
+			}
+			return false;
+		}
+	}
+
+	if (!QFile::rename(temp_path, final_path)) {
+		if (!backup.isEmpty()) {
+			QFile::rename(backup, final_path);
+		}
+		if (error_message) {
+			*error_message = tr("Could not finalize the exported file.");
+		}
+		return false;
+	}
+
+	if (!backup.isEmpty()) {
+		QFile::remove(backup);
+	}
+	return true;
+}
+
 bool ClipExportService::start_export(const ClipExportOptions &options)
 {
 	if (m_exporting) {
@@ -253,32 +317,57 @@ bool ClipExportService::start_export(const ClipExportOptions &options)
 		cancel_export();
 	}
 
+	clear_failed_export();
+
+	ClipExportOptions resolved = options;
+	if (resolved.destination_path.isEmpty()) {
+		resolved.destination_path = generate_destination_path(options.source_path);
+	}
+	return start_export_internal(resolved);
+}
+
+bool ClipExportService::start_export_internal(const ClipExportOptions &options)
+{
+	m_last_options = options;
+	m_current_options = options;
+	m_current_final_path = options.destination_path;
+	m_current_temp_path = generate_temp_path(m_current_final_path);
+	m_total_duration_ms = m_current_options.out_point_ms - m_current_options.in_point_ms;
+	m_stderr_tail.clear();
+
 	if (!QFileInfo::exists(options.source_path)) {
-		Logger::error("Source video does not exist: " + options.source_path.toStdString());
-		emit export_completed(false, "", tr("Source file does not exist."));
-		return false;
+		return fail_export(logic::ExportFailureKind::SourceMissing, tr("Source file does not exist."));
 	}
 
+	QFile source_check(options.source_path);
+	if (!source_check.open(QIODevice::ReadOnly)) {
+		return fail_export(logic::ExportFailureKind::SourceUnreadable, tr("Cannot read the source file."));
+	}
+	source_check.close();
+
 	if (options.out_point_ms <= options.in_point_ms) {
-		Logger::error("Invalid trim range: OUT must be greater than IN.");
-		emit export_completed(false, "", tr("Invalid trim range."));
-		return false;
+		return fail_export(logic::ExportFailureKind::InvalidRange, tr("Invalid trim range."));
 	}
 
 	QString ffmpeg_bin = find_ffmpeg_executable();
 	if (ffmpeg_bin.isEmpty()) {
-		Logger::error("FFmpeg executable not found.");
-		emit export_completed(false, "", tr("FFmpeg executable not found."));
-		return false;
+		return fail_export(logic::ExportFailureKind::FfmpegMissing, tr("FFmpeg executable not found."));
 	}
 
-	m_current_options = options;
-	if (m_current_options.destination_path.isEmpty()) {
-		m_current_options.destination_path = generate_destination_path(options.source_path);
+	if (!destination_is_writable(m_current_final_path)) {
+		return fail_export(logic::ExportFailureKind::DestinationUnwritable,
+				   tr("The destination folder is not writable."));
 	}
-	m_current_final_path = m_current_options.destination_path;
-	m_current_temp_path = generate_temp_path(m_current_final_path);
-	m_total_duration_ms = m_current_options.out_point_ms - m_current_options.in_point_ms;
+
+	const bool stream_copy = options.mode == ClipExportMode::FastStreamCopy;
+	const uint64_t required = logic::export_required_bytes(0, 0, options.in_point_ms,
+							      options.out_point_ms, options.video_bitrate_kbps,
+							      options.audio_bitrate_kbps, stream_copy);
+	const QStorageInfo storage(QFileInfo(m_current_final_path).absolutePath());
+	if (storage.isValid() && storage.isReady() &&
+	    static_cast<uint64_t>(std::max<qint64>(0, storage.bytesAvailable())) < required) {
+		return fail_export(logic::ExportFailureKind::DiskFull, tr("Not enough free disk space."));
+	}
 
 	QString encoder = m_current_options.custom_video_encoder;
 	if (encoder.isEmpty()) {
@@ -305,14 +394,60 @@ bool ClipExportService::start_export(const ClipExportOptions &options)
 
 	m_ffmpeg_process->start(ffmpeg_bin, args);
 	if (!m_ffmpeg_process->waitForStarted(3000)) {
-		Logger::error("Failed to start FFmpeg process.");
-		cleanup_temp_file();
-		m_exporting = false;
-		emit export_completed(false, "", tr("Failed to start FFmpeg process."));
-		return false;
+		return fail_export(logic::ExportFailureKind::FfmpegMissing,
+				   tr("Failed to start FFmpeg process."));
 	}
 
 	return true;
+}
+
+bool ClipExportService::has_retryable_export() const
+{
+	return !m_exporting && logic::export_failure_is_retryable(m_last_failure_kind);
+}
+
+bool ClipExportService::retry_last_export()
+{
+	if (!has_retryable_export()) {
+		return false;
+	}
+
+	ClipExportOptions options = m_last_options;
+	if (logic::export_failure_needs_software_fallback(m_last_failure_kind)) {
+		options.custom_video_encoder =
+			options.mode == ClipExportMode::PreciseAV1 ? "libsvtav1" : "libx264";
+	}
+	m_last_failure_kind = logic::ExportFailureKind::None;
+	m_last_failure_message.clear();
+	return start_export_internal(options);
+}
+
+void ClipExportService::clear_failed_export()
+{
+	m_last_failure_kind = logic::ExportFailureKind::None;
+	m_last_failure_message.clear();
+}
+
+bool ClipExportService::fail_export(logic::ExportFailureKind kind, const QString &message)
+{
+	m_exporting = false;
+	m_last_failure_kind = kind;
+	m_last_failure_message = message;
+	cleanup_temp_file();
+	if (m_ffmpeg_process) {
+		m_ffmpeg_process->disconnect(this);
+		m_ffmpeg_process->deleteLater();
+		m_ffmpeg_process = nullptr;
+	}
+
+	Logger::error(QString("Clip export failed (%1): %2")
+			      .arg(static_cast<int>(kind))
+			      .arg(message)
+			      .toStdString());
+	emit export_failed(static_cast<int>(kind), message,
+			   logic::export_failure_is_retryable(kind));
+	emit export_completed(false, "", message);
+	return false;
 }
 
 void ClipExportService::cancel_export()
@@ -332,7 +467,10 @@ void ClipExportService::cancel_export()
 
 	cleanup_temp_file();
 	m_exporting = false;
-	emit export_completed(false, "", tr("Export cancelled by user."));
+	m_last_failure_kind = logic::ExportFailureKind::Cancelled;
+	m_last_failure_message = tr("Export cancelled by user.");
+	emit export_failed(static_cast<int>(m_last_failure_kind), m_last_failure_message, false);
+	emit export_completed(false, "", m_last_failure_message);
 }
 
 void ClipExportService::cleanup_temp_file()
@@ -349,6 +487,10 @@ void ClipExportService::on_process_ready_read_stderr()
 
 	QByteArray data = m_ffmpeg_process->readAllStandardError();
 	QString text = QString::fromUtf8(data);
+	m_stderr_tail += text;
+	if (m_stderr_tail.size() > 8192) {
+		m_stderr_tail = m_stderr_tail.right(8192);
+	}
 
 	// FFmpeg reports: time=00:00:04.12
 	static QRegularExpression time_re(R"(time=([0-9:.]+))");
@@ -367,48 +509,66 @@ void ClipExportService::on_process_ready_read_stderr()
 
 void ClipExportService::on_process_finished(int exit_code, QProcess::ExitStatus exit_status)
 {
-	m_exporting = false;
 	if (m_ffmpeg_process) {
 		m_ffmpeg_process->deleteLater();
 		m_ffmpeg_process = nullptr;
 	}
+	m_exporting = false;
 
 	if (exit_status == QProcess::NormalExit && exit_code == 0 && QFile::exists(m_current_temp_path)) {
 		QFileInfo temp_info(m_current_temp_path);
 		if (temp_info.size() > 0) {
-			// Atomic rename
-			if (QFile::exists(m_current_final_path)) {
-				QFile::remove(m_current_final_path);
-			}
-			bool ok = QFile::rename(m_current_temp_path, m_current_final_path);
-			if (ok) {
+			QString commit_error;
+			if (commit_export_file(m_current_temp_path, m_current_final_path, &commit_error)) {
 				m_current_temp_path.clear();
+				m_last_failure_kind = logic::ExportFailureKind::None;
+				m_last_failure_message.clear();
 				emit export_progress(100, m_total_duration_ms, m_total_duration_ms);
 				emit export_completed(true, m_current_final_path, "");
 				Logger::info("Clip export finished successfully: " + m_current_final_path.toStdString());
 				return;
 			}
+			fail_export(logic::ExportFailureKind::DestinationUnwritable,
+				    commit_error.isEmpty() ? tr("Could not finalize the exported file.")
+							   : commit_error);
+			return;
 		}
 	}
 
-	cleanup_temp_file();
-	Logger::error(QString("Clip export failed. Exit code: %1").arg(exit_code).toStdString());
-	emit export_completed(false, "", tr("Export failed or produced empty file."));
+	logic::ExportFailureContext context;
+	context.source_exists = QFileInfo::exists(m_current_options.source_path);
+	context.range_valid = m_current_options.out_point_ms > m_current_options.in_point_ms;
+	context.ffmpeg_available = !find_ffmpeg_executable().isEmpty();
+	context.output_empty = !QFileInfo::exists(m_current_temp_path) ||
+			       QFileInfo(m_current_temp_path).size() == 0;
+	context.stderr_tail = m_stderr_tail.toStdString();
+	const auto kind = logic::classify_export_failure(context);
+
+	QString detail = context.output_empty ? tr("The export produced no file.")
+					      : tr("Export failed or produced empty file.");
+	if (!m_stderr_tail.isEmpty()) {
+		detail += "\n" + m_stderr_tail.right(500);
+	}
+	fail_export(kind, detail);
 }
 
 void ClipExportService::on_process_error(QProcess::ProcessError error)
 {
 	if (!m_exporting) return;
 
-	m_exporting = false;
-	cleanup_temp_file();
-	if (m_ffmpeg_process) {
-		m_ffmpeg_process->deleteLater();
-		m_ffmpeg_process = nullptr;
-	}
+	logic::ExportFailureContext context;
+	context.source_exists = QFileInfo::exists(m_current_options.source_path);
+	context.range_valid = m_current_options.out_point_ms > m_current_options.in_point_ms;
+	context.ffmpeg_available = error != QProcess::FailedToStart;
+	context.output_empty = !QFileInfo::exists(m_current_temp_path) ||
+			       QFileInfo(m_current_temp_path).size() == 0;
+	context.stderr_tail = m_stderr_tail.toStdString();
 
-	Logger::error(QString("FFmpeg process error: %1").arg(static_cast<int>(error)).toStdString());
-	emit export_completed(false, "", tr("FFmpeg process error occurred."));
+	auto kind = logic::classify_export_failure(context);
+	if (error == QProcess::FailedToStart) {
+		kind = logic::ExportFailureKind::FfmpegMissing;
+	}
+	fail_export(kind, tr("FFmpeg process error occurred."));
 }
 
 } // namespace playtape::core

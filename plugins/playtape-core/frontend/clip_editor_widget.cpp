@@ -3,6 +3,7 @@
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
 #include "playtape/logic/export_estimate.hpp"
+#include "playtape/logic/export_recovery.hpp"
 #include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/share_export.hpp"
 #include <QClipboard>
@@ -28,6 +29,77 @@
 #include <algorithm>
 
 namespace playtape::frontend {
+
+namespace {
+
+QString export_failure_step(int failure_kind)
+{
+	using playtape::logic::ExportFailureKind;
+	switch (static_cast<ExportFailureKind>(failure_kind)) {
+	case ExportFailureKind::SourceMissing:
+		return tr_text("PlayTape.Editor.FailStepSourceMissing",
+			       "Nie znaleziono pliku źródłowego.");
+	case ExportFailureKind::SourceUnreadable:
+		return tr_text("PlayTape.Editor.FailStepSourceUnreadable",
+			       "Nie można odczytać pliku źródłowego.");
+	case ExportFailureKind::InvalidRange:
+		return tr_text("PlayTape.Editor.FailStepRange", "Zakres przycięcia jest nieprawidłowy.");
+	case ExportFailureKind::FfmpegMissing:
+		return tr_text("PlayTape.Editor.FailStepFfmpeg", "Brak narzędzia ffmpeg.");
+	case ExportFailureKind::DestinationUnwritable:
+		return tr_text("PlayTape.Editor.FailStepDestination",
+			       "Nie można zapisać w folderze docelowym.");
+	case ExportFailureKind::DiskFull:
+		return tr_text("PlayTape.Editor.FailStepDiskFull", "Brak miejsca na dysku.");
+	case ExportFailureKind::EncoderUnavailable:
+		return tr_text("PlayTape.Editor.FailStepEncoder", "Enkoder wideo jest niedostępny.");
+	case ExportFailureKind::EmptyOutput:
+		return tr_text("PlayTape.Editor.FailStepEmpty", "Eksport nie utworzył pliku.");
+	case ExportFailureKind::ProcessError:
+	case ExportFailureKind::Unknown:
+		return tr_text("PlayTape.Editor.FailStepProcess", "Eksport nie powiódł się.");
+	case ExportFailureKind::None:
+	case ExportFailureKind::Cancelled:
+		break;
+	}
+	return {};
+}
+
+QString export_failure_action(int failure_kind)
+{
+	using playtape::logic::ExportFailureKind;
+	switch (static_cast<ExportFailureKind>(failure_kind)) {
+	case ExportFailureKind::SourceMissing:
+	case ExportFailureKind::SourceUnreadable:
+		return tr_text("PlayTape.Editor.FailActionSource",
+			       "Przywróć plik źródłowy lub wskaż inny klip.");
+	case ExportFailureKind::InvalidRange:
+		return tr_text("PlayTape.Editor.FailActionRange",
+			       "Ustaw początek (IN) przed końcem (OUT).");
+	case ExportFailureKind::FfmpegMissing:
+		return tr_text("PlayTape.Editor.FailActionFfmpeg",
+			       "Zainstaluj ponownie PlayTape (brak ffmpeg.exe).");
+	case ExportFailureKind::DestinationUnwritable:
+		return tr_text("PlayTape.Editor.FailActionDestination",
+			       "Wybierz folder z prawem zapisu.");
+	case ExportFailureKind::DiskFull:
+		return tr_text("PlayTape.Editor.FailActionDiskFull",
+			       "Zwolnij miejsce na dysku i kliknij „Spróbuj ponownie”.");
+	case ExportFailureKind::EncoderUnavailable:
+		return tr_text("PlayTape.Editor.FailActionEncoder",
+			       "Kliknij „Spróbuj ponownie” — użyjemy enkodera programowego.");
+	case ExportFailureKind::EmptyOutput:
+	case ExportFailureKind::ProcessError:
+	case ExportFailureKind::Unknown:
+		return tr_text("PlayTape.Editor.FailActionRetry", "Kliknij „Spróbuj ponownie”.");
+	case ExportFailureKind::None:
+	case ExportFailureKind::Cancelled:
+		break;
+	}
+	return {};
+}
+
+} // namespace
 
 ClipEditorWidget::ClipEditorWidget(QWidget *parent)
 	: QWidget(parent)
@@ -340,6 +412,14 @@ void ClipEditorWidget::setup_ui()
 	m_export_cancel_btn->setVisible(false);
 	connect(m_export_cancel_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_cancel_export_clicked);
 	inspector_layout->addWidget(m_export_cancel_btn);
+
+	m_export_retry_btn = new QPushButton(tr_text("PlayTape.Editor.RetryBtn", "Spróbuj ponownie"), inspector);
+	m_export_retry_btn->setObjectName("PlayTapeEditorExportRetry");
+	m_export_retry_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_export_retry_btn->setVisible(false);
+	connect(m_export_retry_btn, &QPushButton::clicked, this, &ClipEditorWidget::on_retry_export_clicked);
+	inspector_layout->addWidget(m_export_retry_btn);
+
 	m_copy_export_btn = new QPushButton(tr_text("PlayTape.Editor.CopyFile", "Kopiuj plik"), inspector);
 	m_copy_export_btn->setObjectName("PlayTapeEditorCopyExport");
 	m_copy_export_btn->setProperty("class", "PlayTapeDashboardLink");
@@ -372,6 +452,8 @@ void ClipEditorWidget::setup_ui()
 		this, &ClipEditorWidget::on_export_progress);
 	connect(&core::ClipExportService::instance(), &core::ClipExportService::export_completed,
 		this, &ClipEditorWidget::on_export_completed);
+	connect(&core::ClipExportService::instance(), &core::ClipExportService::export_failed,
+		this, &ClipEditorWidget::on_export_failed);
 	connect(m_export_preset_combo, &QComboBox::currentIndexChanged, this, &ClipEditorWidget::update_range_display);
 	update_controls();
 	update_time_display();
@@ -564,6 +646,12 @@ void ClipEditorWidget::unload_clip()
 	if (was_exporting) {
 		core::ClipExportService::instance().cancel_export();
 	}
+	m_last_failure_kind = 0;
+	m_last_failure_retryable = false;
+	if (m_export_retry_btn) {
+		m_export_retry_btn->hide();
+	}
+	core::ClipExportService::instance().clear_failed_export();
 
 	if (m_native_player) {
 		m_native_player->unload();
@@ -880,6 +968,9 @@ void ClipEditorWidget::on_export_clicked()
 
 	m_export_running = true;
 	m_exported_path.clear();
+	m_last_failure_kind = 0;
+	m_last_failure_retryable = false;
+	m_export_retry_btn->hide();
 	m_copy_export_btn->hide();
 	update_controls();
 	m_export_status_lbl->setToolTip({});
@@ -899,6 +990,40 @@ void ClipEditorWidget::on_cancel_export_clicked()
 	if (m_export_running) {
 		m_cancel_requested = true;
 		core::ClipExportService::instance().cancel_export();
+	}
+}
+
+void ClipEditorWidget::on_retry_export_clicked()
+{
+	auto &service = core::ClipExportService::instance();
+	if (!service.has_retryable_export() || m_export_running) {
+		return;
+	}
+
+	m_export_running = true;
+	m_cancel_requested = false;
+	m_exported_path.clear();
+	m_export_retry_btn->hide();
+	m_copy_export_btn->hide();
+	update_controls();
+	m_export_status_lbl->setToolTip({});
+	m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportingZero", "Eksportowanie... 0%"));
+	m_export_status_lbl->show();
+	m_export_progress->setValue(0);
+	m_export_progress->show();
+	m_export_cancel_btn->show();
+
+	if (!service.retry_last_export() && m_export_running) {
+		on_export_completed(false, {}, {});
+	}
+}
+
+void ClipEditorWidget::on_export_failed(int failure_kind, const QString &detail, bool retryable)
+{
+	m_last_failure_kind = failure_kind;
+	m_last_failure_retryable = retryable;
+	if (!detail.isEmpty()) {
+		m_export_status_lbl->setToolTip(detail);
 	}
 }
 
@@ -926,14 +1051,25 @@ void ClipEditorWidget::on_export_completed(bool success, const QString &output_p
 		m_exported_path = output_path;
 		m_export_status_lbl->setText(tr_text("PlayTape.Editor.Saved", "Zapisano pomyślnie!"));
 		m_export_status_lbl->setToolTip(output_path);
+		m_export_retry_btn->hide();
+		m_last_failure_kind = 0;
+		m_last_failure_retryable = false;
 		m_copy_export_btn->show();
 		emit clip_exported(output_path);
 	} else if (cancelled) {
 		m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportCancelled", "Eksport anulowany."));
 		m_export_status_lbl->setToolTip({});
+		m_export_retry_btn->hide();
 	} else {
-		m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportErrorTitle", "Błąd eksportu"));
+		const QString step = export_failure_step(m_last_failure_kind);
+		const QString action = export_failure_action(m_last_failure_kind);
+		if (step.isEmpty()) {
+			m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportErrorTitle", "Błąd eksportu"));
+		} else {
+			m_export_status_lbl->setText(action.isEmpty() ? step : step + "\n" + action);
+		}
 		m_export_status_lbl->setToolTip(error_message);
+		m_export_retry_btn->setVisible(m_last_failure_retryable);
 	}
 }
 

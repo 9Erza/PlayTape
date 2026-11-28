@@ -24,6 +24,7 @@ add_library(
   include/playtape/logic/clip_naming.hpp
   include/playtape/logic/encoder_selection.hpp
   include/playtape/logic/export_estimate.hpp
+  include/playtape/logic/export_recovery.hpp
   include/playtape/logic/game_identity.hpp
   include/playtape/logic/game_session.hpp
   include/playtape/logic/grid_layout.hpp

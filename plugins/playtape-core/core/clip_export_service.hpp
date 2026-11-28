@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include <QProcess>
+#include "playtape/logic/export_recovery.hpp"
 #include <functional>
 #include <cstdint>
 
@@ -48,6 +49,16 @@ public:
 	void cancel_export();
 	bool is_exporting() const { return m_exporting; }
 
+	// UX-26: retry the last failed export with the same destination (no duplicate file).
+	bool has_retryable_export() const;
+	bool retry_last_export();
+	void clear_failed_export();
+	logic::ExportFailureKind last_failure_kind() const { return m_last_failure_kind; }
+
+	// Atomic commit: replaces an existing output only after the new file is complete.
+	static bool commit_export_file(const QString &temp_path, const QString &final_path,
+				       QString *error_message = nullptr);
+
 	// Static utility helpers
 	static QString format_time_hms_ms(qint64 ms);
 	static qint64 parse_time_hms_ms(const QString &str);
@@ -61,6 +72,8 @@ public:
 signals:
 	void export_progress(int percent, qint64 processed_ms, qint64 total_ms);
 	void export_completed(bool success, const QString &output_path, const QString &error_message);
+	// UX-26: emitted before export_completed; failure_kind is logic::ExportFailureKind.
+	void export_failed(int failure_kind, const QString &detail, bool retryable);
 
 private slots:
 	void on_process_ready_read_stderr();
@@ -68,12 +81,18 @@ private slots:
 	void on_process_error(QProcess::ProcessError error);
 
 private:
+	bool start_export_internal(const ClipExportOptions &options);
+	bool fail_export(logic::ExportFailureKind kind, const QString &message);
 	void cleanup_temp_file();
 
 	bool m_exporting = false;
 	ClipExportOptions m_current_options;
+	ClipExportOptions m_last_options;
+	logic::ExportFailureKind m_last_failure_kind = logic::ExportFailureKind::None;
+	QString m_last_failure_message;
 	QString m_current_temp_path;
 	QString m_current_final_path;
+	QString m_stderr_tail;
 	qint64 m_total_duration_ms = 0;
 	QProcess *m_ffmpeg_process = nullptr;
 };
