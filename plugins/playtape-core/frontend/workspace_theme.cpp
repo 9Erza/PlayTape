@@ -34,23 +34,36 @@ constexpr struct {
 	{"@danger@", "#F06C7D"},
 };
 
+QString load_stylesheet(const QString &path)
+{
+	static const bool registered = [] {
+		register_workspace_theme();
+		return true;
+	}();
+	Q_UNUSED(registered);
+	QFile file(path);
+	if (!file.open(QIODevice::ReadOnly)) {
+		Logger::warning("PlayTape: could not load stylesheet " + path.toStdString());
+		return {};
+	}
+	auto result = QString::fromUtf8(file.readAll());
+	for (const auto &[name, value] : workspace_palette) {
+		result.replace(QLatin1String(name), QLatin1String(value));
+	}
+	return result;
+}
+
 } // namespace
 
 const QString &get_workspace_stylesheet()
 {
-	static const QString stylesheet = [] {
-		register_workspace_theme();
-		QFile file(QStringLiteral(":/playtape/theme/playtape.qss"));
-		if (!file.open(QIODevice::ReadOnly)) {
-			Logger::warning("PlayTape: could not load the workspace stylesheet.");
-			return QString();
-		}
-		auto result = QString::fromUtf8(file.readAll());
-		for (const auto &[name, value] : workspace_palette) {
-			result.replace(QLatin1String(name), QLatin1String(value));
-		}
-		return result;
-	}();
+	static const QString stylesheet = load_stylesheet(QStringLiteral(":/playtape/theme/playtape.qss"));
+	return stylesheet;
+}
+
+const QString &get_source_dialog_stylesheet()
+{
+	static const QString stylesheet = load_stylesheet(QStringLiteral(":/playtape/theme/source_dialog.qss"));
 	return stylesheet;
 }
 

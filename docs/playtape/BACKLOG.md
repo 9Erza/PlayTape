@@ -779,6 +779,20 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   oraz dotychczasowe komunikaty w Classic. Odmowa startu ma wyprowadzić bufor ze stanu uruchamiania.
 - **Akceptacja:** test składania komunikatów, zrzuty paska w dwóch rozmiarach, kroki do testu na żywo.
 
+### STUDIO-02 · Czytelne akcje zarządzania scenami
+`P1` · `S` · zależności: STUDIO-01, UX-14e
+- Przycisk nowej sceny jest ucięty przy 1280×720. Zastosuj czytelny znak plus, opis dostępności
+  oraz podpowiedź w PL/EN. Dodaj widoczne wejście do menu zmiany nazwy i usuwania sceny.
+- **Akceptacja:** akcje mieszczą się bez obcinania przy 1280×720 i skalowaniu 125%, można je
+  uruchomić klawiaturą, a menu nadal chroni ostatnią scenę.
+
+### UX-14e · Właściwości i filtry źródeł w stylu PlayTape
+`P1` · `S` · część UX-14
+- Okna otwierane w nowoczesnym interfejsie używają ikony PlayTape, wspólnej palety,
+  widocznego fokusu oraz wyraźnej akcji domyślnej. Zachowują kontrolki zależne od wtyczki,
+  podgląd i operacje filtrów. W Classic używają standardowej oprawy.
+- **Akceptacja:** zrzuty rzeczywistych okien z prywatnym źródłem testowym i sprawdzenie zasobu QSS.
+
 ### UX-15 · Skalowanie DPI i klawiatura
 `P2` · `M` · zależności: A-01e
 - Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny

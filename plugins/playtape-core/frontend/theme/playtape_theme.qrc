@@ -1,6 +1,7 @@
 <RCC>
   <qresource prefix="/playtape/theme">
     <file>playtape.qss</file>
+    <file>source_dialog.qss</file>
     <file>github.png</file>
     <file>buymeacoffee.png</file>
   </qresource>

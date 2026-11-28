@@ -18,7 +18,8 @@
 #include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
 
-#include <obs-defs.h>
+#include <obs.h>
+#include <obs-frontend-api.h>
 
 #include <QComboBox>
 #include <QDialog>
@@ -76,6 +77,33 @@ int grab_dialog(QDialog &dlg, const QString &out_dir, const QString &name)
 	return dlg.grab().save(QDir(out_dir).filePath("dialog_" + name + ".png"), "PNG") ? 1 : 0;
 }
 
+void capture_source_dialogs(const std::shared_ptr<TourState> &state)
+{
+	// Use an unsaved source with no scene item, so the real dialogs receive full property data.
+	auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr);
+	if (!source || !obs_source_configurable(source)) {
+		obs_source_release(source);
+		Logger::warning("UI tour: could not create the source dialog fixture.");
+		return;
+	}
+
+	state->workspace->setProperty("playTapeGrabbingSourceDialogs", true);
+	obs_frontend_open_source_properties(source);
+	auto *properties = state->window->findChild<QDialog *>("OBSBasicProperties", Qt::FindDirectChildrenOnly);
+	if (properties && properties->testAttribute(Qt::WA_DontShowOnScreen)) {
+		state->saved += grab_dialog(*properties, state->out_dir, "source_properties");
+		properties->close();
+	}
+	obs_frontend_open_source_filters(source);
+	auto *filters = state->window->findChild<QDialog *>("OBSBasicFilters", Qt::FindDirectChildrenOnly);
+	if (filters && filters->testAttribute(Qt::WA_DontShowOnScreen)) {
+		state->saved += grab_dialog(*filters, state->out_dir, "source_filters");
+		filters->close();
+	}
+	state->workspace->setProperty("playTapeGrabbingSourceDialogs", false);
+	obs_source_release(source);
+}
+
 void finish(const std::shared_ptr<TourState> &state)
 {
 	// UX-02: every page of the first-run wizard (rendered off-screen, never shown).
@@ -105,6 +133,7 @@ void finish(const std::shared_ptr<TourState> &state)
 		StudioSceneDialog remove_scene(SceneAction::Remove, scene_name, state->workspace);
 		state->saved += grab_dialog(remove_scene, state->out_dir, "scene_remove");
 	}
+	capture_source_dialogs(state);
 	if (auto *footer = state->workspace->findChild<ProjectLinksFooter *>()) {
 		if (footer->grab().save(QDir(state->out_dir).filePath("project_footer.png"), "PNG")) {
 			++state->saved;

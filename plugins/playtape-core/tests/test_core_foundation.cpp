@@ -156,6 +156,10 @@ int main(int argc, char *argv[])
 		PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
 		PT_CHECK(theme.contains("background-color: #101016;"));
 		PT_CHECK(!theme.contains('@'));
+		const auto &source_theme = playtape::frontend::get_source_dialog_stylesheet();
+		PT_CHECK(source_theme.contains("QDialog#OBSBasicProperties"));
+		PT_CHECK(source_theme.contains("QDialog#OBSBasicFilters"));
+		PT_CHECK(!source_theme.contains('@'));
 	}
 
 	// WIN-01: restored geometry fits the usable area on either side of the virtual desktop.
