@@ -690,5 +690,81 @@ void run_clip_library_tests()
 		}
 	}
 
+	// Test 15 (L-02b): full metadata survives a restart, legacy "Inne nagrania" migrates to an empty game,
+	// per-game sub-folders are scanned, the index is written atomically.
+	{
+		auto &mgr = ClipIndexManager::instance();
+		const QString old_dir = QFileInfo(QString::fromStdString(mgr.index_file_path())).absolutePath();
+		const QString dir = QDir::tempPath() + "/playtape_l02b_" + QString::number(QDateTime::currentMSecsSinceEpoch());
+		QDir().mkpath(dir + "/index");
+		QDir().mkpath(dir + "/rec/Counter-Strike 2");
+		auto touch = [](const QString &path) {
+			QFile f(path);
+			PT_CHECK(f.open(QIODevice::WriteOnly));
+			f.write("x");
+		};
+		touch(dir + "/rec/Counter-Strike 2/Counter-Strike 2 2026-11-28 10-00-00.mp4");
+		touch(dir + "/rec/Replay 2026-11-28 10-05-00.mp4");
+		touch(dir + "/rec/smart.mp4");
+
+		// A legacy index entry with the Polish category text.
+		{
+			QJsonObject legacy;
+			legacy["id"] = "legacy1";
+			legacy["file_path"] = dir + "/rec/old.mp4";
+			legacy["game_id"] = "other";
+			legacy["game_name"] = QString::fromUtf8("Inne nagrania");
+			QJsonObject root;
+			root["version"] = 1;
+			root["clips"] = QJsonArray{legacy};
+			QFile f(dir + "/index/clips_index.json");
+			PT_CHECK(f.open(QIODevice::WriteOnly));
+			f.write(QJsonDocument(root).toJson());
+		}
+
+		mgr.set_test_mode(true);
+		mgr.shutdown();
+		PT_CHECK(mgr.initialize((dir + "/index").toStdString()));
+		auto legacy = mgr.get_clip_by_id("legacy1");
+		PT_CHECK(legacy.has_value() && legacy->game_name.empty());
+
+		mgr.scan_directory((dir + "/rec").toStdString());
+		auto in_folder = mgr.get_clip_by_path(
+			QFileInfo(dir + "/rec/Counter-Strike 2/Counter-Strike 2 2026-11-28 10-00-00.mp4").absoluteFilePath().toStdString());
+		PT_CHECK(in_folder.has_value() && in_folder->game_name == "Counter-Strike 2");
+		auto loose = mgr.get_clip_by_path(QFileInfo(dir + "/rec/Replay 2026-11-28 10-05-00.mp4").absoluteFilePath().toStdString());
+		PT_CHECK(loose.has_value() && loose->game_name.empty());
+		PT_CHECK(mgr.has_clips_without_game());
+
+		ClipFilterOptions other;
+		other.game_filter = ClipIndexManager::kOtherGamesFilter;
+		const auto others = mgr.get_filtered_clips(other);
+		for (const auto &c : others) {
+			PT_CHECK(c.game_name.empty());
+		}
+		PT_CHECK(others.size() >= 2);
+
+		GameIdentity cs;
+		cs.game_name = "Counter-Strike 2";
+		const auto smart = mgr.register_smart_clip(QFileInfo(dir + "/rec/smart.mp4").absoluteFilePath().toStdString(), cs,
+							   "MultiKill", "3 kills", "cs2_gsi", "rule1", 0, 12.5);
+		PT_CHECK(mgr.save_index());
+		PT_CHECK(!QFile::exists(dir + "/index/clips_index.json.tmp"));
+
+		mgr.shutdown();
+		PT_CHECK(mgr.initialize((dir + "/index").toStdString()));
+		auto reloaded = mgr.get_clip_by_id(smart.id);
+		PT_CHECK(reloaded.has_value());
+		PT_CHECK(reloaded && reloaded->is_smart_clip && reloaded->smart_event_type == "MultiKill");
+		PT_CHECK(reloaded && reloaded->highlight_marker_sec > 12.4 && reloaded->highlight_marker_sec < 12.6);
+		PT_CHECK(reloaded && reloaded->game_name == "Counter-Strike 2");
+
+		mgr.shutdown();
+		mgr.initialize(old_dir.toStdString());
+		mgr.set_test_mode(false);
+		QDir(dir).removeRecursively();
+		std::cout << "[PASS] Test 15: index persistence, legacy category migration, per-game folders (L-02b)" << std::endl;
+	}
+
 	std::cout << "All M3-C Clip Library tests PASSED successfully!\n" << std::endl;
 }

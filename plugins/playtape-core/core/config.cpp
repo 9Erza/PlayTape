@@ -50,6 +50,7 @@ bool Config::load()
 	obs_data_set_default_int(data, "replay_grace_period_seconds", 5);
 	obs_data_set_default_bool(data, "manual_override_enabled", true);
 	obs_data_set_default_bool(data, "auto_save_on_game_exit", false);
+	obs_data_set_default_bool(data, "clips_in_game_folders", false);
 	obs_data_set_default_bool(data, "name_clips_after_game", true);
 	obs_data_set_default_int(data, "short_clip_seconds", 30);
 	obs_data_set_default_bool(data, "migrated_obs_defaults_v1", false);
@@ -98,6 +99,7 @@ bool Config::load()
 	data_.replay_grace_period_seconds = static_cast<uint32_t>(grace);
 	data_.manual_override_enabled = obs_data_get_bool(data, "manual_override_enabled");
 	data_.auto_save_on_game_exit = obs_data_get_bool(data, "auto_save_on_game_exit");
+	data_.clips_in_game_folders = obs_data_get_bool(data, "clips_in_game_folders");
 	data_.name_clips_after_game = obs_data_get_bool(data, "name_clips_after_game");
 	data_.short_clip_seconds = static_cast<int>(obs_data_get_int(data, "short_clip_seconds"));
 	data_.user_games = obs_data_get_string(data, "user_games");
@@ -251,6 +253,7 @@ bool Config::save() const
 	obs_data_set_int(data, "replay_grace_period_seconds", data_.replay_grace_period_seconds);
 	obs_data_set_bool(data, "manual_override_enabled", data_.manual_override_enabled);
 	obs_data_set_bool(data, "auto_save_on_game_exit", data_.auto_save_on_game_exit);
+	obs_data_set_bool(data, "clips_in_game_folders", data_.clips_in_game_folders);
 	obs_data_set_bool(data, "name_clips_after_game", data_.name_clips_after_game);
 	obs_data_set_int(data, "short_clip_seconds", data_.short_clip_seconds);
 	obs_data_set_string(data, "user_games", data_.user_games.c_str());

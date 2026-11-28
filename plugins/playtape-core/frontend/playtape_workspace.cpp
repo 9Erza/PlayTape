@@ -3475,18 +3475,29 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 	{
 		auto session = ServiceManager::instance().discovery_service().current_session();
 
-		// L-02: name the clip after the game ("Counter-Strike 2 2026-11-28 01-23-45.mp4"). The file is
-		// complete at REPLAY_BUFFER_SAVED; if it is still locked we simply keep OBS's name.
+		// L-02: name the clip after the game ("Counter-Strike 2 2026-11-28 01-23-45.mp4") and, with L-02b,
+		// move it to "<recordings>/<game>/". The file is complete at REPLAY_BUFFER_SAVED; if it is still
+		// locked we simply keep OBS's name and folder.
 		const std::string game = session.identity.game_name;
-		if (Config::instance().data().name_clips_after_game && !game.empty()) {
+		const bool rename_file = Config::instance().data().name_clips_after_game && !game.empty();
+		const bool move_file = Config::instance().data().clips_in_game_folders && !game.empty();
+		if (rename_file || move_file) {
 			const QFileInfo src(QString::fromStdString(clip.path));
 			const QDateTime when = src.lastModified();
-			const QString base = QString::fromStdString(logic::clip_base_name(
-				game, when.date().year(), when.date().month(), when.date().day(), when.time().hour(),
-				when.time().minute(), when.time().second()));
-			QString target = src.dir().filePath(base + "." + src.suffix());
+			QDir target_dir = src.dir();
+			if (move_file) {
+				const QString folder = QString::fromStdString(logic::game_folder_name(game));
+				if (target_dir.mkpath(folder)) {
+					target_dir.cd(folder);
+				}
+			}
+			const QString base = rename_file ? QString::fromStdString(logic::clip_base_name(
+								   game, when.date().year(), when.date().month(), when.date().day(),
+								   when.time().hour(), when.time().minute(), when.time().second()))
+							 : src.completeBaseName();
+			QString target = target_dir.filePath(base + "." + src.suffix());
 			for (int n = 2; QFileInfo::exists(target) && n < 100; ++n) {
-				target = src.dir().filePath(QString("%1 (%2).%3").arg(base).arg(n).arg(src.suffix()));
+				target = target_dir.filePath(QString("%1 (%2).%3").arg(base).arg(n).arg(src.suffix()));
 			}
 			if (QFile::rename(src.absoluteFilePath(), target)) {
 				Logger::info("L-02: clip renamed to " + target.toStdString());

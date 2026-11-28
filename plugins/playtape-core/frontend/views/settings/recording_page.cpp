@@ -202,6 +202,15 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 		name_check->setChecked(Config::instance().data().name_clips_after_game);
 		connect(name_check, &QCheckBox::toggled, this, &RecordingSettingsPage::on_name_clips_toggled);
 		rec_layout->addWidget(name_check);
+
+		// L-02b: optional "<recordings>/<game>/" sub-folders.
+		auto *folders_check = new QCheckBox(
+			tr_text("PlayTape.Settings.GameFolders", "Zapisuj klipy w osobnym folderze dla każdej gry"), recording_card);
+		folders_check->setChecked(Config::instance().data().clips_in_game_folders);
+		connect(folders_check, &QCheckBox::toggled, this, [](bool checked) {
+			Config::instance().update([&](ConfigData &d) { d.clips_in_game_folders = checked; });
+		});
+		rec_layout->addWidget(folders_check);
 	}
 	connect(m_auto_save_check, &QCheckBox::toggled, this, &RecordingSettingsPage::on_auto_save_toggled);
 	rec_layout->addWidget(m_auto_save_check);

@@ -501,6 +501,13 @@ static void test_session_summary()
 		PT_CHECK(ruler_step_ms(600000, 1200) == 60000);
 		std::cout << "[PASS] logic: timeline zoom and scroll (ED-01c)" << std::endl;
 	}
+
+	PT_CHECK(normalize_stored_game_name("Inne nagrania").empty());
+	PT_CHECK(normalize_stored_game_name("other").empty());
+	PT_CHECK(normalize_stored_game_name("Counter-Strike 2") == "Counter-Strike 2");
+	PT_CHECK(game_folder_name("Tom Clancy's Rainbow Six: Siege") == "Tom Clancy's Rainbow Six Siege");
+	PT_CHECK(game_folder_name("Gra?.") == "Gra");
+	std::cout << "[PASS] logic: stored game names and per-game folders (L-02b)" << std::endl;
 }
 
 static void test_quality_preset()

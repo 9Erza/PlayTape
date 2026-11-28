@@ -442,6 +442,10 @@ void ClipLibraryWidget::update_game_filter_items()
 	for (const auto &g : games) {
 		m_game_filter_combo->addItem(QString::fromStdString(g), QString::fromStdString(g));
 	}
+	if (core::ClipIndexManager::instance().has_clips_without_game()) { // L-02b
+		m_game_filter_combo->addItem(tr_text("PlayTape.Clips.OtherGame", "Inne nagrania"),
+					     QString::fromLatin1(core::ClipIndexManager::kOtherGamesFilter));
+	}
 
 	int idx = m_game_filter_combo->findData(cur_data);
 	if (idx >= 0) {

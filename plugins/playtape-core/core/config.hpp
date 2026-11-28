@@ -16,6 +16,7 @@ struct ConfigData {
 	uint32_t replay_grace_period_seconds = 5;
 	bool manual_override_enabled = true;
 	bool auto_save_on_game_exit = false;
+	bool clips_in_game_folders = false; // L-02b: save clips to "<recordings>/<game>/"
 	bool name_clips_after_game = true; // L-02: "<game> YYYY-MM-DD HH-mm-ss.mp4" instead of "Replay ..."
 	int short_clip_seconds = 30;       // UX-07a: length kept by the "short clip" hotkey
 	std::string user_games;            // D-01a: "exe\tName" lines marked as games by the user

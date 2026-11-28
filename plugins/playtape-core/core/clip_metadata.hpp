@@ -13,7 +13,7 @@ struct ClipMetadata {
 	std::string file_name;                      // Base file name (e.g. "Replay 2026-11-12.mp4")
 	std::string display_title;                  // Custom user-editable display title
 	std::string game_id;                        // Associated game ID (e.g. "steam:730" or "other")
-	std::string game_name = "Inne nagrania";    // Display game name
+	std::string game_name;                      // Display game name; empty = "Other recordings" (L-02b)
 	int64_t created_at = 0;                     // Creation timestamp (unix epoch seconds)
 	uint64_t file_size_bytes = 0;               // File size in bytes
 	double duration_seconds = 0.0;              // Duration in seconds

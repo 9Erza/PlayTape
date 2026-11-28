@@ -265,7 +265,8 @@ void ClipCardWidget::setup_ui()
 void ClipCardWidget::refresh_display()
 {
 	// Game badge
-	const QString game = QString::fromStdString(m_meta.game_name.empty() ? "Inne nagrania" : m_meta.game_name);
+	const QString game = m_meta.game_name.empty() ? tr_text("PlayTape.Clips.OtherGame", "Inne nagrania")
+						       : QString::fromStdString(m_meta.game_name);
 	const QString icon = game_icon_path(game); // L-08c
 	if (!icon.isEmpty()) {
 		m_game_badge->setTextFormat(Qt::RichText);
