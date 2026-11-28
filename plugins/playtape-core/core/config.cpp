@@ -51,6 +51,7 @@ bool Config::load()
 	obs_data_set_default_bool(data, "manual_override_enabled", true);
 	obs_data_set_default_bool(data, "auto_save_on_game_exit", false);
 	obs_data_set_default_bool(data, "name_clips_after_game", true);
+	obs_data_set_default_int(data, "short_clip_seconds", 30);
 	obs_data_set_default_bool(data, "migrated_obs_defaults_v1", false);
 	obs_data_set_default_bool(data, "show_diagnostics_dock", true);
 	obs_data_set_default_string(data, "language", "auto");
@@ -98,6 +99,7 @@ bool Config::load()
 	data_.manual_override_enabled = obs_data_get_bool(data, "manual_override_enabled");
 	data_.auto_save_on_game_exit = obs_data_get_bool(data, "auto_save_on_game_exit");
 	data_.name_clips_after_game = obs_data_get_bool(data, "name_clips_after_game");
+	data_.short_clip_seconds = static_cast<int>(obs_data_get_int(data, "short_clip_seconds"));
 	data_.migrated_obs_defaults_v1 = obs_data_get_bool(data, "migrated_obs_defaults_v1");
 	data_.show_diagnostics_dock = obs_data_get_bool(data, "show_diagnostics_dock");
 	data_.language = obs_data_get_string(data, "language");
@@ -248,6 +250,7 @@ bool Config::save() const
 	obs_data_set_bool(data, "manual_override_enabled", data_.manual_override_enabled);
 	obs_data_set_bool(data, "auto_save_on_game_exit", data_.auto_save_on_game_exit);
 	obs_data_set_bool(data, "name_clips_after_game", data_.name_clips_after_game);
+	obs_data_set_int(data, "short_clip_seconds", data_.short_clip_seconds);
 	obs_data_set_bool(data, "migrated_obs_defaults_v1", data_.migrated_obs_defaults_v1);
 	obs_data_set_bool(data, "show_diagnostics_dock", data_.show_diagnostics_dock);
 	obs_data_set_string(data, "language", data_.language.c_str());

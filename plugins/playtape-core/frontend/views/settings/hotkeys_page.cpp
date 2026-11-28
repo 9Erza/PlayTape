@@ -2,6 +2,7 @@
 
 #include "frontend/hotkey_recorder_widget.hpp"
 #include "frontend/tr_text.hpp"
+#include "core/config.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -44,6 +45,10 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 	std::vector<HotkeyInfo> infos = {
 		{core::PlayTapeHotkeyId::SaveReplay, tr_text("PlayTape.Hotkeys.SaveReplay", "Zapisz powtórkę"),
 		 tr_text("PlayTape.Hotkeys.SaveReplayDesc", "Zapisuje ostatnie 60 sekund gry do pliku MP4")},
+		{core::PlayTapeHotkeyId::SaveShortReplay,
+		 tr_text("PlayTape.Hotkeys.SaveShort", "Zapisz krótki klip"),
+		 tr_text("PlayTape.Hotkeys.SaveShortDesc", "Zapisuje tylko ostatnie %1 s (pełny zapis trafia do Kosza)")
+			 .arg(Config::instance().data().short_clip_seconds)},
 		{core::PlayTapeHotkeyId::ToggleReplay,
 		 tr_text("PlayTape.Hotkeys.ToggleReplay", "Włącz / Wyłącz bufor powtórek"),
 		 tr_text("PlayTape.Hotkeys.ToggleReplayDesc", "Ręczne włączanie lub zatrzymanie bufora Replay")},

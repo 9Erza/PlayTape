@@ -34,6 +34,17 @@ public:
 	// Canonical Replay Save entry point (thread-safe, debounced, non-crashing)
 	bool RequestSaveReplay(const std::string &trigger = "manual");
 	bool save_replay(const std::string &trigger = "manual") { return RequestSaveReplay(trigger); }
+	// UX-07a: save the buffer, then keep only the last `seconds` (done by the frontend after SAVED).
+	bool request_short_save(int seconds)
+	{
+		pending_short_seconds_.store(seconds > 0 ? seconds : 0);
+		const bool ok = RequestSaveReplay("hotkey_short");
+		if (!ok) {
+			pending_short_seconds_.store(0);
+		}
+		return ok;
+	}
+	int take_pending_short_seconds() { return pending_short_seconds_.exchange(0); }
 
 	// Automation control
 	void toggle_auto_replay();
@@ -115,6 +126,7 @@ private:
 	std::atomic<bool> pending_playtape_start_{false};
 	std::atomic<bool> pending_playtape_manual_start_{false};
 	std::atomic<bool> save_requested_{false};
+	std::atomic<int> pending_short_seconds_{0};
 	bool user_interrupted_session_ = false;
 
 	// Command queue / deferred stop handling

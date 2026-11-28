@@ -187,3 +187,6 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] **L-10:** menu klipu → „Kopiuj plik” → Ctrl+V w Discordzie wysyła klip; przeciągnięcie karty do Discorda też.
 - [ ] **ED-01a:** w edytorze kliknij „-5s”, potem Spacja (pauza/odtwarzanie), J/K/L, `,` `.` (klatka).
 - [ ] **AU-03:** mikrofon i dźwięk gry są w nagranym klipie (źródła audio PlayTape są teraz prywatne).
+- [ ] **UX-07a:** w grze Shift+F8 → w bibliotece klip „… (30 s)” ok. 30 s, pełny zapis w Koszu (nie usunięty na stałe).
+- [ ] **L-02a:** klip zapisany w grze ma nazwę „<gra> RRRR-MM-DD GG-mm-ss.mp4”.
+- [ ] **L-06:** edytor → „Discord (do 10 MB)” → plik < 10 MB, „Kopiuj plik” → Ctrl+V w Discordzie.

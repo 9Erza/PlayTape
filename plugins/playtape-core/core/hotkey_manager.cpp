@@ -128,6 +128,17 @@ void HotkeyManager::init_definitions()
 		OBS_INVALID_HOTKEY_ID,
 		false
 	});
+
+	definitions_.push_back({
+		PlayTapeHotkeyId::SaveShortReplay,
+		"SaveShortReplay",
+		"PlayTape.SaveShortReplay",
+		"Zapisz krótki klip (ostatnie sekundy)",
+		"Shift+F8",
+		"Shift+F8",
+		OBS_INVALID_HOTKEY_ID,
+		false
+	});
 }
 
 bool HotkeyManager::initialize()
@@ -356,6 +367,13 @@ void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 		if (pressed) {
 			Logger::info("[Hotkey] Triggered: SaveReplay (F8/configured)");
 			ReplayController::instance().RequestSaveReplay("hotkey");
+		}
+		break;
+
+	case PlayTapeHotkeyId::SaveShortReplay:
+		if (pressed) {
+			Logger::info("[Hotkey] Triggered: SaveShortReplay");
+			ReplayController::instance().request_short_save(Config::instance().data().short_clip_seconds);
 		}
 		break;
 

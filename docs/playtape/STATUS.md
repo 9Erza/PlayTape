@@ -60,6 +60,13 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-07a · PR #49 · nowy skrót „Zapisz krótki klip” (domyślnie Shift+F8, `short_clip_seconds`=30): zapis
+  całego bufora, potem `frontend/short_clip_trimmer.*` wycina ostatnie N s przez stream copy (własny proces ffmpeg, nie
+  koliduje z eksportem w edytorze), rejestruje krótki klip, a pełny oryginał trafia do **Kosza** dopiero po udanym
+  cięciu; przy błędzie zostaje pełny klip. `logic::short_clip_range` (testy) · skompilowane: **tak**, testy 0 FAIL, logic
+  PASS; ręcznie: to samo polecenie ffmpeg na klipie 56 s → 31,0 s (cięcie na klatce kluczowej) · test właściciela:
+  Shift+F8 w grze **NOT TESTED**
+
 - 2026-11-28 · L-02a · PR #48 · po zapisie klipu w trakcie gry plik dostaje nazwę „<gra> RRRR-MM-DD GG-mm-ss.mp4”
   (`logic::clip_base_name`/`sanitize_file_component`: znaki niedozwolone w Windows usuwane, max 80 znaków, UTF-8
   zachowane; testy), przy kolizji „ (2)”; gdy plik jest zablokowany, zostaje nazwa OBS. Ścieżka aktualizowana w

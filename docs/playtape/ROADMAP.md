@@ -110,7 +110,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | L-02a | Nazwy klipów z grą i datą (przełącznik w Ustawieniach → Nagrywanie) (PR #48; zmiana nazwy w grze NOT TESTED) | P2 | S | R-04 |
 | ⬜ | L-02b | Opcjonalne foldery per gra, zapis indeksu przez `QSaveFile`, kategoria „inne” jako klucz lokalizacji (migracja) | P2 | M | L-02a |
 | 🧪 | L-06 | Eksport „Do udostępnienia” (Discord ≤10/50 MB) + „Kopiuj plik” po eksporcie (PR #47; polecenie ffmpeg sprawdzone ręcznie: 56 s → 5,4 MB) | P2 | M | E-01 |
-| ⬜ | UX-07a | Kilka skrótów zapisu o różnej długości | P2 | M | R-01 |
+| 🧪 | UX-07a | Skrót „Zapisz krótki klip” (Shift+F8, ostatnie 30 s; pełny zapis do Kosza po udanym cięciu) (PR #49; polecenie ffmpeg sprawdzone, w grze NOT TESTED) | P2 | M | R-01 |
 | ⬜ | UX-07b | Limit miejsca + czyszczenie do Kosza (ulubione nietykalne) | P2 | M | L-02 |
 | ⬜ | I-01 | Wszystkie teksty UI w lokalizacji (PR per plik) | P1 | L | T-05 |
 | ✅ | UX-06 | „Klasyczny OBS” tylko w trybie zaawansowanym (nawigacja) i w Ustawienia → Aplikacja (PR #37) | P2 | S | A-04 |

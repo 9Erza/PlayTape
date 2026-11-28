@@ -16,6 +16,7 @@
 #include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/share_export.hpp"
+#include "playtape/logic/short_clip.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
@@ -416,6 +417,14 @@ static void test_session_summary()
 	PT_CHECK(sanitize_file_component("Wied\xC5\xBAmin 3") == "Wied\xC5\xBAmin 3"); // UTF-8 kept
 	PT_CHECK(sanitize_file_component(std::string(200, 'a')).size() == 80);
 	std::cout << "[PASS] logic: clip file names (L-02)" << std::endl;
+
+	auto tr = short_clip_range(120000, 30000);
+	PT_CHECK(tr.needed && tr.in_ms == 90000 && tr.out_ms == 120000);
+	PT_CHECK(!short_clip_range(30500, 30000).needed); // within tolerance: keep as is
+	PT_CHECK(!short_clip_range(20000, 30000).needed);
+	PT_CHECK(!short_clip_range(0, 30000).needed);
+	PT_CHECK(!short_clip_range(60000, 0).needed);
+	std::cout << "[PASS] logic: short clip range (UX-07a)" << std::endl;
 }
 
 static void test_quality_preset()
