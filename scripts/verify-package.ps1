@@ -4,18 +4,31 @@
     Validates file integrity, checksums, package contents, portable mode,
     silent test installation, file structure, and clean uninstallation.
 .PARAMETER Version
-    Product release version string (default: 0.11.0).
+    Product release version string.
 .PARAMETER DistDir
     Directory containing distribution artifacts (default: dist).
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.18.2",
+    [string]$Version = "0.19.0",
     [string]$DistDir = "dist"
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+function Remove-TestDirectory([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
+        $target = Get-Item -LiteralPath $Path -Force
+        $temp = (Resolve-Path -LiteralPath $env:TEMP).Path
+        if ($target.Parent.FullName -ne $temp -or
+            $target.Name -notmatch '^playtape_test_(install|portable)_[0-9a-f]{32}$' -or
+            ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Unexpected package verification directory: $Path"
+        }
+        Remove-Item -LiteralPath $target.FullName -Recurse -Force
+    }
+}
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
@@ -27,6 +40,17 @@ Write-Host "Distribution Directory: $DistDir"
 $distPath = Join-Path $repoRoot $DistDir
 $zipPath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
 $installerPath = Join-Path $distPath "PlayTape-Setup-$Version-win-x64.exe"
+
+# The installer uses the production AppId. Protect any existing install entry.
+$uninstallKey = '{8B5C9F1A-3E2D-4C5A-9D7E-8F1A2B3C4D5E}_is1'
+foreach ($hive in @('HKCU:\', 'HKLM:\')) {
+    foreach ($key in @('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+                       'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
+        if (Test-Path (Join-Path $hive "$key\$uninstallKey")) {
+            throw "PlayTape is already installed. Verify the installer under a clean Windows account."
+        }
+    }
+}
 
 # 1. Check artifact existence
 if (-not (Test-Path $zipPath)) {
@@ -71,6 +95,10 @@ try {
     [System.Reflection.Assembly]::LoadWithPartialName("System.IO.Compression.FileSystem") | Out-Null
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $testPortable)
 
+    if (Test-Path (Join-Path $testPortable "config")) {
+        throw "The portable package contains developer-run configuration files."
+    }
+
     # Check portable_mode.txt
     $portableMarker = Join-Path $testPortable "portable_mode.txt"
     if (-not (Test-Path $portableMarker)) {
@@ -84,8 +112,8 @@ try {
         throw "bin\64bit\PlayTape.exe is missing from portable package!"
     }
     $pInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($portableExe)
-    if ($pInfo.ProductName -ne "PlayTape") {
-        throw "Unexpected ProductName in portable PlayTape.exe: $($pInfo.ProductName)"
+    if ($pInfo.ProductName -ne "PlayTape" -or ($pInfo.ProductVersion -split '-', 2)[0] -ne $Version) {
+        throw "Unexpected portable executable metadata: $($pInfo.ProductName) $($pInfo.ProductVersion)"
     }
     Write-Host "[PASS] bin\64bit\PlayTape.exe metadata verified ($($pInfo.ProductName) $($pInfo.ProductVersion))" -ForegroundColor Green
 
@@ -120,18 +148,19 @@ try {
     Write-Host "[PASS] LICENSE file verified" -ForegroundColor Green
 
 } finally {
-    if (Test-Path $testPortable) {
-        Remove-Item -Recurse -Force $testPortable -ErrorAction SilentlyContinue
-    }
+    Remove-TestDirectory $testPortable
 }
 
 # 4. Test Windows Installer (Silent install, file validation, silent uninstall)
 Write-Host "`n--- Testing Windows Installer ---" -ForegroundColor Cyan
 $testInstall = Join-Path $env:TEMP "playtape_test_install_$([System.Guid]::NewGuid().ToString('N'))"
+$instUninstaller = Join-Path $testInstall "unins000.exe"
+$uninstallArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/KEEPPLAYTAPEGSI=1")
+$uninstallAttempted = $false
 
 try {
     Write-Host "Running silent installation into: $testInstall..."
-    $process = Start-Process -FilePath $installerPath -ArgumentList "/VERYSILENT", "/DIR=`"$testInstall`"", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+    $process = Start-Process -FilePath $installerPath -ArgumentList "/VERYSILENT", "/DIR=`"$testInstall`"", "/NOICONS", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCLOSEAPPLICATIONS" -WindowStyle Hidden -Wait -PassThru
     if ($process.ExitCode -ne 0) {
         throw "Installer exited with non-zero code: $($process.ExitCode)"
     }
@@ -139,7 +168,6 @@ try {
 
     # Validate installed files
     $instExe = Join-Path $testInstall "bin\64bit\PlayTape.exe"
-    $instUninstaller = Join-Path $testInstall "unins000.exe"
     $instCoreDll = Join-Path $testInstall "core\playtape-core\playtape-core.dll"
     $instFFmpeg = Join-Path $testInstall "bin\64bit\ffmpeg.exe"
 
@@ -157,6 +185,10 @@ try {
     }
     Write-Host "[PASS] Installed files and uninstaller verified" -ForegroundColor Green
 
+    if (Test-Path (Join-Path $testInstall "config")) {
+        throw "The installer contains developer-run configuration files."
+    }
+
     # Verify no PDBs
     $instPdbs = @(Get-ChildItem -Path $testInstall -Recurse -Filter "*.pdb")
     if ($instPdbs.Count -gt 0) {
@@ -166,7 +198,8 @@ try {
 
     # Test silent uninstallation
     Write-Host "Running silent uninstallation via unins000.exe..."
-    $uninstProc = Start-Process -FilePath $instUninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+    $uninstallAttempted = $true
+    $uninstProc = Start-Process -FilePath $instUninstaller -ArgumentList $uninstallArgs -WindowStyle Hidden -Wait -PassThru
     if ($uninstProc.ExitCode -ne 0) {
         throw "Uninstaller exited with non-zero code: $($uninstProc.ExitCode)"
     }
@@ -177,13 +210,12 @@ try {
     }
     Write-Host "[PASS] Silent uninstallation cleanly removed installed binaries" -ForegroundColor Green
 
-    # Verify user data protection
-    $userRecordings = [System.IO.Path]::Combine($env:USERPROFILE, "Videos\PlayTape")
-    Write-Host "[PASS] User recordings path strictly preserved: $userRecordings" -ForegroundColor Green
-
 } finally {
-    if (Test-Path $testInstall) {
-        Remove-Item -Recurse -Force $testInstall -ErrorAction SilentlyContinue
+    if (-not $uninstallAttempted -and (Test-Path -LiteralPath $instUninstaller)) {
+        Start-Process -FilePath $instUninstaller -ArgumentList $uninstallArgs -WindowStyle Hidden -Wait
+    }
+    if (-not (Test-Path -LiteralPath $instUninstaller)) {
+        Remove-TestDirectory $testInstall
     }
 }
 
