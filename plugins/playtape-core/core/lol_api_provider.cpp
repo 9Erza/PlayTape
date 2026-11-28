@@ -1,4 +1,5 @@
 #include "lol_api_provider.hpp"
+#include "core_text.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -75,14 +76,14 @@ void LoLGameEventProvider::reset_state()
 std::string LoLGameEventProvider::status_message() const
 {
 	if (!is_running_) {
-		return "Wyłączone";
+		return core_text("PlayTape.Smart.Off", "Wyłączone");
 	}
 
 	int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
 
 	if (is_connected_ && (now_ms - last_success_timestamp_ms_ < 5000)) {
-		std::string msg = "Połączono z Riot Live Client API";
+		std::string msg = core_text("PlayTape.Smart.LolConnected", "Połączono z Riot Live Client API");
 		if (!active_player_name_.empty()) {
 			msg += " (" + active_player_name_ + ")";
 		}
@@ -201,7 +202,7 @@ bool LoLGameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 			if (is_local) {
 				gev.type = GameEventType::Kill;
 				gev.subtype = "ChampionKill";
-				gev.description = "LoL: Zabójstwo wrogiego bohatera";
+				gev.description = core_text("PlayTape.Smart.LolKill", "LoL: Zabójstwo wrogiego bohatera");
 				gev.priority = 4;
 				gev.streak_count = 1;
 				should_emit = true;
@@ -213,15 +214,15 @@ bool LoLGameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 				gev.streak_count = streak;
 				if (streak == 2) {
 					gev.subtype = "DoubleKill";
-					gev.description = "LoL: Podwójne zabójstwo (Double Kill)";
+					gev.description = core_text("PlayTape.Smart.LolDouble", "LoL: Podwójne zabójstwo (Double Kill)");
 					gev.priority = 7;
 				} else if (streak == 3) {
 					gev.subtype = "TripleKill";
-					gev.description = "LoL: Potrójne zabójstwo (Triple Kill)";
+					gev.description = core_text("PlayTape.Smart.LolTriple", "LoL: Potrójne zabójstwo (Triple Kill)");
 					gev.priority = 8;
 				} else if (streak == 4) {
 					gev.subtype = "QuadraKill";
-					gev.description = "LoL: Poczwórne zabójstwo (Quadra Kill)";
+					gev.description = core_text("PlayTape.Smart.LolQuadra", "LoL: Poczwórne zabójstwo (Quadra Kill)");
 					gev.priority = 9;
 				} else {
 					gev.subtype = "PentaKill";
@@ -235,7 +236,7 @@ bool LoLGameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 			gev.subtype = "Baron";
 			gev.priority = 9;
 			bool stolen = ev["Stolen"].toString().toLower() == "true";
-			gev.description = stolen ? "LoL: Kradzież Barona Nashora (Steal!)" : "LoL: Zabójstwo Barona Nashora";
+			gev.description = stolen ? core_text("PlayTape.Smart.LolBaronSteal", "LoL: Kradzież Barona Nashora (Steal!)") : core_text("PlayTape.Smart.LolBaron", "LoL: Zabójstwo Barona Nashora");
 			should_emit = true;
 		} else if (event_name == "DragonKill") {
 			gev.type = GameEventType::Objective;
@@ -248,13 +249,13 @@ bool LoLGameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 			gev.type = GameEventType::Objective;
 			gev.subtype = "Herald";
 			gev.priority = 7;
-			gev.description = "LoL: Zabójstwo Herolda";
+			gev.description = core_text("PlayTape.Smart.LolHerald", "LoL: Zabójstwo Herolda");
 			should_emit = true;
 		} else if (event_name == "Ace") {
 			gev.type = GameEventType::Ace;
 			gev.subtype = "Ace";
 			gev.priority = 9;
-			gev.description = "LoL: As drużynowy (Ace)";
+			gev.description = core_text("PlayTape.Smart.LolAce", "LoL: As drużynowy (Ace)");
 			should_emit = true;
 		}
 

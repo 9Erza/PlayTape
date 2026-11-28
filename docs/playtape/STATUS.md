@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · I-01j · PR #71 · komunikaty z `core/` (statusy audio, przechwytywania, Smart Clips, nazwy zdarzeń CS2/LoL,
+  diagnostyka, błędy zapisu/aktualizacji) przez nowe `core::core_text` / `core_text_arg` (klucze EN/PL); nazwy scen OBS
+  i tekst raportu diagnostycznego oznaczone `PT_NO_LOC`; usunięty nieużywany `video_codec_to_display_name`.
+  **`check-locale.py --strict` → 0** — I-01 zamknięte po stronie kodu, CI uruchamia `--strict` · skompilowane: **tak**,
+  testy 0 FAIL · przełączenie OBS na English: **NOT TESTED**
+
 - 2026-11-28 · I-01i · PR #70 · lokalizacja dialogów (O programie — `tr()` nic nie robił, brak źródeł, szczegóły awarii,
   usuwanie klipu, eksport diagnostyki), rejestratora skrótów, błędów odtwarzacza i widoku Studio (podgląd, źródła);
   `check-locale --strict` pomija narzędzia dev (`capture_suite`, „doktor kompozycji”, linie `PT_DEV_ONLY`); w `frontend/`

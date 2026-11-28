@@ -1,4 +1,5 @@
 #include "cs2_gsi_provider.hpp"
+#include "core_text.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -67,17 +68,17 @@ void CS2GameEventProvider::set_event_callback(GameEventListener listener)
 std::string CS2GameEventProvider::status_message() const
 {
 	if (!is_running_) {
-		return "Wyłączone";
+		return core_text("PlayTape.Smart.Off", "Wyłączone");
 	}
 
 	int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
 
 	if (is_connected_ && (now_ms - last_payload_timestamp_ms_ < 10000)) {
-		return "Połączono z CS2 GSI • Oczekiwanie na zdarzenia";
+		return core_text("PlayTape.Smart.Cs2Connected", "Połączono z CS2 GSI • Oczekiwanie na zdarzenia");
 	}
 
-	return "Nasłuchuję na porcie " + std::to_string(port_) + " • Oczekiwanie na CS2";
+	return core_text_arg("PlayTape.Smart.Cs2Listening", "Nasłuchuję na porcie %1 • Oczekiwanie na CS2", std::to_string(port_));
 }
 
 void CS2GameEventProvider::handle_new_connection()
@@ -289,22 +290,22 @@ bool CS2GameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 		if (streak == 1) {
 			ev.type = GameEventType::Kill;
 			ev.subtype = "SingleKill";
-			ev.description = "CS2: Zabójstwo przeciwnika";
+			ev.description = core_text("PlayTape.Smart.Cs2Kill", "CS2: Zabójstwo przeciwnika");
 			ev.priority = 4;
 		} else if (streak == 2) {
 			ev.type = GameEventType::MultiKill;
 			ev.subtype = "DoubleKill";
-			ev.description = "CS2: Podwójne zabójstwo (Double Kill)";
+			ev.description = core_text("PlayTape.Smart.Cs2Double", "CS2: Podwójne zabójstwo (Double Kill)");
 			ev.priority = 7;
 		} else if (streak == 3) {
 			ev.type = GameEventType::MultiKill;
 			ev.subtype = "TripleKill";
-			ev.description = "CS2: Potrójne zabójstwo (Triple Kill)";
+			ev.description = core_text("PlayTape.Smart.Cs2Triple", "CS2: Potrójne zabójstwo (Triple Kill)");
 			ev.priority = 8;
 		} else if (streak == 4) {
 			ev.type = GameEventType::MultiKill;
 			ev.subtype = "QuadraKill";
-			ev.description = "CS2: Poczwórne zabójstwo (Quadra Kill)";
+			ev.description = core_text("PlayTape.Smart.Cs2Quadra", "CS2: Poczwórne zabójstwo (Quadra Kill)");
 			ev.priority = 9;
 		} else { // 5 or more
 			ev.type = GameEventType::Ace;

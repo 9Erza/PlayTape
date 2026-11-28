@@ -1,4 +1,5 @@
 #include "smart_clip_manager.hpp"
+#include "core_text.hpp"
 #include "config.hpp"
 #include "logger.hpp"
 
@@ -216,7 +217,7 @@ bool SmartClipManager::is_cs2_connected() const
 std::string SmartClipManager::cs2_status() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return cs2_provider_ ? cs2_provider_->status_message() : "Wyłączone";
+	return cs2_provider_ ? cs2_provider_->status_message() : core_text("PlayTape.Smart.Off", "Wyłączone");
 }
 
 bool SmartClipManager::is_lol_running() const
@@ -240,37 +241,37 @@ bool SmartClipManager::is_lol_connected() const
 std::string SmartClipManager::lol_status() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return lol_provider_ ? lol_provider_->status_message() : "Wyłączone";
+	return lol_provider_ ? lol_provider_->status_message() : core_text("PlayTape.Smart.Off", "Wyłączone");
 }
 
 std::string SmartClipManager::combined_telemetry_status() const
 {
 	const auto &cfg = Config::instance().data();
 	if (!cfg.smart_clips_enabled) {
-		return "Smart Clips: Wyłączone";
+		return core_text("PlayTape.Smart.StatusOff", "Smart Clips: Wyłączone");
 	}
 
 	if (is_cs2_connected()) {
-		return "Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia";
+		return core_text("PlayTape.Smart.StatusCs2", "Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia");
 	}
 
 	if (is_lol_connected()) {
-		return "Smart Clips: Połączono z Riot Live Client API • Oczekiwanie na zdarzenia";
+		return core_text("PlayTape.Smart.StatusLol", "Smart Clips: Połączono z Riot Live Client API • Oczekiwanie na zdarzenia");
 	}
 
 	if (is_cs2_running() && is_lol_running()) {
-		return "Smart Clips: Aktywne nasłuchiwanie zdarzeń (CS2 + LoL)";
+		return core_text("PlayTape.Smart.StatusBoth", "Smart Clips: Aktywne nasłuchiwanie zdarzeń (CS2 + LoL)");
 	}
 
 	if (is_cs2_running()) {
-		return "Smart Clips: CS2 GSI (" + std::to_string(cfg.cs2_gsi_port) + ") • Oczekiwanie na grę";
+		return core_text_arg("PlayTape.Smart.StatusCs2Waiting", "Smart Clips: CS2 GSI (%1) • Oczekiwanie na grę", std::to_string(cfg.cs2_gsi_port));
 	}
 
 	if (is_lol_running()) {
-		return "Smart Clips: Riot API (2999) • Oczekiwanie na grę";
+		return core_text("PlayTape.Smart.StatusLolWaiting", "Smart Clips: Riot API (2999) • Oczekiwanie na grę");
 	}
 
-	return "Smart Clips: Włączone • Brak aktywnych modułów gier";
+	return core_text("PlayTape.Smart.StatusNoModules", "Smart Clips: Włączone • Brak aktywnych modułów gier");
 }
 
 void SmartClipManager::add_status_listener(void *subscriber, SmartClipStatusListener listener)

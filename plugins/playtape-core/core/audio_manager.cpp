@@ -1,4 +1,5 @@
 #include "audio_manager.hpp"
+#include "core_text.hpp"
 #include "window_string.hpp"
 #include "logger.hpp"
 #include "config.hpp"
@@ -446,7 +447,7 @@ std::string AudioManager::get_game_audio_status_text() const
 	if (!current_game_exe_.empty()) {
 		return "Aktywne: " + current_game_exe_;
 	}
-	return "Oczekiwanie na grę";
+	return core_text("PlayTape.AudioStatus.WaitingForGame", "Oczekiwanie na grę");
 }
 
 AudioChannelLevels AudioManager::get_game_audio_levels() const
@@ -461,7 +462,7 @@ std::vector<AudioDeviceInfo> AudioManager::get_available_microphones() const
 {
 	std::vector<AudioDeviceInfo> devices;
 	if (test_mode_ || !obs_initialized()) {
-		devices.push_back({"default", "Domyślne urządzenie Windows"});
+		devices.push_back({"default", core_text("PlayTape.AudioStatus.DefaultDevice", "Domyślne urządzenie Windows")});
 		devices.push_back({"mic1", "Mikrofon Realtek(R) Audio"});
 		return devices;
 	}
@@ -483,7 +484,7 @@ std::vector<AudioDeviceInfo> AudioManager::get_available_microphones() const
 	}
 
 	if (devices.empty()) {
-		devices.push_back({"default", "Domyślne urządzenie Windows"});
+		devices.push_back({"default", core_text("PlayTape.AudioStatus.DefaultDevice", "Domyślne urządzenie Windows")});
 	}
 	return devices;
 }
@@ -529,9 +530,9 @@ std::string AudioManager::get_mic_device_name() const
 		}
 	}
 	if (current_mic_device_id_ == "default") {
-		return "Domyślne urządzenie Windows";
+		return core_text("PlayTape.AudioStatus.DefaultDevice", "Domyślne urządzenie Windows");
 	}
-	return "Nieznane urządzenie (" + current_mic_device_id_ + ")";
+	return core_text_arg("PlayTape.AudioStatus.UnknownDevice", "Nieznane urządzenie (%1)", current_mic_device_id_);
 }
 
 bool AudioManager::is_mic_device_connected() const
@@ -624,10 +625,10 @@ bool AudioManager::is_mic_muted() const
 std::string AudioManager::get_mic_status_text() const
 {
 	if (!is_mic_device_connected()) {
-		return "Urządzenie odłączone";
+		return core_text("PlayTape.AudioStatus.Disconnected", "Urządzenie odłączone");
 	}
 	if (!is_mic_enabled() || is_mic_muted()) {
-		return "Wyciszony (Wyłączony)";
+		return core_text("PlayTape.AudioStatus.Muted", "Wyciszony (Wyłączony)");
 	}
 	if (mic_hotkey_mode_ == MicHotkeyMode::PushToTalk && !ptt_pressed_) {
 		return "PTT (Oczekiwanie)";
@@ -913,12 +914,12 @@ bool AudioManager::is_system_audio_muted() const
 std::string AudioManager::get_system_audio_status_text() const
 {
 	if (!is_system_audio_enabled()) {
-		return "Wyłączony (ochrona prywatności)";
+		return core_text("PlayTape.AudioStatus.SystemOffPrivacy", "Wyłączony (ochrona prywatności)");
 	}
 	if (is_system_audio_muted()) {
 		return "Wyciszony";
 	}
-	return "Aktywny (Domyślny Pulpit)";
+	return core_text("PlayTape.AudioStatus.SystemActive", "Aktywny (Domyślny Pulpit)");
 }
 
 AudioChannelLevels AudioManager::get_system_audio_levels() const

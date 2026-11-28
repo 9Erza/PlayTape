@@ -1,4 +1,5 @@
 #include "update_manager.hpp"
+#include "core_text.hpp"
 #include "path_utils.hpp"
 #include "diagnostics_service.hpp"
 #include "replay_controller.hpp"
@@ -95,12 +96,12 @@ bool PlayTapeUpdateManager::can_apply_update(std::string &reason) const
 	    ReplayController::instance().state() == ReplayState::ExternallyControlled ||
 	    ReplayController::instance().state() == ReplayState::Starting ||
 	    ReplayController::instance().state() == ReplayState::Saving) {
-		reason = "Bufor powtórek jest aktywny. Zatrzymaj nagrywanie przed aktualizacją aplikacji.";
+		reason = core_text("PlayTape.Update.BlockedReplay", "Bufor powtórek jest aktywny. Zatrzymaj nagrywanie przed aktualizacją aplikacji.");
 		return false;
 	}
 
 	if (test_export_active_) {
-		reason = "Trwa eksportowanie klipu wideo. Poczekaj na zakończenie operacji przed aktualizacją.";
+		reason = core_text("PlayTape.Update.BlockedExport", "Trwa eksportowanie klipu wideo. Poczekaj na zakończenie operacji przed aktualizacją.");
 		return false;
 	}
 
@@ -117,7 +118,7 @@ UpdateCheckStatus PlayTapeUpdateManager::parse_manifest(const std::string &manif
 	if (std::filesystem::exists(to_path(manifest_json_or_path), ec)) {
 		std::ifstream in(to_path(manifest_json_or_path));
 		if (!in.is_open()) {
-			error_msg = "Nie można otworzyć pliku manifestu aktualizacji: " + manifest_json_or_path;
+			error_msg = core_text_arg("PlayTape.Update.ManifestOpenFailed", "Nie można otworzyć pliku manifestu aktualizacji: %1", manifest_json_or_path);
 			return UpdateCheckStatus::InvalidManifest;
 		}
 		json_content.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -130,7 +131,7 @@ UpdateCheckStatus PlayTapeUpdateManager::parse_manifest(const std::string &manif
 
 	std::string prod = extract_json_field(json_content, "product");
 	if (prod != "PlayTape") {
-		error_msg = "Nieprawidłowy produkt w manifeście: '" + prod + "' (oczekiwano 'PlayTape').";
+		error_msg = core_text_arg("PlayTape.Update.WrongProduct", "Nieprawidłowy produkt w manifeście: '%1' (oczekiwano 'PlayTape').", prod);
 		return UpdateCheckStatus::InvalidManifest;
 	}
 
@@ -203,7 +204,7 @@ UpdateCheckStatus PlayTapeUpdateManager::parse_manifest(const std::string &manif
 	}
 
 	if (out_manifest.version.empty()) {
-		error_msg = "Brak pola wersji w manifeście aktualizacji.";
+		error_msg = core_text("PlayTape.Update.NoVersion", "Brak pola wersji w manifeście aktualizacji.");
 		return UpdateCheckStatus::InvalidManifest;
 	}
 

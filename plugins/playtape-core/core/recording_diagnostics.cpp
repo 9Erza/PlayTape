@@ -1,4 +1,5 @@
 #include "recording_diagnostics.hpp"
+#include "core_text.hpp"
 #include "path_utils.hpp"
 #include "game_discovery_service.hpp"
 #include "replay_controller.hpp"
@@ -126,43 +127,43 @@ UnifiedRecordingDiagnostics RecordingDiagnosticsService::query_current_status() 
 
 	if (diag.replay.state == ReplayState::Error) {
 		diag.health = HealthLevel::Error;
-		diag.status_summary_pl = "Błąd enkodera lub bufora powtórek!";
+		diag.status_summary_pl = core_text("PlayTape.Diag.SumEncoderError", "Błąd enkodera lub bufora powtórek!");
 		diag.status_summary_en = "Replay buffer or encoder error!";
 	} else if (replay_is_active) {
 		if (diag.game.is_running && !diag.source.has_active_frames) {
 			// Game is detected, replay is running, but frames are NOT confirmed!
 			diag.health = HealthLevel::Error;
-			diag.status_summary_pl = "Ostrzeżenie: Bufor powtórek aktywny, ale brak dopływu klatek wideo z gry!";
+			diag.status_summary_pl = core_text("PlayTape.Diag.SumNoFrames", "Ostrzeżenie: Bufor powtórek aktywny, ale brak dopływu klatek wideo z gry!");
 			diag.status_summary_en = "Warning: Replay buffer active, but no video frame feed from game!";
 		} else if (diag.game.is_running && diag.source.has_active_frames) {
 			if (diag.save.free_disk_space_gb > 0.0 && diag.save.free_disk_space_gb < 2.0) {
 				diag.health = HealthLevel::Warning;
-				diag.status_summary_pl = "Ostrzeżenie: Niski poziom wolnego miejsca na dysku (< 2 GB)!";
+				diag.status_summary_pl = core_text("PlayTape.Diag.SumLowDisk", "Ostrzeżenie: Niski poziom wolnego miejsca na dysku (< 2 GB)!");
 				diag.status_summary_en = "Warning: Low disk space for recordings (< 2 GB)!";
 			} else {
 				diag.health = HealthLevel::Healthy;
-				diag.status_summary_pl = "Wszystkie systemy sprawne: gra wykryta, obraz i powtórka aktywne.";
+				diag.status_summary_pl = core_text("PlayTape.Diag.SumAllGood", "Wszystkie systemy sprawne: gra wykryta, obraz i powtórka aktywne.");
 				diag.status_summary_en = "All systems healthy: game detected, video feed and replay active.";
 			}
 		} else {
 			// Replay active in background, waiting for game
 			diag.health = HealthLevel::Idle;
-			diag.status_summary_pl = "Bufor powtórek aktywny w tle — oczekiwanie na grę.";
+			diag.status_summary_pl = core_text("PlayTape.Diag.SumBufferWaiting", "Bufor powtórek aktywny w tle — oczekiwanie na grę.");
 			diag.status_summary_en = "Replay buffer standing by in background — waiting for game.";
 		}
 	} else {
 		// Replay idle
 		if (diag.game.is_running && !diag.source.has_active_frames) {
 			diag.health = HealthLevel::Warning;
-			diag.status_summary_pl = "Gra wykryta — oczekiwanie na podłączenie przechwytywania...";
+			diag.status_summary_pl = core_text("PlayTape.Diag.SumGameDetected", "Gra wykryta — oczekiwanie na podłączenie przechwytywania...");
 			diag.status_summary_en = "Game detected — waiting for capture hook...";
 		} else if (diag.game.is_running && diag.source.has_active_frames) {
 			diag.health = HealthLevel::Idle;
-			diag.status_summary_pl = "Gra przechwytywana — bufor powtórek czuwa w gotowości.";
+			diag.status_summary_pl = core_text("PlayTape.Diag.SumCapturing", "Gra przechwytywana — bufor powtórek czuwa w gotowości.");
 			diag.status_summary_en = "Game captured — replay buffer ready.";
 		} else {
 			diag.health = HealthLevel::Idle;
-			diag.status_summary_pl = "Stan gotowości — brak aktywnej gry.";
+			diag.status_summary_pl = core_text("PlayTape.Diag.SumIdle", "Stan gotowości — brak aktywnej gry.");
 			diag.status_summary_en = "Ready — no game running.";
 		}
 	}

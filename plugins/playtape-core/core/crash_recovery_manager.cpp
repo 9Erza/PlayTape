@@ -1,4 +1,5 @@
 #include "crash_recovery_manager.hpp"
+#include "core_text.hpp"
 #include "path_utils.hpp"
 #include "diagnostics_service.hpp"
 #include "playtape_version.hpp"
@@ -153,7 +154,7 @@ bool CrashRecoveryManager::initialize(const std::string &config_dir)
 			had_abnormal_shutdown_.store(true);
 
 			last_crash_info_.crash_time_iso = get_current_time_iso();
-			last_crash_info_.reason = "Aplikacja została nieoczekiwanie zamknięta lub zawieszona.";
+			last_crash_info_.reason = core_text("PlayTape.Crash.UnexpectedReason", "Aplikacja została nieoczekiwanie zamknięta lub zawieszona.");
 
 			// Parse session id from sentinel if possible
 			auto pos_sess = content.find("\"session_id\": \"");
