@@ -6,6 +6,8 @@
 #include "core/replay_controller.hpp"
 #include "core/service_manager.hpp"
 #include "frontend/icon_helper.hpp"
+#include "frontend/replay_status_text.hpp"
+#include "frontend/tr_text.hpp"
 
 #include <QDesktopServices>
 #include <QFile>
@@ -35,7 +37,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	icon->setPixmap(IconHelper::film_icon(16, QColor("#8B7BFF")).pixmap(16, 16));
 	header_row->addWidget(icon);
 
-	auto *hdr = new QLabel("Ostatnio Zapisana Powtórka", this);
+	auto *hdr = new QLabel(tr_text("PlayTape.Recent.Header", "Ostatnio Zapisana Powtórka"), this);
 	hdr->setStyleSheet("font-weight: 800; color: #F5F6FC; font-size: 14px;");
 	header_row->addWidget(hdr);
 	header_row->addStretch(1);
@@ -97,19 +99,19 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	empty_ico->setPixmap(IconHelper::film_icon(24, QColor("#8995A9")).pixmap(24, 24));
 	empty_ico->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_ico);
-	auto *empty_txt = new QLabel("Brak zapisanych powtórek w tej sesji", m_empty_box);
+	auto *empty_txt = new QLabel(tr_text("PlayTape.Recent.NoneSession", "Brak zapisanych powtórek w tej sesji"), m_empty_box);
 	empty_txt->setStyleSheet("color: #8995A9; font-size: 12px; font-weight: 600;");
 	empty_txt->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_txt);
 	layout->addWidget(m_empty_box);
 
 	// Title & Meta
-	m_title = new QLabel("Brak zapisanych powtórek", this);
+	m_title = new QLabel(tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), this);
 	m_title->setStyleSheet("color: #F5F6FC; font-size: 13px; font-weight: 700;");
 	m_title->setWordWrap(true);
 	layout->addWidget(m_title);
 
-	m_meta = new QLabel("Naciśnij Alt+0 w grze, aby utworzyć klip.", this);
+	m_meta = new QLabel(this);
 	m_meta->setStyleSheet("color: #8995A9; font-size: 11px;");
 	m_meta->setWordWrap(true);
 	layout->addWidget(m_meta);
@@ -118,7 +120,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	auto *btns_row = new QHBoxLayout();
 	btns_row->setSpacing(8);
 
-	m_play_btn = new QPushButton("▶ Odtwórz", this);
+	m_play_btn = new QPushButton(tr_text("PlayTape.Recent.Play", "▶ Odtwórz"), this);
 	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_play_btn->setVisible(false);
 	connect(m_play_btn, &QPushButton::clicked, this, [this]() {
@@ -129,7 +131,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	});
 	btns_row->addWidget(m_play_btn);
 
-	m_edit_btn = new QPushButton("✂ Edytuj", this);
+	m_edit_btn = new QPushButton(tr_text("PlayTape.Recent.Edit", "✂ Edytuj"), this);
 	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_edit_btn->setVisible(false);
 	connect(m_edit_btn, &QPushButton::clicked, this, [this]() {
@@ -140,7 +142,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	});
 	btns_row->addWidget(m_edit_btn);
 
-	m_folder_btn = new QPushButton("📁 Folder", this);
+	m_folder_btn = new QPushButton(tr_text("PlayTape.Recent.Folder", "📁 Folder"), this);
 	m_folder_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_folder_btn->setVisible(false);
 	connect(m_folder_btn, &QPushButton::clicked, this, [this]() {
@@ -277,8 +279,11 @@ void RecentClipCard::refresh()
 	} else {
 		m_thumb_box->setVisible(false);
 		m_empty_box->setVisible(true);
-		m_title->setText("Brak zapisanych powtórek w tej sesji");
-		m_meta->setText("Naciśnij Alt+0 w grze lub kliknij 'Zapisz klip', aby utworzyć klip.");
+		m_title->setText(tr_text("PlayTape.Recent.NoneSession", "Brak zapisanych powtórek w tej sesji"));
+		// I-01c: real save hotkey instead of a hardcoded "Alt+0".
+		const QString key = hotkey_text(core::PlayTapeHotkeyId::SaveReplay);
+		m_meta->setText(key.isEmpty() ? tr_text("PlayTape.Recent.HintNoKey", "Kliknij „Zapisz powtórkę” w nagłówku, aby utworzyć klip.")
+					      : tr_text("PlayTape.Recent.HintKey", "Naciśnij %1 w grze, aby utworzyć klip.").arg(key));
 		m_edit_btn->setVisible(false);
 		m_play_btn->setVisible(false);
 		m_folder_btn->setVisible(false);
