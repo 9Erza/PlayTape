@@ -60,6 +60,16 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · L-02b · PR #67 · (1) nowa opcja Ustawienia → Nagrywanie „Zapisuj klipy w osobnym folderze dla każdej
+  gry” (domyślnie wył.): po zapisie klip trafia do `<folder nagrań>/<gra>/`, biblioteka skanuje podfoldery (jeden
+  poziom) i bierze nazwę gry z folderu; (2) **błąd znaleziony przy okazji:** indeks zapisywał ręcznie wybrany podzbiór
+  pól, więc dane Smart Clips (zdarzenie, znacznik momentu) znikały po każdym restarcie — teraz `to_json`/`from_json`;
+  (3) zapis indeksu przez `QSaveFile` (stary kod usuwał indeks przed zmianą nazwy pliku tymczasowego) i pod mutexem;
+  (4) „Inne nagrania” nie jest już zapisywane w danych: pusta nazwa gry + klucz `PlayTape.Clips.OtherGame`, osobna
+  pozycja filtra, migracja starych wpisów przy wczytaniu; (5) deadlock-safe `shutdown()` · skompilowane: **tak**, testy
+  0 FAIL (test 15: restart, migracja, podfoldery, atomowy zapis); `--ui-tour`: indeks dev zmigrowany (v2) · przeniesienie
+  do folderu gry po zapisie w grze: **NOT TESTED**
+
 - 2026-11-28 · ED-01c · PR #66 · oś czasu edytora: Ctrl+kółko przybliża wokół kursora (min. 2 s widoku), kółko przewija
   przybliżoną oś, cienki pasek na linijce pokazuje widoczny fragment, odtwarzanie przewija widok za głowicą, linijka
   dobiera odstęp znaczników (1 s … 30 min) tak, by etykiety się nie nakładały; nowy klip startuje bez zoomu.

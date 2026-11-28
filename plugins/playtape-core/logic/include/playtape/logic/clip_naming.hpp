@@ -50,4 +50,20 @@ inline std::string clip_base_name(const std::string &game, int year, int month, 
 	return sanitize_file_component(game) + " " + stamp;
 }
 
+// L-02b: clips without a game are stored with an empty game name; the UI shows a localized
+// "Other recordings". Older indexes stored the Polish text itself; this maps it back to empty.
+inline std::string normalize_stored_game_name(const std::string &stored)
+{
+	if (stored == "Inne nagrania" || stored == "Other recordings" || stored == "other") {
+		return {};
+	}
+	return stored;
+}
+
+// L-02b: sub-folder for "one folder per game" ("<recordings>/<game>/").
+inline std::string game_folder_name(const std::string &game)
+{
+	return sanitize_file_component(game);
+}
+
 } // namespace playtape::logic

@@ -3,6 +3,7 @@
 #include "clip_export_service.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include "playtape/logic/clip_naming.hpp"
 
 #include <obs-module.h>
 #include <util/platform.h>
@@ -18,6 +19,7 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QCoreApplication>
+#include <QSaveFile>
 #include <QTimer>
 
 #if defined(_WIN32)
@@ -88,10 +90,13 @@ bool ClipIndexManager::initialize(const std::string &custom_storage_dir)
 
 void ClipIndexManager::shutdown()
 {
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if (!initialized_) return;
+	}
+	save_index(); // takes the lock itself (L-02b)
 	std::lock_guard<std::mutex> lock(mutex_);
-	if (!initialized_) return;
-
-	save_index();
+	probe_queue_.clear();
 	clips_by_id_.clear();
 	id_by_path_.clear();
 	initialized_ = false;
@@ -154,7 +159,11 @@ std::vector<ClipMetadata> ClipIndexManager::get_filtered_clips(const ClipFilterO
 		}
 
 		// Game filter
-		if (!game_lower.empty() && game_lower != "all" && game_lower != "wszystkie gry") {
+		if (game_lower == kOtherGamesFilter) {
+			if (!clip.game_name.empty()) {
+				continue;
+			}
+		} else if (!game_lower.empty() && game_lower != "all" && game_lower != "wszystkie gry") {
 			if (to_lower_str(clip.game_name) != game_lower) {
 				continue;
 			}
@@ -289,6 +298,12 @@ std::vector<std::string> ClipIndexManager::get_distinct_games() const
 	return games;
 }
 
+bool ClipIndexManager::has_clips_without_game() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return std::any_of(clips_by_id_.begin(), clips_by_id_.end(), [](const auto &kv) { return kv.second.game_name.empty(); });
+}
+
 size_t ClipIndexManager::total_clip_count() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
@@ -393,6 +408,11 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 	QDir dir(QString::fromStdString(dir_path));
 	QStringList filters{"*.mp4", "*.mkv"};
 	QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
+	// L-02b: clips sorted into per-game sub-folders ("<recordings>/<game>/"), one level deep.
+	for (const auto &sub : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+		files += QDir(sub.absoluteFilePath()).entryInfoList(filters, QDir::Files, QDir::Time);
+	}
+	const QString root_dir = dir.absolutePath();
 
 	bool modified = false;
 
@@ -423,8 +443,11 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 			if (fn.contains("CS2", Qt::CaseInsensitive) || fn.contains("csgo", Qt::CaseInsensitive) || fn.contains("Counter-Strike", Qt::CaseInsensitive)) {
 				meta.game_name = "Counter-Strike 2";
 				meta.game_id = "cs2";
-			} else if (meta.game_name.empty()) {
-				meta.game_name = "Inne nagrania";
+			} else if (fi.absolutePath() != root_dir) {
+				meta.game_name = fi.dir().dirName().toStdString(); // per-game folder
+				meta.game_id = meta.game_name;
+			} else {
+				meta.game_name.clear(); // L-02b: shown as a localized "Other recordings"
 				meta.game_id = "other";
 			}
 
@@ -606,7 +629,7 @@ ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path,
 		meta.game_name = identity.game_name;
 	} else {
 		meta.game_id = "other";
-		meta.game_name = "Inne nagrania";
+		meta.game_name.clear();
 	}
 
 	add_or_update_clip(meta);
@@ -642,7 +665,7 @@ ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
 		meta.game_name = identity.game_name;
 	} else {
 		meta.game_id = "other";
-		meta.game_name = "Inne nagrania";
+		meta.game_name.clear();
 	}
 
 	meta.is_smart_clip = true;
@@ -675,8 +698,8 @@ ClipMetadata ClipIndexManager::register_exported_clip(const std::string &file_pa
 	meta.is_exported = true;
 	meta.source_clip_id = source_clip_id;
 	meta.is_missing = false;
-	meta.game_name = game_name.empty() ? "Inne nagrania" : game_name;
-	meta.game_id = meta.game_name;
+	meta.game_name = logic::normalize_stored_game_name(game_name);
+	meta.game_id = meta.game_name.empty() ? std::string("other") : meta.game_name;
 
 	add_or_update_clip(meta);
 	request_thumbnail(meta.id, true);
@@ -934,29 +957,10 @@ bool ClipIndexManager::load_index()
 	clips_by_id_.clear();
 	id_by_path_.clear();
 
+	// L-02b: the whole ClipMetadata (incl. Smart Clip event + highlight marker, which the old
+	// hand-written subset dropped on every restart); legacy "Inne nagrania" becomes an empty game.
 	for (const auto &val : clips_arr) {
-		QJsonObject obj = val.toObject();
-		ClipMetadata clip;
-		clip.id = obj["id"].toString().toStdString();
-		clip.file_path = obj["file_path"].toString().toStdString();
-		clip.file_name = obj["file_name"].toString().toStdString();
-		clip.display_title = obj["display_title"].toString().toStdString();
-		clip.game_id = obj["game_id"].toString("other").toStdString();
-		clip.game_name = obj["game_name"].toString("Inne nagrania").toStdString();
-		clip.created_at = static_cast<int64_t>(obj["created_at"].toInteger());
-		clip.file_size_bytes = static_cast<uint64_t>(obj["file_size_bytes"].toInteger());
-		clip.duration_seconds = obj["duration_seconds"].toDouble();
-		clip.width = obj["width"].toInt(0);
-		clip.height = obj["height"].toInt(0);
-		clip.fps = obj["fps"].toInt(0);
-		clip.video_codec = obj["video_codec"].toString().toStdString();
-		clip.audio_track_count = obj["audio_track_count"].toInt(0);
-		clip.is_favorite = obj["is_favorite"].toBool(false);
-		clip.is_exported = obj["is_exported"].toBool(false);
-		clip.source_clip_id = obj["source_clip_id"].toString().toStdString();
-		clip.thumbnail_path = obj["thumbnail_path"].toString().toStdString();
-		clip.is_missing = obj["is_missing"].toBool(false);
-
+		ClipMetadata clip = ClipMetadata::from_json(val.toObject());
 		if (!clip.id.empty() && !clip.file_path.empty()) {
 			clips_by_id_[clip.id] = clip;
 			id_by_path_[clip.file_path] = clip.id;
@@ -972,59 +976,25 @@ bool ClipIndexManager::save_index()
 	if (index_file_path_.empty()) return false;
 
 	QJsonObject root;
-	root["version"] = 1;
+	root["version"] = 2;
 
 	QJsonArray clips_arr;
-	for (const auto &[id, clip] : clips_by_id_) {
-		QJsonObject obj;
-		obj["id"] = QString::fromStdString(clip.id);
-		obj["file_path"] = QString::fromStdString(clip.file_path);
-		obj["file_name"] = QString::fromStdString(clip.file_name);
-		obj["display_title"] = QString::fromStdString(clip.display_title);
-		obj["game_id"] = QString::fromStdString(clip.game_id);
-		obj["game_name"] = QString::fromStdString(clip.game_name);
-		obj["created_at"] = static_cast<qint64>(clip.created_at);
-		obj["file_size_bytes"] = static_cast<qint64>(clip.file_size_bytes);
-		obj["duration_seconds"] = clip.duration_seconds;
-		obj["width"] = clip.width;
-		obj["height"] = clip.height;
-		obj["fps"] = clip.fps;
-		obj["video_codec"] = QString::fromStdString(clip.video_codec);
-		obj["audio_track_count"] = clip.audio_track_count;
-		obj["is_favorite"] = clip.is_favorite;
-		obj["is_exported"] = clip.is_exported;
-		obj["source_clip_id"] = QString::fromStdString(clip.source_clip_id);
-		obj["thumbnail_path"] = QString::fromStdString(clip.thumbnail_path);
-		obj["is_missing"] = clip.is_missing;
-		clips_arr.append(obj);
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for (const auto &[id, clip] : clips_by_id_) {
+			clips_arr.append(clip.to_json());
+		}
 	}
 	root["clips"] = clips_arr;
+	const QByteArray json_data = QJsonDocument(root).toJson(QJsonDocument::Indented);
 
-	QJsonDocument doc(root);
-	QByteArray json_data = doc.toJson(QJsonDocument::Indented);
-
-	QString final_path = QString::fromStdString(index_file_path_);
-	QString tmp_path = final_path + ".tmp";
-
-	QFile tmp_file(tmp_path);
-	if (!tmp_file.open(QIODevice::WriteOnly)) {
-		Logger::error("Failed to open temporary clips index file for writing: " + tmp_path.toStdString());
+	// L-02b: QSaveFile writes a temp file and atomically replaces the index on commit(); the old
+	// code removed the index before renaming, so a crash in between lost the whole library.
+	QSaveFile file(QString::fromStdString(index_file_path_));
+	if (!file.open(QIODevice::WriteOnly) || file.write(json_data) != json_data.size() || !file.commit()) {
+		Logger::error("Failed to save clips index: " + index_file_path_ + " (" + file.errorString().toStdString() + ")");
 		return false;
 	}
-
-	tmp_file.write(json_data);
-	tmp_file.flush();
-	tmp_file.close();
-
-	if (QFile::exists(final_path)) {
-		QFile::remove(final_path);
-	}
-	bool renamed = tmp_file.rename(final_path);
-	if (!renamed) {
-		Logger::error("Failed to atomically rename clips index file from " + tmp_path.toStdString() + " to " + final_path.toStdString());
-		return false;
-	}
-
 	return true;
 }
 

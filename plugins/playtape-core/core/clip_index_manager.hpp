@@ -72,7 +72,10 @@ public:
 	std::vector<ClipMetadata> get_filtered_clips(const ClipFilterOptions &options) const;
 	std::optional<ClipMetadata> get_clip_by_id(const std::string &id) const;
 	std::optional<ClipMetadata> get_clip_by_path(const std::string &path) const;
-	std::vector<std::string> get_distinct_games() const;
+	std::vector<std::string> get_distinct_games() const; // named games only
+	bool has_clips_without_game() const;                 // L-02b: the "Other recordings" filter entry
+	// L-02b: ClipFilterOptions::game_filter value that matches clips without a game.
+	static constexpr const char *kOtherGamesFilter = "__other__";
 	size_t total_clip_count() const;
 	uint64_t total_library_size_bytes() const;
 

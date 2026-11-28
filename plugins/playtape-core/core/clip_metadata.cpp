@@ -1,4 +1,5 @@
 #include "clip_metadata.hpp"
+#include "playtape/logic/clip_naming.hpp"
 
 #include <cstdio>
 #include <ctime>
@@ -169,7 +170,7 @@ ClipMetadata ClipMetadata::from_json(const QJsonObject &obj)
 	clip.file_name = obj["file_name"].toString().toStdString();
 	clip.display_title = obj["display_title"].toString().toStdString();
 	clip.game_id = obj["game_id"].toString("other").toStdString();
-	clip.game_name = obj["game_name"].toString("Inne nagrania").toStdString();
+	clip.game_name = logic::normalize_stored_game_name(obj["game_name"].toString().toStdString());
 	clip.created_at = static_cast<int64_t>(obj["created_at"].toInteger());
 	clip.file_size_bytes = static_cast<uint64_t>(obj["file_size_bytes"].toInteger());
 	clip.duration_seconds = obj["duration_seconds"].toDouble();
