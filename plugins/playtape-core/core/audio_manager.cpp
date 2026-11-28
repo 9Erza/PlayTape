@@ -879,6 +879,15 @@ float AudioManager::get_system_audio_volume() const
 	return system_audio_volume_;
 }
 
+void AudioManager::set_system_audio_muted(bool muted)
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	system_audio_muted_ = muted;
+	if (!test_mode_ && system_source_) {
+		obs_source_set_muted(system_source_, muted);
+	}
+}
+
 bool AudioManager::is_system_audio_muted() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);

@@ -127,6 +127,7 @@ public:
 	bool is_system_audio_enabled() const;
 	void set_system_audio_volume(float volume);
 	float get_system_audio_volume() const;
+	void set_system_audio_muted(bool muted);
 	bool is_system_audio_muted() const;
 	std::string get_system_audio_status_text() const;
 	AudioChannelLevels get_system_audio_levels() const;

@@ -45,6 +45,18 @@ void run_audio_manager_tests()
 		std::cout << "[PASS] Test 2: Privacy Defaults verified (Mic OFF, Desktop Audio OFF)" << std::endl;
 	}
 
+	// Test 2b: System audio mute/volume state (UX-22b)
+	{
+		am.set_system_audio_muted(true);
+		PT_CHECK(am.is_system_audio_muted());
+		am.set_system_audio_muted(false);
+		PT_CHECK(!am.is_system_audio_muted());
+		am.set_system_audio_volume(0.5f);
+		PT_CHECK(std::abs(am.get_system_audio_volume() - 0.5f) < 0.01f);
+		am.set_system_audio_volume(1.0f);
+		std::cout << "[PASS] Test 2b: System audio mute and volume state" << std::endl;
+	}
+
 	// Test 3: Game Audio Process Mapping & Lifetime
 	{
 		PT_CHECK(am.get_game_audio_status_text() == "Oczekiwanie na grę");

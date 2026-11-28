@@ -203,3 +203,9 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Klawiatura: Tab przechodzi przez wszystkie pola, fokus jest widoczny, przyciski dają się aktywować Enterem.
 - [ ] EN/PL: wszystkie nowe podpowiedzi i etykiety są przetłumaczone.
 - [ ] Nagrywanie: długość bufora i folder są przed sekcją enkodera; zmiana folderu działa od razu, zmiana długości w trakcie gry pokazuje podpowiedź o odroczeniu.
+
+## UX-22b - Dzwiek, skroty i kreator (2026-11-28)
+- [ ] Ustawienia -> Dzwiek: osobne karty Gry/Mikrofon/System/Sciezki; suwaki glosnosci i 'Wycisz' dzialaja, systemowe kontrolki sa nieaktywne przy wylaczonym dzwieku systemu.
+- [ ] Podlacz/odlacz mikrofon: stan urzadzenia odswieza sie po ponownym otwarciu Ustawien; brak urzadzenia nie wywala strony.
+- [ ] Skroty: wpisz skrot zajety przez inna akcje -> widoczny konflikt przed zapisem; 'Wyczysc' usuwa przypisanie, 'Domyslny' przywraca.
+- [ ] Kreator: przerwij w polowie (X) i uruchom ponownie -> wczesniejsze ustawienia nie sa tracone; po 'Gotowe' pierwszy klip da sie zapisac.
