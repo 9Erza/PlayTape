@@ -3,8 +3,8 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-15a)
-**Wersja:** `0.18.2-m5f` (numer wersji z M5-F)
+**Ostatnia aktualizacja:** 2026-11-28 (REL-08)
+**Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
 
@@ -42,7 +42,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | Gry inne niż CS2 / LoL; gry GOG/Ubisoft (brak na Eryk-PC) | **NOT TESTED** |
 | Przełączenie OBS na English (lokalizacja w praktyce) | **NOT TESTED** |
 | Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
-| Paczka portable + instalator po M6–M12 | **NOT TESTED** (ostatnio PASS w M5-F) |
+| Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja w katalogach tymczasowych |
 
 ## Znane otwarte sprawy
 
@@ -55,6 +55,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · REL-08 · [PR #83](https://github.com/9Erza/PlayTape/pull/83) · paczki `0.19.0` w `dist/0.19.0/`,
+  bez ustawień z katalogu deweloperskiego. Próbna deinstalacja zachowuje plik integracji CS2 (SHA-256 bez zmian).
+  Skompilowane: **tak**, `agent-check` GREEN, `verify-package` PASS. W grze: **NOT TESTED**.
 
 - 2026-11-28 · UX-15a · [PR #82](https://github.com/9Erza/PlayTape/pull/82) · zawijanie opisów i komunikatów w Skrótach,
   widoczne akcje resetowania przy 1280 i 1920 px · skompilowane: **tak**, `agent-check -Tour` GREEN, test geometrii wiersza PASS.
@@ -569,6 +573,7 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
 
 | Wersja | Data | Etap | Raport |
 |---|---|---|---|
+| 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator, weryfikacja PASS | [PR #83](https://github.com/9Erza/PlayTape/pull/83) |
 | 0.18.2 | 2026-11-14 | M5-F: profile przechwytywania per gra, 4:3 stretched, responsywny UI Gier | `M5F_CAPTURE_AND_LAYOUT_FIXES.md` |
 | 0.18.1 | 2026-11-14 | M5-E: start bez safe mode, auto-fit Studio, domyślne ustawienia ekranu | `M5E_CRITICAL_RUNTIME_FIXES.md` |
 | 0.18.0 | 2026-11-14 | M5-D: głęboki audyt kodu | `M5D_DEEP_CODE_AUDIT.md` |

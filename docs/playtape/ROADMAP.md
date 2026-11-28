@@ -20,7 +20,7 @@ karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 | 3 | ~~DEV-01~~ ✅ PR #80 | „Doktor kompozycji” tylko w buildzie `PLAYTAPE_DEV_TOOLS` (skrót i menu znikają w zwykłym) | S | zwykły build bez `composition_doctor.cpp`; dev build kompiluje się |
 | 4 | ~~SC-07~~ ✅ PR #81 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; instalator usuwa przy deinstalacji | S | test z katalogiem tymczasowym; wpis w `.iss` |
 | 5 | ~~UX-15a~~ ✅ [PR #82](https://github.com/9Erza/PlayTape/pull/82) | Strona Skróty przy 1280×720: cała prawa kolumna i przycisk „Przywróć” | S | zrzuty 1280 i 1920 bez poziomych przycięć |
-| 6 | REL-08 | Podbić wersję do `0.19.0` (`scripts\bump-version.ps1`), zbudować portable + instalator, `verify-package.ps1` PASS | S | paczki w `dist\`, wpis w tabeli wersji `STATUS.md`; testu w grze nie deklarować |
+| 6 | ~~REL-08~~ ✅ [PR #83](https://github.com/9Erza/PlayTape/pull/83) | Wersja `0.19.0`, portable i instalator, `verify-package.ps1` PASS | S | paczki w `dist/0.19.0/`, wpis w `STATUS.md` |
 | 7 | L-09 | Podgląd po najechaniu na kartę klipu (krótka pętla klatek, bez ffmpeg na każdy hover) | M | zrzut w tourze, brak procesów ffmpeg przy przewijaniu |
 | 8 | A-01d | Wydzielić resztę Studio z `playtape_workspace.cpp` do `frontend/views/studio_view.*` | M | workspace < 3 000 linii, tour bez zmian wizualnych |
 | 9 | A-01e | Motyw z tokenów (jeden QSS), koniec kolorów inline w nowych widokach | M | `grep "setStyleSheet(\"color: #"` w zmigrowanych plikach = 0 |
@@ -201,7 +201,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | N-02 | Utrata działającego przechwytywania w grze → dźwięk błędu, toast „Utracono obraz gry”, tray (debounce 60 s; nie przy grze, która nigdy się nie podłączyła) (PR #79; w grze NOT TESTED) | P2 | S | — |
 | 🧪 | SC-07 | Wyłączenie Smart Clips CS2 usuwa `gamestate_integration_playtape.cfg`; deinstalator też (tylko nasz plik) (PR #81; deinstalacja NOT TESTED) | P2 | S | — |
 | ✅ | UX-15a | Strona Skróty mieści akcje przy 1280×720 ([PR #82](https://github.com/9Erza/PlayTape/pull/82), zrzuty 1280 i 1920) | P2 | S | — |
-| ⬜ | REL-08 | Wersja 0.19.0 + paczki portable/instalator + `verify-package.ps1` (bez deklarowania testów w grze) | P1 | S | — |
+| ✅ | REL-08 | Wersja 0.19.0, portable i instalator, weryfikacja PASS ([PR #83](https://github.com/9Erza/PlayTape/pull/83)) | P1 | S | — |
 | ⬜ | UX-14 | Tożsamość aplikacji: zero dialogów/ikon OBS w zwykłym użyciu | P1 | M | UX-06 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
