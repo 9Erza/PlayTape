@@ -3,62 +3,66 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-27
-**Wersja:** `0.18.2-m5f` (commit `9c60807`, 2026-11-14)
+**Ostatnia aktualizacja:** 2026-11-28 (przekazanie pracy — patrz „Quick start” w `AGENTS.md`)
+**Wersja:** `0.18.2-m5f` (numer wersji nie był podbijany od M5-F; zmiany są na `main`, PR #1–#77)
 **Baza OBS:** `33.0.1` (`65c320b`)
-**Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`
+**Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
 
-## W skrócie
+## W skrócie (stan na 2026-11-28)
 
-PlayTape to fork OBS Studio z własnym interfejsem (Qt 6) i całą logiką w pluginie
-`plugins/playtape-core`. Etapy M1–M5F są zrobione: wykrywanie gier, automatyczny
-replay buffer, profile gier, kompozytor scen, mikser audio, biblioteka i edytor
-klipów, tray/autostart, diagnostyka, smart clips (CS2 GSI, LoL API), redesign UI,
-instalator (Inno Setup) i paczka portable.
+PlayTape to fork OBS Studio z własnym interfejsem (Qt 6); cała logika i UI są w `plugins/playtape-core`.
+Po audycie 2026-11-27 zrobiono M6 (zaufanie: prawdziwe testy, długość bufora, cisza sieciowa, watchdog
+zapisu), M7 (architektura: wątek główny, podział workspace na widoki, biblioteka `playtape-logic` z
+testami na Linuksie) i większość M8–M12 (UX premium, biblioteka, edytor, wykrywanie gier, lokalizacja,
+sprzątanie). Najważniejsze funkcje dziś:
 
-**Audyt 2026-11-27** ([`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md)) pokazał, że produkt
-nie jest jeszcze gotowy dla użytkowników: m.in. testy są fałszywie zielone (T-1),
-ustawienie długości bufora nie działa (R-1), auto-aktualizator OBS nadal może łączyć
-się z siecią (U-1), fallback przechwytywania nie działa przy aktywnym buforze (C-1).
-Plan naprawy i dalszego rozwoju: [`ROADMAP.md`](ROADMAP.md) + [`BACKLOG.md`](BACKLOG.md).
-M6 jest zakodowane, zbudowane i przetestowane jednostkowo (PR #2); zostaje test właściciela w grze
-(`MANUAL_TEST_CHECKLIST.md`). M7 (architektura) trwa na PR #3: R-04, A-02, U-03, E-03, T-02a/T-02b,
-T-03, C-03, AU-01, R-06, C-04 są zakodowane i zbudowane; `playtape-logic` ma własny build i testy
-(Windows: PASS, Linux: **NOT TESTED**). A-01a (podział Ustawień na strony) jest zrobione;
-następne zadanie: A-01b (widok Klipów).
+- Bufor powtórek startuje sam z grą, zapis skrótem (Alt+0), krótki klip (Shift+F8), „Oznacz moment” (Ctrl+F8),
+  toast nad grą, dźwięki, podsumowanie sesji.
+- Biblioteka: skan w tle, miniatury z 40 % klipu, grupy dat, ikony gier, nazwy „<gra> data”, foldery per gra
+  (opcja), limit rozmiaru z Koszem (opcja), filtry, kopiowanie/przeciąganie plików.
+- Edytor: J/K/L, klatki, zoom osi czasu, pasek klatek, znaczniki (Smart Clips / Oznacz moment), eksport
+  „Do udostępnienia” (Discord ≤10/50 MB) z szacowaniem rozmiaru.
+- Wykrywanie gier: Steam, Epic, GOG, Ubisoft, lista znanych gier, pytanie „czy to gra?” dla nieznanej
+  aplikacji na pełnym ekranie, lista „nigdy nie nagrywaj”.
+- Kreator pierwszego uruchomienia, aktualizacje opt-in (tylko powiadomienie, GitHub Releases), pełna
+  lokalizacja EN/PL (0 twardych polskich tekstów, CI pilnuje).
 
 ## Co jest zweryfikowane, a co nie
 
 | Obszar | Stan |
 |---|---|
-| Testy jednostkowe `test-playtape-core` (14 pakietów) | **PASS, 0 porażek** (2026-11-27, Eryk-PC, MSVC RelWithDebInfo, 2 przebiegi). Po T-01 (`PT_CHECK`) testy naprawdę sprawdzają warunki: pierwszy przebieg dał ~25 porażek + crash; naprawiono 8 realnych błędów i nieaktualne oczekiwania testów (szczegóły w dzienniku). Testy uruchamiają się bezgłowo (`QT_QPA_PLATFORM=minimal`), bez okien |
-| `playtape-logic`: samodzielny build + ctest | **PASS na Windows** (MSVC Debug, `ctest -C Debug`; 2026-11-27). Obejmuje VDF/ACF/Epic, semver, ciąg okna, matematykę nagrywania, aspect-fit, sesję gry, highlight rules, plan źródeł przechwytywania i kanały audio. Ubuntu/g++: **NOT TESTED** |
-| Pełny build (`cmake --build --preset windows-x64`) | PASS (2026-11-27, cały M6 + M7: T-01, T-05, U-01, R-01..R-03, R-05, C-01, C-02, SC-01, SC-02, L-05, R-07, R-04, A-02, U-03, E-03, T-02a/b, T-03, C-03, AU-01, R-06, C-04) |
-| `scripts/check-locale.py` (T-05) | PASS (0 brakujących kluczy EN/PL) |
-| Paczka portable + instalator (`verify-package.ps1`) | PASS (M5-F) |
-| Nagrywanie/replay w CS2 przez właściciela | Testowane ręcznie; M5-F naprawił błędy z tych testów (4:3 stretched, układ zakładki Gry). Ponowny test po M5-F: **NIE ZROBIONY** |
-| Wpływ na FPS / frametime w grze (1% low) | **NOT TESTED** (M5-B) |
-| Zużycie zasobów w idle / tray | Zmierzone w M5-B (ok. 210–230 MB RAM) |
-| Inne gry niż CS2 / LoL | **NOT TESTED** |
-| Aktualizacje OBS upstream (po 33.0.1) | Nie robione |
-| GitHub Actions / CI | Brak (workflowy OBS celowo usunięte 2026-11-27) |
+| `test-playtape-core` | **PASS, 0 porażek** (2026-11-28, Eryk-PC, MSVC RelWithDebInfo, `scripts\agent-check.ps1`) |
+| `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
+| `check-locale.py --strict` | PASS (lokalnie i w CI) |
+| Pełny build | PASS (2026-11-28) |
+| Zrzuty UI (`--ui-tour`, 28 PNG: widoki 1280/1920, kreator, toast, dialogi) | Przejrzane 2026-11-28; layout strony Skróty przy 1280 px przycina prawą kolumnę (UX-15) |
+| Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
+| Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
+| Wpływ na FPS w grze (P-01) | **NOT TESTED** |
+| Gry inne niż CS2 / LoL; gry GOG/Ubisoft (brak na Eryk-PC) | **NOT TESTED** |
+| Przełączenie OBS na English (lokalizacja w praktyce) | **NOT TESTED** |
+| Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
+| Paczka portable + instalator po M6–M12 | **NOT TESTED** (ostatnio PASS w M5-F) |
 
 ## Znane otwarte sprawy
 
-- Pełna lista błędów i ryzyk z priorytetami: `AUDIT_2026-11-27.md`. Najważniejsze (P0):
-  T-1 (testy), R-1 (długość bufora), U-1 (aktualizator OBS / prywatność),
-  U-2 (atrapa weryfikacji aktualizacji — nie podłączać do sieci).
-- Interfejs ma ~340 polskich napisów na sztywno — wersja angielska jest mieszana (I-1).
-- Repo dopiero trafiło na GitHuba (2026-11-27); wcześniej istniało tylko lokalnie.
-- Wcześniejsza wersja WinUI 3 (osobna architektura) została porzucona i usunięta
-  z GitHuba. Nie wracać do niej.
-- Licencja: docelowo GPL (patrz `LICENSING.md`), ale repo jest prywatne. Przed
-  publiczną dystrybucją binarek trzeba udostępnić źródła (wymóg GPL).
-- Brak automatycznego CI: buildy i testy uruchamia się lokalnie na Windows.
+- Kolejność pracy: lista **„Next up”** na górze `ROADMAP.md`.
+- 51 zadań 🧪 czeka na jeden przebieg testów właściciela w grze (M6-T) — to największe ryzyko projektu.
+- `NotificationManager::notify_replay_error` / `notify_capture_lost` nie są podłączone (N-01, N-02): nieudany
+  zapis nie daje sygnału w grze.
+- „Doktor kompozycji” (narzędzie dev) dostępny w zwykłym buildzie (DEV-01).
+- Licencja GPL, repo prywatne: przed publiczną dystrybucją binarek trzeba udostępnić źródła (REL-01, decyzja właściciela).
+- Folder repo może zostać przemianowany z `PlayTape-OBS` na `PlayTape`; repo nie zależy od nazwy folderu
+  (po zmianie: usuń `build_x64\CMakeCache.txt` i `build_x64\CMakeFiles`, `cmake --preset windows-x64`).
 
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · HANDOFF · PR #77 · przygotowanie do przejęcia pracy przez innego agenta: `scriptsgent-check.ps1 [-Tour]`
+  (build + testy + logika + `check-locale --strict` + zrzuty, wynik GREEN/RED), sekcja „Quick start” i nowe pułapki w
+  `AGENTS.md`, aktualna góra `STATUS.md` (lista NOT TESTED), lista „Next up” w `ROADMAP.md`, karty N-01, N-02, DEV-01,
+  SC-07, UX-15a, REL-08 w `BACKLOG.md` · `agent-check.ps1 -Tour`: **GREEN**
 
 - 2026-11-28 · CL-02 · PR #76 · sprzątanie repo: usunięte pozostałości CI OBS (`.github/actions`, `.github/scripts`,
   `.cirrus.yml`, `FUNDING.yml`) i dokumenty zasad projektu OBS (`COC.rst`, `COMMITMENT`, `CONTRIBUTING.md`,

@@ -792,3 +792,44 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 - **DEC-6 (2026-11-27):** aktualizacje tylko opt-in i tylko powiadomienie, bez auto-instalacji.
 - **DEC-7 (2026-11-27):** model Premium — **dużo później**, po M10; bez zmian w kodzie teraz.
 - **DEC-8 (2026-11-27):** Studio ukryte domyślnie, włączane w Ustawieniach → Zaawansowane.
+
+
+## Karty dodane 2026-11-28 (przekazanie pracy)
+
+### N-01 · Sygnał nieudanego zapisu powtórki
+`P1` · `S` · zależności: —
+- `NotificationManager::notify_replay_error(msg)` istnieje (dźwięk błędu, tray z debounce 10 s), ale nikt go nie woła.
+  Wołać z `ReplayController` przy odrzuceniu zapisu (bufor nieaktywny, mało miejsca, wyjątek) i przy `on_save_timeout`;
+  na wątku głównym (`post_to_main`). Dodać toast nad grą (`toast_requested`) z kluczem EN/PL.
+- **Akceptacja:** [ ] test w trybie testowym: odrzucony zapis → `last_notification_type() == "replay_error"` (dodać
+  getter, jeśli brak); [ ] brak powiadomienia przy udanym zapisie; [ ] `check-locale --strict` OK.
+
+### N-02 · Sygnał utraty przechwytywania
+`P2` · `S` · zależności: —
+- `notify_capture_lost(game)` nie jest wołane. Wołać z `CaptureStateManager` przy przejściu Capturing → Failed/brak
+  klatek, nie przy normalnym wyjściu z gry; debounce 60 s na grę.
+- **Akceptacja:** [ ] test przejść stanów (`inject_state`) w `test_capture_state.cpp`.
+
+### DEV-01 · Doktor kompozycji tylko w buildzie deweloperskim
+`P2` · `S` · zależności: —
+- `composition_doctor.cpp` czyści syntetyczne źródła z capture suite i ma ścieżkę `build_x64/...` na sztywno. Przenieść
+  do bloku `if(PLAYTAPE_DEV_TOOLS)` w `CMakeLists.txt`, skrót i pozycję menu za `#ifdef PLAYTAPE_DEV_TOOLS`.
+- **Akceptacja:** [ ] zwykły build i testy GREEN; [ ] build z `-DPLAYTAPE_DEV_TOOLS=ON` się kompiluje.
+
+### SC-07 · Sprzątanie konfiguracji CS2 GSI
+`P2` · `S` · zależności: —
+- Po wyłączeniu Smart Clips dla CS2 wołać `CS2GameEventProvider::uninstall_gsi_config()`; w `installer/playtape_setup.iss`
+  usuwać `gamestate_integration_playtape.cfg` przy deinstalacji (ścieżka z rejestru Steam jak w `find_cs2_cfg_dir`).
+- **Akceptacja:** [ ] test z katalogiem tymczasowym (instaluj → odinstaluj → brak pliku).
+
+### UX-15a · Strona Skróty przy 1280 px
+`P2` · `S` · zależności: —
+- W `--ui-tour` (`1280x720_05_settings-hotkeys.png`) prawa kolumna i przycisk „Przywróć domyślne” są ucięte.
+  Wiersze `HotkeyRowWidget`: opis z zawijaniem, przyciski `QSizePolicy::Preferred`, bez stałych szerokości.
+- **Akceptacja:** [ ] zrzut 1280 i 1920 bez przycięć.
+
+### REL-08 · Wydanie 0.19.0 (paczki)
+`P1` · `S` · zależności: —
+- `scriptsump-version.ps1 -Version 0.19.0 -Suffix m12`, `package-portable.ps1`, `build-installer.ps1`,
+  `verify-package.ps1`. Tabela wersji w `STATUS.md`. Nie publikować wydania na GitHubie bez zgody właściciela.
+- **Akceptacja:** [ ] `verify-package.ps1` PASS; [ ] wpis w STATUS z wynikiem.

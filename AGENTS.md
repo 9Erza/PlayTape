@@ -25,6 +25,41 @@ clip library, simple trim/export) built as a **fork of OBS Studio**
 Almost everything in this tree is upstream OBS. PlayTape's own code is small and
 lives in a few places — see the map below.
 
+## Quick start for a new agent (handoff, 2026-11-28)
+
+You are taking over a running project. PRs #1–#77 are merged; nothing is in flight.
+
+1. `git pull`, then run **`.\scripts\agent-check.ps1 -Tour`**. It builds everything, runs
+   `test-playtape-core`, the logic ctest, `check-locale.py --strict`, takes screenshots of every
+   view and dialog into `scratch\ui-tour\` and prints `RESULT: GREEN`. Expect GREEN before you
+   start; if not, fixing that is your first task.
+2. Read `docs/playtape/STATUS.md` (top section = current state, "NOT TESTED" list) and the
+   **"Next up"** list at the top of `docs/playtape/ROADMAP.md`. Take the first item.
+3. Per task: branch `agent/<id>-<slug>` → change + test → `agent-check.ps1` GREEN → look at the
+   relevant `scratch\ui-tour\*.png` if UI changed → PR (template below) → **merge it yourself**
+   (`gh pr merge <n> --repo 9Erza/PlayTape --merge`). The owner allows self-merge when the
+   check is GREEN; never merge RED, never force-push `main`.
+4. In the same PR: ROADMAP row (`✅`, or `🧪` when only an in-game test by the owner is left),
+   a dated `STATUS.md` entry, and a `MANUAL_TEST_CHECKLIST.md` row for anything that needs a game.
+5. Every `gh` command needs `--repo 9Erza/PlayTape` (the checkout also has an upstream remote).
+   PR body starts with the attribution lines your harness requires; assign `9Erza`.
+6. Talk to the owner in **Polish**; code, commits and PRs in English. Report only milestones,
+   blockers and questions. Never claim a game/FPS test you did not run — write **NOT TESTED**.
+7. The local folder may be renamed from `PlayTape-OBS` to `PlayTape`. Nothing in the repo depends
+   on the folder name; after a rename delete `build_x64\CMakeCache.txt` and `build_x64\CMakeFiles`
+   and run `cmake --preset windows-x64` once.
+
+Useful tools that already exist:
+
+| Tool | Use |
+|---|---|
+| `scripts\agent-check.ps1 [-Tour]` | Build + all checks (+ screenshots). Logs in `scratch\agent-check\` |
+| `PlayTape.exe --portable --multi --ui-tour <dir>` | Screenshots of every page at 1280×720 and 1920×1080, wizard, toast, dialogs (`dialog_*.png`), then a clean exit. The **only** allowed way to "see" the UI — never drive the app with SendKeys/mouse on the owner's PC |
+| `python scripts/check-locale.py --strict` | EN/PL keys complete, no duplicate keys, no hardcoded Polish literals (CI runs it) |
+| `python scripts/check-ui-literals.py` | Report of literals passed straight to UI calls without `tr_text` (36 known: brand names, units, formats) |
+| `scripts\measure-idle.ps1` | Idle CPU/RAM of the running app (P-03) |
+| `PT_TEST_GRAB_DIR=<dir>` | Widget tests that support it save a PNG there (e.g. zoomed timeline) |
+
 ## Where PlayTape code lives
 
 | Path | What | Rule |
@@ -58,8 +93,10 @@ $env:PATH = "$PWD\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
 .\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
 # run (ALWAYS portable, never touch the user's real OBS profile in %APPDATA%)
 cd build_x64\rundir\RelWithDebInfo\bin\64bit; .\PlayTape.exe --portable --multi
-# screenshots of every view without mouse/keyboard, then a clean exit (T-06)
+# screenshots of every view and dialog without mouse/keyboard, then a clean exit (T-06, UX-14a)
 .\PlayTape.exe --portable --multi --ui-tour C:\temp\ui-tour
+# or everything at once (build, tests, logic, locale, tour):
+.\scripts\agent-check.ps1 -Tour
 # packaging
 .\scripts\package-portable.ps1; .\scripts\build-installer.ps1; .\scripts\verify-package.ps1
 ```
@@ -77,7 +114,9 @@ The plugin and `test-playtape-core` link one static library (`playtape-core-stat
 so add new shared sources to `plugins/playtape-core/CMakeLists.txt` once only.
 `playtape-logic` currently covers VDF/ACF/Epic parsing, semver, OBS window strings,
 recording math, aspect-fit, game session state, highlight rules, capture-source
-planning and audio channel constants.
+planning, audio channel constants, encoder selection, quality presets, export/share
+planning, clip naming, short clips, library cleanup, bookmarks, timeline view, filmstrip,
+grid layout, date groups, user games and session summaries.
 
 Put pure logic (parsers, math, state machines without OBS/Qt/Win32) into
 `plugins/playtape-core/logic/` so it can be tested there. For everything else: make the
@@ -86,10 +125,9 @@ the owner must build/test on Windows. Re-read your diff
 for compile errors (includes, signatures, Qt/OBS API names) — nobody else will
 catch them before the owner builds.
 
-What *does* run on Linux today: Python scripts in `scripts/` (e.g.
-`python scripts/check-locale.py --strict` — must exit 0: every key used in code exists in both
-`en-US.ini` and `pl-PL.ini`). After task T-02 the pure-logic
-library will build and test on Linux too — the command will be documented here.
+What runs on Linux: the logic library (commands above) and the Python checks
+(`python scripts/check-locale.py --strict` must exit 0). CI (`.github/workflows/playtape-logic.yml`)
+runs exactly these on every push.
 
 > **Tests:** use `PT_CHECK` (`tests/pt_check.hpp`), never `assert()` — MSVC removes
 > `assert` in `RelWithDebInfo` (`/DNDEBUG`). Test results before T-01 proved nothing.
@@ -124,9 +162,8 @@ library will build and test on Linux too — the command will be documented here
 - **Threads.** `GameDiscoveryService` calls its listeners from a WinEvent-hook
   thread and a reconciliation thread; OBS hotkey callbacks come from the OBS
   hotkey thread. Do **not** call Qt widgets, start `QTimer`/`QTcpServer`, or call
-  OBS frontend functions that touch the UI from those threads. Until task R-04
-  lands, marshal to the main thread with
-  `QMetaObject::invokeMethod(qApp, [..]{ .. }, Qt::QueuedConnection)`.
+  OBS frontend functions that touch the UI from those threads. Marshal to the main
+  thread with `core::post_to_main(...)` (`core/main_thread.hpp`, R-04).
 - **Paths are UTF-8 strings, Windows APIs are not.** Never construct
   `std::filesystem::path` from a UTF-8 `std::string` directly (MSVC uses the ANSI
   code page). Use `std::filesystem::u8path` / the helper from task L-05, `QString`,
@@ -142,7 +179,7 @@ library will build and test on Linux too — the command will be documented here
 - **UI strings:** use `tr_text("PlayTape.Area.Key", ...)` (frontend) or `core_text(...)`/`core_text_arg(...)`
   (`core/core_text.hpp`) and add the key to both `.ini` files. `check-locale.py --strict` fails on any
   hardcoded Polish literal (mark persisted identifiers with `// PT_NO_LOC`, dev-only fixtures with `// PT_DEV_ONLY`).
-- **`playtape_workspace.cpp` is 6,000+ lines.** Don't add new views or settings
+- **`playtape_workspace.cpp` is still ~3,700 lines.** Don't add new views or settings
   pages to it; create a new file (see task A-01) and keep the workspace as glue.
 - **Polling.** No new periodic timers that run while the window is hidden or no
   game is running. Prefer OBS signals (`hooked`/`unhooked`, frontend events).
@@ -150,6 +187,20 @@ library will build and test on Linux too — the command will be documented here
   active window. Use `--ui-tour` (T-06) for screenshots.
 - **Tests run headless with `set_test_mode(true)`** on the services; OBS frontend
   calls are skipped in test mode. Keep new OBS calls behind the same guard.
+- **Services are singletons shared by every test suite** in one process. A test that changes
+  one (`ClipIndexManager::initialize(dir)`, test mode, replay state) must restore it.
+- **`QT_QPA_PLATFORM=minimal`** is set for headless tests; if it leaks into the shell that starts
+  `PlayTape.exe`, the app runs without a window and with boxes instead of letters.
+- **`QString::arg()` placeholders:** `%01`, `%1`… inside a literal are always consumed, even in
+  `"frame_%%01d"` (ED-03). Build ffmpeg patterns by concatenation.
+- **`__DATE__`/`__TIME__` are "1"** (OBS builds with `/Brepro`). Commit hash/date come from the
+  generated `playtape_gitinfo.h` (`cmake/gitinfo.cmake`, rebuilt every build).
+- **Recycle Bin:** `SHFileOperation`/`moveToTrash` with "no confirmation" silently deletes files
+  that do not fit the bin. Automatic deletes must check `ClipIndexManager::recycle_bin_accepts()`.
+- **Marker comments** (`// PT_NO_LOC`, `// PT_DEV_ONLY`) go at the end of a line, never in the
+  middle of a `<<` chain — that comments out the rest of the expression (bug in #71, fixed in #72).
+- **Editing files from a shell heredoc** on this machine can mangle backslashes (`\\n`, `\\b`).
+  Use your file-edit tool or a script file for C++ with escapes, then re-read the diff.
 
 ## Rules
 
