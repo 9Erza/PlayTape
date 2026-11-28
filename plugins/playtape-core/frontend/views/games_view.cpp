@@ -300,7 +300,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	hw_box_layout->setContentsMargins(8, 8, 8, 8);
 	hw_box_layout->setSpacing(8);
 
-	m_game_replay_status_lbl = new QLabel("● Bufor RAM: Aktywny • 60 sekund w pamięci", hw_box);
+	m_game_replay_status_lbl = new QLabel(hw_box); // text comes from replay_status_line() (UX-09)
 	m_game_replay_status_lbl->setStyleSheet("color: #35D5A1; font-size: 12px; font-weight: 700;");
 	m_game_replay_status_lbl->setWordWrap(true);
 	hw_box_layout->addWidget(m_game_replay_status_lbl);

@@ -1,4 +1,5 @@
 #include "clip_player_dialog.hpp"
+#include "tr_text.hpp"
 #include "native_video_player.hpp"
 #include "icon_helper.hpp"
 
@@ -46,7 +47,7 @@ ClipPlayerDialog::ClipPlayerDialog(const QString &file_path, QWidget *parent)
 	: QDialog(parent)
 	, m_file_path(file_path)
 {
-	setWindowTitle("Odtwarzacz nagrań PlayTape");
+	setWindowTitle(tr_text("PlayTape.Player.Title", "Odtwarzacz nagrań PlayTape"));
 	resize(960, 600);
 	setMinimumSize(640, 420);
 	setStyleSheet(
@@ -212,7 +213,7 @@ void ClipPlayerDialog::setup_ui()
 	connect(m_edit_btn, &QPushButton::clicked, this, &ClipPlayerDialog::on_edit_clicked);
 	controls_row->addWidget(m_edit_btn);
 
-	m_folder_btn = new QPushButton("Pokaż w folderze", this);
+	m_folder_btn = new QPushButton(tr_text("PlayTape.Player.ShowInFolder", "Pokaż w folderze"), this);
 	m_folder_btn->setIcon(IconHelper::folder_icon(13, QColor("#B0BACC")));
 	m_folder_btn->setStyleSheet(
 		"QPushButton {"
@@ -247,7 +248,7 @@ void ClipPlayerDialog::play_clip(const QString &file_path)
 			m_info_label->setText(info);
 			m_player->play();
 		} else {
-			m_info_label->setText("Błąd odtwarzania wideo");
+			m_info_label->setText(tr_text("PlayTape.Player.PlaybackError", "Błąd odtwarzania wideo"));
 		}
 	}
 }
