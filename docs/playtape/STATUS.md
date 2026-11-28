@@ -3,8 +3,8 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (przekazanie pracy — patrz „Quick start” w `AGENTS.md`)
-**Wersja:** `0.18.2-m5f` (numer wersji nie był podbijany od M5-F; zmiany są na `main`, PR #1–#77)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-15a)
+**Wersja:** `0.18.2-m5f` (numer wersji z M5-F)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
 
@@ -35,7 +35,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
 | Pełny build | PASS (2026-11-28) |
-| Zrzuty UI (`--ui-tour`, 28 PNG: widoki 1280/1920, kreator, toast, dialogi) | Przejrzane 2026-11-28; layout strony Skróty przy 1280 px przycina prawą kolumnę (UX-15) |
+| Zrzuty UI (`--ui-tour`, 28 PNG: widoki 1280/1920, kreator, toast, dialogi) | Strona Skróty mieści prawą kolumnę przy 1280 i 1920 px (UX-15a, 2026-11-28) |
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
@@ -50,12 +50,14 @@ sprzątanie). Najważniejsze funkcje dziś:
 - 51 zadań 🧪 czeka na jeden przebieg testów właściciela w grze (M6-T) — to największe ryzyko projektu.
 - Nieudany zapis (N-01) i utrata przechwytywania (N-02) mają już sygnał w grze; wymagają testu właściciela.
 - Licencja GPL, repo prywatne: przed publiczną dystrybucją binarek trzeba udostępnić źródła (REL-01, decyzja właściciela).
-- Folder repo może zostać przemianowany z `PlayTape-OBS` na `PlayTape`; repo nie zależy od nazwy folderu
-  (po zmianie: usuń `build_x64\CMakeCache.txt` i `build_x64\CMakeFiles`, `cmake --preset windows-x64`).
+- Po zmianie nazwy folderu na `PlayTape` odtworzono konfiguracje CMake w `build_x64`, `build_x86` i `scratch/build-logic`.
 
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-15a · [PR #82](https://github.com/9Erza/PlayTape/pull/82) · zawijanie opisów i komunikatów w Skrótach,
+  widoczne akcje resetowania przy 1280 i 1920 px · skompilowane: **tak**, `agent-check -Tour` GREEN, test geometrii wiersza PASS.
 
 - 2026-11-28 · SC-07 · PR #81 · po wyłączeniu Smart Clips (lub samego CS2) PlayTape usuwa swój plik
   `gamestate_integration_playtape.cfg` z katalogu cfg CS2 (inne pliki GSI zostają); deinstalator usuwa go z katalogu
