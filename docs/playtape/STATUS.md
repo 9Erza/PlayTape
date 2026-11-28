@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-28 (UX-14b)
+**Ostatnia aktualizacja:** 2026-11-28 (UX-14c)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,12 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-28 · UX-14c · [PR #109](https://github.com/9Erza/PlayTape/pull/109) · kamera i nakładka URL
+  pokazują komunikat przy braku sceny, brakującym module lub błędzie tworzenia. Kafelki i menu
+  wykonują tę samą operację. Pusty adres i zmiana sceny w trakcie edycji adresu przerywają zapis.
+  Kompilacja Windows tak, `agent-check.ps1 -Tour` GREEN (43 PNG), testy 0 FAIL. Test headless
+  sprawdza oba kafelki bez aktywnej sceny. Kamera, renderowanie CEF i build bez modułów: **NOT TESTED**.
 
 - 2026-11-28 · UX-14b · [PR #108](https://github.com/9Erza/PlayTape/pull/108) · Studio otwiera
   okna PlayTape przy tworzeniu, zmianie nazwy i usuwaniu scen. Usuwanie domyślnie anuluje operację
