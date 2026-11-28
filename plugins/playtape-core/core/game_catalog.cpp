@@ -2,6 +2,7 @@
 #include "path_utils.hpp"
 #include "logger.hpp"
 #include "playtape/logic/vdf_parser.hpp"
+#include "playtape/logic/user_games.hpp"
 
 #include <windows.h>
 #include <algorithm>
@@ -92,8 +93,10 @@ void GameCatalog::refresh_all()
 	std::lock_guard<std::mutex> lock(mutex_);
 	refresh_steam_games();
 	refresh_epic_games();
+	refresh_registry_launchers();
 	Logger::info("GameCatalog initialized: Steam=" + std::to_string(steam_games_.size()) +
 	             ", Epic=" + std::to_string(epic_games_.size()) +
+	             ", GOG/Ubisoft=" + std::to_string(launcher_games_.size()) +
 	             ", Manual=" + std::to_string(manual_games_.size()) +
 	             ", Known=" + std::to_string(known_games_.size()) +
 	             ", Exclusions=" + std::to_string(built_in_exclusions_.size() + custom_exclusions_.size()));
@@ -366,6 +369,90 @@ bool GameCatalog::refresh_steam_games()
 	return true;
 }
 
+namespace {
+
+std::string wide_to_utf8(const std::wstring &w)
+{
+	if (w.empty()) return {};
+	const int len = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+	std::string out(static_cast<size_t>(len), '\0');
+	WideCharToMultiByte(CP_UTF8, 0, w.c_str(), static_cast<int>(w.size()), out.data(), len, nullptr, nullptr);
+	return out;
+}
+
+std::wstring reg_string(HKEY key, const wchar_t *value)
+{
+	wchar_t buf[1024] = {0};
+	DWORD size = sizeof(buf);
+	if (RegGetValueW(key, nullptr, value, RRF_RT_REG_SZ, nullptr, buf, &size) != ERROR_SUCCESS) {
+		return {};
+	}
+	return buf;
+}
+
+// Calls fn(subkey) for every subkey of HKLM\<path> (64-bit and 32-bit views).
+template<typename Fn> void for_each_subkey(const wchar_t *path, Fn fn)
+{
+	HKEY root = nullptr;
+	if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path, 0, KEY_READ | KEY_WOW64_32KEY, &root) != ERROR_SUCCESS) {
+		return;
+	}
+	wchar_t name[256];
+	for (DWORD i = 0;; ++i) {
+		DWORD name_len = 256;
+		if (RegEnumKeyExW(root, i, name, &name_len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) {
+			break;
+		}
+		HKEY sub = nullptr;
+		if (RegOpenKeyExW(root, name, 0, KEY_READ | KEY_WOW64_32KEY, &sub) == ERROR_SUCCESS) {
+			fn(sub, std::wstring(name));
+			RegCloseKey(sub);
+		}
+	}
+	RegCloseKey(root);
+}
+
+} // namespace
+
+bool GameCatalog::refresh_registry_launchers()
+{
+	launcher_games_.clear();
+
+	// GOG: HKLM\SOFTWARE\(WOW6432Node\)GOG.com\Games\<id> -> gameName, path, exe
+	for_each_subkey(L"SOFTWARE\\GOG.com\\Games", [this](HKEY key, const std::wstring &id) {
+		const std::wstring name = reg_string(key, L"gameName");
+		const std::wstring dir = reg_string(key, L"path");
+		if (name.empty() || dir.empty()) return;
+		CatalogGameEntry game;
+		game.name = wide_to_utf8(name);
+		game.install_dir = normalize_path(dir);
+		const std::wstring exe = reg_string(key, L"exe");
+		if (!exe.empty()) {
+			game.exe_name = to_lower_utf8(wide_to_utf8(std::filesystem::path(exe).filename().wstring()));
+		}
+		game.source = GameSource::Gog;
+		game.extra_id = wide_to_utf8(id);
+		launcher_games_.push_back(std::move(game));
+	});
+
+	// Ubisoft Connect: HKLM\SOFTWARE\(WOW6432Node\)Ubisoft\Launcher\Installs\<id> -> InstallDir
+	for_each_subkey(L"SOFTWARE\\Ubisoft\\Launcher\\Installs", [this](HKEY key, const std::wstring &id) {
+		const std::wstring dir = reg_string(key, L"InstallDir");
+		if (dir.empty()) return;
+		const std::string name = logic::name_from_install_dir(wide_to_utf8(dir));
+		if (name.empty()) return;
+		CatalogGameEntry game;
+		game.name = name;
+		game.install_dir = normalize_path(dir);
+		game.source = GameSource::Ubisoft;
+		game.extra_id = wide_to_utf8(id);
+		launcher_games_.push_back(std::move(game));
+	});
+
+	Logger::info("Discovered " + std::to_string(launcher_games_.size()) + " GOG/Ubisoft titles.");
+	return true;
+}
+
 bool GameCatalog::refresh_epic_games()
 {
 	epic_games_.clear();
@@ -489,6 +576,18 @@ bool GameCatalog::match_game(const std::wstring &exe_path,
 		if (!g.exe_name.empty() && g.exe_name == lower_exe) {
 			out_identity.game_name = g.name;
 			out_identity.source = GameSource::EpicGames;
+			out_identity.extra_id = g.extra_id;
+			return true;
+		}
+	}
+
+	// 3b. D-01b: GOG / Ubisoft Connect by install directory or exe
+	for (const auto &g : launcher_games_) {
+		const bool in_dir = !g.install_dir.empty() &&
+				    (norm_path.rfind(g.install_dir + L"/", 0) == 0 || norm_path == g.install_dir);
+		if (in_dir || (!g.exe_name.empty() && g.exe_name == lower_exe)) {
+			out_identity.game_name = g.name;
+			out_identity.source = g.source;
 			out_identity.extra_id = g.extra_id;
 			return true;
 		}
