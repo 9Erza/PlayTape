@@ -4,6 +4,7 @@
 #include "playtape/logic/audio_channels.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/encoder_selection.hpp"
+#include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/grid_layout.hpp"
@@ -383,6 +384,13 @@ static void test_session_summary()
 	PT_CHECK(format_size_short(180ULL * 1024 * 1024) == "180 MB");
 	PT_CHECK(format_size_short(1536ULL * 1024 * 1024) == "1.5 GB");
 	std::cout << "[PASS] logic: session summary formatting (S-01)" << std::endl;
+
+	PT_CHECK(estimate_trimmed_bytes(100, 60000, 0, 30000) == 50);
+	PT_CHECK(estimate_trimmed_bytes(100, 60000, 30000, 30000) == 0);
+	PT_CHECK(estimate_trimmed_bytes(100, 60000, -5, 90000) == 100); // clamped to the clip
+	PT_CHECK(estimate_trimmed_bytes(100, 0, 0, 1000) == 0);
+	PT_CHECK(estimate_trimmed_bytes(10ULL * 1024 * 1024 * 1024, 120000, 0, 60000) == 5ULL * 1024 * 1024 * 1024);
+	std::cout << "[PASS] logic: trimmed clip size estimate (ED-01b)" << std::endl;
 }
 
 static void test_quality_preset()

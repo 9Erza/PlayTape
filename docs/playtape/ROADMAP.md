@@ -154,7 +154,8 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | L-10 | Szybkie akcje na klipie: kopiuj plik do schowka, przeciąganie, dwuklik = odtwórz, prawy przycisk = menu (PR #32; kopiowanie sprawdzone, przeciąganie do Discorda NOT TESTED) | P1 | S | — |
 | ✅ | T-05b | (PR #33) `check-locale.py` wykrywa zduplikowane klucze (np. `PlayTape.Clips.Delete` dwa razy w obu plikach) i je usuwa | P2 | S | — |
 | 🧪 | ED-01a | Edytor: J/K/L, klatka po klatce (`,` `.`), przyciski nie zabierają fokusu, legenda skrótów (PR #34; zbudowane, w aplikacji NOT TESTED) | P1 | S | — |
-| ⬜ | ED-01b | Edytor: zoom osi czasu kółkiem, szacowany rozmiar wyniku na żywo | P1 | M | ED-01a |
+| ✅ | ED-01b | Edytor: szacowany rozmiar wyniku na żywo, krótsza linia zakresu (PR #46) | P1 | S | ED-01a |
+| ⬜ | ED-01c | Edytor: zoom osi czasu kółkiem myszy (Ctrl+kółko), przewijanie przybliżonej osi | P2 | M | ED-01b |
 | ⬜ | UX-11 | Nowy nagłówek z jednym wskaźnikiem stanu i CTA „Zapisz klip” | P1 | M | UX-09, A-01e |
 | ✅ | L-08a | Biblioteka: siatka rozłożona na całą szerokość i wyśrodkowana (PR #31) | P1 | S | L-07 |
 | ✅ | L-08b | Biblioteka: nagłówki „Dziś / Wczoraj / Ostatnie 7 dni / 30 dni / Wcześniej” przy sortowaniu po dacie (PR #45) | P1 | M | L-08a |

@@ -2,6 +2,8 @@
 #include "clip_timeline_widget.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
+#include "playtape/logic/export_estimate.hpp"
+#include "playtape/logic/session_summary.hpp"
 #include "../core/clip_export_service.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "../core/logger.hpp"
@@ -640,10 +642,19 @@ void ClipEditorWidget::update_range_display()
 	QString out_str = core::ClipExportService::format_time_hms_ms(m_out_ms);
 	QString len_str = core::ClipExportService::format_time_hms_ms(range_ms);
 
-	m_range_label->setText(QString("IN: %1  •  OUT: %2  •  Długość klipu: %3")
-		.arg(in_str)
-		.arg(out_str)
-		.arg(len_str));
+	QString text = tr_text("PlayTape.Editor.RangeLine", "%1 → %2  •  długość %3")
+			       .arg(in_str)
+			       .arg(out_str)
+			       .arg(len_str);
+	// ED-01b: live size estimate of the exported clip (proportional to the range).
+	const QFileInfo fi(m_clip_path);
+	const uint64_t est = logic::estimate_trimmed_bytes(fi.exists() ? static_cast<uint64_t>(fi.size()) : 0,
+							   m_duration_ms, m_in_ms, m_out_ms);
+	if (est > 0) {
+		text += "  •  " + tr_text("PlayTape.Editor.SizeEstimate", "rozmiar ok. %1")
+					  .arg(QString::fromStdString(logic::format_size_short(est)));
+	}
+	m_range_label->setText(text);
 }
 
 void ClipEditorWidget::on_export_clicked()

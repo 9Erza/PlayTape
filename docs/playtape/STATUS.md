@@ -60,6 +60,10 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · ED-01b · PR #46 · edytor: linia zakresu „IN → OUT • długość • rozmiar ok. N MB” (szacunek proporcjonalny do
+  zakresu, `logic::estimate_trimmed_bytes`, test), krótszy tekst mieści się w 1280 px, klucze EN/PL. Zoom osi → ED-01c ·
+  skompilowane: **tak**, testy 0 FAIL, logic PASS; `--ui-tour` OK · test właściciela: nie wymaga
+
 - 2026-11-28 · L-08b · PR #45 · biblioteka klipów: przy sortowaniu po dacie siatka ma nagłówki sekcji „Dziś”, „Wczoraj”,
   „Ostatnie 7 dni”, „Ostatnie 30 dni”, „Wcześniej” (`logic::date_group_for_days_ago`, test). `--ui-tour` złapał crash
   przy pierwszej wersji (nagłówki kasowane przez `clear_grid_layout`, potem `deleteLater` na wiszącym wskaźniku) —

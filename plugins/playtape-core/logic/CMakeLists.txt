@@ -22,6 +22,7 @@ add_library(
   include/playtape/logic/audio_channels.hpp
   include/playtape/logic/capture_source_plan.hpp
   include/playtape/logic/encoder_selection.hpp
+  include/playtape/logic/export_estimate.hpp
   include/playtape/logic/game_identity.hpp
   include/playtape/logic/game_session.hpp
   include/playtape/logic/grid_layout.hpp
