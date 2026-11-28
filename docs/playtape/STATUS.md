@@ -60,6 +60,9 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-16b · PR #55 · widok Gier: zawężone style kart wskazówek i bannera stanu przechwytywania (`#objectName`),
+  ikony/tytuły/opisy nie mają już osobnych ramek · skompilowane: **tak**, testy 0 FAIL, `--ui-tour` OK
+
 - 2026-11-28 · I-01c · PR #54 · widok Gier i karta „Ostatnio zapisana powtórka”: ~30 napisów przez `tr_text`
   (`PlayTape.Games.*`, `PlayTape.Recent.*` EN/PL); usunięte zmyślone „64-bit Direct3D 11/12” przy procesie gry i „Alt+0”
   na sztywno w podpowiedzi karty (prawdziwy skrót) · skompilowane: **tak**, testy 0 FAIL, `check-locale` OK, `--ui-tour` OK
