@@ -57,9 +57,10 @@ ProjectLinksFooter::ProjectLinksFooter(QWidget *parent) : QFrame(parent)
 		button->setFixedSize(27, 30);
 		button->setIconSize(QSize(16, 16));
 		row->addWidget(button);
+		return button;
 	};
-	add_icon(repository, "PlayTapeFooterRepository", tr_text("PlayTape.ProjectLinks.RepositoryTip", "Repozytorium PlayTape na GitHubie"));
-	add_icon(support, "PlayTapeFooterSupport", tr_text("PlayTape.ProjectLinks.SupportTip", "Wesprzyj PlayTape przez Buy Me a Coffee"));
+	auto *repository_button = add_icon(repository, "PlayTapeFooterRepository", tr_text("PlayTape.ProjectLinks.RepositoryTip", "Repozytorium PlayTape na GitHubie"));
+	auto *support_button = add_icon(support, "PlayTapeFooterSupport", tr_text("PlayTape.ProjectLinks.SupportTip", "Wesprzyj PlayTape przez Buy Me a Coffee"));
 
 	const QString menu_label = tr_text("PlayTape.ProjectLinks.Menu", "PlayTape i linki projektu");
 	more->setToolTip(menu_label);
@@ -72,6 +73,8 @@ ProjectLinksFooter::ProjectLinksFooter(QWidget *parent) : QFrame(parent)
 	more->setMenu(m_menu);
 	more->setPopupMode(QToolButton::InstantPopup);
 	row->addWidget(more);
+	QWidget::setTabOrder(repository_button, support_button);
+	QWidget::setTabOrder(support_button, more);
 }
 
 } // namespace playtape::frontend

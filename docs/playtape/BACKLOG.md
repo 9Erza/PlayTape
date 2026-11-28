@@ -461,8 +461,11 @@
 
 ### UX-03..06 · Dopracowanie układu (UX-3, UX-4, UX-5, UX-6)
 `P2` · `M` · zależności: A-01 (dla danego widoku), I-01
-- UX-03: jeden model zapisu ustawień (pasek „Niezapisane zmiany: Zastosuj / Cofnij” przyklejony do
-  dołu strony Nagrywanie).
+- UX-03: zacznij od strony Nagrywanie. Oddziel wartości odczytane z profilu od wersji roboczej. Pasek
+  „Niezapisane zmiany” ma pozostać dostępny podczas przewijania. Zastosuj zapisuje wspierane zmiany
+  i czyści stan dopiero po powodzeniu. Cofnij wraca do ostatniej zatwierdzonej wersji. Przetestuj
+  wejście bez zmian, zmianę i powrót do oryginału, przełączenie karty, błąd zapisu i ponowne otwarcie.
+  Opcje stosowane natychmiast nadal działają zgodnie z ich opisem.
 - UX-04: przyciski w Studio i mikserze bez stałej szerokości, `QSizePolicy::Preferred`, ikony z
   tooltipem zamiast długich tekstów; sprawdzić 1280×720 i 1366×768.
 - UX-05: Gry — wyraźny CTA „Zapisz powtórkę”, skrót jako „kbd” (nie przycisk), kompaktowa karta

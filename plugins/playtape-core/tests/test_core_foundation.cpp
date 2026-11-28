@@ -8,6 +8,9 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QLabel>
+#include <QKeyEvent>
+#include <QStackedWidget>
+#include <QSet>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -20,6 +23,9 @@
 #include "../core/service_manager.hpp"
 #include "../core/main_thread.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
+#include "../frontend/first_run_wizard.hpp"
+#include "../frontend/no_sources_dialog.hpp"
+#include "../frontend/delete_clip_dialog.hpp"
 #include "../frontend/audio_mixer_card.hpp"
 #include "../frontend/tr_text.hpp"
 #include "../frontend/views/games_view.hpp"
@@ -216,6 +222,11 @@ int main(int argc, char *argv[])
 	// QA-01: every settings control can receive keyboard focus (Tab traversal).
 	{
 		const auto check_page = [](QWidget &page) {
+			page.resize(880, 610);
+			page.show();
+			page.activateWindow();
+			QCoreApplication::processEvents();
+			QList<QWidget *> tab_targets;
 			int interactive = 0;
 			int unfocusable = 0;
 			for (auto *child : page.findChildren<QWidget *>()) {
@@ -231,9 +242,35 @@ int main(int argc, char *argv[])
 				if (child->focusPolicy() == Qt::NoFocus) {
 					++unfocusable;
 				}
+				if ((child->focusPolicy() & Qt::TabFocus) && child->isVisible() && child->isEnabled()) {
+					tab_targets.append(child);
+				}
 			}
 			PT_CHECK(interactive > 0);
 			PT_CHECK(unfocusable == 0);
+			PT_CHECK(!tab_targets.isEmpty());
+			if (tab_targets.isEmpty()) {
+				return;
+			}
+			tab_targets.front()->setFocus();
+			QSet<QWidget *> visited;
+			for (auto *focus = page.focusWidget(); focus && !visited.contains(focus); focus = page.focusWidget()) {
+				visited.insert(focus);
+				QKeyEvent event(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+				QApplication::sendEvent(focus, &event);
+			}
+			for (auto *target : tab_targets) {
+				bool reachable = visited.contains(target) || visited.contains(target->focusProxy());
+				for (auto *focused : visited) {
+					reachable |= target->isAncestorOf(focused);
+				}
+				if (!reachable) {
+					std::cout << "Unreachable tab target: " << target->metaObject()->className()
+						  << " " << target->objectName().toStdString() << std::endl;
+				}
+				PT_CHECK(reachable);
+			}
+			page.hide();
 		};
 		playtape::frontend::RecordingSettingsPage recording;
 		playtape::frontend::ApplicationSettingsPage application;
@@ -243,6 +280,52 @@ int main(int argc, char *argv[])
 		check_page(application);
 		check_page(audio);
 		check_page(hotkeys);
+	}
+
+	// UX-15: deliver real Qt key events to isolated dialog widgets under the headless Qt backend.
+	{
+		using namespace playtape::frontend;
+		const auto press = [](QWidget &widget, Qt::Key key) {
+			QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+			QApplication::sendEvent(&widget, &event);
+		};
+
+		FirstRunWizard wizard;
+		wizard.show();
+		auto *pages = wizard.findChild<QStackedWidget *>();
+		auto *next = wizard.findChild<QPushButton *>("PlayTapeWizardNext");
+		PT_CHECK(pages && next && next->isDefault());
+		if (pages && next) {
+			press(wizard, Qt::Key_Return);
+			PT_CHECK(pages->currentIndex() == 1);
+			press(wizard, Qt::Key_Escape);
+			PT_CHECK(!wizard.isVisible() && wizard.result() == QDialog::Rejected);
+		}
+
+		NoSourcesDialog no_sources;
+		no_sources.show();
+		press(no_sources, Qt::Key_Return);
+		PT_CHECK(no_sources.result() == QDialog::Accepted && no_sources.selected_action() == NoSourcesAction::AddSource);
+
+		DeleteClipDialog deletion(QStringLiteral("fixture"), QStringLiteral("C:/fixture.mp4"));
+		deletion.show();
+		press(deletion, Qt::Key_Return);
+		PT_CHECK(!deletion.isVisible() && deletion.result() == QDialog::Rejected);
+
+		ProjectLinksFooter footer;
+		footer.show();
+		auto *repo = footer.findChild<QToolButton *>("PlayTapeFooterRepository");
+		auto *support = footer.findChild<QToolButton *>("PlayTapeFooterSupport");
+		auto *more = footer.findChild<QToolButton *>("PlayTapeFooterMore");
+		PT_CHECK(repo && support && more);
+		if (repo && support && more) {
+			repo->setFocus();
+			QCoreApplication::processEvents();
+			press(*repo, Qt::Key_Tab);
+			PT_CHECK(footer.focusWidget() == support);
+			press(*support, Qt::Key_Tab);
+			PT_CHECK(footer.focusWidget() == more);
+		}
 	}
 
 	// UX-17: project destinations and About are available without a network request.

@@ -22,6 +22,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #A095FF; }"
 		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; border: 1px solid #303847; border-radius: 8px; color: #F5F6FC; font-size: 12px; font-weight: 600; padding: 8px 14px; }"
 		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #252D3C; border-color: #8B7BFF; color: #FFFFFF; }"
+		"QPushButton.PlayTapePrimaryBtn:focus, QPushButton.PlayTapeSecondaryBtn:focus { border: 1px solid #CAB8FF; }"
 	);
 
 	auto *main_layout = new QVBoxLayout(this);
@@ -40,10 +41,12 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	title_vbox->setSpacing(2);
 
 	auto *title_lbl = new QLabel((tr_text("PlayTape.NoSources.Title", "Brak źródeł wideo w kompozycji")), this);
+	title_lbl->setWordWrap(true);
 	title_lbl->setStyleSheet("font-size: 16px; font-weight: 800; color: #FFFFFF;");
 	title_vbox->addWidget(title_lbl);
 
 	auto *sub_lbl = new QLabel((tr_text("PlayTape.NoSources.Subtitle", "Oczekiwanie na uruchomienie gry lub dodanie źródła")), this);
+	sub_lbl->setWordWrap(true);
 	sub_lbl->setStyleSheet("font-size: 12px; color: #8390A5;");
 	title_vbox->addWidget(sub_lbl);
 
@@ -104,6 +107,11 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 
 	btn_layout->addLayout(bottom_row);
 	main_layout->addLayout(btn_layout);
+
+	for (auto *button : findChildren<QPushButton *>()) {
+		button->setAutoDefault(false);
+	}
+	add_src_btn->setDefault(true);
 }
 
 } // namespace playtape::frontend

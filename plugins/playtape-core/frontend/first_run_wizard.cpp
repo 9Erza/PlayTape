@@ -59,6 +59,8 @@ FirstRunWizard::FirstRunWizard(QWidget *parent) : QDialog(parent)
 		"QPushButton#PlayTapeWizardNext { background-color: #8B7BFF; border: none; color: #FFFFFF; font-weight: 700; }"
 		"QPushButton#PlayTapeWizardNext:hover { background-color: #A095FF; }"
 		"QPushButton#PlayTapeWizardSkip { background: transparent; border: none; color: #8390A5; }"
+		"QPushButton:focus, QPushButton#PlayTapeWizardNext:focus, QPushButton#PlayTapeWizardSkip:focus,"
+		" QComboBox:focus { border: 1px solid #CAB8FF; }"
 		"QComboBox { background-color: #161B26; border: 1px solid #303847; border-radius: 6px; color: #E2E8F0;"
 		" padding: 6px 10px; }"
 		"QFrame#PlayTapeWizardQuality { background-color: #161B26; border: 1px solid #303847; border-radius: 10px; }");
@@ -89,6 +91,10 @@ FirstRunWizard::FirstRunWizard(QWidget *parent) : QDialog(parent)
 	buttons->addWidget(m_back_btn);
 	m_next_btn = new QPushButton(this);
 	m_next_btn->setObjectName("PlayTapeWizardNext");
+	for (auto *button : findChildren<QPushButton *>()) {
+		button->setAutoDefault(false);
+	}
+	m_next_btn->setDefault(true);
 	connect(m_next_btn, &QPushButton::clicked, this, [this]() {
 		if (m_pages->currentIndex() + 1 >= m_pages->count()) {
 			accept();

@@ -10,6 +10,7 @@
 #include "native_video_player.hpp"
 
 class QStackedWidget;
+class QGridLayout;
 
 namespace playtape::frontend {
 
@@ -39,6 +40,7 @@ signals:
 protected:
 	void keyPressEvent(QKeyEvent *event) override;
 	void showEvent(QShowEvent *event) override;
+	void resizeEvent(QResizeEvent *event) override;
 
 private slots:
 	// Player slots
@@ -76,6 +78,7 @@ private:
 	qint64 m_frame_ms = 17; // ED-01: one frame at the clip's FPS (default 60 FPS)
 	void setup_ui();
 	void update_controls();
+	void layout_transport(bool compact);
 	void update_time_display();
 	void update_range_display();
 	void probe_media_info(const QString &file_path);
@@ -91,6 +94,10 @@ private:
 	QStackedWidget *m_preview_stack = nullptr;
 	QLabel *m_preview_empty = nullptr;
 	QWidget *m_transport = nullptr;
+	QGridLayout *m_transport_layout = nullptr;
+	QWidget *m_transport_actions = nullptr;
+	QWidget *m_transport_volume = nullptr;
+	bool m_transport_compact = true;
 	QWidget *m_timeline_panel = nullptr;
 	QWidget *m_inspector = nullptr;
 	QLabel *m_keys_hint = nullptr;

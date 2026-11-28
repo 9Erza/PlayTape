@@ -1,6 +1,6 @@
 # PlayTape — Roadmapa
 
-> Aktualizacja: 2026-11-28 (okno Windows, stopka i przekazanie do OpenCode). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
+> Aktualizacja: 2026-11-28 (DPI, klawiatura i kolejka po przebudowie). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
 > Szczegóły każdego zadania (pliki, kroki, kryteria akceptacji): [`BACKLOG.md`](BACKLOG.md).
 >
 > **Cel produktu:** lekka alternatywa dla ShadowPlay/Medal na Windows 11 — replay buffer
@@ -32,9 +32,19 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | UX-24a | Aktualne zrzuty i README po przebudowie UI | QA-01 | 🧪 [PR #104](https://github.com/9Erza/PlayTape/pull/104) |
 | UX-24 | Paczki i podstrona po odbiorze UI | UX-23, UX-24a | ⬜ |
 
+## Po przebudowie
+
+| Kolejność | ID | Następny wynik |
+|---|---|---|
+| 1 | UX-15 | Spójne skalowanie okna i podstawowa nawigacja klawiaturą. |
+| 2 | UX-03 | Jeden stan zmian w Ustawieniach. Zacznij od Nagrywania z działającym „Zastosuj / Cofnij”. |
+| 3 | UX-14 | Przejrzyj dialogi scen i źródeł w PlayTape. Zachowaj widoczne Studio i odrębny tryb Classic. |
+| 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
+|  | UX-24 | Paczki i strona po UX-23. |
+
 ## Next up (kolejność dla agenta, 2026-11-28)
 
-Po zadaniach z sekcji „Przebudowa produktu” wróć do tej listy. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
+Po odblokowanych zadaniach z sekcji „Przebudowa produktu” i „Po przebudowie” wróć do tej listy. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,
 karta w `BACKLOG.md` = definicja ukończenia. Pomijaj 👤 i ❓.
 
 | # | ID | Zadanie (krótko) | Rozmiar | Gotowe, gdy |

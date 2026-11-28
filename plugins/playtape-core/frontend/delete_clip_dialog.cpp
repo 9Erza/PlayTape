@@ -102,6 +102,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 
 	auto *cancel_btn = new QPushButton(tr_text("PlayTape.NoSources.Cancel", "Anuluj"), this);
 	cancel_btn->setFixedHeight(36);
+	cancel_btn->setDefault(true);
 	cancel_btn->setStyleSheet(
 		"QPushButton {"
 		"  background-color: #1D2431;"
@@ -113,12 +114,14 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 		"  padding: 0 18px;"
 		"}"
 		"QPushButton:hover { background-color: #252D3C; border-color: #8B7BFF; }"
+		"QPushButton:focus { border: 1px solid #CAB8FF; }"
 	);
 	connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
 	btn_row->addWidget(cancel_btn);
 
 	auto *delete_btn = new QPushButton(tr_text("PlayTape.DeleteClip.Confirm", "Przenieś do Kosza"), this);
 	delete_btn->setFixedHeight(36);
+	delete_btn->setAutoDefault(false);
 	delete_btn->setIcon(IconHelper::trash_icon(14, QColor("#FFFFFF")));
 	delete_btn->setStyleSheet(
 		"QPushButton {"
@@ -132,6 +135,7 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 		"}"
 		"QPushButton:hover { background-color: #FF7F8E; }"
 		"QPushButton:pressed { background-color: #D45465; }"
+		"QPushButton:focus { border: 1px solid #CAB8FF; }"
 	);
 	connect(delete_btn, &QPushButton::clicked, this, &QDialog::accept);
 	btn_row->addWidget(delete_btn);
