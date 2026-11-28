@@ -2,6 +2,10 @@
 
 #include <string>
 
+#if __has_include("playtape_gitinfo.h")
+#include "playtape_gitinfo.h" // UX-14: generated at build time by cmake/gitinfo.cmake
+#endif
+
 namespace playtape {
 
 inline const char *version()
@@ -23,7 +27,11 @@ inline unsigned build_number()
 }
 
 #ifndef PLAYTAPE_GIT_COMMIT
-#define PLAYTAPE_GIT_COMMIT "dcf84fba7"
+#define PLAYTAPE_GIT_COMMIT "unknown"
+#endif
+
+#ifndef PLAYTAPE_GIT_COMMIT_DATE
+#define PLAYTAPE_GIT_COMMIT_DATE ""
 #endif
 
 #ifndef PLAYTAPE_GIT_DIRTY_STR
@@ -54,9 +62,11 @@ inline const char *build_config()
 	return PLAYTAPE_BUILD_CONFIG;
 }
 
+// Date of the commit that was built (YYYY-MM-DD). __DATE__/__TIME__ are useless here: OBS builds
+// with /Brepro, which makes them "1".
 inline const char *build_date()
 {
-	return __DATE__ " " __TIME__;
+	return PLAYTAPE_GIT_COMMIT_DATE;
 }
 
 inline const char *obs_base_version()

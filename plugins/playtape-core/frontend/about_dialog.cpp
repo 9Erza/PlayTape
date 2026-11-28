@@ -93,7 +93,7 @@ void AboutDialog::setup_ui()
 	make_row((tr_text("PlayTape.About.BuildConfig", "Konfiguracja kompilacji:")), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
 
 	// Clean formatted build date
-	make_row((tr_text("PlayTape.About.BuildDate", "Data kompilacji:")), QString::fromUtf8(playtape::build_date()), "#F5F6FC");
+	make_row((tr_text("PlayTape.About.BuildDate", "Data wersji:")), QString::fromUtf8(playtape::build_date()), "#F5F6FC");
 	make_row((tr_text("PlayTape.About.Engine", "Silnik bazowy:")), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
 	make_row((tr_text("PlayTape.About.License", "Licencja oprogramowania:")), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 

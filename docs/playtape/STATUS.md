@@ -60,6 +60,14 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · UX-14a · PR #72 · `--ui-tour` renderuje poza ekranem i zapisuje dialogi osiągalne w zwykłym użyciu
+  (`dialog_*.png`, kopie w `screenshots/ux14_dialog_*.png`). Przegląd znalazł: (1) „Data kompilacji: 1 1” — OBS
+  buduje z `/Brepro`, więc `__DATE__` to „1”; (2) commit w „O programie” był z ostatniego uruchomienia CMake, nie
+  z budowanego kodu. Teraz `cmake/gitinfo.cmake` generuje `playtape_gitinfo.h` przy każdym buildzie (przepisuje tylko
+  przy zmianie), pokazujemy datę commita („Data wersji”); (3) regresja z PR #71: komentarz `PT_NO_LOC` w środku
+  wyrażenia wyciął stan ogólny z raportu diagnostyki — naprawione. W dialogach brak śladów OBS poza uczciwą
+  atrybucją licencji · skompilowane: **tak**, testy 0 FAIL
+
 - 2026-11-28 · I-01j · PR #71 · komunikaty z `core/` (statusy audio, przechwytywania, Smart Clips, nazwy zdarzeń CS2/LoL,
   diagnostyka, błędy zapisu/aktualizacji) przez nowe `core::core_text` / `core_text_arg` (klucze EN/PL); nazwy scen OBS
   i tekst raportu diagnostycznego oznaczone `PT_NO_LOC`; usunięty nieużywany `video_codec_to_display_name`.

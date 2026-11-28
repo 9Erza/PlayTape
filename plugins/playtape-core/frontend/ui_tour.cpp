@@ -2,13 +2,20 @@
 
 #include "core/clip_index_manager.hpp"
 #include "core/logger.hpp"
+#include "frontend/about_dialog.hpp"
 #include "frontend/clip_editor_widget.hpp"
+#include "frontend/crash_details_dialog.hpp"
+#include "frontend/delete_clip_dialog.hpp"
+#include "frontend/diagnostic_export_dialog.hpp"
+#include "frontend/no_sources_dialog.hpp"
 #include "frontend/overlay_toast.hpp"
 #include "frontend/first_run_wizard.hpp"
 #include "frontend/playtape_workspace.hpp"
 #include "frontend/tray_manager.hpp"
 
+#include <QDialog>
 #include <QDir>
+#include <QLayout>
 #include <QFile>
 #include <QListWidget>
 #include <QMainWindow>
@@ -44,12 +51,38 @@ struct TourState {
 
 constexpr int kSettleMs = 900; // layout, thumbnails and timers settle before the grab
 
+// UX-14: dialogs reachable in normal use, rendered off-screen (never shown, never modal) so the
+// screenshots can be checked for OBS leftovers and untranslated text.
+int grab_dialog(QDialog &dlg, const QString &out_dir, const QString &name)
+{
+	dlg.ensurePolished();
+	if (dlg.layout()) {
+		dlg.layout()->activate();
+	}
+	dlg.resize(dlg.sizeHint().expandedTo(dlg.minimumSize()));
+	return dlg.grab().save(QDir(out_dir).filePath("dialog_" + name + ".png"), "PNG") ? 1 : 0;
+}
+
 void finish(const std::shared_ptr<TourState> &state)
 {
 	// UX-02: every page of the first-run wizard (rendered off-screen, never shown).
 	{
 		FirstRunWizard wizard(state->window);
 		state->saved += wizard.grab_pages(state->out_dir, "wizard");
+	}
+	{
+		AboutDialog about(state->window);
+		state->saved += grab_dialog(about, state->out_dir, "about");
+		NoSourcesDialog no_sources(state->window);
+		state->saved += grab_dialog(no_sources, state->out_dir, "no_sources");
+		DeleteClipDialog del(QStringLiteral("Counter-Strike 2 2026-11-28 21-15-03"),
+				     QStringLiteral("C:/Users/Player/Videos/PlayTape/Counter-Strike 2 2026-11-28 21-15-03.mp4"),
+				     state->window);
+		state->saved += grab_dialog(del, state->out_dir, "delete_clip");
+		DiagnosticExportDialog diag(state->window);
+		state->saved += grab_dialog(diag, state->out_dir, "diagnostic_export");
+		CrashDetailsDialog crash(state->window);
+		state->saved += grab_dialog(crash, state->out_dir, "crash_details");
 	}
 	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
 	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2");
