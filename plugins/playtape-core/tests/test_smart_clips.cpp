@@ -223,6 +223,17 @@ void test_cs2_gsi_parsing()
 		PT_CHECK(core::CS2GameEventProvider::install_gsi_config(31337, kept, d));
 		PT_CHECK(core::CS2GameEventProvider::is_gsi_config_current(31337, kept, d));
 		PT_CHECK(!core::CS2GameEventProvider::is_gsi_config_current(31338, kept, d));
+		// SC-07: turning CS2 Smart Clips off removes only PlayTape's own cfg file.
+		{
+			QFile other(dir + "/gamestate_integration_other_tool.cfg");
+			PT_CHECK(other.open(QIODevice::WriteOnly));
+			other.write("x");
+		}
+		PT_CHECK(core::CS2GameEventProvider::is_gsi_config_installed(d));
+		PT_CHECK(core::CS2GameEventProvider::uninstall_gsi_config(d));
+		PT_CHECK(!core::CS2GameEventProvider::is_gsi_config_installed(d));
+		PT_CHECK(QFile::exists(dir + "/gamestate_integration_other_tool.cfg"));
+		PT_CHECK(core::CS2GameEventProvider::uninstall_gsi_config(d)); // already gone: still OK
 		QDir(dir).removeRecursively();
 
 		// Provider without a token rejects everything, including token-less payloads

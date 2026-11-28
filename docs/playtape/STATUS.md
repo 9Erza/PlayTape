@@ -57,6 +57,11 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · SC-07 · PR #81 · po wyłączeniu Smart Clips (lub samego CS2) PlayTape usuwa swój plik
+  `gamestate_integration_playtape.cfg` z katalogu cfg CS2 (inne pliki GSI zostają); deinstalator usuwa go z katalogu
+  Steam z rejestru i z domyślnego `Program Files (x86)\Steam` · skompilowane: **tak**, `agent-check` GREEN, `ISCC /O-`
+  kompiluje skrypt · deinstalacja na żywo: **NOT TESTED**
+
 - 2026-11-28 · DEV-01 · PR #80 · zwykły build nie zawiera już „Doktora kompozycji” (przycisk w Studio, skrót
   `PlayTape.OpenDoctor`) ani 5 skrótów demo (`PlayTape.Demo*`), które było widać w ustawieniach skrótów OBS — są tylko
   w buildzie `-DPLAYTAPE_DEV_TOOLS=ON`. Build dev nie kompilował się od refaktoru A-01 (capture suite M4-F3 odwoływał się

@@ -118,6 +118,12 @@ void SmartClipManager::refresh_configuration()
 				if (cs2_provider_->is_running()) {
 					cs2_provider_->stop();
 				}
+				// SC-07: CS2 Smart Clips off -> our GSI cfg must not keep CS2 sending game state to a
+				// local port nobody listens on. Only PlayTape's own file is removed.
+				if (!test_mode_ && CS2GameEventProvider::is_gsi_config_installed()) {
+					CS2GameEventProvider::uninstall_gsi_config();
+					Logger::info("SC-07: removed the CS2 GSI cfg (CS2 Smart Clips turned off).");
+				}
 			}
 		}
 
