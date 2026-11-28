@@ -53,27 +53,28 @@ protected:
 
 RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 {
-	setProperty("class", "PlayTapeCard");
-	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	setObjectName("PlayTapeRecentPanel");
+	setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	setMinimumWidth(0);
 	auto *layout = new QVBoxLayout(this);
-	layout->setContentsMargins(18, 16, 18, 16);
+	layout->setContentsMargins(24, 16, 24, 22);
 	layout->setSpacing(10);
 
 	auto *header_row = new QHBoxLayout();
-	auto *icon = new QLabel(this);
-	icon->setPixmap(IconHelper::film_icon(16, QColor("#8B7BFF")).pixmap(16, 16));
-	header_row->addWidget(icon);
-
 	auto *hdr = new QLabel(tr_text("PlayTape.Recent.Header", "Ostatni klip"), this);
 	hdr->setObjectName("PlayTapeRecentHeading");
 	header_row->addWidget(hdr);
 	header_row->addStretch(1);
+	auto *library = new QPushButton(tr_text("PlayTape.Dashboard.Library", "Zobacz bibliotekę"), this);
+	library->setObjectName("PlayTapeDashboardLibrary");
+	library->setProperty("class", "PlayTapeDashboardLink");
+	connect(library, &QPushButton::clicked, this, &RecentClipCard::library_requested);
+	header_row->addWidget(library);
 	layout->addLayout(header_row);
 
-	// Real 16:9 Thumbnail Frame
+	// The cover fills the available space within the paired dashboard panels.
 	m_thumb_box = new QFrame(this);
-	m_thumb_box->setFixedHeight(145);
+	m_thumb_box->setMinimumHeight(164);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	m_thumb_box->setObjectName("PlayTapeScoped_thumb_box");
 	auto *thumb_box_layout = new QVBoxLayout(m_thumb_box);
@@ -111,7 +112,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	// Empty box fallback
 	m_empty_box = new QFrame(this);
-	m_empty_box->setFixedHeight(145);
+	m_empty_box->setMinimumHeight(164);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	m_empty_box->setObjectName("PlayTapeScoped_empty_box");
 	auto *empty_box_layout = new QVBoxLayout(m_empty_box);
@@ -121,7 +122,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	empty_ico->setPixmap(IconHelper::film_icon(24, QColor("#8995A9")).pixmap(24, 24));
 	empty_ico->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_ico);
-	auto *empty_txt = new QLabel(tr_text("PlayTape.Recent.NoneSession", "Brak zapisanych powtórek w tej sesji"), m_empty_box);
+	auto *empty_txt = new QLabel(tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), m_empty_box);
 	empty_txt->setObjectName("PlayTapeRecentEmpty");
 	empty_txt->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_txt);
@@ -131,11 +132,13 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	m_title = new QLabel(tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), this);
 	m_title->setObjectName("PlayTapeRecentTitle");
 	m_title->setWordWrap(true);
+	m_title->setTextFormat(Qt::PlainText);
 	layout->addWidget(m_title);
 
 	m_meta = new QLabel(this);
 	m_meta->setObjectName("PlayTapeRecentMeta");
 	m_meta->setWordWrap(true);
+	m_meta->setTextFormat(Qt::PlainText);
 	layout->addWidget(m_meta);
 
 	// Action buttons row
@@ -156,7 +159,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	m_edit_btn = new QPushButton(tr_text("PlayTape.Recent.Edit", "Edytuj"), this);
 	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#B9C2D1")));
-	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_edit_btn->setProperty("class", "PlayTapeDashboardLink");
 	m_edit_btn->setVisible(false);
 	connect(m_edit_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();
@@ -181,12 +184,15 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	btns_row->addStretch(1);
 	layout->addLayout(btns_row);
+	layout->addStretch(1);
 }
 
 void RecentClipCard::resizeEvent(QResizeEvent *event)
 {
 	QFrame::resizeEvent(event);
-	const int media_height = qBound(145, (event->size().width() - 72) * 9 / 20, 225);
+	const auto margins = layout()->contentsMargins();
+	const int media_width = event->size().width() - margins.left() - margins.right();
+	const int media_height = qMax(164, qRound(media_width * 9.0 / 16.0));
 	m_thumb_box->setFixedHeight(media_height);
 	m_empty_box->setFixedHeight(media_height);
 }

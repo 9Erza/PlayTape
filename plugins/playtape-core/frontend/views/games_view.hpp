@@ -57,8 +57,6 @@ private slots:
 	void on_pin_clicked();
 
 private:
-	void update_mic_status();
-
 	QFrame *m_game_active_card = nullptr;
 	QLabel *m_game_title_label = nullptr;
 	QLabel *m_game_details_label = nullptr;
@@ -78,14 +76,15 @@ private:
 	QFrame *m_game_empty_card = nullptr;
 	QLabel *m_game_empty_subtitle = nullptr;
 	QLabel *m_hero_badge = nullptr;
+	QLabel *m_idle_title = nullptr;
+	QLabel *m_buffer_duration = nullptr;
+	QLabel *m_buffer_start = nullptr;
+	QPushButton *m_idle_save_btn = nullptr;
 	QFrame *m_candidate_row = nullptr;
 	QLabel *m_candidate_label = nullptr;
 
-	QLabel *m_game_replay_status_lbl = nullptr;
 	QLabel *m_game_encoder_lbl = nullptr;
-	QLabel *m_game_hotkey_lbl = nullptr;
 	QLabel *m_game_audio_status_lbl = nullptr;
-	QLabel *m_game_mic_status_lbl = nullptr;
 	QLabel *m_game_smart_status_lbl = nullptr;
 
 	RecentClipCard *m_recent_clip_widget = nullptr;
