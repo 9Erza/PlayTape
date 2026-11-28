@@ -4,6 +4,7 @@
 #include "../core/game_catalog.hpp"
 #include "../core/game_discovery_service.hpp"
 #include "../core/config.hpp"
+#include "../core/xbox_game_manifest.hpp"
 #include "../platform/windows/game_process_monitor.hpp"
 
 #include "pt_check.hpp"
@@ -11,6 +12,8 @@
 #include <thread>
 #include <vector>
 #include <QCoreApplication>
+#include <QFile>
+#include <QTemporaryDir>
 #include "../core/main_thread.hpp"
 #include <windows.h>
 
@@ -19,6 +22,44 @@ namespace playtape::tests {
 void run_game_discovery_tests()
 {
 	std::cout << "\n--- Running Game Discovery Tests ---" << std::endl;
+
+	// D-01b2: a package identity authorizes only the executable the PC game actually declares.
+	{
+		const QByteArray manifest = R"XML(
+			<Game configVersion="1">
+				<Identity Name="Example.TestGame"/>
+				<ExecutableList>
+					<Executable Name="Binaries/Game.exe" TargetDeviceFamily="PC"/>
+					<Executable Name="Console.exe" TargetDeviceFamily="XboxOne"/>
+				</ExecutableList>
+				<ShellVisuals DefaultDisplayName="Example Game"/>
+			</Game>)XML";
+		const auto match = core::match_xbox_game_manifest(manifest, u"Example.TestGame", u"binaries/game.exe");
+		PT_CHECK(match == QStringLiteral("Example Game"));
+		PT_CHECK(!core::match_xbox_game_manifest(manifest, u"Wrong.Identity", u"binaries/game.exe"));
+		PT_CHECK(!core::match_xbox_game_manifest(manifest, u"Example.TestGame", u"launcher.exe"));
+		PT_CHECK(!core::match_xbox_game_manifest(manifest, u"Example.TestGame", u"console.exe"));
+		PT_CHECK(!core::match_xbox_game_manifest(manifest + "<Bad>", u"Example.TestGame", u"binaries/game.exe"));
+
+		QTemporaryDir install;
+		PT_CHECK(install.isValid());
+		QFile config(install.filePath("MicrosoftGame.config"));
+		const bool writable = config.open(QIODevice::WriteOnly);
+		PT_CHECK(writable);
+		if (writable) {
+			PT_CHECK(config.write(manifest) == manifest.size());
+			config.close();
+			GameCatalog catalog;
+			GameIdentity identity;
+			const std::wstring path = install.filePath("Binaries/Game.exe").toStdWString();
+			PT_CHECK(!catalog.match_game(path, "Game.exe", "", identity));
+			PT_CHECK(catalog.match_game(path, "Game.exe", "", identity, "Example.TestGame_8wekyb3d8bbwe"));
+			PT_CHECK(identity.source == GameSource::Xbox && identity.game_name == "Example Game");
+			PT_CHECK(!catalog.match_game(path, "Game.exe", "", identity, "Other.TestGame_8wekyb3d8bbwe"));
+			PT_CHECK(catalog.is_excluded(L"C:\\EA\\EADesktop.exe", "EADesktop.exe"));
+			PT_CHECK(catalog.is_excluded(L"C:\\Xbox\\GamingApp.exe", "GamingApp.exe"));
+		}
+	}
 
 	// 1. GameIdentity & PID reuse protection test
 	{

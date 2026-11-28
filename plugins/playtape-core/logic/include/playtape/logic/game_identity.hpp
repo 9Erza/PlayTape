@@ -13,7 +13,10 @@ enum class GameSource {
 	ManualCustom,
 	UnknownCandidate,
 	Gog,    // D-01b: GOG Galaxy / GOG installers (registry)
-	Ubisoft // D-01b: Ubisoft Connect (registry)
+	Ubisoft, // D-01b: Ubisoft Connect (registry)
+	EaApp,
+	BattleNet,
+	Xbox
 };
 
 const char *game_source_to_string(GameSource source);

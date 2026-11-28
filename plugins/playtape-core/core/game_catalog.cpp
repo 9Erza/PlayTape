@@ -1,10 +1,13 @@
 #include "game_catalog.hpp"
+#include "xbox_game_manifest.hpp"
 #include "path_utils.hpp"
 #include "logger.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/user_games.hpp"
+#include "playtape/logic/launcher_metadata.hpp"
 
 #include <windows.h>
+#include <QFile>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -12,6 +15,7 @@
 #include <set>
 #include <cctype>
 #include <cwctype>
+#include <tuple>
 
 using playtape::core::to_path;
 using playtape::core::to_utf8;
@@ -94,9 +98,10 @@ void GameCatalog::refresh_all()
 	refresh_steam_games();
 	refresh_epic_games();
 	refresh_registry_launchers();
+	xbox_matches_.clear();
 	Logger::info("GameCatalog initialized: Steam=" + std::to_string(steam_games_.size()) +
 	             ", Epic=" + std::to_string(epic_games_.size()) +
-	             ", GOG/Ubisoft=" + std::to_string(launcher_games_.size()) +
+	             ", Registry launchers=" + std::to_string(launcher_games_.size()) +
 	             ", Manual=" + std::to_string(manual_games_.size()) +
 	             ", Known=" + std::to_string(known_games_.size()) +
 	             ", Exclusions=" + std::to_string(built_in_exclusions_.size() + custom_exclusions_.size()));
@@ -185,11 +190,20 @@ void GameCatalog::load_built_in_exclusions()
 		"steamwebhelper.exe",
 		"epicgameslauncher.exe",
 		"battlenet.exe",
+		"battle.net.exe",
+		"battle.net launcher.exe",
+		"blizzard uninstaller.exe",
 		"riotclientservices.exe",
 		"galaxyclient.exe",
 		"gog galaxy.exe",
 		"ea desktop.exe",
+		"eadesktop.exe",
+		"ealauncher.exe",
+		"eabackgroundservice.exe",
 		"eaconnect_microsoft.exe",
+		"gamingapp.exe",
+		"xboxapp.exe",
+		"gamebar.exe",
 		"ubisoftconnect.exe",
 		"upc.exe",
 		nullptr
@@ -208,6 +222,8 @@ void GameCatalog::load_built_in_known_games()
 		{"Valorant", "valorant.exe", L"", GameSource::KnownList, "valorant"},
 		{"Valorant", "valorant-win64-shipping.exe", L"", GameSource::KnownList, "valorant"},
 		{"Overwatch 2", "overwatch.exe", L"", GameSource::KnownList, "ow2"},
+		{"Diablo IV", "diablo iv.exe", L"", GameSource::KnownList, "diablo4"},
+		{"Call of Duty", "cod.exe", L"", GameSource::KnownList, "cod"},
 		{"Genshin Impact", "genshinimpact.exe", L"", GameSource::KnownList, "genshin"},
 		{"Honkai: Star Rail", "starrail.exe", L"", GameSource::KnownList, "hsr"},
 		{"World of Warcraft", "wow.exe", L"", GameSource::KnownList, "wow"},
@@ -390,26 +406,62 @@ std::wstring reg_string(HKEY key, const wchar_t *value)
 	return buf;
 }
 
-// Calls fn(subkey) for every subkey of HKLM\<path> (64-bit and 32-bit views).
-template<typename Fn> void for_each_subkey(const wchar_t *path, Fn fn)
+// The two registry views may share some keys. Callers deduplicate game entries.
+template<typename Fn> void for_each_subkey(const wchar_t *path, Fn fn, HKEY hive = HKEY_LOCAL_MACHINE)
 {
-	HKEY root = nullptr;
-	if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path, 0, KEY_READ | KEY_WOW64_32KEY, &root) != ERROR_SUCCESS) {
-		return;
-	}
-	wchar_t name[256];
-	for (DWORD i = 0;; ++i) {
-		DWORD name_len = 256;
-		if (RegEnumKeyExW(root, i, name, &name_len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) {
-			break;
+	for (const REGSAM view : {KEY_WOW64_32KEY, KEY_WOW64_64KEY}) {
+		HKEY root = nullptr;
+		if (RegOpenKeyExW(hive, path, 0, KEY_READ | view, &root) != ERROR_SUCCESS) {
+			continue;
 		}
-		HKEY sub = nullptr;
-		if (RegOpenKeyExW(root, name, 0, KEY_READ | KEY_WOW64_32KEY, &sub) == ERROR_SUCCESS) {
-			fn(sub, std::wstring(name));
-			RegCloseKey(sub);
+		wchar_t name[256];
+		for (DWORD i = 0;; ++i) {
+			DWORD name_len = 256;
+			if (RegEnumKeyExW(root, i, name, &name_len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) {
+				break;
+			}
+			HKEY sub = nullptr;
+			if (RegOpenKeyExW(root, name, 0, KEY_READ | view, &sub) == ERROR_SUCCESS) {
+				fn(sub, std::wstring(name, name_len));
+				RegCloseKey(sub);
+			}
+		}
+		RegCloseKey(root);
+	}
+}
+
+bool is_installed_directory(const std::wstring &location)
+{
+	const fs::path dir(location);
+	std::error_code error;
+	return dir.is_absolute() && dir.has_relative_path() && fs::is_directory(dir, error);
+}
+
+std::optional<CatalogGameEntry> match_packaged_game(const std::wstring &exe_path, std::string_view family)
+{
+	const auto identity = logic::package_identity_name(family);
+	if (identity.empty()) {
+		return std::nullopt;
+	}
+	const QString package_name = QString::fromUtf8(identity.data(), static_cast<qsizetype>(identity.size()));
+	const fs::path executable(exe_path);
+	auto directory = executable.parent_path();
+	for (int depth = 0; depth < 8 && directory.has_relative_path(); ++depth, directory = directory.parent_path()) {
+		QFile config(QString::fromStdWString((directory / L"MicrosoftGame.config").wstring()));
+		if (!config.open(QIODevice::ReadOnly) || config.size() > 1024 * 1024) {
+			continue;
+		}
+		const QString relative = QString::fromStdWString(executable.lexically_relative(directory).generic_wstring());
+		const auto name = core::match_xbox_game_manifest(config.readAll(), package_name, relative);
+		if (name) {
+			CatalogGameEntry game;
+			game.name = name->toStdString();
+			game.source = GameSource::Xbox;
+			game.extra_id = std::string(family);
+			return game;
 		}
 	}
-	RegCloseKey(root);
+	return std::nullopt;
 }
 
 } // namespace
@@ -449,7 +501,39 @@ bool GameCatalog::refresh_registry_launchers()
 		launcher_games_.push_back(std::move(game));
 	});
 
-	Logger::info("Discovered " + std::to_string(launcher_games_.size()) + " GOG/Ubisoft titles.");
+	for_each_subkey(L"SOFTWARE\\EA Games", [this](HKEY key, const std::wstring &id) {
+		std::wstring dir = reg_string(key, L"Install Dir");
+		if (dir.empty()) dir = reg_string(key, L"InstallDir");
+		if (!is_installed_directory(dir)) return;
+		const auto label = reg_string(key, L"DisplayName");
+		const auto name = label.empty() ? logic::name_from_install_dir(wide_to_utf8(dir)) : wide_to_utf8(label);
+		launcher_games_.push_back({name, {}, normalize_path(dir), GameSource::EaApp, wide_to_utf8(id)});
+	});
+
+	const wchar_t *uninstall = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
+	const auto battle_net_entry = [this](HKEY key, const std::wstring &) {
+		const auto id = logic::battle_net_product_id(wide_to_utf8(reg_string(key, L"UninstallString")));
+		if (id.empty()) return;
+		const auto name = reg_string(key, L"DisplayName");
+		const auto dir = reg_string(key, L"InstallLocation");
+		if (name.empty() || !is_installed_directory(dir)) return;
+		launcher_games_.push_back({wide_to_utf8(name), {}, normalize_path(dir), GameSource::BattleNet, id});
+	};
+	for_each_subkey(uninstall, battle_net_entry);
+	for_each_subkey(uninstall, battle_net_entry, HKEY_CURRENT_USER);
+
+	std::set<std::tuple<GameSource, std::wstring, std::string>> seen;
+	std::erase_if(launcher_games_, [&seen](const CatalogGameEntry &game) {
+		return !seen.emplace(game.source, game.install_dir, game.exe_name).second;
+	});
+	const auto count = [this](GameSource source) {
+		return std::count_if(launcher_games_.begin(), launcher_games_.end(),
+				     [source](const auto &game) { return game.source == source; });
+	};
+	Logger::info("Discovered launcher titles: GOG=" + std::to_string(count(GameSource::Gog)) +
+		     ", Ubisoft=" + std::to_string(count(GameSource::Ubisoft)) +
+		     ", EA app=" + std::to_string(count(GameSource::EaApp)) +
+		     ", Battle.net=" + std::to_string(count(GameSource::BattleNet)));
 	return true;
 }
 
@@ -516,7 +600,8 @@ void GameCatalog::add_manual_game(const std::string &name, const std::wstring &p
 bool GameCatalog::match_game(const std::wstring &exe_path,
                             const std::string &exe_name,
                             const std::string &window_title,
-                            GameIdentity &out_identity) const
+                            GameIdentity &out_identity,
+                            std::string_view package_family) const
 {
 	std::string lower_exe = to_lower_utf8(exe_name);
 	std::wstring norm_path = normalize_path(exe_path);
@@ -587,6 +672,25 @@ bool GameCatalog::match_game(const std::wstring &exe_path,
 		}
 	}
 
+	// A registered package is not enough: match its game config and executable.
+	const auto package_name = logic::package_identity_name(package_family);
+	if (!package_name.empty() && !exe_path.empty()) {
+		const std::wstring key = norm_path + L"\n" + std::wstring(package_family.begin(), package_family.end());
+		auto match = xbox_matches_.find(key);
+		if (match == xbox_matches_.end()) {
+			if (xbox_matches_.size() >= 128) xbox_matches_.clear();
+			match = xbox_matches_.emplace(key, match_packaged_game(exe_path, package_family)).first;
+		}
+		if (match->second) {
+			const auto &game = *match->second;
+			out_identity.game_name = !game.name.empty() ? game.name :
+						 !window_title.empty() ? window_title : std::string(package_name);
+			out_identity.source = game.source;
+			out_identity.extra_id = game.extra_id;
+			return true;
+		}
+	}
+
 	// 4. Check known games list
 	for (const auto &g : known_games_) {
 		if (g.exe_name == lower_exe) {
@@ -608,7 +712,7 @@ bool GameCatalog::match_game(const std::wstring &exe_path,
 size_t GameCatalog::total_game_count() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return steam_games_.size() + epic_games_.size() + manual_games_.size() + known_games_.size();
+	return steam_games_.size() + epic_games_.size() + launcher_games_.size() + manual_games_.size() + known_games_.size();
 }
 
 } // namespace playtape

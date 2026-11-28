@@ -168,7 +168,7 @@ void GameDiscoveryService::handle_foreground_event(const platform::ForegroundWin
 		} else {
 			// 2. Check if process matches a game in catalog
 			GameIdentity matched;
-			if (catalog_.match_game(evt.exe_path, evt.exe_name, evt.window_title, matched)) {
+			if (catalog_.match_game(evt.exe_path, evt.exe_name, evt.window_title, matched, evt.package_family)) {
 				matched.pid = evt.pid;
 				matched.creation_time = evt.creation_time;
 				matched.exe_path = evt.exe_path;

@@ -27,6 +27,8 @@ target_sources(
     core/game_session.hpp
     core/game_catalog.hpp
     core/game_catalog.cpp
+    core/xbox_game_manifest.hpp
+    core/xbox_game_manifest.cpp
     core/game_discovery_service.hpp
     core/game_discovery_service.cpp
     core/replay_models.hpp

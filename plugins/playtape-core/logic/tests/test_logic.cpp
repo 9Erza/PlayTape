@@ -13,6 +13,7 @@
 #include "playtape/logic/game_identity.hpp"
 #include "playtape/logic/game_session.hpp"
 #include "playtape/logic/grid_layout.hpp"
+#include "playtape/logic/launcher_metadata.hpp"
 #include "playtape/logic/highlight_rules.hpp"
 #include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/quality_preset.hpp"
@@ -455,6 +456,16 @@ static void test_session_summary()
 	PT_CHECK(name_from_install_dir("Game") == "Game");
 	PT_CHECK(name_from_install_dir("").empty());
 	PT_CHECK(std::string(game_source_to_string(GameSource::Gog)) == "GOG");
+	PT_CHECK(battle_net_product_id(R"("C:\Program Files\Battle.net\Battle.net.exe" --mode=uninstall --uid=WoW)") == "wow");
+	PT_CHECK(battle_net_product_id(R"(C:\ProgramData\Battle.net\Agent\Blizzard Uninstaller.exe "--uid=prometheus")") ==
+		 "prometheus");
+	PT_CHECK(battle_net_product_id(R"(C:\Apps\not-battle.net.exe --uid=wow)").empty());
+	PT_CHECK(battle_net_product_id(R"(C:\Battle.net\Battle.net.exe --uid=battle.net)").empty());
+	PT_CHECK(battle_net_product_id(R"(C:\Battle.net\Battle.net.exe --uid=wow.exe)").empty());
+	PT_CHECK(battle_net_product_id(R"("C:\Battle.net\Battle.net.exe --uid=wow)").empty());
+	PT_CHECK(package_identity_name("Example.TestGame_8wekyb3d8bbwe") == "Example.TestGame");
+	PT_CHECK(package_identity_name("Example_Invalid_8wekyb3d8bbwe").empty());
+	PT_CHECK(package_identity_name("Example.TestGame_ab").empty());
 	std::cout << "[PASS] logic: launcher names from install folders (D-01b)" << std::endl;
 
 	{

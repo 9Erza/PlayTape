@@ -3,6 +3,7 @@
 #include "core/logger.hpp"
 
 #include <util/windows/window-helpers.h>
+#include <appmodel.h>
 #include <filesystem>
 #include <algorithm>
 
@@ -31,7 +32,8 @@ GameProcessMonitor::~GameProcessMonitor()
 bool GameProcessMonitor::query_process_info(uint32_t pid,
                                             uint64_t &out_creation_time,
                                             std::wstring &out_path,
-                                            std::string &out_name)
+                                            std::string &out_name,
+                                            std::string *out_package_family)
 {
 	if (pid == 0 || pid == 4) {
 		return false;
@@ -73,6 +75,14 @@ bool GameProcessMonitor::query_process_info(uint32_t pid,
 		return false;
 	}
 
+	if (out_package_family) {
+		wchar_t family[PACKAGE_FAMILY_NAME_MAX_LENGTH + 1] = {};
+		UINT32 length = PACKAGE_FAMILY_NAME_MAX_LENGTH + 1;
+		out_package_family->clear();
+		if (GetPackageFamilyName(process, &length, family) == ERROR_SUCCESS) {
+			*out_package_family = to_utf8(fs::path(family));
+		}
+	}
 	CloseHandle(process);
 	return !out_path.empty();
 }
@@ -238,8 +248,9 @@ void GameProcessMonitor::process_window(HWND hwnd)
 	uint64_t creation_time = 0;
 	std::wstring exe_path;
 	std::string exe_name;
+	std::string package_family;
 
-	if (!query_process_info(pid, creation_time, exe_path, exe_name)) {
+	if (!query_process_info(pid, creation_time, exe_path, exe_name, &package_family)) {
 		return;
 	}
 
@@ -270,6 +281,7 @@ void GameProcessMonitor::process_window(HWND hwnd)
 	evt.exe_name = std::move(exe_name);
 	evt.window_title = std::move(window_title);
 	evt.window_class = std::move(window_class);
+	evt.package_family = std::move(package_family);
 
 	if (callback_) {
 		callback_(evt);

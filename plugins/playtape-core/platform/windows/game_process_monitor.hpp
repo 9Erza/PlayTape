@@ -16,6 +16,7 @@ struct ForegroundWindowEvent {
 	std::string exe_name;
 	std::string window_title;
 	std::string window_class;
+	std::string package_family;
 };
 
 using ForegroundWindowCallback = std::function<void(const ForegroundWindowEvent &)>;
@@ -34,7 +35,8 @@ public:
 	static bool query_process_info(uint32_t pid,
 	                              uint64_t &out_creation_time,
 	                              std::wstring &out_path,
-	                              std::string &out_name);
+	                              std::string &out_name,
+	                              std::string *out_package_family = nullptr);
 
 	static bool is_process_alive(uint32_t pid, uint64_t expected_creation_time = 0);
 

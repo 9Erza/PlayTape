@@ -394,6 +394,8 @@
   Battle.net (`C:\ProgramData\Battle.net\Agent\product.db` jest protobuf — zacznij od znanych exe:
   `Overwatch.exe`, `Diablo IV.exe`, `Wow.exe`, `cod.exe`…), Xbox/MSIX (`PackageFamilyName` procesu przez
   `GetPackageFamilyName`). Parsery w `playtape-logic` (T-02), z testami na próbkach plików.
+- **D-01b2 (PR #89):** EA app z rejestru, Battle.net z wpisów deinstalatora i listy znanych plików wykonywalnych,
+  Xbox z identyfikatora pakietu i `MicrosoftGame.config`. Syntetyczne testy parserów oraz dopasowania Xbox przechodzą.
 - **Akceptacja:** [ ] testy parserów; [ ] gra spoza katalogu w trybie pełnoekranowym startuje bufor
   (test właściciela); [ ] przeglądarka/YouTube na pełnym ekranie **nie** startuje bufora (wykluczenia).
 

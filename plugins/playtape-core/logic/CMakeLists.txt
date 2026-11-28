@@ -27,6 +27,7 @@ add_library(
   include/playtape/logic/game_identity.hpp
   include/playtape/logic/game_session.hpp
   include/playtape/logic/grid_layout.hpp
+  include/playtape/logic/launcher_metadata.hpp
   include/playtape/logic/obs_video_settings.hpp
   include/playtape/logic/quality_preset.hpp
   include/playtape/logic/highlight_rules.hpp
@@ -44,6 +45,7 @@ add_library(
   src/encoder_selection.cpp
   src/game_identity.cpp
   src/highlight_rules.cpp
+  src/launcher_metadata.cpp
   src/obs_video_settings.cpp
   src/recording_math.cpp
   src/vdf_parser.cpp

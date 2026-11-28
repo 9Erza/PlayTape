@@ -3,9 +3,12 @@
 #include "game_identity.hpp"
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include <unordered_set>
+#include <unordered_map>
 #include <mutex>
+#include <optional>
 
 namespace playtape {
 
@@ -33,7 +36,7 @@ public:
 	// Providers
 	bool refresh_steam_games();
 	bool refresh_epic_games();
-	bool refresh_registry_launchers(); // D-01b: GOG + Ubisoft Connect
+	bool refresh_registry_launchers();
 
 	// Custom / Manual games
 	void add_manual_game(const std::string &name, const std::wstring &path_or_dir, const std::string &exe_name = "");
@@ -42,7 +45,8 @@ public:
 	bool match_game(const std::wstring &exe_path,
 	                const std::string &exe_name,
 	                const std::string &window_title,
-	                GameIdentity &out_identity) const;
+	                GameIdentity &out_identity,
+	                std::string_view package_family = {}) const;
 
 	size_t total_game_count() const;
 
@@ -61,6 +65,7 @@ private:
 	std::vector<CatalogGameEntry> epic_games_;
 	std::vector<CatalogGameEntry> manual_games_;
 	std::vector<CatalogGameEntry> launcher_games_; // D-01b
+	mutable std::unordered_map<std::wstring, std::optional<CatalogGameEntry>> xbox_matches_;
 	std::vector<CatalogGameEntry> known_games_;
 };
 
