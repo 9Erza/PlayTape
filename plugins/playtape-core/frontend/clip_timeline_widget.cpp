@@ -1,6 +1,7 @@
 #include "clip_timeline_widget.hpp"
 #include "../core/clip_export_service.hpp"
 #include "../core/logger.hpp"
+#include "playtape/logic/filmstrip.hpp"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -165,16 +166,19 @@ void ClipTimelineWidget::load_filmstrip(const QString &clip_path, qint64 duratio
 		}
 	});
 
-	// Fast ffmpeg command to extract frames:
-	double total_sec = duration_ms / 1000.0;
-	if (total_sec < 1.0) total_sec = 1.0;
-	double fps_val = static_cast<double>(NUM_FRAMES) / total_sec;
-
+	// ED-03: one input seek per tile (see logic/filmstrip.hpp). The output names are concatenated, not
+	// built with QString::arg(): arg() treated "%01" in the old "frame_%%01d" as its own placeholder,
+	// so ffmpeg got "frame_%<dir>d.jpg" and the filmstrip never appeared.
+	const auto seeks = logic::filmstrip_seek_times(duration_ms / 1000.0, NUM_FRAMES);
 	QStringList args;
-	args << "-y" << "-i" << QDir::toNativeSeparators(clip_path)
-	     << "-vf" << QString("fps=%1,scale=160:90").arg(fps_val, 0, 'f', 4)
-	     << "-vframes" << QString::number(NUM_FRAMES)
-	     << QDir::toNativeSeparators(QString("%1/frame_%%01d.jpg").arg(temp_dir));
+	args << "-v" << "error" << "-y";
+	for (double t : seeks) {
+		args << "-ss" << QString::number(t, 'f', 3) << "-i" << QDir::toNativeSeparators(clip_path);
+	}
+	for (int i = 0; i < static_cast<int>(seeks.size()); ++i) {
+		args << "-map" << QString("%1:v:0").arg(i) << "-frames:v" << "1" << "-vf" << "scale=160:90"
+		     << QDir::toNativeSeparators(temp_dir + "/frame_" + QString::number(i + 1) + ".jpg");
+	}
 
 	m_thumbnail_proc->start(ffmpeg_bin, args);
 }

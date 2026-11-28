@@ -719,6 +719,13 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   zoom osi kółkiem myszy; widoczny czas zaznaczenia i szacowany rozmiar wyniku.
 - **Akceptacja:** [ ] test mapowania skrótów → akcje (bez widgetów); lista skrótów w tooltipie.
 
+### ED-03 · Pasek klatek (filmstrip) na osi czasu edytora
+`P1` · `S` · zależności: —
+- Znalezione przy L-01 w logu: ffmpeg dostawał nazwę `frame_%<folder>d.jpg`, bo `QString::arg()` traktował
+  `%01` w `frame_%%01d.jpg` jako własny placeholder → oś czasu zawsze pokazywała zastępczy wzór.
+- Filtr `fps` dekodował cały klip (wolne dla długich nagrań) i czasem dawał 7 zamiast 8 klatek.
+- **Akceptacja:** [x] 8 klatek ze środków kafelków (`logic::filmstrip_seek_times`, test); [x] widoczne w `--ui-tour`.
+
 ### ED-02 · Eksport z presetami „Do udostępnienia”
 `P1` · `M` · zależności: L-06
 - W edytorze wybór presetu (Discord 10 MB / 50 MB / Wysoka / Bez kodowania), szacowany rozmiar na żywo,

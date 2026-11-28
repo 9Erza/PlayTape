@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · ED-03 (nowy błąd) · PR #65 · pasek klatek na osi czasu edytora nigdy się nie generował: `QString::arg()`
+  zjadał `%01` z wzorca `frame_%%01d.jpg`, więc ffmpeg pisał pod nieprawidłową nazwę (błąd „Error muxing a packet”
+  w każdym logu). Teraz jedno wywołanie ffmpeg z 8 osobnymi seekami (środek każdego kafelka,
+  `logic::filmstrip_seek_times`), 0,7–1,7 s niezależnie od długości klipu, zawsze 8 klatek; `--ui-tour` czeka 3 s na
+  edytorze · skompilowane: **tak**, testy 0 FAIL; zrzut `--ui-tour` pokazuje klatki na osi
+
 - 2026-11-28 · L-01 · PR #64 · `scan_directory` nie uruchamia już ffprobe synchronicznie dla każdego nowego pliku
   (przy dużym folderze UI stało sekundami): wpisy powstają od razu z rozmiaru/daty, ffprobe działa w tle jako
   asynchroniczny `QProcess` (max 2 naraz, limit 10 s), indeks zapisuje się i widok odświeża partiami co 500 ms;
