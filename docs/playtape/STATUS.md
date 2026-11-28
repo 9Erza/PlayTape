@@ -60,6 +60,12 @@ następne zadanie: A-01b (widok Klipów).
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-28 · REL-04b · PR #44 · usunięte (audyt U-2): `verify_package_authenticity` (przepuszczała tokeny
+  `SIG_PLAYTAPE_*` i dowolnego podpisanego wydawcę), `validate_zip_structure`, `prepare_portable_update`,
+  `rollback_portable_update`, lokalne `check_for_updates` i przycisk „Aktualizuj teraz” (−~240 linii, bez `wintrust`).
+  Zostały `parse_manifest`, `verify_file_sha256`, `can_apply_update` (z testami) · skompilowane: **tak**, testy 0 FAIL ·
+  test właściciela: nie wymaga
+
 - 2026-11-28 · REL-04c · PR #43 · w rundir/paczce brakowało backendu TLS Qt (`tls/qschannelbackend.dll`), więc każde HTTPS
   z PlayTape kończyłoby się błędem. CMake kopiuje `Qt6::QSchannelBackendPlugin` do `bin/64bit/tls` po buildzie pluginu,
   `package-portable.ps1` pakuje katalog `tls`. Sprawdzone: przy włączonym sprawdzaniu (tymczasowo w configu portable,

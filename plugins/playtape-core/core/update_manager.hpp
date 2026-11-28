@@ -96,29 +96,6 @@ public:
 	// Verify SHA-256 hash of a file
 	static bool verify_file_sha256(const std::string &file_path, const std::string &expected_sha256);
 
-	// Digital authenticity / signature check (Authenticode or manifest crypto signature)
-	static bool verify_package_authenticity(const std::string &file_path,
-						const std::string &expected_signature,
-						bool is_pe_installer,
-						std::string &error_msg);
-
-	// Validates portable ZIP structure (ensures no path traversal like '..' or absolute paths)
-	static bool validate_zip_structure(const std::string &zip_path, std::string &error_msg);
-
-	// Check updates (offline/local or future endpoint)
-	UpdateCheckStatus check_for_updates(const std::string &custom_manifest_path, UpdateManifest &out_manifest, std::string &status_msg);
-
-	// Prepare portable update (creates backup of current version and writes recovery/swap script)
-	bool prepare_portable_update(const std::string &portable_zip_path,
-				     const std::string &app_root_dir,
-				     std::string &out_script_path,
-				     std::string &error_msg);
-
-	// Perform rollback from backup directory
-	static bool rollback_portable_update(const std::string &backup_dir,
-					     const std::string &app_root_dir,
-					     std::string &error_msg);
-
 	// Test mode controls
 	void set_test_mode(bool test) { test_mode_ = test; }
 	bool is_test_mode() const { return test_mode_; }

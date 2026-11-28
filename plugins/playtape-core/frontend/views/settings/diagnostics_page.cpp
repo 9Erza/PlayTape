@@ -196,26 +196,6 @@ void DiagnosticsSettingsPage::on_check_updates_clicked()
 	core::ReleaseChecker::instance().check_now();
 }
 
-void DiagnosticsSettingsPage::on_apply_update_clicked()
-{
-	std::string reason;
-	if (!core::PlayTapeUpdateManager::instance().can_apply_update(reason)) {
-		QMessageBox::warning(this, "Aktualizacja zablokowana",
-				     QString("Nie można zaktualizować PlayTape w tej chwili:\n%1\n\nZakończ operacje i spróbuj ponownie.")
-					     .arg(QString::fromStdString(reason)));
-		return;
-	}
-
-	auto reply = QMessageBox::question(
-		this, "Instalacja aktualizacji",
-		"Aplikacja PlayTape zostanie zrestartowana w celu bezpiecznego zastosowania aktualizacji.\n"
-		"Wykonana zostanie kopia zapasowa obecnej instalacji.\n\nCzy chcesz kontynuować?",
-		QMessageBox::Yes | QMessageBox::No);
-	if (reply == QMessageBox::Yes) {
-		emit notification_requested("Przygotowywanie bezpiecznej aktualizacji i kopii zapasowej...");
-	}
-}
-
 void DiagnosticsSettingsPage::on_export_diagnostics_clicked()
 {
 	export_diagnostics_dialog();
