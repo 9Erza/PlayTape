@@ -292,7 +292,9 @@ void run_clip_editor_tests()
 		}
 
 		// 5c. Test user's real CS2 AV1 recording file if available
-		QString real_av1 = "C:/1_eryk_prywatne/Projekty/PlayTape-OBS/build_x64/rundir/RelWithDebInfo/test-output/Replay 2026-11-12 21-46-50.mp4";
+		// <repo>/build_x64/plugins/playtape-core/<config>/test-playtape-core.exe -> <repo>/build_x64/rundir/...
+		QString real_av1 = QCoreApplication::applicationDirPath() +
+				   "/../../../rundir/RelWithDebInfo/test-output/Replay 2026-11-12 21-46-50.mp4";
 		if (QFileInfo::exists(real_av1)) {
 			frontend::NativeVideoPlayer player;
 			bool load_ok = player.load(real_av1);

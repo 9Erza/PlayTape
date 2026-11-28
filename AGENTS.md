@@ -20,7 +20,7 @@ clip library, simple trim/export) built as a **fork of OBS Studio**
 - Build / test / run (PL): `docs/playtape/DEVELOPMENT.md`
 - Upstream sync rules (PL): `docs/playtape/UPSTREAM_STRATEGY.md`
 - Licensing (PL): `docs/playtape/LICENSING.md`
-- Milestone history: `docs/playtape/M1A_*.md` … `M5F_*.md` (one report per milestone)
+- Milestone history (archived, read only when you need old context): `docs/playtape/archive/M1A_*.md` … `M5F_*.md`
 
 Almost everything in this tree is upstream OBS. PlayTape's own code is small and
 lives in a few places — see the map below.

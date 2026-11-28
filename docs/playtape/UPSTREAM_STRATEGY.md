@@ -76,3 +76,10 @@ Jeżeli w trakcie rozwoju PlayTape zostaną wykryte:
 - Błędy w enkoderach sprzętowych lub protokołach wyjściowych,
 
 Poprawki te będą przygotowywane jako czyste, niezależne patche i zgłaszane w postaci Pull Requestów bezpośrednio do repozytorium `obsproject/obs-studio`. PlayTape wspiera rozwój ekosystemu OBS i nie traktuje poprawek silnikowych jako własności zastrzeżonej.
+
+## Pliki upstream celowo usunięte (CL-02, 2026-11-28)
+
+Przy synchronizacji z OBS te ścieżki zostają usunięte (konflikt „modify/delete” rozwiązuj `git rm`):
+`.github/actions/`, `.github/scripts/`, `.github/FUNDING.yml`, `.cirrus.yml` (CI OBS — workflowy usunięte wcześniej,
+PlayTape używa tylko `.github/workflows/playtape-logic.yml`), `COC.rst`, `COMMITMENT`, `CONTRIBUTING.md`, `SECURITY.md`
+(zasady projektu OBS, nie dotyczą PlayTape). `COPYING`, `AUTHORS` i `README.rst` (oryginalne readme OBS) zostają.

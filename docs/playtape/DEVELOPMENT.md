@@ -31,8 +31,8 @@ Projekt PlayTape korzysta z oficjalnego mechanizmu automatycznego dostarczania z
 
 ### Krok 1: Klonowanie repozytorium (z submodułami)
 ```powershell
-git clone --recursive https://github.com/9Erza/PlayTape.git C:\1_eryk_prywatne\Projekty\PlayTape-OBS
-cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS
+git clone --recursive https://github.com/9Erza/PlayTape.git C:\src\PlayTape
+cd C:\src\PlayTape
 git remote add upstream https://github.com/obsproject/obs-studio.git   # tylko do synchronizacji z OBS
 git submodule update --init --recursive
 ```
@@ -58,7 +58,7 @@ cmake --build --preset windows-x64 --target playtape-core
 ### Krok 5: Uruchomienie testów jednostkowych i integracyjnych modułu
 ```powershell
 cmake --build --preset windows-x64 --target test-playtape-core
-$env:PATH = "C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
+$env:PATH = "$PWD\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
 .\build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe
 ```
 > **T-01:** testy używają makra `PT_CHECK` (`tests/pt_check.hpp`), które działa także w
@@ -102,7 +102,7 @@ Skompilowane pliki wykonywalne oraz środowisko uruchomieniowe znajdują się w:
 1. Upewnij się, że w katalogu `build_x64/rundir/RelWithDebInfo/` istnieje plik znacznikowy `portable_mode.txt`.
 2. Uruchamiaj aplikację z argumentami `--portable --multi`:
 ```powershell
-cd C:\1_eryk_prywatne\Projekty\PlayTape-OBS\build_x64\rundir\RelWithDebInfo\bin\64bit
+cd build_x64\rundir\RelWithDebInfo\bin\64bit
 .\PlayTape.exe --portable --multi
 ```
 3. Cała konfiguracja, logi i sceny testowe będą zapisywane wyłącznie w podkatalogu:
