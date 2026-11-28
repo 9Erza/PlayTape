@@ -1453,7 +1453,8 @@ void PlayTapeWorkspace::setup_settings_view()
 		playout->setSpacing(16);
 
 		auto *title = new QLabel(hdr_text, page);
-		title->setStyleSheet("font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 4px;");
+		title->setObjectName("PlayTapeSettingsHeading");
+		title->setWordWrap(true);
 		playout->addWidget(title);
 
 		for (auto *c : cards) {

@@ -1,6 +1,7 @@
 #include "core/clip_export_service.hpp"
 #include "core/logger.hpp"
 #include "frontend/native_video_player.hpp"
+#include "frontend/clip_editor_widget.hpp"
 #include "frontend/clip_timeline_widget.hpp"
 
 #include "pt_check.hpp"
@@ -11,6 +12,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QPushButton>
 #include <QMediaPlayer>
 #include <QVideoSink>
 #include <QVideoFrame>
@@ -25,6 +27,16 @@ using namespace playtape::core;
 void run_clip_editor_tests()
 {
 	std::cout << "\n=== Running M3-A Clip Editor & Timeline Tests ===" << std::endl;
+
+	// UX-18: common edit actions are reachable by Tab without taking focus on pointer clicks.
+	{
+		frontend::ClipEditorWidget editor;
+		for (const auto *name : {"PlayTapeEditorMarkIn", "PlayTapeEditorMarkOut",
+					 "PlayTapeEditorResetRange", "PlayTapeEditorExport"}) {
+			const auto *action = editor.findChild<QPushButton *>(name);
+			PT_CHECK(action && action->focusPolicy() == Qt::TabFocus);
+		}
+	}
 
 	// Test 1: Timestamp Formatting & Parsing
 	{

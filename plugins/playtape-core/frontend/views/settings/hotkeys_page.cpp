@@ -18,24 +18,19 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 	layout->setSpacing(12);
 
 	auto *header_row = new QHBoxLayout();
-	auto *hdr = new QLabel(tr_text("PlayTape.Settings.HotkeysGroup", "Skróty Klawiszowe (Globalne Hotkeye)"), this);
-	hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	hdr->setWordWrap(true);
-	header_row->addWidget(hdr, 1);
+	auto *sub = new QLabel(
+		tr_text("PlayTape.Settings.HotkeysSub",
+			"Globalne skróty klawiszowe działają w trakcie gry oraz przy zminimalizowanej aplikacji."),
+		this);
+	sub->setObjectName("PlayTapeHotkeysDescription");
+	sub->setWordWrap(true);
+	header_row->addWidget(sub, 1);
 
 	auto *reset_all_btn = new QPushButton(tr_text("PlayTape.Settings.ResetAllHotkeys", "Przywróć domyślne"), this);
 	reset_all_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(reset_all_btn, &QPushButton::clicked, this, &HotkeysSettingsPage::on_reset_all_clicked);
 	header_row->addWidget(reset_all_btn);
 	layout->addLayout(header_row);
-
-	auto *sub = new QLabel(
-		tr_text("PlayTape.Settings.HotkeysSub",
-			"Globalne skróty klawiszowe działają w trakcie gry oraz przy zminimalizowanej aplikacji."),
-		this);
-	sub->setStyleSheet("color: #64748b; font-size: 11px; margin-bottom: 4px;");
-	sub->setWordWrap(true);
-	layout->addWidget(sub);
 
 	struct HotkeyInfo {
 		core::PlayTapeHotkeyId id;

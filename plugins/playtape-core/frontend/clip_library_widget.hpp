@@ -78,8 +78,8 @@ private:
 
 	// Controls
 	QLabel *m_title_label = nullptr;
-	QLabel *m_count_pill = nullptr;
-	QLabel *m_size_pill = nullptr;
+	QLabel *m_visible_count_label = nullptr;
+	QLabel *m_size_label = nullptr;
 	QPushButton *m_refresh_btn = nullptr;
 	QPushButton *m_open_folder_btn = nullptr;
 

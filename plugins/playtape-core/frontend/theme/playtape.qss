@@ -769,3 +769,188 @@ QPushButton#PlayTapeStudioProfilePin[profilePinned="true"] {
     color: #facc15;
     font-weight: 700;
 }
+
+/* Library */
+QWidget#PlayTapeClipLibrary,
+QWidget#PlayTapeClipEditor {
+    background-color: #0F1016;
+}
+
+QLabel#PlayTapeLibraryHeading,
+QLabel#PlayTapeSettingsHeading {
+    background: transparent;
+    color: @text@;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QLabel#PlayTapeLibraryCount,
+QLabel#PlayTapeLibrarySize,
+QLabel#PlayTapeHotkeysDescription {
+    background: transparent;
+    color: @textMuted@;
+    font-size: 12px;
+}
+
+QFrame#PlayTapeLibraryFilters {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 10px;
+}
+
+QLineEdit#PlayTapeLibrarySearch {
+    background-color: @control@;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 12px;
+}
+
+QPushButton.PlayTapeLibraryCategory,
+QPushButton#PlayTapeLibraryReset {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: @textSecondary@;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 11px;
+}
+
+QPushButton.PlayTapeLibraryCategory:hover,
+QPushButton#PlayTapeLibraryReset:hover {
+    background-color: @control@;
+    color: @text@;
+}
+
+QPushButton.PlayTapeLibraryCategory:checked {
+    background-color: #2A2340;
+    border-color: #655483;
+    color: #DDCFFF;
+}
+
+QPushButton.PlayTapeLibraryCategory:focus,
+QPushButton#PlayTapeLibraryReset:focus,
+QPushButton.PlayTapeClipAction:focus,
+QWidget#PlayTapeClipEditor QPushButton:focus {
+    border: 1px solid @accent@;
+}
+
+QPushButton#PlayTapeLibraryReset:disabled {
+    color: #657087;
+}
+
+QFrame#PlayTapeClipCard {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 10px;
+}
+
+QFrame#PlayTapeClipCard:hover {
+    border-color: #655483;
+    background-color: #1D1D2A;
+}
+
+QFrame#PlayTapeClipPoster {
+    background-color: #101319;
+    border: 1px solid #282A35;
+    border-radius: 7px;
+}
+
+QLabel#PlayTapeClipGame,
+QLabel#PlayTapeClipTitle,
+QLabel#PlayTapeClipMeta,
+QLabel#PlayTapeClipArt {
+    background: transparent;
+    border: none;
+}
+
+QLabel#PlayTapeClipGame {
+    color: #BEAEFF;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLabel#PlayTapeClipTitle {
+    color: @text@;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel#PlayTapeClipMeta {
+    color: @textMuted@;
+    font-size: 11px;
+}
+
+QPushButton.PlayTapeClipAction {
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 6px;
+    color: @text@;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+}
+
+QPushButton.PlayTapeClipAction:hover {
+    background-color: @hover@;
+    border-color: @strokeHover@;
+}
+
+/* Clip editor */
+QLabel#PlayTapeEditorHeading,
+QLabel#PlayTapeEditorPresetLabel,
+QLabel#PlayTapeEditorAudioLabel,
+QLabel#PlayTapeEditorKeys {
+    background: transparent;
+    color: @textSecondary@;
+}
+
+QLabel#PlayTapeEditorHeading {
+    color: @text@;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel#PlayTapeEditorTime,
+QLabel#PlayTapeEditorRange {
+    background: transparent;
+    color: #D9D4EE;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    padding: 0 6px;
+}
+
+QLabel#PlayTapeEditorKeys {
+    color: @textMuted@;
+    font-size: 11px;
+    padding: 2px 4px;
+}
+
+QPushButton#PlayTapeEditorMarkIn,
+QPushButton#PlayTapeEditorMarkOut,
+QPushButton#PlayTapeEditorResetRange {
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 7px;
+    color: @text@;
+    font-weight: 600;
+    padding: 6px 12px;
+}
+
+QPushButton#PlayTapeEditorMarkIn {
+    color: #83D5B0;
+}
+
+QPushButton#PlayTapeEditorMarkOut {
+    color: #F49BA7;
+}
+
+QPushButton#PlayTapeEditorMarkIn:hover,
+QPushButton#PlayTapeEditorMarkOut:hover,
+QPushButton#PlayTapeEditorResetRange:hover {
+    background-color: @hover@;
+}
+
+QPushButton#PlayTapeEditorExport:focus {
+    border: 1px solid #E5DBFF;
+}
