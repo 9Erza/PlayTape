@@ -743,6 +743,12 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   starcie). Działa z `--portable`.
 - **Akceptacja:** [ ] jedno polecenie daje komplet PNG; [ ] `DEVELOPMENT.md` opisuje użycie.
 
+### T-07 · Izolacja testów Windows od gier i danych użytkownika
+
+Test dopasowywania katalogu korzysta z gier wbudowanych i dodanych w teście,
+bez skanowania launcherów. Zdarzenia testowe pomijają uchwyty okien, a test
+odzyskiwania sesji zapisuje dane wyłącznie w unikalnym katalogu tymczasowym.
+
 ### T-05b · Duplikaty kluczy lokalizacji
 `P2` · `S` · zależności: T-05
 - `PlayTape.Clips.Delete` występuje dwa razy w `en-US.ini` i `pl-PL.ini` z różnymi wartościami („Delete” i „Move to

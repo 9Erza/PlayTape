@@ -29,6 +29,10 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 ## Co jest zweryfikowane, a co nie
 
+**2026-11-29 · T-07.** Pełny zestaw testów Windows przeszedł bez porażek.
+Test dopasowania gier korzysta z fikcyjnych zdarzeń, a test odzyskiwania
+sesji z katalogu tymczasowego.
+
 | Obszar | Stan |
 |---|---|
 | `test-playtape-core` | **PASS, 0 porażek** (2026-11-28, Eryk-PC, MSVC RelWithDebInfo, `scripts\agent-check.ps1`) |
