@@ -46,6 +46,8 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 7 | STUDIO-02 | 🧪 Czytelne przyciski nowej sceny i opcji sceny, test klawiatury i zrzuty przy 1280×720 oraz 125% Qt ([PR #113](https://github.com/9Erza/PlayTape/pull/113)). |
 | 8 | STUDIO-03 | 🧪 Typ źródła, widoczność i blokada są czytelne w PL i EN przy 1280×720 i 125% Qt ([PR #114](https://github.com/9Erza/PlayTape/pull/114)). |
 | 9 | STUDIO-04 | ✅ Czytelne szybkie akcje i przycisk podglądu w pustym Studio; poprawki po opinii (podgląd tylko w Studio, motyw Właściwości/Filtry, odtwarzacz) ([PR #115](https://github.com/9Erza/PlayTape/pull/115)). `agent-check.ps1 -Tour` GREEN, 52 PNG. |
+| 10 | WIN-03a | 🧪 Własne okno odzyskiwania PlayTape zamiast fallbacku OBS ([PR #125](https://github.com/9Erza/PlayTape/pull/125)); ścieżka startu **NOT TESTED** | P1 | S | WIN-02 |
+| 11 | WIN-03b | 🧪 Classic OBS tylko w buildzie dev: bez przycisku, hotkeya i wyboru trybu w produkcji ([PR #126](https://github.com/9Erza/PlayTape/pull/126)); start **NOT TESTED** | P1 | S | WIN-03a |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 

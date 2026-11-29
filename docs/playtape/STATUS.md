@@ -77,6 +77,12 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
 
+- 2026-11-29  WIN-03b  [PR #126](https://github.com/9Erza/PlayTape/pull/126)  Classic OBS jest teraz
+  wyłącznie w buildzie deweloperskim: `--classic-ui`, hotkey, przycisk „Klasyczny OBS”, wybór trybu
+  w Ustawieniach i zapisany `classic_ui` są ignorowane w release. Kompilacja PASS,
+  `--studio-layout-only` 0 failures 100/125, locale OK. Rzeczywisty start i brak okna OBS:
+  **NOT TESTED** (zakaz uruchamiania). Następny krok: WIN-03c — host window PlayTape.
+
 - 2026-11-29  WIN-03a  [PR #125](https://github.com/9Erza/PlayTape/pull/125)  własne okno odzyskiwania
   PlayTape: gdy workspace nie wystartuje, użytkownik widzi markę, przyczynę, „Spróbuj ponownie”,
   „Otwórz logi” i „Zamknij”, a nie okno OBS. Retry wykonuje teardown + initialize; close kończy proces.
