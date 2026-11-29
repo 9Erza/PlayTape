@@ -56,6 +56,12 @@ sprzątanie). Najważniejsze funkcje dziś:
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  B-01 (inwentaryzacja)  [PR #123](https://github.com/9Erza/PlayTape/pull/123)  świeży
+  staging: **511,3 MB**, w tym `core/obs-browser` **359 MB** (70%). Bez CEF realny zysk to ok.
+  20–30 MB; `obs64.exe` (9,9 MB) i `obs-qsv-test.exe` (0,8 MB) wymagają higieny paczki.
+  DEC-3 respektowane — CEF zostaje, żadnych komponentów nie usunięto. Raport:
+  `B01_SLIM_INVENTORY.md`. Pomiar RAM/startu i decyzja o slim: **NOT TESTED / wymaga właściciela**.
+
 - 2026-11-29 · STUDIO-04 · [PR #115](https://github.com/9Erza/PlayTape/pull/115) · puste Studio:
   krótkie etykiety szybkich akcji z pełnymi tooltipami i nazwami dostępności, elastyczny
   przycisk podglądu bez stałej szerokości, kompaktowa siatka i ukryte akcje wybranego źródła,
