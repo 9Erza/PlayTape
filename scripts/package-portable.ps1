@@ -27,6 +27,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
 . (Join-Path $PSScriptRoot "obs-hooks.ps1")
+. (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Standalone Packaging ===" -ForegroundColor Cyan
 Write-Host "Source Rundir: $BuildDir\rundir\$Config"
@@ -38,6 +39,8 @@ if (-not (Test-Path "$rundir\bin\64bit\PlayTape.exe")) {
     Write-Error "PlayTape.exe not found in $rundir\bin\64bit. Run build-playtape.ps1 first."
     exit 1
 }
+
+Assert-EncoderRuntime $rundir
 
 $distPath = Join-Path $repoRoot $OutDir
 $stagingDir = Join-Path $distPath "staging"
@@ -69,7 +72,7 @@ Get-ChildItem -Path $binSource -File | Where-Object {
     $_.Name -ne "obs64.exe" -and
     $_.Name -ne "obs32.exe" -and
     $_.Name -notlike "test-*.exe" -and
-    ($_.Name -notlike "*-test.exe" -or $_.Name -eq "obs-qsv-test.exe")
+    ($_.Name -notlike "*-test.exe" -or $_.Name -in $EncoderProbeNames)
 } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $destBin -Force
 }

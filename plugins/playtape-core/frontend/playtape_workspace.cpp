@@ -634,7 +634,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		QTimer::singleShot(15000, []() { core::ReleaseChecker::instance().check_now(); });
 	}
 
-	if (!args.contains("--ui-tour") && !Config::instance().data().first_run_completed) {
+	const auto &encoders = EncoderManager::instance();
+	if (!args.contains("--ui-tour") && (!Config::instance().data().first_run_completed ||
+	    (!encoders.hardware_recording_configured() && encoders.best_recommended_encoder()))) {
 		// UX-02: once, after the window is up.
 		QTimer::singleShot(1200, []() {
 			if (s_instance) s_instance->run_first_run_wizard();
@@ -2518,7 +2520,12 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 		}
 
 		if (!rc.start_replay(ReplayOwnership::PlayTapeManual)) {
-			show_output_error(true, true, OBS_OUTPUT_ERROR);
+			if (!EncoderManager::instance().hardware_recording_configured()) {
+				show_notification(tr_text("PlayTape.Encoder.HardwareRequired", "Nagrywanie wymaga dostępnego "
+					"enkodera sprzętowego. Sprawdź sterownik karty graficznej."));
+			} else {
+				show_output_error(true, true, OBS_OUTPUT_ERROR);
+			}
 		}
 	}
 	update_replay_status_ui();
@@ -3148,14 +3155,13 @@ void PlayTapeWorkspace::run_first_run_wizard()
 	// reopens the wizard so the user can pick another one.
 	for (;;) {
 		FirstRunWizard wizard(this);
-		const bool accepted = wizard.exec() == QDialog::Accepted;
-		if (!accepted) {
-			Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
-			Logger::info("UX-02: first-run wizard skipped, keeping recommended defaults.");
+		const int result = wizard.exec();
+		if (result == QDialog::Rejected) {
 			return;
 		}
 
-		const FirstRunChoices c = wizard.choices();
+		const FirstRunChoices c = result == FirstRunWizard::UseRecommended ?
+			wizard.recommended_choices() : wizard.choices();
 		if (m_recording_page) {
 			QString error;
 			if (!m_recording_page->set_output_folder(c.clips_folder, &error)) {
@@ -3174,6 +3180,18 @@ void PlayTapeWorkspace::run_first_run_wizard()
 			continue;
 		}
 
+		if (m_recording_page && !c.video_codec.isEmpty()) {
+			const auto display = core::RecordingProfileService::get_primary_display();
+			const auto out = logic::preset_output(c.quality, display.width, display.height);
+			if (!m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height),
+							       out.fps, c.buffer_seconds, c.video_codec)) {
+				QMessageBox::warning(this, tr_text("PlayTape.Wizard.QualityTitle", "Jakość nagrań"),
+					tr_text("PlayTape.Wizard.RecordingError", "Nie udało się zastosować ustawień nagrywania. "
+						"Sprawdź ustawienia lub zatrzymaj działające nagrywanie i bufor."));
+				return;
+			}
+		}
+
 		if (!c.save_hotkey.isEmpty()) {
 			core::HotkeyManager::instance().set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay,
 									c.save_hotkey.toStdString());
@@ -3185,13 +3203,6 @@ void PlayTapeWorkspace::run_first_run_wizard()
 		audio.set_mic_enabled(c.mic_enabled);
 		audio.set_system_audio_enabled(c.system_audio);
 		Config::instance().update([&](ConfigData &d) { d.system_audio_enabled = c.system_audio; });
-
-		if (m_recording_page) {
-			const auto display = core::RecordingProfileService::get_primary_display();
-			const auto out = logic::preset_output(c.quality, display.width, display.height);
-			m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height),
-							     out.fps, c.buffer_seconds);
-		}
 
 		Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
 		update_hotkey_labels();

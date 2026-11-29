@@ -32,7 +32,7 @@ public:
 	// REL-10: transactional output folder update. The previous folder/profile
 	// stays active when creation, writing or the profile save fails.
 	bool set_output_folder(const QString &dir, QString *error_message = nullptr);
-	void apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds);
+	bool apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds, const QString &codec);
 
 signals:
 	void notification_requested(const QString &text);

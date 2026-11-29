@@ -29,6 +29,7 @@ struct FirstRunChoices {
 	bool system_audio = false;
 	QString clips_folder;
 	int buffer_seconds = 60;
+	QString video_codec;
 	logic::QualityPreset quality = logic::QualityPreset::Standard;
 };
 
@@ -38,7 +39,9 @@ class FirstRunWizard : public QDialog {
 public:
 	explicit FirstRunWizard(QWidget *parent = nullptr);
 
+	static constexpr int UseRecommended = 2;
 	FirstRunChoices choices() const;
+	const FirstRunChoices &recommended_choices() const { return m_recommended_choices; }
 	void show_page(int index);
 	// T-06: screenshot of every page (used by --ui-tour).
 	int grab_pages(const QString &out_dir, const QString &prefix);
@@ -66,6 +69,8 @@ private:
 	QSlider *m_buffer_slider = nullptr;
 	QLabel *m_buffer_value = nullptr;
 	QButtonGroup *m_quality_group = nullptr;
+	QComboBox *m_video_codec = nullptr;
+	FirstRunChoices m_recommended_choices;
 };
 
 } // namespace playtape::frontend

@@ -669,6 +669,14 @@ zakończył pracę bez pliku. Ponów eksport programowo po błędzie inicjalizac
 enkodera. Potwierdź oba presety, rozmiar, ścieżki audio/wideo i brak tymczasowych
 plików po zakończeniu.
 
+### REL-16 · Sprzętowe nagrywanie w instalatorze i kreatorze
+
+Instalator dołącza próbniki AMD AMF, NVIDIA NVENC i Intel Quick Sync. Kreator
+pokazuje sprzętowe H.264 jako wybór dla zgodności, a rekomendacja to AV1, HEVC
+lub H.264 według dostępności. Preset Lekka ogranicza wysokość do 720p przy
+30 FPS i zachowuje proporcje. Sprawdź faktycznie używany kodek nagrania i
+powtórki, obsługę wyboru H.264 i komunikat przy braku sprzętowego enkodera.
+
 ### REL-13 · Kanał alpha i materiały wydania
 
 Rozwiąż komunikaty aktualizacji dla prerelease. Udostępnij bezpośredni link do

@@ -586,7 +586,9 @@ static void test_quality_preset()
 	auto o = preset_output(QualityPreset::Standard, 2560, 1440);
 	PT_CHECK(o.width == 1920 && o.height == 1080 && o.fps == 60);
 	o = preset_output(QualityPreset::Light, 2560, 1440);
-	PT_CHECK(o.width == 1920 && o.height == 1080 && o.fps == 30);
+	PT_CHECK(o.width == 1280 && o.height == 720 && o.fps == 30);
+	o = preset_output(QualityPreset::Light, 1024, 576);
+	PT_CHECK(o.width == 1024 && o.height == 576 && o.fps == 30);
 	o = preset_output(QualityPreset::High, 2560, 1440);
 	PT_CHECK(o.width == 2560 && o.height == 1440 && o.fps == 60);
 	o = preset_output(QualityPreset::Standard, 3440, 1440); // ultrawide keeps aspect

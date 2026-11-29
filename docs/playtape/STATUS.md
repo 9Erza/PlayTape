@@ -10,6 +10,14 @@
 
 ## W skrócie (stan na 2026-11-29)
 
+**2026-11-29 · REL-16.** Filtr dystrybucji pomijał próbniki AMD i NVIDIA.
+Pakiet sprawdza komplet trzech próbników, a kreator zapisuje wybrany
+sprzętowy kodek i rekomenduje AV1 → HEVC → H.264. Lekka ogranicza wysokość
+do 720p przy 30 FPS. Na RX 9070 XT potwierdzono rekomendację AMD AMF AV1 w
+kreatorze oraz dekodowalne nagranie i 16-sekundową powtórkę z enkodera AMD.
+Test pakietu był statyczny, a nagrania powstały z jego kopii na syntetycznym
+źródle. NVIDIA, Intel i zapis w grze pozostają bez testu sprzętowego.
+
 **2026-11-29 · REL-14/15.** Izolowana instalacja zapisała nagranie i powtórkę
 z syntetycznego źródła. Uzupełniono próbnik Intel Quick Sync w pakiecie.
 Po błędzie inicjalizacji NVENC edytor ponawia eksport programowo. Oba

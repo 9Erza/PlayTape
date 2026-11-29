@@ -16,6 +16,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
+. (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 . (Join-Path $PSScriptRoot "obs-hooks.ps1") | Out-Null
 
 $exe = Join-Path $repoRoot $ExePath
@@ -35,14 +36,17 @@ function New-Staging([string]$Name, [bool]$WithConfig, [bool]$WithPortableMarker
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "bin\64bit") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\playtape-core") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\win-capture") | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\obs-qsv11") | Out-Null
     Copy-Item -LiteralPath $exe -Destination (Join-Path $staging "bin\64bit\PlayTape.exe")
     foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
                             "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
-                            "bin\64bit\obs-qsv-test.exe", "core\obs-qsv11\obs-qsv11.dll",
                             "core\playtape-core\playtape-core.dll",
                             "core\win-capture\win-capture.dll")) {
         Set-Content -LiteralPath (Join-Path $staging $required) -Value "guard fixture" -Encoding ASCII
+    }
+    foreach ($file in $EncoderRuntimeFiles) {
+        $path = Join-Path $staging $file
+        New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+        Set-Content -LiteralPath $path -Value "guard fixture" -Encoding ASCII
     }
     if ($WithConfig) {
         New-Item -ItemType Directory -Force -Path (Join-Path $staging "config") | Out-Null
@@ -100,11 +104,13 @@ try {
         & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $noGraphics -OutDir $out
     }
 
-    $noQsvHelper = New-Staging "missing-qsv-helper" $false $false $false $false
-    Move-Item -LiteralPath (Join-Path $noQsvHelper "bin\64bit\obs-qsv-test.exe") -Destination (Join-Path $noQsvHelper "core\obs-qsv11")
-    Expect-Failure "Intel Quick Sync helper absent from executable directory" {
-        & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $noQsvHelper -OutDir $out
-    } -ExpectedMessage "missing a required file: bin\64bit\obs-qsv-test.exe"
+    foreach ($probe in $EncoderProbeNames) {
+        $fixture = New-Staging "misplaced-$probe" $false $false $false $false
+        Move-Item -LiteralPath (Join-Path $fixture "bin\64bit\$probe") -Destination $fixture
+        Expect-Failure "$probe absent from executable directory" {
+            & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $fixture -OutDir $out
+        } -ExpectedMessage "missing a required encoder runtime file: bin\64bit\$probe"
+    }
 
     $dev = New-Staging "dev-config" $true $false $false $false
     Expect-Failure "developer config in staging" {

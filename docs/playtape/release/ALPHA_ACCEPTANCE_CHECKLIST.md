@@ -21,6 +21,21 @@ Instalator jest niepodpisany. Tabela na górze opisuje wcześniejszy kandydat
 d72b094ca. Przed publikacją trzeba zbudować odpowiadające źródła i ostateczny
 instalator z docelowego commita oraz zaktualizować sumy w materiałach wydania.
 
+## Pakiet QA po REL-16
+
+Instalator w dist/alpha-rel16-audit zawiera trzy próbniki sprzętowe i
+poprawiony kreator. SHA-256 instalatora dla Windows x64 to
+a4332980c5d385165cee996bc450fe1eb57a861373904a90a8b4ac7197af0ce3.
+PASS weryfikacji statycznej, 12 guardów i pełnej suity PlayTape.
+
+Na RX 9070 XT kreator PL pokazał AMD AMF AV1 jako zalecany oraz Lekką
+720p30 (scratch/rel16-hardware-tour-pl-PL/screens/wizard_4.png).
+Z kopii pakietu zapisano syntetyczne nagranie i powtórkę 16,02 s (AV1 oraz
+AAC, pełne dekodowanie). Dowód w katalogu
+scratch/alpha-rel16-av1-capture-ef4571b1872e4936b457c25e62cf1b04.
+Test nie korzystał z gry ani rzeczywistego skrótu globalnego. Odbiór
+instalacji tego pakietu i testy GPU Intel/NVIDIA pozostają otwarte.
+
 ## Częściowy odbiór na fizycznym Windowsie
 
 2026-11-29 · Windows 11 Pro, kompilacja 26300 · konto bez podniesionych uprawnień.

@@ -184,7 +184,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 
 	m_codec_combo = new QComboBox(recording_card);
 	m_codec_combo->setMaximumWidth(480);
-	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecH264", "H.264 / AVC (Zalecany, maksymalna kompatybilność)"), "h264");
+	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecH264", "H.264 / AVC (największa zgodność)"), "h264");
 	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecAV1", "AV1 (Najlepsza jakość / rozmiar, nowszy sprzęt)"), "av1");
 	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecHEVC", "HEVC / H.265 (Wysoka wydajność sprzętowa)"), "hevc");
 	{
@@ -790,12 +790,8 @@ void RecordingSettingsPage::update_summary()
 	// Update Encoder badge
 	auto best_enc = EncoderManager::instance().find_best_for_codec(codec_str);
 	if (m_hardware_encoder_label) {
-		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name)
-					    : tr_text("PlayTape.Encoder.Unknown", "nieznany");
-		if (best_enc && logic::codec_of_encoder_id(best_enc->simple_name) != codec_str) {
-			enc_disp += " — " + tr_text("PlayTape.Encoder.CodecUnavailable",
-						     "wybrany kodek nie jest dostępny sprzętowo");
-		}
+		const QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name)
+			: tr_text("PlayTape.Encoder.CodecUnavailable", "wybrany kodek nie jest dostępny sprzętowo");
 		m_hardware_encoder_label->setText(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + enc_disp);
 	}
 
@@ -959,14 +955,23 @@ void RecordingSettingsPage::apply_draft(bool from_wizard)
 		settings.replay_duration_sec, settings.target_bitrate_kbps, settings.rate_control,
 		settings.output_width, settings.output_height, settings.fps, settings.codec);
 	const auto encoder = EncoderManager::instance().find_best_for_codec(draft.codec.toStdString());
-	settings.encoder_id = encoder ? encoder->simple_name : "x264";
 	const Draft &saved = m_applied;
+	const bool changes_encoder = from_wizard || (!m_advanced_obs_profile &&
+		(draft.codec != saved.codec || draft.rate_control != saved.rate_control));
+	if (changes_encoder && !encoder) {
+		fail(tr_text("PlayTape.Encoder.CodecUnavailable", "wybrany kodek nie jest dostępny sprzętowo"));
+		return;
+	}
+	if (encoder) {
+		settings.encoder_id = encoder->simple_name;
+		settings.advanced_encoder_id = encoder->obs_encoder_id;
+	}
 	const core::RecordingProfileChanges changes{
 		.base_dimensions = from_wizard || draft.display != saved.display,
 		.output_dimensions = from_wizard || resolution != saved.output_resolution(),
 		.fps = from_wizard || settings.fps != saved.output_fps(),
 		.scale = from_wizard || draft.scale_filter != saved.scale_filter,
-		.encoder = from_wizard || draft.codec != saved.codec,
+		.encoder = changes_encoder,
 		.rate_control = from_wizard || draft.rate_control != saved.rate_control,
 		.bitrate = from_wizard || draft.bitrate != saved.bitrate,
 	};
@@ -1198,8 +1203,18 @@ bool RecordingSettingsPage::set_output_folder(const QString &dir, QString *error
 	return true;
 }
 
-void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds)
+bool RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds, const QString &codec)
 {
+	const auto replay_state = ServiceManager::instance().replay_controller().state();
+	if (m_apply_pending || obs_frontend_replay_buffer_active() ||
+	    (replay_state != ReplayState::Idle && replay_state != ReplayState::Disabled &&
+	     replay_state != ReplayState::Error)) {
+		return false;
+	}
+	if (m_baseline_profile != obs_frontend_get_profile_config()) {
+		load_from_obs();
+	}
+	m_show_saved_message = false;
 	m_updating = true;
 	if (m_advanced_toggle) {
 		m_advanced_toggle->setChecked(false);
@@ -1222,7 +1237,7 @@ void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t f
 		m_fps_combo->setCurrentIndex(idx);
 	}
 	if (m_codec_combo) {
-		const int idx = m_codec_combo->findData("h264"); // DEC-1
+		const int idx = m_codec_combo->findData(codec);
 		if (idx >= 0) m_codec_combo->setCurrentIndex(idx);
 	}
 	if (m_rc_combo && !m_advanced_obs_profile) {
@@ -1234,11 +1249,12 @@ void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t f
 		m_duration_spin->setValue(buffer_seconds);
 	}
 	m_updating = false;
-	if (buffer_seconds > 0) {
-		on_duration_changed(m_duration_spin->value());
-	}
 	update_summary();
 	apply_draft(true);
+	if (m_show_saved_message && buffer_seconds > 0) {
+		on_duration_changed(m_duration_spin->value());
+	}
+	return m_show_saved_message;
 }
 
 void RecordingSettingsPage::on_reset_folder_clicked()

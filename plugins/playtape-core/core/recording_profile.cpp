@@ -190,7 +190,7 @@ RecordingSettings RecordingProfileService::get_recommended_settings()
 	if (best) {
 		s.encoder_id = best->simple_name;
 	} else {
-		s.encoder_id = "x264";
+		s.encoder_id.clear();
 	}
 
 	return s;
@@ -231,6 +231,9 @@ bool RecordingProfileService::save_settings(config_t *profile, const RecordingSe
 		const bool cbr = settings.rate_control == RateControlMode::CBR;
 		if (changes.encoder) {
 			values.push_back({"SimpleOutput", "RecEncoder", settings.encoder_id});
+			if (cbr) {
+				values.push_back({"SimpleOutput", "StreamEncoder", settings.encoder_id});
+			}
 		}
 		if (changes.rate_control) {
 			values.push_back({"SimpleOutput", "RecQuality", cbr ? "Stream" : "HQ"});
@@ -241,6 +244,8 @@ bool RecordingProfileService::save_settings(config_t *profile, const RecordingSe
 		if (!values.empty() && (changes.output_dimensions || changes.fps || changes.encoder || changes.rate_control || changes.bitrate)) {
 			values.push_back({"SimpleOutput", "RecRBSize", std::to_string(settings.replay_memory_mb)});
 		}
+	} else if (changes.encoder && !settings.advanced_encoder_id.empty()) {
+		values.push_back({"AdvOut", "RecEncoder", settings.advanced_encoder_id});
 	}
 	if (values.empty()) {
 		return true;

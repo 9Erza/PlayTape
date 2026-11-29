@@ -1,6 +1,8 @@
 #include "hotkey_manager.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include "core_text.hpp"
+#include "encoder_manager.hpp"
 #include "replay_controller.hpp"
 #include "notification_manager.hpp"
 #include "audio_manager.hpp"
@@ -443,8 +445,13 @@ void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 			if (!test_mode_) {
 				if (obs_frontend_recording_active()) {
 					obs_frontend_recording_stop();
-				} else {
+				} else if (EncoderManager::instance().hardware_recording_configured()) {
 					obs_frontend_recording_start();
+				} else {
+					const auto message = core_text("PlayTape.Encoder.HardwareRequired",
+						"Nagrywanie wymaga dostępnego enkodera sprzętowego. Sprawdź sterownik karty graficznej.");
+					Logger::warning(message);
+					NotificationManager::instance().notify_output_error(QString::fromStdString(message));
 				}
 			}
 		}

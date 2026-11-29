@@ -25,19 +25,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 function Get-PackagedTestExecutables([string]$Root) {
-    # OBS launches the Intel encoder probe from the same directory as PlayTape.exe.
-    $qsvHelper = Join-Path $Root "bin\64bit\obs-qsv-test.exe"
+    $probePaths = @($EncoderProbeNames | ForEach-Object { Join-Path $Root "bin\64bit\$_" })
     Get-ChildItem -LiteralPath $Root -Recurse -File | Where-Object {
         ($_.Name -like "test-*.exe" -or $_.Name -like "*-test.exe") -and
-        $_.FullName -ne $qsvHelper
-    }
-}
-
-function Assert-QsvRuntime([string]$Root) {
-    foreach ($required in @("bin\64bit\obs-qsv-test.exe", "core\obs-qsv11\obs-qsv11.dll")) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Root $required) -PathType Leaf)) {
-            throw "Package is missing a required Intel Quick Sync runtime file: $required"
-        }
+        $_.FullName -notin $probePaths
     }
 }
 
@@ -57,6 +48,7 @@ function Remove-TestDirectory([string]$Path) {
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
 . (Join-Path $PSScriptRoot "obs-hooks.ps1")
+. (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Distribution Verification ===" -ForegroundColor Cyan
 Write-Host "Version: $Version"
@@ -153,7 +145,7 @@ if ($NoInstall) {
     foreach ($hook in $ObsHooks.Files) {
         Assert-ObsHookFile -Path (Join-Path $hookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
     }
-    Assert-QsvRuntime $stage
+    Assert-EncoderRuntime $stage
     $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
         $_.Name -in @("obs64.exe", "obs32.exe") -or
         $_.Extension -in @(".pdb", ".log", ".dmp")
@@ -256,7 +248,7 @@ if (-not $InstallerOnly) {
         }
         Write-Host "[PASS] Zero .pdb debug symbols present in package" -ForegroundColor Green
 
-        Assert-QsvRuntime $testPortable
+        Assert-EncoderRuntime $testPortable
         $testBins = @(Get-PackagedTestExecutables $testPortable)
         if ($testBins.Count -gt 0) {
             throw "Found test executables in portable package: $($testBins.Name -join ', ')"
@@ -365,7 +357,7 @@ try {
     }
     Write-Host "[PASS] Zero .pdb debug symbols in installed files" -ForegroundColor Green
 
-    Assert-QsvRuntime $testInstall
+    Assert-EncoderRuntime $testInstall
     $instTestBins = @(Get-PackagedTestExecutables $testInstall)
     if ($instTestBins.Count -gt 0) {
         throw "Found test executables in installed files: $($instTestBins.Name -join ', ')"

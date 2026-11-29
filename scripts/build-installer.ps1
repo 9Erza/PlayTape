@@ -20,6 +20,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
+. (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Installer Compilation ===" -ForegroundColor Cyan
 Write-Host "Repository: $repoRoot"
@@ -71,13 +72,13 @@ if ($Version -ne $stagedVersion) {
 }
 foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
                         "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
-                        "bin\64bit\obs-qsv-test.exe", "core\obs-qsv11\obs-qsv11.dll",
                         "core\playtape-core\playtape-core.dll",
                         "core\win-capture\win-capture.dll")) {
     if (-not (Test-Path -LiteralPath (Join-Path $absStaging $required))) {
         throw "Installed package staging is missing a required file: $required"
     }
 }
+Assert-EncoderRuntime $absStaging
 foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
     if (Test-Path -LiteralPath (Join-Path $absStaging $developerItem)) {
         throw "Installed package staging contains a portable item: $developerItem"
