@@ -2,9 +2,9 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** `21f5ee0e1` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12)
-**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **147,87 MB**, SHA-256 `77a5f39533e3aba394366a80af043485fbe34280193bdf98faff3f2fe1824695`
-**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `21f5ee0e1`), SHA-256 `9d0061e8442834e7e82e673dac552db5684acd436456f0971823c0cc4889ddfa`
+**Kandydat:** `b86023ad5` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12)
+**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **147,96 MB**, SHA-256 `350a893719c63c22cdd3a7a926f56f3ef524ee5401081945054c7a33d09e529d`
+**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `b86023ad5`), SHA-256 `fbe04b029bc495fe62c1b5d1d711150a554224b9c78d9d5b2c5ea611d03c643a`
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
@@ -18,7 +18,8 @@ Staging instalatora (`dist/staging`) zawiera wyłącznie pliki potrzebne do uruc
 - Qt 6 Core/Gui/Widgets/Multimedia/MultimediaWidgets/Network/Svg/Xml,
 - `bin/64bit/tls/qschannelbackend.dll` (HTTPS),
 - podpisane hooki OBS 33.0.1 w `core/win-capture/data`,
-- `LICENSE`, `AUTHORS`, README.
+- `LICENSE`, `AUTHORS`, `THIRD_PARTY_NOTICES.md`, `README.md`,
+- `licenses/obs-deps/`, `licenses/qt6/`, `licenses/cef/` (teksty licencji zależności).
 
 **Nie może zawierać:** `obs64.exe`/`obs32.exe` (launcher OBS), `config/`, `portable_mode.txt`,
 `PlayTape.bat`, `*.pdb`, `*-test.exe`, logów ani zrzutów. Guardy są w
@@ -39,9 +40,9 @@ Staging instalatora (`dist/staging`) zawiera wyłącznie pliki potrzebne do uruc
 | libdatachannel / librist / SRT / mbedTLS i pozostałe DLL | sprawdzić w `.deps` dla dokładnego builda | Dołączyć teksty/noty każdej biblioteki obecnej w stagingu. |
 | Hooki OBS | GPL-2.0-or-later | Te same źródła OBS 33.0.1; zachować podpisy i atrybucję. |
 
-> **Blocker przed publikacją:** staging zawiera dziś `LICENSE` i `AUTHORS`, ale nie ma
-> `THIRD_PARTY_NOTICES.md` ani tekstów licencji Qt/FFmpeg/CEF/pozostałych DLL. Trzeba je dodać
-> do stagingu i sprawdzić, że każdy plik DLL z paczki ma odpowiadający wpis.
+> **Stan licencji:** staging zawiera `LICENSE`, `AUTHORS`, `THIRD_PARTY_NOTICES.md` oraz teksty
+> licencji z `.deps` (obs-deps, Qt6, CEF). `verify-package.ps1` wymaga tych elementów. Przed
+> publikacją właściciel powinien potwierdzić tabelę z dokładnym składem DLL w paczce.
 
 ## 3. Odpowiadające źródła - decyzja właściciela
 
@@ -103,16 +104,24 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 
 | Obszar | Stan | Następne działanie |
 |---|---|---|
-| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (build, staging, statyczna weryfikacja, 8 guardów; Qt Multimedia dołączone) | pełna instalacja na czystym Windows 11 x64 w VM |
+| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (build, staging, statyczna weryfikacja, 8 guardów; Qt Multimedia dołączone; teksty licencji w paczce) | pełna instalacja na czystym Windows 11 x64 w VM |
 | REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
 | REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS w VM; anti-cheat tylko z uprawnionym testerem |
-| REL-01 źródła | materiał przygotowany | decyzja właściciela o publicznym repo/punkcie źródeł |
+| REL-01 źródła | archiwum + manifest + SHA-256 z commita `b86023ad5` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
 | REL-02 podpis | instrukcja przygotowana | certyfikat/tożsamość wydawcy |
-| REL-13 publikacja | notatki PL/EN przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |
+| REL-13 publikacja | notatki PL/EN i checklista odbioru przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |
 
-**Znaleziony blocker w trakcie odbioru:** świeży build nie zawierał `Qt6Multimedia.dll` wymaganego przez `playtape-core.dll`; CMake teraz kopiuje Qt Multimedia/MultimediaWidgets do `bin/64bit`, a weryfikator tego pilnuje.
+**Checklista odbioru:** [ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md) -
+środowisko, kroki, dowody i arkusz wyników dla czystego Windows 11 x64.
 
-**GO/NO-GO:** obecnie **NO-GO na publikację** - brak odbioru instalatora na czystym Windows,
-brak podpisu i brak publicznego dostępu do odpowiadających źródeł. Kod i materiały są gotowe;
-publiczny tag/release wymaga decyzji właściciela.
+**Znalezione i naprawione w trakcie odbioru:** świeży build nie zawierał `Qt6Multimedia.dll`
+wymaganego przez `playtape-core.dll` (CMake kopiuje teraz Qt Multimedia/MultimediaWidgets,
+a weryfikator tego pilnuje); staging nie zawierał tekstów licencji zależności (teraz
+`THIRD_PARTY_NOTICES.md` + `licenses/obs-deps`, `licenses/qt6`, `licenses/cef`, sprawdzane
+przez `verify-package.ps1`).
+
+**GO/NO-GO:** **NO-GO na publikację** - brak odbioru instalatora na czystym Windows, brak
+podpisu i brak publicznego dostępu do odpowiadających źródeł. Sam kandydat jest **gotowy do
+odbioru** (build, staging, instalator, źródła i materiały). Publiczny tag/release wymaga
+decyzji właściciela; po wykonaniu checklisty i zamknięciu REL-01/REL-02 można wydać decyzję GO.

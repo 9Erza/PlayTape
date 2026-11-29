@@ -1,0 +1,141 @@
+# PlayTape 0.20.0-alpha.1 - checklista odbioru na czystym Windows
+
+**Przeznaczenie:** odbiór instalatora przez właściciela lub upoważnionego testera.
+**Kandydat:** `b86023ad5` (gałąź `agent/alpha-candidate`).
+**Wersja:** `0.20.0-alpha.1`, Windows 11 x64.
+
+| Artefakt | Plik | Rozmiar | SHA-256 |
+|---|---|---|---|
+| Instalator | `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | 147,96 MB | `350a893719c63c22cdd3a7a926f56f3ef524ee5401081945054c7a33d09e529d` |
+| Źródła | `PlayTape-0.20.0-alpha.1-sources.zip` | 36,15 MB | `fbe04b029bc495fe62c1b5d1d711150a554224b9c78d9d5b2c5ea611d03c643a` |
+
+Wynik każdego punktu zapisz jako **PASS**, **FAIL** albo **NOT TESTED**, z datą, systemem,
+ścieżką logu/zrzutu i krótkim opisem. Nie wpisuj PASS bez wykonania kroku.
+
+## 0. Środowisko i bezpieczeństwo
+
+- [ ] Czysty Windows 11 x64 w VM lub dedykowanym stanowisku, zwykłe konto (nie administrator
+      dnia codziennego), bez OBS Studio, bez FFmpeg w `PATH`, bez wcześniejszego PlayTape.
+      Zapisz wersję systemu (`winver`), GPU, sterownik i skalowanie (100% / 125%).
+- [ ] Nie uruchamiaj instalatora na profilu właściciela i nie testuj CS2, Steam, GSI ani
+      anti-cheatu. Gra do testu: inna niż CS2, na izolowanym stanowisku.
+- [ ] Zrób snapshot VM przed instalacją, żeby powtórzyć test upgrade'u z tego samego stanu.
+- [ ] Skopiuj na VM: kandydata, `0.19.0-m12` (test upgrade'u), archiwum źródeł i sumy SHA-256.
+      Nie pobieraj artefaktów z nieistniejącego jeszcze publicznego linku.
+
+## 1. Weryfikacja plików przed instalacją
+
+```powershell
+Get-FileHash .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
+Get-FileHash .\PlayTape-0.20.0-alpha.1-sources.zip -Algorithm SHA256
+(Get-Item .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe).VersionInfo |
+  Format-List ProductName,ProductVersion,FileVersion
+Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
+  Format-List Status,StatusMessage,SignerCertificate
+```
+
+- [ ] SHA-256 instalatora i źródeł zgadzają się z tabelą powyżej.
+- [ ] `ProductName` = `PlayTape`, `ProductVersion` = `0.20.0-alpha.1`.
+- [ ] Podpis: **NOT TESTED** do decyzji o certyfikacie (REL-02). Po podpisaniu sprawdź
+      `Status = Valid`, nazwę wydawcy i timestamp; dopiero wtedy przelicz SHA-256.
+
+## 2. Instalacja i pierwszy start
+
+- [ ] Uruchom instalator, zainstaluj dla bieżącego użytkownika, standardowa lokalizacja.
+      Zapisz ekran powitalny, katalog instalacji i czas instalacji.
+- [ ] Uruchom `PlayTape.exe` z menu Start (nie z katalogu buildu).
+- [ ] Kreator po polsku: wybierz folder nagrań z polskimi znakami, np.
+      `C:\Users\<konto>\Videos\Nagrania ąćęłńóśźż`, ustaw jakość i długość bufora, zakończ.
+- [ ] Kreator po angielsku: powtórz na świeżym profilu (nowe konto Windows albo snapshot).
+- [ ] Wybierz jako folder plik (np. `C:\Windows\notepad.exe`) - kreator ma pokazać czytelny
+      błąd i pozwolić wybrać ponownie, bez kończenia z wadliwą konfiguracją.
+- [ ] Wybierz folder bez prawa zapisu (np. `C:\Windows\System32\config`) - jw.
+- [ ] Po zakończeniu kreatora ekran Przechwytywanie pokazuje wybrany folder i stan bufora.
+- [ ] Zamknij i uruchom ponownie - folder, jakość i długość bufora są zapamiętane.
+- [ ] Sprawdź w ustawieniach OBS/PlayTape, że ścieżka wyjściowa silnika = wybrany folder.
+
+## 3. Okno, zasobnik, autostart
+
+- [ ] Przeciągnij okno za pasek tytułu i za wolną część nagłówka; sprawdź przyciski
+      minimalizuj / maksymalizuj / przywróć / zamknij.
+- [ ] Maksymalizacja względem paska zadań i przywrócenie; powtórz przy 100% i 125% skalowania.
+- [ ] Zamknij do zasobnika i przywróć okno z ikony; sprawdź menu zasobnika.
+- [ ] Włącz autostart (opt-in), wyloguj się i zaloguj ponownie - aplikacja startuje, ale nie
+      wymusza okna na wierzchu. Wyłącz autostart - wpis znika.
+- [ ] Sprawdź, że ukryte okno nie zużywa CPU w tle (Menedżer zadań, 1 minuta).
+
+## 4. Nagranie, powtórka, biblioteka
+
+- [ ] Dodaj kontrolne źródło obrazu i dźwięku (np. okno testowe + mp3) albo użyj monitora.
+- [ ] Nagraj ręcznie 10-20 s; plik pojawia się w wybranym folderze i w bibliotece.
+- [ ] Ustaw bufor powtórki, zagraj 30 s, zapisz powtórkę skrótem; klip trafia do folderu
+      i biblioteki, ma dźwięk i obraz.
+- [ ] Odtwórz klip w PlayTape; sprawdź seek, pauzę i koniec.
+- [ ] Zamknij i uruchom aplikację ponownie - biblioteka nadal pokazuje oba klipy.
+- [ ] Na **innej niż CS2** grze (izolowane stanowisko/upoważniony tester) powtórz nagranie
+      ręczne i powtórkę; zapisz grę, ustawienia graficzne i wynik. Do czasu wykonania: **NOT TESTED**.
+
+## 5. Przycinanie i eksport 10/50 MB
+
+- [ ] Otwórz klip, ustaw początek i koniec, zapisz osobny MP4.
+- [ ] Odtwórz wynik w zewnętrznym odtwarzaczu (np. VLC/Windows Media Player), sprawdź obraz
+      i synchronizację dźwięku.
+- [ ] Wyeksportuj z presetem 10 MB; zmierz rozmiar pliku - musi być ≤ 10 MB (10 000 000 B
+      albo limit pokazany w UI - zapisz, który).
+- [ ] Wyeksportuj z presetem 50 MB; zmierz rozmiar - musi być ≤ 50 MB.
+- [ ] Wymuś przekroczenie limitu (długi klip + 1 MB) - komunikat pokazuje wynik, limit
+      i nadwyżkę, a poprzedni plik docelowy i oryginał pozostają nietknięte.
+- [ ] Anuluj eksport w trakcie - brak pliku tymczasowego i brak fałszywego sukcesu.
+- [ ] Niedostępny folder docelowy (np. odłączony dysk) - czytelny błąd, oryginał dostępny.
+- [ ] Brak miejsca na dysku (VM z małym dyskiem) - czytelny błąd, brak uszkodzonego wyniku.
+- [ ] Utrata źródła w trakcie nagrania - aplikacja nie zawiesza się i pokazuje stan.
+
+## 6. Upgrade i deinstalacja
+
+- [ ] Na snapshocie zainstaluj `PlayTape-Setup-0.19.0-m12-win-x64.exe`, utwórz nagranie,
+      ustaw własny folder i eksport.
+- [ ] Zainstaluj kandydata `0.20.0-alpha.1` na wierzch; sprawdź, że nagrania, ustawienia,
+      folder eksportu i skróty zostały.
+- [ ] Odinstaluj przez Ustawienia Windows → Aplikacje. Aplikacja i skróty znikają.
+- [ ] Nagrania, eksporty i pliki użytkownika poza katalogiem PlayTape pozostają czytelne.
+- [ ] Deinstalator nie dotyka katalogów Steam/CS2 ani plików GSI (sprawdź fikcyjne pliki-kontrolki
+      w katalogu tymczasowym; bez uruchamiania gry).
+- [ ] W osobnym środowisku sprawdź współistnienie z zainstalowanym OBS Studio (bez konfliktu
+      skrótów, profili i hooków). Do czasu wykonania: **NOT TESTED**.
+
+## 7. Pobranie, źródła i zaufanie (po decyzji właściciela)
+
+- [ ] Link do wydania i instalatora działa w sesji bez logowania.
+- [ ] Archiwum odpowiadających źródeł jest dostępne bez logowania, a jego SHA-256 i commit
+      zgadzają się z `ALPHA_RELEASE_MATERIALS.md`.
+- [ ] Podpisany instalator i `PlayTape.exe` mają oczekiwanego wydawcę; SHA-256 policzony
+      po podpisaniu zgadza się z pobranym plikiem.
+- [ ] README i notatki PL/EN linkują wyłącznie do istniejących plików i opisują faktyczny
+      zakres alfy. Do czasu publikacji: **NOT TESTED**.
+
+## 8. Arkusz wyników
+
+| Obszar | Wynik | Data | System / GPU | Dowód (log, zrzut, plik) |
+|---|---|---|---|---|
+| Weryfikacja SHA i metadanych |  |  |  |  |
+| Instalacja + kreator PL |  |  |  |  |
+| Instalacja + kreator EN |  |  |  |  |
+| Folder Unicode / błędne foldery |  |  |  |  |
+| Okno, zasobnik, autostart |  |  |  |  |
+| Nagranie ręczne i powtórka |  |  |  |  |
+| Biblioteka po restarcie |  |  |  |  |
+| Eksport 10 MB / 50 MB |  |  |  |  |
+| Odtwarzanie zewnętrzne |  |  |  |  |
+| Anulowanie / błąd / brak miejsca |  |  |  |  |
+| Upgrade z 0.19.0-m12 |  |  |  |  |
+| Deinstalacja i dane użytkownika |  |  |  |  |
+| Współistnienie z OBS |  |  |  |  |
+| Gra inna niż CS2 |  |  |  |  |
+| Podpis i pobranie publiczne |  |  |  |  |
+
+**Logi:** Ustawienia → Diagnostyka → „Otwórz katalog logów”; do zgłoszenia dołącz wersję,
+system, GPU i ostatni log. Nie dołączaj nagrań ani danych osobowych.
+
+**Rekomendacja po wypełnieniu:** GO tylko wtedy, gdy wszystkie punkty obowiązkowe mają PASS
+(albo właściciel świadomie zaakceptuje wyjątek jako znane ograniczenie). Każdy FAIL w instalacji,
+starcie, nagraniu, eksporcie, deinstalacji lub dostępie do źródeł wstrzymuje publikację.
