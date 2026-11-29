@@ -773,6 +773,39 @@ int main(int argc, char *argv[])
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 
+	if (app.arguments().contains("--clip-library-only")) {
+		run_clip_library_tests();
+		const int failures = playtape::tests::pt_failures();
+		std::cout << "Clip library tests: " << failures << " failures" << std::endl;
+		return failures == 0 ? 0 : 1;
+	}
+
+	if (app.arguments().contains("--window-frame-only")) {
+		using namespace playtape::frontend;
+		auto *header = new QWidget;
+		PlayTapeMainWindow window(header);
+		window.set_custom_frame(true);
+		PT_CHECK(window.contentsMargins() == QMargins(1, 1, 1, 1));
+		QLabel title("Clips", header);
+		title.setGeometry(12, 12, 80, 28);
+		QPushButton action("Save", header);
+		action.setGeometry(200, 12, 80, 28);
+		window.show();
+		PT_CHECK(is_workspace_caption_point(header, QPoint(20, 20)));
+		PT_CHECK(is_workspace_caption_point(header, QPoint(120, 20)));
+		PT_CHECK(!is_workspace_caption_point(header, QPoint(220, 20)));
+		PT_CHECK(!is_workspace_caption_point(header, QPoint(-1, 20)));
+		window.showMaximized();
+		PT_CHECK(window.contentsMargins().isNull());
+		window.showNormal();
+		PT_CHECK(window.contentsMargins() == QMargins(1, 1, 1, 1));
+		window.set_custom_frame(false);
+		PT_CHECK(window.contentsMargins().isNull());
+		const int failures = playtape::tests::pt_failures();
+		std::cout << "Window frame tests: " << failures << " failures" << std::endl;
+		return failures == 0 ? 0 : 1;
+	}
+
 	// Isolated player benchmark. Generates local H.264/AV1 clips; no app/capture.
 	if (app.arguments().contains("--video-benchmark")) {
 		run_video_benchmark();

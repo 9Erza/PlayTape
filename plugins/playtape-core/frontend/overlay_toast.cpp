@@ -66,19 +66,19 @@ QWidget *OverlayToast::current()
 	return s_toast;
 }
 
-void OverlayToast::show_message(const QString &text)
+void OverlayToast::show_message(const QString &text, QScreen *screen)
 {
 	if (!s_toast) {
 		s_toast = new OverlayToast();
 	}
-	s_toast->present(text);
+	s_toast->present(text, screen);
 }
 
-void OverlayToast::present(const QString &text)
+void OverlayToast::present(const QString &text, QScreen *screen)
 {
 	m_label->setText(text);
 	adjustSize();
-	place_on_game_screen();
+	place_on_screen(screen);
 	m_fade->stop();
 	setWindowOpacity(1.0);
 	show();
@@ -86,12 +86,11 @@ void OverlayToast::present(const QString &text)
 	m_hide_timer->start(kVisibleMs);
 }
 
-void OverlayToast::place_on_game_screen()
+void OverlayToast::place_on_screen(QScreen *screen)
 {
-	QScreen *screen = QGuiApplication::primaryScreen();
 #ifdef _WIN32
 	// The game is the foreground window: use its monitor.
-	if (HWND fg = GetForegroundWindow()) {
+	if (HWND fg = screen ? nullptr : GetForegroundWindow()) {
 		RECT r{};
 		if (GetWindowRect(fg, &r)) {
 			const QPoint center((r.left + r.right) / 2, (r.top + r.bottom) / 2);
@@ -108,6 +107,9 @@ void OverlayToast::place_on_game_screen()
 		}
 	}
 #endif
+	if (!screen) {
+		screen = QGuiApplication::primaryScreen();
+	}
 	if (!screen) {
 		return;
 	}

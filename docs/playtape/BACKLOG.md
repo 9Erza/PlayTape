@@ -1044,6 +1044,12 @@ P1 · start Windows, Classic i zasobnik
 - **NOT TESTED:** rzeczywista aplikacja, GPU właściciela, AV1 10-bit/HDR, zmiana GPU/sterownika
   w trakcie sesji i zużycie CPU w grze.
 
+### WIN-07 · Przeciąganie i krawędź głównego okna
+
+Zwracaj natywne trafienie w pasek tytułu dla etykiet i pustej części nagłówka.
+Przyciski pozostają klikalne. Zachowaj zmianę rozmiaru przy krawędziach, widoczny
+obrys po przywróceniu i maksymalizację w obszarze roboczym monitora.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
