@@ -165,6 +165,11 @@ void finish(const std::shared_ptr<TourState> &state)
 			++state->saved;
 		}
 	}
+	if (auto *scene_menu = state->workspace->findChild<QMenu *>("PlayTapeStudioSceneMenu")) {
+		scene_menu->ensurePolished();
+		scene_menu->resize(scene_menu->sizeHint());
+		state->saved += scene_menu->grab().save(QDir(state->out_dir).filePath("menu_studio_scenes.png"), "PNG") ? 1 : 0;
+	}
 	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
 	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2");
 	if (QWidget *toast = OverlayToast::current()) {
