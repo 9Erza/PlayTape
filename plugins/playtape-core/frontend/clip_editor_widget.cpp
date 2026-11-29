@@ -24,11 +24,8 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QMessageBox>
-#include <QProcess>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
 #include <algorithm>
+#include <cmath>
 
 namespace playtape::frontend {
 
@@ -556,74 +553,29 @@ void ClipEditorWidget::showEvent(QShowEvent *)
 	setFocus();
 }
 
-void ClipEditorWidget::probe_media_info(const QString &file_path)
+void ClipEditorWidget::update_media_badge_from_player()
 {
-	QString ffprobe_bin = core::ClipExportService::find_ffprobe_executable();
-	if (ffprobe_bin.isEmpty() || !QFileInfo::exists(file_path)) {
-		m_meta_badge->setText("MP4");
+	if (!m_native_player) {
 		return;
 	}
 
-	QProcess proc;
-	QStringList args;
-	args << "-v" << "quiet" << "-print_format" << "json" << "-show_format" << "-show_streams" << file_path;
-	proc.start(ffprobe_bin, args);
-	if (!proc.waitForFinished(2000)) {
-		m_meta_badge->setText("MP4");
-		return;
-	}
-
-	QByteArray out = proc.readAllStandardOutput();
-	QJsonDocument doc = QJsonDocument::fromJson(out);
-	if (doc.isNull() || !doc.isObject()) {
-		m_meta_badge->setText("MP4");
-		return;
-	}
-
-	QJsonObject root = doc.object();
-	QJsonArray streams = root["streams"].toArray();
-
-	int width = 0;
-	int height = 0;
-	QString vcodec;
-	QString fps = "60";
-	int audio_tracks = 0;
-
-	for (const auto &val : streams) {
-		QJsonObject s = val.toObject();
-		QString type = s["codec_type"].toString();
-		if (type == "video" && width == 0) {
-			width = s["width"].toInt();
-			height = s["height"].toInt();
-			vcodec = s["codec_name"].toString().toUpper();
-			QString r_fps = s["r_frame_rate"].toString();
-			if (r_fps.contains('/')) {
-				QStringList parts = r_fps.split('/');
-				double n = parts[0].toDouble();
-				double d = parts[1].toDouble();
-				if (d > 0) {
-					fps = QString::number(std::round(n / d));
-					if (n > 0) {
-						m_frame_ms = std::max<qint64>(1, static_cast<qint64>(std::round(1000.0 * d / n)));
-					}
-				}
-			}
-		} else if (type == "audio") {
-			audio_tracks++;
-		}
-	}
-
-	double dur_sec = root["format"].toObject()["duration"].toString().toDouble();
-	if (dur_sec > 0 && m_duration_ms == 0) {
-		m_duration_ms = static_cast<qint64>(dur_sec * 1000.0);
+	// NativeVideoPlayer already opened the file; reuse its decoded stream
+	// metadata instead of spawning a blocking ffprobe process on every open.
+	const int width = m_native_player->video_width();
+	const int height = m_native_player->video_height();
+	const double fps = m_native_player->fps();
+	const QString vcodec = m_native_player->codec_name();
+	if (fps > 0.0) {
+		m_frame_ms = std::max<qint64>(1, static_cast<qint64>(std::llround(1000.0 / fps)));
 	}
 
 	QString badge_str = QString("%1x%2 • %3 FPS • %4")
 		.arg(width > 0 ? width : 1920)
 		.arg(height > 0 ? height : 1080)
-		.arg(fps)
+		.arg(QString::number(std::llround(fps > 0.0 ? fps : 60.0)))
 		.arg(vcodec.isEmpty() ? "H264" : vcodec);
 
+	const int audio_tracks = m_native_player->audio_track_count();
 	if (audio_tracks > 1) {
 		badge_str += QString(tr_text("PlayTape.Editor.AudioTracksBadge", " • %1 ścieżki audio")).arg(audio_tracks);
 	}
@@ -641,8 +593,6 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 	m_title_label->show();
 	m_title_label->setToolTip(fi.fileName());
 
-	probe_media_info(file_path);
-
 	bool loaded = m_native_player->load(file_path);
 	m_native_player->set_volume(static_cast<float>(m_volume_slider->value()) / 100.0f);
 
@@ -655,6 +605,7 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 	m_preview_stack->setCurrentWidget(m_native_player);
 	const qint64 dur = m_native_player->duration();
 	m_duration_ms = dur;
+	update_media_badge_from_player();
 	if (dur <= 0) {
 		update_controls();
 		return;

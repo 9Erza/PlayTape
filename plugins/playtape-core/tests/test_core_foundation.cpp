@@ -185,6 +185,7 @@ static void run_video_player_checks()
 	PT_CHECK(player.has_video());
 	PT_CHECK(player.video_width() == 320);
 	PT_CHECK(player.video_height() == 180);
+	PT_CHECK(player.audio_track_count() == 0);
 	PT_CHECK(player.duration() >= 1800 && player.duration() <= 2200);
 
 	player.play();

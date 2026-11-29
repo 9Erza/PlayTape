@@ -254,3 +254,4 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Wlasciwosci i Filtry: tlo, pola, listy, przewijanie i przyciski sa w stylu PlayTape; Tab/Enter/Esc dzialaja. Powtorz w Classic.
 - [ ] Odtwarzacz: klip 4K 120/240 fps odtwarza sie w czasie rzeczywistym (nie w slow motion), seek nie blokuje UI, CPU/GPU bez dlugich skokow.
 - [ ] Edytor: generowanie paska klatek nie zamraza odtwarzania; otwarcie odtwarzacza nie uruchamia miniatur biblioteki w tle.
+- [ ] Edytor: otwarcie klipu nie zamraza UI na 1-2 s; badge szerokosci/FPS/kodeka/audio jest poprawny.

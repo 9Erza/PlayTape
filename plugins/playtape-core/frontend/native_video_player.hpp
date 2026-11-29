@@ -42,6 +42,7 @@ public:
 	qint64 duration() const { return m_duration_ms; }
 	bool has_video() const { return m_video_stream_idx >= 0; }
 	bool has_audio() const { return m_audio_stream_idx >= 0; }
+	int audio_track_count() const { return m_audio_track_count; }
 
 	int video_width() const { return m_width; }
 	int video_height() const { return m_height; }
@@ -96,6 +97,7 @@ private:
 
 	int m_video_stream_idx = -1;
 	int m_audio_stream_idx = -1;
+	int m_audio_track_count = 0;
 
 	AVFrame *m_raw_frame = nullptr;
 	AVFrame *m_audio_frame = nullptr;

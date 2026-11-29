@@ -85,6 +85,7 @@ void NativeVideoPlayer::free_ffmpeg_resources()
 
 	m_video_stream_idx = -1;
 	m_audio_stream_idx = -1;
+	m_audio_track_count = 0;
 	m_width = 0;
 	m_height = 0;
 	m_fps = 60.0;
@@ -163,6 +164,15 @@ bool NativeVideoPlayer::load(const QString &file_path)
 		m_duration_ms = (m_fmt_ctx->duration * 1000) / AV_TIME_BASE;
 	} else {
 		m_duration_ms = 0;
+	}
+
+	// Count audio tracks once so the editor can show its badge without a
+	// second blocking ffprobe call.
+	m_audio_track_count = 0;
+	for (unsigned i = 0; i < m_fmt_ctx->nb_streams; ++i) {
+		if (m_fmt_ctx->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
+			++m_audio_track_count;
+		}
 	}
 
 	// 1. Locate video stream

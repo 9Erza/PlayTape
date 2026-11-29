@@ -141,7 +141,9 @@ Zakres dopisany do tego samego PR, bez uruchamiania aplikacji:
   bez bufora 4K i bez `QImage::copy()` na każdą klatkę. Seek w trakcie odtwarzania
   przestawia zegar, a dekoder nie gubi się przy 30 fps.
 - **Biblioteka i edytor.** Otwarcie odtwarzacza wstrzymuje `ClipPreviewCache` (miniatury
-  nie konkurują o CPU), a ffmpeg generujący pasek klatek dostał `-threads 1`.
+  nie konkurują o CPU), a ffmpeg generujący pasek klatek dostał `-threads 1`. Edytor nie
+  uruchamia już blokującego `ffprobe` (do 2 s) przy każdym otwarciu klipu: badge szerokości,
+  FPS, kodeka i liczby ścieżek audio korzysta z metadanych `NativeVideoPlayer`.
 
 Weryfikacja po tych zmianach (bez uruchamiania PlayTape):
 
