@@ -49,7 +49,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 
-| P1 | PLAY-01 | Synchronizacja odtwarzacza. Test syntetycznych klipów przeszedł. Odbiór aplikacji pozostaje otwarty. |
+- **PLAY-01 (P1)** — synchronizacja odtwarzacza. Test syntetycznych klipów przeszedł. Odbiór aplikacji pozostaje otwarty.
 
 ## Next up (kolejność dla agenta, 2026-11-28)
 
