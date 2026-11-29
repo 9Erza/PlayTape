@@ -13,6 +13,10 @@ zachowanie wszystkich akcji, klawiatury i PL/EN przy 1280×720 oraz 125% Qt.
 
 Wynik implementacji:
 
+- Minimalna szerokość `StudioView` spadła z 1355 px do wartości mieszczącej się
+  w obszarze treści 1040 px przy oknie 1280×720 (240 px nawigacji + marginesy).
+- Mikser, pasek scen i karta pustego stanu zostały skrócone (ikony z tooltipami,
+  procenty zamiast dB w etykiecie, krótsze opisy), więc nic nie wypycha panelu poza okno.
 - Szybkie akcje mają krótkie etykiety (`+ Gra`, `+ Okno`, `+ Ekran`, `+ Kamera`,
   `+ Obraz`, `+ Tekst`, `+ Nakładka`) i pełne opisy w tooltipie oraz nazwie dostępności.
 - Siatka akcji ma równe kolumny, odstępy 8/6 px i kompaktowe pole wewnętrzne.
@@ -52,11 +56,12 @@ Wyniki:
 | `--studio-layout-only`, `QT_SCALE_FACTOR=1.5` | **0 failures** |
 | CI `logic` na PR #115 | PASS |
 
-Tryb `--studio-layout-only` tworzy wyłącznie `StudioView`, ustawia styl, rozmiar 1280×720,
-pustą scenę i wyłączony podgląd. Nie inicjalizuje `ServiceManager`, discovery, capture,
-urządzeń audio ani okien gier. Test sprawdza, że każdy przycisk jest widoczny, ma
-niepusty tekst, politykę fokusu inną niż `NoFocus`, mieści `sizeHint` i leży w obszarze
-Studio. Sprawdza też angielski tekst „Enable preview” i emisję `preview_requested(true)`.
+Tryb `--studio-layout-only` tworzy wyłącznie `StudioView`, ustawia styl, rozmiar **1040×650**
+(obszar treści okna 1280×720), pustą scenę i wyłączony podgląd. Nie inicjalizuje
+`ServiceManager`, discovery, capture, urządzeń audio ani okien gier. Test sprawdza, że każdy
+przycisk jest widoczny, ma niepusty tekst, politykę fokusu inną niż `NoFocus`, mieści
+`sizeHint` i leży w obszarze Studio. Sprawdza też angielski tekst „Enable preview”, etykiety
+głośności miksera i emisję `preview_requested(true)`.
 
 ## 3. Czego nie zweryfikowano — NOT TESTED
 

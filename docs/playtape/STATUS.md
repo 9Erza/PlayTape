@@ -59,7 +59,10 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
 - 2026-11-29 · STUDIO-04 · [PR #115](https://github.com/9Erza/PlayTape/pull/115) · puste Studio:
   krótkie etykiety szybkich akcji z pełnymi tooltipami i nazwami dostępności, elastyczny
   przycisk podglądu bez stałej szerokości, kompaktowa siatka i ukryte akcje wybranego źródła,
-  gdy nic nie jest zaznaczone. Dodany bezpieczny tryb `test-playtape-core --studio-layout-only`
+  gdy nic nie jest zaznaczone. Minimalna szerokość Studio spadła z 1355 px do wartości
+  mieszczącej się w obszarze treści 1040 px; mikser dostał ikony z tooltipami, krótsze
+  etykiety głośności i elastyczny pasek. Dodany bezpieczny tryb
+  `test-playtape-core --studio-layout-only`
   (tylko widget, bez ServiceManager/discovery/capture). Kompilacja Windows PASS,
   `check-locale --strict` PASS, `playtape-logic` ctest PASS, layout 0 FAIL przy 100%,
   `QT_SCALE_FACTOR=1.25` i `1.5`. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI,

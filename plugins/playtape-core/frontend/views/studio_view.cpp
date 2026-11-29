@@ -61,14 +61,14 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 	auto *top_bar_layout = new QHBoxLayout(studio_top_bar);
 	top_bar_layout->setContentsMargins(0, 0, 0, 0);
-	top_bar_layout->setSpacing(8);
+	top_bar_layout->setSpacing(6);
 
 	auto *profile_lbl = new QLabel(tr_text("PlayTape.Profile.Header", "Profil:"), studio_top_bar);
 	profile_lbl->setObjectName("PlayTapeStudioProfileLabel");
 	top_bar_layout->addWidget(profile_lbl);
 
 	m_profile_combo = new QComboBox(studio_top_bar);
-	m_profile_combo->setMinimumWidth(180);
+	m_profile_combo->setMinimumWidth(150);
 	m_profile_combo->setMaximumWidth(420);
 	m_profile_combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
 	connect(m_profile_combo, &QComboBox::currentIndexChanged, this, &StudioView::profile_index_changed);
@@ -212,6 +212,8 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	);
 	m_studio_canvas_hint->setAlignment(Qt::AlignCenter);
 	m_studio_canvas_hint->setObjectName("PlayTapeStudioCanvasHint");
+	m_studio_canvas_hint->setWordWrap(true);
+	m_studio_canvas_hint->setMaximumWidth(560);
 	canvas_layout->addWidget(m_studio_canvas_hint, 0, Qt::AlignCenter);
 
 	// Dynamic Studio Preview Active HUD & Test Pattern (M4-F.2)
@@ -440,9 +442,11 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	m_sources_empty_card->setVisible(false);
 
 	// Source Management Row (Prominent Add + Actions)
-	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło do sceny"), studio_sidebar);
+	auto *add_source_btn = new QPushButton(tr_text("PlayTape.Studio.AddSource", "+ Dodaj źródło"), studio_sidebar);
+	add_source_btn->setObjectName("PlayTapeStudioAddSource");
 	add_source_btn->setProperty("class", "PlayTapePrimaryBtn");
 	add_source_btn->setMinimumHeight(32);
+	add_source_btn->setToolTip(tr_text("PlayTape.Studio.AddSourceTip", "Dodaj źródło do sceny"));
 	connect(add_source_btn, &QPushButton::clicked, this, &StudioView::show_add_source_menu);
 	side_layout->addWidget(add_source_btn);
 
@@ -472,6 +476,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	connect(m_selected_source_card, &SelectedSourceCard::properties_requested, this, &StudioView::properties_requested);
 	connect(m_selected_source_card, &SelectedSourceCard::filters_requested, this, &StudioView::filters_requested);
 	side_layout->addWidget(m_selected_source_card);
+	set_selected_source(nullptr);
 
 	studio_splitter->addWidget(studio_sidebar);
 	studio_splitter->setStretchFactor(0, 3);
@@ -563,6 +568,7 @@ void StudioView::set_selected_source(obs_sceneitem_t *item)
 {
 	if (m_selected_source_card) {
 		m_selected_source_card->set_item(item);
+		m_selected_source_card->setVisible(item != nullptr);
 	}
 
 	if (!item) {

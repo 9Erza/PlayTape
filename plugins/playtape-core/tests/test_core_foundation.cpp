@@ -131,7 +131,7 @@ static void run_studio_empty_layout_checks()
 	}
 
 	studio.setStyleSheet(playtape::frontend::get_workspace_stylesheet());
-	studio.resize(1280, 720);
+	studio.resize(1040, 650);
 	studio.set_sources_available(false);
 	studio.set_preview_enabled(false);
 	studio.show();
@@ -139,6 +139,8 @@ static void run_studio_empty_layout_checks()
 	if (studio.layout()) {
 		studio.layout()->activate();
 	}
+	PT_CHECK(studio.width() == 1040);
+	PT_CHECK(studio.height() == 650);
 
 	for (const auto &action : quick_actions) {
 		auto *button = studio.findChild<QPushButton *>(action.object_name);
@@ -175,6 +177,28 @@ static void run_studio_empty_layout_checks()
 	PT_CHECK(actions != nullptr);
 	if (actions) {
 		PT_CHECK(actions->isHidden());
+	}
+
+	auto *add_source = studio.findChild<QPushButton *>("PlayTapeStudioAddSource");
+	PT_CHECK(add_source != nullptr);
+	if (add_source) {
+		PT_CHECK(add_source->isVisible());
+		PT_CHECK(add_source->width() >= add_source->sizeHint().width());
+	}
+
+	for (const char *name : {"PlayTapeMixerGameVolume", "PlayTapeMixerMicVolume",
+				 "PlayTapeMixerSystemVolume"}) {
+		auto *volume = studio.findChild<QLabel *>(name);
+		PT_CHECK(volume != nullptr);
+		if (volume) {
+			PT_CHECK(volume->isVisible());
+			PT_CHECK(volume->width() >= volume->sizeHint().width());
+		}
+	}
+
+	const QString screenshot_path = qEnvironmentVariable("PLAYTAPE_STUDIO_SHOT");
+	if (!screenshot_path.isEmpty()) {
+		studio.grab().save(screenshot_path, "PNG");
 	}
 
 	studio.hide();
