@@ -12,6 +12,15 @@
 Wynik każdego punktu zapisz jako **PASS**, **FAIL** albo **NOT TESTED**, z datą, systemem,
 ścieżką logu/zrzutu i krótkim opisem. Nie wpisuj PASS bez wykonania kroku.
 
+## Pakiet QA po REL-14 i REL-15
+
+Instalator w dist/alpha-rel15-audit zawiera obie poprawki. Wersja pozostaje
+0.20.0-alpha.1. Weryfikacja statyczna oraz cicha instalacja i deinstalacja na fizycznym Windowsie: **PASS**. SHA-256 pliku EXE to
+561d826f3f176e84d0861f386c4e6f98a49b98d96423e9fdcc1d0e4c4c86862e.
+Instalator jest niepodpisany. Tabela na górze opisuje wcześniejszy kandydat
+d72b094ca. Przed publikacją trzeba zbudować odpowiadające źródła i ostateczny
+instalator z docelowego commita oraz zaktualizować sumy w materiałach wydania.
+
 ## Częściowy odbiór na fizycznym Windowsie
 
 2026-11-29 · Windows 11 Pro, kompilacja 26300 · konto bez podniesionych uprawnień.

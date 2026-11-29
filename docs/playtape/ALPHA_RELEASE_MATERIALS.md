@@ -124,7 +124,7 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algori
 | Obszar | Stan | Następne działanie |
 |---|---|---|
 | REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na fizycznym Windows 11 x64 |
-| REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
+| REL-10 kreator/folder | kod + testy lokalne **PASS** | standardowy start i kreator PL/EN na fizycznym Windowsie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
 | REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS na fizycznym stanowisku testowym |
 | REL-13 aktualizacje alpha | kod + testy logiczne **PASS** (wersja testowa nie twierdzi już „masz najnowszą”) | komunikat na zainstalowanym kandydacie na fizycznym stanowisku testowym |
@@ -144,7 +144,7 @@ przez `verify-package.ps1`); build wykonany tylko celem `obs-studio` nie zawiera
 uzupełnił moduły, a `build-installer.ps1` i `verify-package.ps1` teraz wymagają ich w paczce;
 `test-release-guards.ps1` ma na to osobny przypadek (9/9 PASS).
 
-**GO/NO-GO:** **NO-GO na publikację** - brak odbioru instalatora na czystym Windows, brak
+**GO/NO-GO:** **NO-GO na publikację** z powodu niepełnego odbioru na fizycznym Windowsie, braku
 podpisu i brak publicznego dostępu do odpowiadających źródeł. Sam kandydat jest **gotowy do
 odbioru** (build, staging, instalator, źródła i materiały). Publiczny tag/release wymaga
 decyzji właściciela; po wykonaniu checklisty i zamknięciu REL-01/REL-02 można wydać decyzję GO.
