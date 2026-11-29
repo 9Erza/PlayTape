@@ -54,6 +54,8 @@ QString export_failure_step(int failure_kind)
 		return tr_text("PlayTape.Editor.FailStepEncoder", "Enkoder wideo jest niedostępny.");
 	case ExportFailureKind::EmptyOutput:
 		return tr_text("PlayTape.Editor.FailStepEmpty", "Eksport nie utworzył pliku.");
+	case ExportFailureKind::SizeLimitExceeded:
+		return tr_text("PlayTape.Editor.FailStepSizeLimit", "Plik przekracza limit rozmiaru.");
 	case ExportFailureKind::ProcessError:
 	case ExportFailureKind::Unknown:
 		return tr_text("PlayTape.Editor.FailStepProcess", "Eksport nie powiódł się.");
@@ -87,6 +89,9 @@ QString export_failure_action(int failure_kind)
 	case ExportFailureKind::EncoderUnavailable:
 		return tr_text("PlayTape.Editor.FailActionEncoder",
 			       "Kliknij „Spróbuj ponownie” — użyjemy enkodera programowego.");
+	case ExportFailureKind::SizeLimitExceeded:
+		return tr_text("PlayTape.Editor.FailActionSizeLimit",
+			       "Skróć klip (IN/OUT) lub wybierz większy limit.");
 	case ExportFailureKind::EmptyOutput:
 	case ExportFailureKind::ProcessError:
 	case ExportFailureKind::Unknown:
@@ -969,6 +974,7 @@ void ClipEditorWidget::on_export_clicked()
 		opts.audio_bitrate_kbps = plan.audio_kbps;
 		opts.max_height = plan.max_height;
 		opts.cap_bitrate = true;
+		opts.max_output_bytes = limit;
 	} else {
 		opts.mode = core::ClipExportMode::PreciseAV1;
 	}

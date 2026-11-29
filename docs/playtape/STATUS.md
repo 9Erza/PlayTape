@@ -104,6 +104,13 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   w rodzicu, pusty wybór, zachowanie poprzedniej wartości; --studio-layout-only PASS, locale OK.
   Błąd zapisu profilu i pełny odbiór na czystym Windows: **NOT TESTED**.
 >>>>>>> agent/rel-10-wizard-folder
+- 2026-11-29  REL-11  [PR #144](https://github.com/9Erza/PlayTape/pull/144)  preset 10/50 MB sprawdza
+  rzeczywisty rozmiar gotowego pliku tymczasowego przed podmianą wyniku. Przekroczenie limitu kończy
+  eksport błędem z liczbami (MB wyniku, limitu i nadwyżki), czyści własny plik tymczasowy i zostawia
+  poprzedni wynik oraz oryginał. Testy logiczne (równy limit, +1 bajt, pusty plik) i realny eksport
+  syntetycznego klipu (limit 1 KB odrzucony, 10 MB przyjęty); pełny test PASS, locale OK.
+  Odbiór na zainstalowanej aplikacji i fizyczne 10/50 MB: **NOT TESTED**.
+>>>>>>> agent/rel-11-export-size-limit
 
 - 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
   Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki
