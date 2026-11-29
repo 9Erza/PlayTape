@@ -85,8 +85,10 @@ void OBSBasic::CreateInteractionWindow(obs_source_t *source)
 
 static void ApplyPlayTapeSourceDialogStyle(QWidget *window, QDialog *dialog)
 {
+	// Apply the PlayTape theme even in Classic mode. The dialogs used to keep
+	// the stock OBS look whenever the PlayTape workspace was hidden.
 	auto *workspace = window->findChild<QWidget *>(QStringLiteral("PlayTapeWorkspace"));
-	if (workspace && !workspace->isHidden()) {
+	if (workspace) {
 		QMetaObject::invokeMethod(workspace, "style_source_dialog", Qt::DirectConnection, Q_ARG(QDialog *, dialog));
 	}
 }

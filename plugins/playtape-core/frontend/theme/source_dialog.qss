@@ -1,15 +1,66 @@
+/* PlayTape theme for the OBS source dialogs (Properties / Filters).
+   The dialog itself only covered the outer frame before; the OBS properties
+   view kept painting its own #1D1F26 viewport and stock OBS inputs, which is
+   why the windows still read as "OBS". Everything below is scoped to the two
+   dialogs so plugin-provided property widgets keep working. */
+
 QDialog#OBSBasicProperties,
 QDialog#OBSBasicFilters {
     background-color: @canvas@;
     color: @text@;
 }
 
+/* OBSPropertiesView is a QScrollArea; its viewport uses the OBS palette base. */
+QDialog#OBSBasicProperties QAbstractScrollArea,
+QDialog#OBSBasicFilters QAbstractScrollArea,
+QDialog#OBSBasicProperties QAbstractScrollArea > QWidget,
+QDialog#OBSBasicFilters QAbstractScrollArea > QWidget,
+QDialog#OBSBasicProperties QScrollArea > QWidget > QWidget,
+QDialog#OBSBasicFilters QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+    border: none;
+}
+
+QDialog#OBSBasicProperties QFrame,
+QDialog#OBSBasicFilters QFrame,
+QDialog#OBSBasicProperties QSplitter,
+QDialog#OBSBasicFilters QSplitter {
+    background-color: transparent;
+}
+
+QDialog#OBSBasicProperties QSplitter::handle,
+QDialog#OBSBasicFilters QSplitter::handle {
+    background-color: @stroke@;
+}
+
 QDialog#OBSBasicProperties QLabel,
 QDialog#OBSBasicFilters QLabel,
-QDialog#OBSBasicFilters QGroupBox {
+QDialog#OBSBasicFilters QGroupBox,
+QDialog#OBSBasicProperties QGroupBox {
     color: @text@;
 }
 
+QDialog#OBSBasicProperties QGroupBox,
+QDialog#OBSBasicFilters QGroupBox {
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    margin-top: 14px;
+    padding: 10px 8px 8px 8px;
+    font-weight: 600;
+}
+
+QDialog#OBSBasicProperties QGroupBox::title,
+QDialog#OBSBasicFilters QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+}
+
+/* -------------------------------------------------------------------------
+   Lists (filters, list properties)
+   ------------------------------------------------------------------------- */
+
+QDialog#OBSBasicProperties QListWidget,
 QDialog#OBSBasicFilters QListWidget {
     background-color: @surface@;
     alternate-background-color: @surface@;
@@ -20,37 +71,278 @@ QDialog#OBSBasicFilters QListWidget {
     padding: 3px;
 }
 
+QDialog#OBSBasicProperties QListWidget::item,
 QDialog#OBSBasicFilters QListWidget::item {
     min-height: 28px;
     border: 1px solid transparent;
     border-radius: 5px;
 }
 
+QDialog#OBSBasicProperties QListWidget::item:hover,
+QDialog#OBSBasicFilters QListWidget::item:hover {
+    background-color: @hover@;
+}
+
+QDialog#OBSBasicProperties QListWidget::item:selected,
 QDialog#OBSBasicFilters QListWidget::item:selected {
     background-color: #32294B;
     border-color: #68558F;
     color: @text@;
 }
 
+QDialog#OBSBasicProperties QListWidget:focus,
 QDialog#OBSBasicFilters QListWidget:focus {
     border-color: @accent@;
 }
 
-QDialog#OBSBasicProperties QDialogButtonBox QPushButton,
-QDialog#OBSBasicFilters QDialogButtonBox QPushButton {
+/* -------------------------------------------------------------------------
+   Scrollbars
+   ------------------------------------------------------------------------- */
+
+QDialog#OBSBasicProperties QScrollBar:vertical,
+QDialog#OBSBasicFilters QScrollBar:vertical {
+    background: transparent;
+    width: 6px;
+    margin: 0;
+}
+
+QDialog#OBSBasicProperties QScrollBar::handle:vertical,
+QDialog#OBSBasicFilters QScrollBar::handle:vertical {
+    background: @stroke@;
+    min-height: 24px;
+    border-radius: 3px;
+}
+
+QDialog#OBSBasicProperties QScrollBar::handle:vertical:hover,
+QDialog#OBSBasicFilters QScrollBar::handle:vertical:hover {
+    background: @strokeHover@;
+}
+
+QDialog#OBSBasicProperties QScrollBar:horizontal,
+QDialog#OBSBasicFilters QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+    margin: 0;
+}
+
+QDialog#OBSBasicProperties QScrollBar::handle:horizontal,
+QDialog#OBSBasicFilters QScrollBar::handle:horizontal {
+    background: @stroke@;
+    min-width: 24px;
+    border-radius: 3px;
+}
+
+QDialog#OBSBasicProperties QScrollBar::add-line,
+QDialog#OBSBasicFilters QScrollBar::add-line,
+QDialog#OBSBasicProperties QScrollBar::sub-line,
+QDialog#OBSBasicFilters QScrollBar::sub-line {
+    width: 0px;
+    height: 0px;
+}
+
+QDialog#OBSBasicProperties QScrollBar::add-page,
+QDialog#OBSBasicFilters QScrollBar::add-page,
+QDialog#OBSBasicProperties QScrollBar::sub-page,
+QDialog#OBSBasicFilters QScrollBar::sub-page {
+    background: none;
+}
+
+/* -------------------------------------------------------------------------
+   Form controls
+   ------------------------------------------------------------------------- */
+
+QDialog#OBSBasicProperties QComboBox,
+QDialog#OBSBasicFilters QComboBox {
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    color: @text@;
+    padding: 5px 10px;
+    min-height: 22px;
+}
+
+QDialog#OBSBasicProperties QComboBox:hover,
+QDialog#OBSBasicFilters QComboBox:hover {
+    border-color: @strokeHover@;
+}
+
+QDialog#OBSBasicProperties QComboBox:focus,
+QDialog#OBSBasicFilters QComboBox:focus {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QComboBox::drop-down,
+QDialog#OBSBasicFilters QComboBox::drop-down {
+    border: none;
+    width: 22px;
+}
+
+QDialog#OBSBasicProperties QComboBox QAbstractItemView,
+QDialog#OBSBasicFilters QComboBox QAbstractItemView {
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    selection-background-color: @hover@;
+    selection-color: #FFFFFF;
+    color: @text@;
+    outline: none;
+    padding: 4px;
+}
+
+QDialog#OBSBasicProperties QLineEdit,
+QDialog#OBSBasicFilters QLineEdit,
+QDialog#OBSBasicProperties QSpinBox,
+QDialog#OBSBasicFilters QSpinBox,
+QDialog#OBSBasicProperties QDoubleSpinBox,
+QDialog#OBSBasicFilters QDoubleSpinBox {
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    color: @text@;
+    padding: 5px 8px;
+    min-height: 22px;
+    selection-background-color: @accent@;
+    selection-color: #14121A;
+}
+
+QDialog#OBSBasicProperties QLineEdit:focus,
+QDialog#OBSBasicFilters QLineEdit:focus,
+QDialog#OBSBasicProperties QSpinBox:focus,
+QDialog#OBSBasicFilters QSpinBox:focus,
+QDialog#OBSBasicProperties QDoubleSpinBox:focus,
+QDialog#OBSBasicFilters QDoubleSpinBox:focus {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QSpinBox::up-button,
+QDialog#OBSBasicFilters QSpinBox::up-button,
+QDialog#OBSBasicProperties QSpinBox::down-button,
+QDialog#OBSBasicFilters QSpinBox::down-button,
+QDialog#OBSBasicProperties QDoubleSpinBox::up-button,
+QDialog#OBSBasicFilters QDoubleSpinBox::up-button,
+QDialog#OBSBasicProperties QDoubleSpinBox::down-button,
+QDialog#OBSBasicFilters QDoubleSpinBox::down-button {
+    background-color: transparent;
+    border: none;
+    border-left: 1px solid @stroke@;
+    width: 18px;
+}
+
+QDialog#OBSBasicProperties QTextEdit,
+QDialog#OBSBasicFilters QTextEdit,
+QDialog#OBSBasicProperties QPlainTextEdit,
+QDialog#OBSBasicFilters QPlainTextEdit {
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    color: @text@;
+    padding: 6px;
+    selection-background-color: @accent@;
+    selection-color: #14121A;
+}
+
+QDialog#OBSBasicProperties QTextEdit:focus,
+QDialog#OBSBasicFilters QTextEdit:focus,
+QDialog#OBSBasicProperties QPlainTextEdit:focus,
+QDialog#OBSBasicFilters QPlainTextEdit:focus {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QCheckBox,
+QDialog#OBSBasicFilters QCheckBox,
+QDialog#OBSBasicProperties QRadioButton,
+QDialog#OBSBasicFilters QRadioButton {
+    color: @textSecondary@;
+    spacing: 8px;
+}
+
+QDialog#OBSBasicProperties QCheckBox::indicator,
+QDialog#OBSBasicFilters QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    background-color: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 5px;
+}
+
+QDialog#OBSBasicProperties QCheckBox::indicator:hover,
+QDialog#OBSBasicFilters QCheckBox::indicator:hover {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QCheckBox::indicator:checked,
+QDialog#OBSBasicFilters QCheckBox::indicator:checked {
+    background-color: @accent@;
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QSlider::groove:horizontal,
+QDialog#OBSBasicFilters QSlider::groove:horizontal {
+    height: 4px;
+    background: @stroke@;
+    border-radius: 2px;
+}
+
+QDialog#OBSBasicProperties QSlider::sub-page:horizontal,
+QDialog#OBSBasicFilters QSlider::sub-page:horizontal {
+    background: @accent@;
+    border-radius: 2px;
+}
+
+QDialog#OBSBasicProperties QSlider::handle:horizontal,
+QDialog#OBSBasicFilters QSlider::handle:horizontal {
+    background: #FFFFFF;
+    width: 14px;
+    margin-top: -5px;
+    margin-bottom: -5px;
+    border-radius: 7px;
+}
+
+/* -------------------------------------------------------------------------
+   Buttons
+   ------------------------------------------------------------------------- */
+
+QDialog#OBSBasicProperties QPushButton,
+QDialog#OBSBasicFilters QPushButton,
+QDialog#OBSBasicProperties QToolButton,
+QDialog#OBSBasicFilters QToolButton {
     background-color: @control@;
     color: @text@;
     border: 1px solid @stroke@;
     border-radius: 8px;
-    min-width: 64px;
+    min-width: 28px;
     min-height: 18px;
-    padding: 6px 14px;
+    padding: 5px 10px;
     font-weight: 600;
 }
 
-QDialog#OBSBasicProperties QDialogButtonBox QPushButton:hover,
-QDialog#OBSBasicFilters QDialogButtonBox QPushButton:hover {
+QDialog#OBSBasicProperties QPushButton:hover,
+QDialog#OBSBasicFilters QPushButton:hover,
+QDialog#OBSBasicProperties QToolButton:hover,
+QDialog#OBSBasicFilters QToolButton:hover {
     background-color: @hover@;
+}
+
+QDialog#OBSBasicProperties QPushButton:focus,
+QDialog#OBSBasicFilters QPushButton:focus,
+QDialog#OBSBasicProperties QToolButton:focus,
+QDialog#OBSBasicFilters QToolButton:focus {
+    border-color: @accent@;
+}
+
+QDialog#OBSBasicProperties QPushButton:disabled,
+QDialog#OBSBasicFilters QPushButton:disabled,
+QDialog#OBSBasicProperties QToolButton:disabled,
+QDialog#OBSBasicFilters QToolButton:disabled {
+    background-color: @surface@;
+    color: @textMuted@;
+    border-color: @stroke@;
+}
+
+QDialog#OBSBasicProperties QDialogButtonBox QPushButton,
+QDialog#OBSBasicFilters QDialogButtonBox QPushButton {
+    min-width: 64px;
+    padding: 6px 14px;
 }
 
 QDialog#OBSBasicProperties QDialogButtonBox QPushButton:default,
@@ -60,14 +352,18 @@ QDialog#OBSBasicFilters QDialogButtonBox QPushButton:default {
     border-color: #8D75F1;
 }
 
-QDialog#OBSBasicProperties QDialogButtonBox QPushButton:focus,
-QDialog#OBSBasicFilters QDialogButtonBox QPushButton:focus {
-    border-color: @accent@;
-}
-
 QDialog#OBSBasicProperties QDialogButtonBox QPushButton:disabled,
 QDialog#OBSBasicFilters QDialogButtonBox QPushButton:disabled {
     background-color: @surface@;
     color: @textMuted@;
     border-color: @stroke@;
+}
+
+QDialog#OBSBasicProperties QToolTip,
+QDialog#OBSBasicFilters QToolTip {
+    background-color: @control@;
+    color: @text@;
+    border: 1px solid @stroke@;
+    border-radius: 6px;
+    padding: 6px 10px;
 }
