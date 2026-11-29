@@ -76,7 +76,13 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   Ustawień, Studia i okien Właściwości/Filtry, także stanu `:checked:disabled`. Kompilacja testu
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
->>>>>>> 6580a8094 (fix(playtape): draw a checkmark in dark-theme checkboxes)
+
+- 2026-11-29  WIN-03a  [PR #125](https://github.com/9Erza/PlayTape/pull/125)  własne okno odzyskiwania
+  PlayTape: gdy workspace nie wystartuje, użytkownik widzi markę, przyczynę, „Spróbuj ponownie”,
+  „Otwórz logi” i „Zamknij”, a nie okno OBS. Retry wykonuje teardown + initialize; close kończy proces.
+  Izolowany test widgetu PASS, `--studio-layout-only` 0 failures, locale OK. Rzeczywista ścieżka
+  awarii i startu okna: **NOT TESTED** (zakaz uruchamiania PlayTape). Następny krok: WIN-03b —
+  host window PlayTape dla normalnego startu.
 
 - 2026-11-29 · STUDIO-04 · [PR #115](https://github.com/9Erza/PlayTape/pull/115) · puste Studio:
   krótkie etykiety szybkich akcji z pełnymi tooltipami i nazwami dostępności, elastyczny
