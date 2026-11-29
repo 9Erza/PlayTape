@@ -518,6 +518,14 @@
 CS2 1080p, 3 przebiegi × 60 s: bez PlayTape / PlayTape bufor AV1 / H.264. Wynik (avg FPS, 1% low,
 frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-fps.ps1` (P-01a).
 
+### PKG-01 · Higiena paczki: pliki testowe
+`P2` · `S` · zależności: C-06
+- Paczka zawierała `obs-qsv-test.exe` (0,8 MB), bo filtr pomijał tylko `test-*.exe` i
+  `obs-x264-test.exe`; `verify-package.ps1` tego nie sprawdzał.
+- **Zrobione (PR #124):** filtr wyklucza każdy `*-test.exe`; verify sprawdza portable ZIP i
+  zainstalowane pliki. Świeży staging nie zawiera żadnego `*-test.exe`.
+- **Poza zakresem:** `obs64.exe` (9,9 MB) pozostaje do decyzji — nie usuwano go bez potwierdzenia.
+
 ### B-01 · Wariant „slim” (B-1)
 `P2` · `M` · zależności: **DEC-3**
 - Preset CMake `windows-x64-slim`: **CEF zostaje (DEC-3)**, bez opcjonalnych integracji broadcast

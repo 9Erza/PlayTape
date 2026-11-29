@@ -59,7 +59,7 @@ $binSource = Join-Path $rundir "bin\64bit"
 Get-ChildItem -Path $binSource -File | Where-Object {
     $_.Extension -ne ".pdb" -and
     $_.Name -notlike "test-*.exe" -and
-    $_.Name -ne "obs-x264-test.exe"
+    $_.Name -notlike "*-test.exe"
 } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $destBin -Force
 }

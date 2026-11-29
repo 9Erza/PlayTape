@@ -62,6 +62,12 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   DEC-3 respektowane — CEF zostaje, żadnych komponentów nie usunięto. Raport:
   `B01_SLIM_INVENTORY.md`. Pomiar RAM/startu i decyzja o slim: **NOT TESTED / wymaga właściciela**.
 
+- 2026-11-29  PKG-01  [PR #124](https://github.com/9Erza/PlayTape/pull/124)  paczka nie zawiera już
+  `obs-qsv-test.exe` ani innych `*-test.exe`; `verify-package.ps1` sprawdza to w portable ZIP i po
+  instalacji. Świeży staging: brak `*-test.exe`. `obs64.exe` (9,9 MB) pozostaje do decyzji.
+  Instalatora/deinstalatora nie uruchamiano.
+
+
 - 2026-11-29 · STUDIO-04 · [PR #115](https://github.com/9Erza/PlayTape/pull/115) · puste Studio:
   krótkie etykiety szybkich akcji z pełnymi tooltipami i nazwami dostępności, elastyczny
   przycisk podglądu bez stałej szerokości, kompaktowa siatka i ukryte akcje wybranego źródła,
