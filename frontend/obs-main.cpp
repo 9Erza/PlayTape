@@ -535,6 +535,8 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 	qputenv("QT_NO_SUBTRACTOPAQUESIBLINGS", "1");
 
 	OBSApp program(argc, argv, profilerNameStore.get());
+	// PlayTape: keep the OBS shell hidden until the PlayTape workspace has replaced it.
+	program.setProperty("playtapeDeferWindowShow", true);
 	try {
 		QAccessible::installFactory(accessibleFactory);
 		QFontDatabase::addApplicationFont(":/fonts/OpenSans-Regular.ttf");

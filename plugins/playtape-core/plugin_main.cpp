@@ -1,10 +1,13 @@
 #include <obs-module.h>
 #include <obs-frontend-api.h>
+#include <QApplication>
 #include <QPointer>
 #include <QDockWidget>
 #include <QMainWindow>
+#include <QSystemTrayIcon>
 
 #include "core/logger.hpp"
+#include "core/config.hpp"
 #include "core/service_manager.hpp"
 #include "core/audio_manager.hpp"
 #include "core/crash_recovery_manager.hpp"
@@ -67,6 +70,14 @@ void setup_playtape_ui()
 	auto *main_win = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 	if (main_win) {
 		playtape::frontend::PlayTapeWorkspace::initialize(main_win);
+		qApp->setProperty("playtapeUiReady", true);
+		const bool start_hidden = playtape::Config::instance().data().start_minimized_to_tray &&
+					  QSystemTrayIcon::isSystemTrayAvailable();
+		if (!start_hidden) {
+			main_win->show();
+			main_win->raise();
+			main_win->activateWindow();
+		}
 	}
 
 	s_ui_initialized = true;
