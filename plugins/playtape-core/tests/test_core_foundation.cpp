@@ -257,6 +257,19 @@ static void run_video_player_checks()
 	std::cout << "video player position after seek: " << player.position() << " ms" << std::endl;
 	PT_CHECK(player.position() >= 1350 && player.position() <= 1650);
 
+	// PERF-01b: rapid requests must coalesce and cancel stale decodes instead of
+	// queueing work or leaving is_seeking() stuck.
+	for (int i = 0; i < 12; ++i) {
+		player.seek(200 + i * 100);
+	}
+	QElapsedTimer coalesce_clock;
+	coalesce_clock.start();
+	while (player.is_seeking() && coalesce_clock.elapsed() < 15000) {
+		QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+	}
+	PT_CHECK(!player.is_seeking());
+	PT_CHECK(player.position() >= 1200 && player.position() <= 1500);
+
 	// Play the last 200 ms: the buffered frame at the container duration must
 	// be consumed and the timer must stop at EOF, not spin forever.
 	player.seek(1800);

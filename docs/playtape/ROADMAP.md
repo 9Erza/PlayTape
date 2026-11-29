@@ -217,7 +217,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ✅ | PKG-01 | Higiena paczki: wykluczone wszystkie `*-test.exe`, verify sprawdza ZIP i instalację ([PR #124](https://github.com/9Erza/PlayTape/pull/124)) | P2 | S | C-06 |
 | 🧪 | P-02 | Zero wybudzeń w zasobniku (timer UI zatrzymany; czeka na pomiar właściciela) (PR #16) | P3 | S | C-04 |
 | ✅ | PERF-01a | Seek 4K AV1 poza wątkiem UI; max przerwa UI podczas seeku 6 ms, seek 905 ms, benchmark przed/po ([PR #132](https://github.com/9Erza/PlayTape/pull/132)) | P1 | M | PLAY-01 |
-| ⬜ | PERF-01b | Dekodowanie odtwarzania poza wątkiem UI; 4K AV1 max UI gap 72 ms do redukcji | P1 | M | PERF-01a |
+| ✅ | PERF-01b | Dekodowanie odtwarzania poza wątkiem UI: kolejka 3 klatek + 1 s PCM, max UI gap 4K AV1 6 ms ([PR #133](https://github.com/9Erza/PlayTape/pull/133)) | P1 | M | PERF-01a |
 | 🧪 | C-06 | Podpisane binaria hooka z oficjalnego OBS: hash + Authenticode w pakowaniu i weryfikacji ([PR #118](https://github.com/9Erza/PlayTape/pull/118)); test anti-cheat właściciela **NOT TESTED** | P1 | M | — |
 | ✅ | U-04 | Weryfikacja filtra wyjątków vs crash handler OBS: `--playtape-test-crash` w dev buildzie tworzy log OBS i minidump PlayTape ([PR #117](https://github.com/9Erza/PlayTape/pull/117)) | P2 | S | U-03 |
 | 🧪 | DEV-02 | Flaga testu awarii tylko w dev buildzie i tylko w profilu portable; release bez stringów flagi ([PR #121](https://github.com/9Erza/PlayTape/pull/121)); uruchomienie crashu **NOT TESTED** | P2 | S | U-04 |

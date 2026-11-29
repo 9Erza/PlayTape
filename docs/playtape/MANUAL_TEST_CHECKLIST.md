@@ -49,6 +49,7 @@
 | **Stan źródła w Studio** | STUDIO-03 | W Studio zaznacz źródło o długiej nazwie, ukryj je i zablokuj. Powtórz dla 1280×720, fizycznego DPI 125% i obu języków | Typ, widoczność i blokada są w całości czytelne. Właściwości, filtry i narzędzia transformacji mieszczą się w karcie. |
 | **FPS / frametime** | P-01 | Metoda z `M5B_REAL_WORLD_STABILITY.md`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
 | **Przewijanie 4K** | PERF-01a | Otwórz klip 4K AV1 i 4K H.264 w edytorze; przeciągaj suwak, używaj J/K/L i skoków do IN/OUT | UI nie zamarza podczas seeku; klatka AV1 dochodzi w ~1 s, H.264 szybciej; dźwięk wznawia się od nowej pozycji, bez resztek poprzedniej |
+| **Odtwarzanie 4K** | PERF-01b | Otwórz klip 4K AV1 w edytorze, odtwórz z dźwiękiem, wstrzymaj i wznów, a w trakcie odtwarzania przewiń i kliknij inne elementy UI | Obraz i dźwięk bez zacięć, UI reaguje natychmiast także podczas seeku, dźwięk zsynchronizowany z obrazem |
 | **Wariant slim** | B-01 | Porównaj paczkę pełną i slim | Rozmiar paczki, RAM w idle, czas startu → `STATUS.md` |
 
 ## C. Przed wydaniem publicznym (M10)

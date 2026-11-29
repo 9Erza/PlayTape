@@ -60,6 +60,14 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  PERF-01b  [PR #133](https://github.com/9Erza/PlayTape/pull/133)  całe dekodowanie
+  odtwarzania (demux, wideo, audio, skalowanie) działa na wątku roboczym; UI konsumuje kolejkę
+  3 klatek i maks. 1 s PCM według zegara prezentacji. Max przerwa pętli UI podczas odtwarzania
+  4K AV1 spadła z 56–72 ms do **6–11 ms** (H.264 i 1080p AV1 też 6–7 ms), seek 4K AV1 ~810 ms
+  bez zmian, pamięć +627 MB. Pełny `test-playtape-core`, `--video-player-only` (12 szybkich
+  seeków) i `--studio-layout-only` 100%/125% PASS. Rzeczywiste odtwarzanie, fizyczne audio
+  i 4K AV1 w aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
+
 - 2026-11-29  PERF-01a  [PR #132](https://github.com/9Erza/PlayTape/pull/132)  seek w odtwarzaczu
   działa na wątku roboczym: UI nie zamarza podczas przewijania 4K AV1. Benchmark: 4K AV1 seek
   905 ms (bez zmian), maksymalna przerwa pętli UI podczas seeku **6 ms** (wcześniej cały seek

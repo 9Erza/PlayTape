@@ -12,6 +12,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -44,8 +45,8 @@ public:
 	void play();
 	void pause();
 	void stop();
-	// Seek decodes on a worker thread. The UI thread stays responsive; the
-	// position, frame and seek_finished signals arrive when the frame is ready.
+	// Seek decodes on the pipeline worker. The UI stays responsive; the frame
+	// arrives through position_changed / frame_rendered / seek_finished.
 	void seek(qint64 target_ms);
 	bool is_seeking() const { return m_seek_in_progress.load(); }
 
@@ -83,22 +84,32 @@ private slots:
 	void on_playback_timer_tick();
 
 private:
-	bool decode_next_frame(qint64 target_ms);
-	bool read_video_frame(int &packet_budget, bool decode_audio = true, uint64_t seek_generation = 0);
+	struct QueuedFrame {
+		QImage image;
+		qint64 pts_ms = 0;
+	};
+
+	void consume_pipeline(qint64 target_ms);
 	bool decode_frame_at(qint64 target_ms, uint64_t generation, QImage &image, qint64 &position_ms);
-	bool seek_cancelled(uint64_t generation) const;
-	void start_seek_worker();
-	void stop_seek_worker();
-	void seek_worker_loop();
+	bool pipeline_decode_frame(QImage &image, qint64 &pts_ms, uint64_t generation);
+	bool read_video_frame(int &packet_budget, bool decode_audio, uint64_t generation);
+	void start_pipeline();
+	void stop_pipeline();
+	void pipeline_loop();
+	void pipeline_handle_seek(qint64 target_ms, uint64_t generation);
+	void on_seek_frame_ready(uint64_t generation, qint64 pts_ms);
+	bool pipeline_seek_cancelled(uint64_t generation) const;
+
 	qint64 frame_time_ms(const AVFrame *frame, int stream_index, qint64 fallback) const;
-	void decode_audio_packet(const AVPacket *packet);
-	void queue_audio(const AVFrame *frame);
+	void decode_audio_packet(const AVPacket *packet, uint64_t generation);
+	void queue_audio(const AVFrame *frame, uint64_t generation);
 	void write_pending_audio();
 	void reset_audio();
 	qint64 playback_clock_ms() const;
 	bool audio_output_alive();
-	bool scale_frame_to_image(AVFrame *frame, QImage &image, bool fit_to_widget);
+	bool scale_frame_to_image(AVFrame *frame, QImage &image, const QSize &target);
 	QSize render_target_size(bool fit_to_widget) const;
+	QSize decode_target_size();
 	void free_ffmpeg_resources();
 	void init_audio_sink();
 	void cleanup_audio_sink();
@@ -114,7 +125,7 @@ private:
 	float m_volume = 0.8f;
 	bool m_muted = false;
 
-	// FFmpeg components
+	// FFmpeg components. After load() they are owned by the pipeline worker.
 	AVFormatContext *m_fmt_ctx = nullptr;
 	AVCodecContext *m_v_codec_ctx = nullptr;
 	AVCodecContext *m_a_codec_ctx = nullptr;
@@ -127,13 +138,8 @@ private:
 
 	AVFrame *m_raw_frame = nullptr;
 	AVFrame *m_audio_frame = nullptr;
-	// Playback clock buffers: the frame covering the clock (due) and the first
-	// frame ahead of it (pending). This lets high-fps clips drop display work
-	// without reading the stream backwards or playing faster than real time.
+	// Seek candidate: the last frame at/before the target, or the first one after it.
 	AVFrame *m_due_frame = nullptr;
-	AVFrame *m_pending_frame = nullptr;
-	qint64 m_pending_frame_ms = 0;
-	bool m_has_pending_frame = false;
 	AVPacket *m_packet = nullptr;
 	bool m_demux_finished = false;
 	bool m_video_finished = false;
@@ -141,38 +147,42 @@ private:
 	qint64 m_media_start_ms = 0;
 	qint64 m_last_video_ms = 0;
 
-	// The RGB frame is scaled straight to the widget size instead of the full
-	// video resolution. A 4K frame used to cost a 33 MB copy plus a 4K smooth
-	// scale in paintEvent on every tick, which is what made the player stutter.
+	// The worker decodes to the widget size. Resizes just change the size of
+	// subsequently decoded frames; paint handles any difference.
 	QSize m_sws_target_size;
 
 	QImage m_current_image;
 	mutable QMutex m_render_mutex;
 
-	// Audio output
+	// PERF-01b: demux, video and audio decoding run on one worker thread. It
+	// produces a bounded frame queue and a bounded PCM queue; the UI timer only
+	// consumes them according to the presentation clock.
+	std::thread m_pipeline_thread;
+	std::mutex m_pipeline_mutex;
+	std::condition_variable m_pipeline_cv;
+	std::atomic<bool> m_pipeline_stop{false};
+	std::atomic<bool> m_seek_in_progress{false};
+	std::atomic<uint64_t> m_seek_generation{0};
+	std::atomic<qint64> m_audio_start_ms{0};
+	bool m_seek_requested = false;
+	qint64 m_seek_target_ms = 0;
+	std::deque<QueuedFrame> m_frame_queue;
+	bool m_input_eof = false;
+	QSize m_decode_size;
+
+	// PCM queue shared with the worker: 48 kHz stereo S16.
+	QByteArray m_pcm;
+	qsizetype m_pcm_offset = 0;
+	qint64 m_pcm_start_ms = 0;
+
+	// Audio output (UI thread only)
 	QPointer<QIODevice> m_external_audio;
-	QByteArray m_audio_pending;
-	qsizetype m_audio_offset = 0;
-	qint64 m_audio_start_ms = 0;
-	qint64 m_audio_pending_start_ms = 0;
 	QAudioSink *m_audio_sink = nullptr;
 	QIODevice *m_audio_io = nullptr;
 
 	QTimer m_playback_timer;
 	qint64 m_play_start_ms = 0;
 	QElapsedTimer m_play_clock;
-
-	// PERF-01: the seek decode runs on a worker thread. Only that thread touches
-	// the demux/decode state while a request is in flight; the UI thread reads
-	// the finished QImage under m_render_mutex.
-	std::thread m_seek_thread;
-	std::mutex m_seek_mutex;
-	std::condition_variable m_seek_cv;
-	std::atomic<bool> m_seek_stop{false};
-	std::atomic<bool> m_seek_in_progress{false};
-	std::atomic<uint64_t> m_seek_generation{0};
-	bool m_seek_has_request = false;
-	qint64 m_seek_target_ms = 0;
 };
 
 } // namespace playtape::frontend
