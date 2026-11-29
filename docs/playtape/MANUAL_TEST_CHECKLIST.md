@@ -8,6 +8,11 @@
 > **2026-11-29:** właściciel zaakceptował bieżący stan bez wykonania poniższych testów.
 > Lista pozostaje planem przyszłego odbioru (gra, FPS, anti-cheat, DPI/Snap).
 
+> **Alpha `0.20.0-alpha.1`:** odbiór instalatora prowadź według
+> [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md). Kroki z CS2
+> poniżej nie są częścią odbioru alfy; użyj innej gry na izolowanym stanowisku i nie uruchamiaj
+> instalatora na profilu właściciela.
+
 ## A. Szybki test po każdym większym PR (≈10 min)
 
 | # | Krok | Oczekiwany wynik |
