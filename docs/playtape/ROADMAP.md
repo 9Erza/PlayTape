@@ -50,6 +50,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 11 | WIN-03b | 🧪 Classic OBS tylko w buildzie dev: bez przycisku, hotkeya i wyboru trybu w produkcji ([PR #126](https://github.com/9Erza/PlayTape/pull/126)); start **NOT TESTED** | P1 | S | WIN-03a |
 | 12 | WIN-03c | 🧪 PlayTape-owned host window: workspace w PlayTapeMainWindow, OBSBasic ukryty jako silnik ([PR #127](https://github.com/9Erza/PlayTape/pull/127)); start/tray/close **NOT TESTED** | P1 | M | WIN-03b |
 | 13 | BRAND-02 | ✅ Komunikat awarii mówi PlayTape, nie OBS ([PR #128](https://github.com/9Erza/PlayTape/pull/128)); okno awarii **NOT TESTED** | P2 | S | BRAND-01 |
+| 14 | WIN-03d | 🧪 Awaria wtyczki: PlayTape message i exit, bez okna OBS ([PR #129](https://github.com/9Erza/PlayTape/pull/129)); **NOT TESTED** | P1 | S | WIN-03c |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 
