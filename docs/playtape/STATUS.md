@@ -77,6 +77,11 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
 
+- 2026-11-29  BRAND-02  [PR #128](https://github.com/9Erza/PlayTape/pull/128)  dialog awarii na Windows
+  nie mówi już „OBS has crashed!”; treść i tytuł `MessageBoxA` używają „PlayTape has stopped
+  unexpectedly”. Ścieżka logu i atrybucja OBS bez zmian. Kompilacja frontendu PASS; rzeczywiste
+  okno awarii **NOT TESTED** (zakaz uruchamiania).
+
 - 2026-11-29  WIN-03b  [PR #126](https://github.com/9Erza/PlayTape/pull/126)  Classic OBS jest teraz
   wyłącznie w buildzie deweloperskim: `--classic-ui`, hotkey, przycisk „Klasyczny OBS”, wybór trybu
   w Ustawieniach i zapisany `classic_ui` są ignorowane w release. Kompilacja PASS,
