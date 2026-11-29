@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QCloseEvent>
+#include <QPainter>
 
 namespace playtape::frontend {
 
@@ -18,6 +19,38 @@ PlayTapeMainWindow::PlayTapeMainWindow(QWidget *content, QWidget *parent)
 		content->setParent(this);
 		setCentralWidget(content);
 	}
+}
+
+void PlayTapeMainWindow::set_custom_frame(bool enabled)
+{
+	m_custom_frame = enabled;
+	setProperty("playtapeCustomFrame", enabled);
+	update_frame_inset();
+}
+
+void PlayTapeMainWindow::update_frame_inset()
+{
+	const int inset = m_custom_frame && !isMaximized() && !isFullScreen() ? 1 : 0;
+	setContentsMargins(inset, inset, inset, inset);
+	update();
+}
+
+void PlayTapeMainWindow::changeEvent(QEvent *event)
+{
+	QMainWindow::changeEvent(event);
+	if (event->type() == QEvent::WindowStateChange) {
+		update_frame_inset();
+	}
+}
+
+void PlayTapeMainWindow::paintEvent(QPaintEvent *event)
+{
+	QMainWindow::paintEvent(event);
+	if (contentsMargins().left() == 0) return;
+
+	QPainter painter(this);
+	painter.setPen(QColor(79, 70, 99));
+	painter.drawRect(rect().adjusted(0, 0, -1, -1));
 }
 
 void PlayTapeMainWindow::closeEvent(QCloseEvent *event)

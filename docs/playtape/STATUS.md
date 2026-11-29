@@ -10,6 +10,11 @@
 
 ## W skrócie (stan na 2026-11-28)
 
+**2026-11-29 · WIN-07.** Własny nagłówek rozpoznaje przeciąganie przez
+natywny hit test, a przywrócone okno ma widoczną krawędź. Izolowany tour
+potwierdził maksymalizację w obszarze roboczym i powrót do tej samej geometrii
+klienta. Fizyczne przeciąganie i Snap pozostają do odbioru.
+
 PlayTape to fork OBS Studio z własnym interfejsem (Qt 6); cała logika i UI są w `plugins/playtape-core`.
 Po audycie 2026-11-27 zrobiono M6 (zaufanie: prawdziwe testy, długość bufora, cisza sieciowa, watchdog
 zapisu), M7 (architektura: wątek główny, podział workspace na widoki, biblioteka `playtape-logic` z
