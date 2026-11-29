@@ -159,7 +159,16 @@ void SmartClipsSettingsPage::refresh_state()
 	m_cooldown_spin->setEnabled(master_enabled);
 	m_max_session_spin->setEnabled(master_enabled);
 	m_notifications_check->setEnabled(master_enabled);
-	m_cs2_install_btn->setEnabled(master_enabled);
+	const bool cs2_cfg_installed = core::CS2GameEventProvider::is_gsi_config_installed();
+	m_cs2_install_btn->setText(cs2_cfg_installed
+					   ? tr_text("PlayTape.Smart.RemoveCs2", "Usuń cfg CS2 GSI")
+					   : tr_text("PlayTape.Smart.InstallCs2", "Instaluj cfg CS2 GSI"));
+	m_cs2_install_btn->setEnabled(master_enabled || cs2_cfg_installed);
+	m_cs2_install_btn->setToolTip(cs2_cfg_installed
+					      ? tr_text("PlayTape.Smart.RemoveCs2Tip",
+							"Usuwa tylko plik gamestate_integration_playtape.cfg z folderu CS2.")
+					      : tr_text("PlayTape.Smart.InstallCs2Tip",
+							"Tworzy tylko plik gamestate_integration_playtape.cfg w folderze CS2."));
 
 	auto &mgr = ServiceManager::instance().smart_clip_manager();
 	QString status_qstr = master_enabled ? QString::fromStdString(mgr.combined_telemetry_status())
@@ -226,6 +235,39 @@ void SmartClipsSettingsPage::on_notifications_toggled(bool checked)
 
 void SmartClipsSettingsPage::on_install_cs2_gsi_clicked()
 {
+	const bool installed = core::CS2GameEventProvider::is_gsi_config_installed();
+	if (installed) {
+		const auto answer = QMessageBox::question(
+			this, "PlayTape - CS2 GSI",
+			tr_text("PlayTape.Smart.ConfirmRemoveCs2",
+				"Usunąć plik 'gamestate_integration_playtape.cfg' z folderu CS2?\n\n"
+				"Spowoduje to zatrzymanie zdarzeń Smart Clips dla CS2."),
+			QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+		if (answer != QMessageBox::Yes) {
+			return;
+		}
+		if (core::CS2GameEventProvider::uninstall_gsi_config()) {
+			QMessageBox::information(this, "PlayTape - CS2 GSI",
+						 tr_text("PlayTape.Smart.Cs2Removed",
+							 "Plik 'gamestate_integration_playtape.cfg' został usunięty z folderu CS2."));
+		} else {
+			QMessageBox::warning(this, "PlayTape - CS2 GSI",
+					     tr_text("PlayTape.Smart.Cs2RemoveFailed",
+						     "Nie udało się usunąć pliku z folderu CS2."));
+		}
+		refresh_state();
+		return;
+	}
+
+	const auto answer = QMessageBox::question(
+		this, "PlayTape - CS2 GSI",
+		tr_text("PlayTape.Smart.ConfirmInstallCs2",
+			"PlayTape utworzy plik 'gamestate_integration_playtape.cfg' w folderze CS2.\n\n"
+			"Kontynuować?"),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+	if (answer != QMessageBox::Yes) {
+		return;
+	}
 	bool ok = core::CS2GameEventProvider::install_gsi_config(
 		core::SmartClipManager::effective_cs2_gsi_port(), core::SmartClipManager::ensure_cs2_gsi_token());
 	if (ok) {

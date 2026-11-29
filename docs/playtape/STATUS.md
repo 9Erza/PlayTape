@@ -111,6 +111,14 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   syntetycznego klipu (limit 1 KB odrzucony, 10 MB przyjęty); pełny test PASS, locale OK.
   Odbiór na zainstalowanej aplikacji i fizyczne 10/50 MB: **NOT TESTED**.
 >>>>>>> agent/rel-11-export-size-limit
+- 2026-11-29  REL-12  [PR #145](https://github.com/9Erza/PlayTape/pull/145)  instalator i deinstalator
+  nie dotykają katalogów Steam/CS2 ani plików GSI; usunięty cały blok `[Code]` i parametr
+  `KEEPPLAYTAPEGSI`. Smart Clips nie instaluje już cfg CS2 automatycznie przy starcie, wykryciu gry
+  ani wyłączeniu opcji; użytkownik ma jawny przycisk „Instaluj/Usuń cfg CS2 GSI” z potwierdzeniem
+  i komunikatami. Istniejące pliki GSI pozostają nietknięte, dopóki użytkownik sam ich nie usunie.
+  Testy: fixture GSI w katalogu tymczasowym, pełny `test-playtape-core`, kompilacja instalatora,
+  locale OK. Instalacja/deinstalacja na czystym Windows, współistnienie z OBS i anti-cheat: **NOT TESTED**.
+>>>>>>> agent/rel-12-installer-boundaries
 
 - 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
   Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki

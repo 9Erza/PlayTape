@@ -91,6 +91,10 @@ if (-not (Test-Path $issScript)) {
     Write-Error "Inno Setup script not found at $issScript"
     exit 1
 }
+$issText = Get-Content -LiteralPath $issScript -Raw
+if ($issText -match 'SteamPath|Counter-Strike Global Offensive|KEEPPLAYTAPEGSI|gamestate_integration') {
+    throw "The installer must not touch Steam/CS2 directories or the GSI config (REL-12)."
+}
 
 Write-Host "Compiling installer using ISCC..." -ForegroundColor Cyan
 $absOut = Join-Path $repoRoot $OutDir

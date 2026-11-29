@@ -248,7 +248,7 @@ if (-not $InstallerOnly) {
 Write-Host "`n--- Testing Windows Installer ---" -ForegroundColor Cyan
 $testInstall = Join-Path $env:TEMP "playtape_test_install_$([System.Guid]::NewGuid().ToString('N'))"
 $instUninstaller = Join-Path $testInstall "unins000.exe"
-$uninstallArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/KEEPPLAYTAPEGSI=1")
+$uninstallArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
 $uninstallAttempted = $false
 
 try {
