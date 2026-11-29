@@ -785,6 +785,12 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 - **Akceptacja:** [x] test klatek i przywracania miniatury; [x] podgląd w `--ui-tour`; [x] klucz cache
   zmienia się po zmianie pliku.
 
+### L-11 · Brakujące pliki znikają z biblioteki
+
+Po odświeżeniu usuń brakujące pliki z widoków, filtrów i liczników. Zachowaj
+metadane w indeksie, aby wróciły po odzyskaniu pliku. Przetestuj usunięcie
+poza aplikacją, niedostępny katalog wyjściowy i ponowne odnalezienie pliku.
+
 ### L-10 · Szybkie akcje na klipie
 `P1` · `S` · zależności: brak
 - Menu ⋮ i skróty: „Kopiuj plik” (`QMimeData` z URL — wklejenie w Discordzie wysyła plik),

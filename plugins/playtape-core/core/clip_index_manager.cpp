@@ -124,7 +124,7 @@ std::vector<ClipMetadata> ClipIndexManager::get_all_clips() const
 	std::vector<ClipMetadata> result;
 	result.reserve(clips_by_id_.size());
 	for (const auto &[id, clip] : clips_by_id_) {
-		result.push_back(clip);
+		if (!clip.is_missing) result.push_back(clip);
 	}
 	// Default sort newest first
 	std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
@@ -145,6 +145,7 @@ std::vector<ClipMetadata> ClipIndexManager::get_filtered_clips(const ClipFilterO
 	std::string game_lower = to_lower_str(options.game_filter.empty() ? options.game_name : options.game_filter);
 
 	for (const auto &[id, clip] : clips_by_id_) {
+		if (clip.is_missing) continue;
 		// Favorites filter
 		if (options.favorites_only && !clip.is_favorite) {
 			continue;
@@ -289,7 +290,7 @@ std::vector<std::string> ClipIndexManager::get_distinct_games() const
 	std::vector<std::string> games;
 	std::unordered_map<std::string, bool> seen;
 	for (const auto &[id, clip] : clips_by_id_) {
-		if (!clip.game_name.empty() && !seen[clip.game_name]) {
+		if (!clip.is_missing && !clip.game_name.empty() && !seen[clip.game_name]) {
 			seen[clip.game_name] = true;
 			games.push_back(clip.game_name);
 		}
@@ -301,13 +302,17 @@ std::vector<std::string> ClipIndexManager::get_distinct_games() const
 bool ClipIndexManager::has_clips_without_game() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return std::any_of(clips_by_id_.begin(), clips_by_id_.end(), [](const auto &kv) { return kv.second.game_name.empty(); });
+	return std::any_of(clips_by_id_.begin(), clips_by_id_.end(), [](const auto &kv) {
+		return !kv.second.is_missing && kv.second.game_name.empty();
+	});
 }
 
 size_t ClipIndexManager::total_clip_count() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return clips_by_id_.size();
+	return std::count_if(clips_by_id_.begin(), clips_by_id_.end(), [](const auto &kv) {
+		return !kv.second.is_missing;
+	});
 }
 
 uint64_t ClipIndexManager::total_library_size_bytes() const
@@ -315,7 +320,7 @@ uint64_t ClipIndexManager::total_library_size_bytes() const
 	std::lock_guard<std::mutex> lock(mutex_);
 	uint64_t total = 0;
 	for (const auto &[id, clip] : clips_by_id_) {
-		total += clip.file_size_bytes;
+		if (!clip.is_missing) total += clip.file_size_bytes;
 	}
 	return total;
 }
@@ -469,16 +474,15 @@ bool ClipIndexManager::remove_from_index(const std::string &id)
 
 void ClipIndexManager::scan_directory(const std::string &dir_path)
 {
-	if (dir_path.empty() || !QDir(QString::fromStdString(dir_path)).exists()) {
-		return;
-	}
-
 	QDir dir(QString::fromStdString(dir_path));
-	QStringList filters{"*.mp4", "*.mkv"};
-	QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
-	// L-02b: clips sorted into per-game sub-folders ("<recordings>/<game>/"), one level deep.
-	for (const auto &sub : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-		files += QDir(sub.absoluteFilePath()).entryInfoList(filters, QDir::Files, QDir::Time);
+	QFileInfoList files;
+	if (!dir_path.empty() && dir.exists()) {
+		const QStringList filters{"*.mp4", "*.mkv"};
+		files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
+		// L-02b: include per-game subfolders, one level deep.
+		for (const auto &sub : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+			files += QDir(sub.absoluteFilePath()).entryInfoList(filters, QDir::Files, QDir::Time);
+		}
 	}
 	const QString root_dir = dir.absolutePath();
 
@@ -490,6 +494,8 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 		std::lock_guard<std::mutex> lock(mutex_);
 		auto it = id_by_path_.find(abs_path);
 		if (it == id_by_path_.end()) {
+			// A clip may have been deleted since the directory listing.
+			if (!QFileInfo::exists(fi.absoluteFilePath())) continue;
 			// New clip discovered. L-01: no ffprobe here (it blocked the UI for seconds on big
 			// folders); duration/resolution come from the background probe queue.
 			ClipMetadata meta = basic_file_info(abs_path);
@@ -531,7 +537,6 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 			modified = true;
 		} else {
 			auto &existing = clips_by_id_[it->second];
-			existing.is_missing = false;
 			// L-01: an earlier run quit before its probe finished.
 			if (existing.duration_seconds <= 0.0 && !probed_paths_.count(abs_path) && !probes_running_.count(abs_path) &&
 			    std::find(probe_queue_.begin(), probe_queue_.end(), abs_path) == probe_queue_.end()) {
@@ -549,11 +554,10 @@ void ClipIndexManager::scan_directory(const std::string &dir_path)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		for (auto &[id, clip] : clips_by_id_) {
-			if (!QFileInfo::exists(QString::fromStdString(clip.file_path))) {
-				if (!clip.is_missing) {
-					clip.is_missing = true;
-					modified = true;
-				}
+			const bool missing = !QFileInfo::exists(QString::fromStdString(clip.file_path));
+			if (clip.is_missing != missing) {
+				clip.is_missing = missing;
+				modified = true;
 			}
 		}
 	}
