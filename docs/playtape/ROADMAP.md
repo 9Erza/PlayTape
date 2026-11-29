@@ -52,6 +52,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 13 | BRAND-02 | ✅ Komunikat awarii mówi PlayTape, nie OBS ([PR #128](https://github.com/9Erza/PlayTape/pull/128)); okno awarii **NOT TESTED** | P2 | S | BRAND-01 |
 | 14 | WIN-03d | 🧪 Awaria wtyczki: PlayTape message i exit, bez okna OBS ([PR #129](https://github.com/9Erza/PlayTape/pull/129)); **NOT TESTED** | P1 | S | WIN-03c |
 | 15 | WIN-04 | 🧪 Właściwości źródła w oknie PlayTape zamiast `OBSBasicProperties` ([PR #130](https://github.com/9Erza/PlayTape/pull/130)); dialog **NOT TESTED** | P1 | M | WIN-03c |
+| 16 | WIN-05 | 🧪 Filtry źródła w oknie PlayTape zamiast `OBSBasicFilters` ([PR #131](https://github.com/9Erza/PlayTape/pull/131)); dialog **NOT TESTED** | P1 | M | WIN-04 |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 

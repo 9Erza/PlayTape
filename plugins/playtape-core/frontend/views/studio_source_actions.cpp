@@ -4,6 +4,7 @@
 #include "core/game_profile_manager.hpp"
 #include "core/logger.hpp"
 #include "core/service_manager.hpp"
+#include "frontend/source_filters_dialog.hpp"
 #include "frontend/source_properties_dialog.hpp"
 #include "frontend/tr_text.hpp"
 #include "playtape/logic/studio_source.hpp"
@@ -368,7 +369,8 @@ void StudioView::open_source_filters(obs_sceneitem_t *item)
 {
 	obs_source_t *src = item ? obs_sceneitem_get_source(item) : nullptr;
 	if (src) {
-		obs_frontend_open_source_filters(src);
+		SourceFiltersDialog dialog(src, window());
+		dialog.exec();
 	}
 }
 

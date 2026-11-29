@@ -960,6 +960,19 @@ P1 · start Windows, Classic i zasobnik
 - **NOT TESTED:** rzeczywisty dialog na prawdziwym źródle i ustawienia wtyczek (zakaz uruchamiania).
 - **Następny krok:** WIN-05 - okno filtrów źródła zamiast `OBSBasicFilters`.
 
+### WIN-05  PlayTape-owned okno filtrów źródła
+`P1` · `M` · zależności: WIN-04
+- `obs_frontend_open_source_filters` w Studio otwierało `OBSBasicFilters` z nazwą i wyglądem OBS.
+- **Zrobione (PR #131):** `SourceFiltersDialog`: lista filtrów z zaznaczaniem włączony/wyłączony,
+  dodawanie filtrów zgodnych ze źródłem (unikalna nazwa), usuwanie z potwierdzeniem, zmiana nazwy
+  dwuklikiem, kolejność przez przeciąganie, `Domyślne` oraz panel `OBSPropertiesView` dla wybranego
+  filtra, więc kontrolki wtyczek działają. Zamknięcie dialogu zapisuje zmiany w scenie
+  (`obs_frontend_save`), tak samo jak okno Właściwości.
+- **Testy:** konstrukcja pustego dialogu i motyw PlayTape w `--studio-layout-only` (100%/125%).
+- **NOT TESTED:** rzeczywiste dodanie/usunięcie/zmiana nazwy filtra, kolejność i kontrolki wtyczek
+  (zakaz uruchamiania).
+- **Następny krok:** własny pasek tytułu okna PlayTape i dalsze usuwanie śladów OBS.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
