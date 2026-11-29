@@ -54,6 +54,10 @@ Mamy lokalne testy jednostkowe i izolowane uruchomienia UI. Nowa ścieżka skomp
 
 ## Matryca odbioru kandydata
 
+Odbiór instalacji odbywa się na fizycznym Windows 11 x64 z przeznaczonym
+do tego kontem. Lokalna weryfikacja bez instalacji używa `-InstallerOnly
+-NoInstall`. Statyczny PASS pozostaje osobnym wynikiem.
+
 | Obszar | Minimalny dowód |
 | --- | --- |
 | Instalacja i pierwszy start | Windows 11 x64, zwykłe konto, bez OBS i zewnętrznego FFmpeg w PATH. Uruchomienie z menu Start, kreator PL i EN, zapis w działającym katalogu Unicode. Odrzucony niedostępny katalog pozwala ponowić wybór. |

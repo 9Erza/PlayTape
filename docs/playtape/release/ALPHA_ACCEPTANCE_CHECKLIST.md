@@ -7,20 +7,22 @@
 | Artefakt | Plik | Rozmiar | SHA-256 |
 |---|---|---|---|
 | Instalator | `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | 148,65 MB | `1f8df189894375b5b27435a63699fa7f756cb4a6733776e96e583efed0be7164` |
-| Źródła | `PlayTape-0.20.0-alpha.1-sources.zip` | 36,15 MB | `656936c0e7c7d9d1468b9961a8bc2fcd36cb43c7d010a1dda9b1ab95903bfbe6` |
+| Źródła | `dist/alpha-sources-complete/PlayTape-0.20.0-alpha.1-sources.zip` | 36,83 MiB | `79bfa6ac234c47ed19ac5b1f12f8d57c26de5bca5096266899ca861c2347f0ad` |
 
 Wynik każdego punktu zapisz jako **PASS**, **FAIL** albo **NOT TESTED**, z datą, systemem,
 ścieżką logu/zrzutu i krótkim opisem. Nie wpisuj PASS bez wykonania kroku.
 
 ## 0. Środowisko i bezpieczeństwo
 
-- [ ] Czysty Windows 11 x64 w VM lub dedykowanym stanowisku, zwykłe konto (nie administrator
-      dnia codziennego), bez OBS Studio, bez FFmpeg w `PATH`, bez wcześniejszego PlayTape.
+- [ ] Fizyczne stanowisko testowe z Windows 11 x64 i zwykłym kontem, bez OBS Studio,
+      zewnętrznego FFmpeg w `PATH` i wcześniejszego PlayTape w przebiegu czystej instalacji.
       Zapisz wersję systemu (`winver`), GPU, sterownik i skalowanie (100% / 125%).
 - [ ] Nie uruchamiaj instalatora na profilu właściciela i nie testuj CS2, Steam, GSI ani
       anti-cheatu. Gra do testu: inna niż CS2, na izolowanym stanowisku.
-- [ ] Zrób snapshot VM przed instalacją, żeby powtórzyć test upgrade'u z tego samego stanu.
-- [ ] Skopiuj na VM: kandydata, `0.19.0-m12` (test upgrade'u), archiwum źródeł i sumy SHA-256.
+- [ ] Wykonaj oddzielne przebiegi czystej instalacji i aktualizacji. Użyj osobnych
+      testowych kont albo stanowisk i kontrolnych nagrań.
+- [ ] Skopiuj na stanowisko testowe kandydata, `0.19.0-m12` (test upgrade'u),
+      archiwum źródeł i sumy SHA-256.
       Nie pobieraj artefaktów z nieistniejącego jeszcze publicznego linku.
 
 ## 1. Weryfikacja plików przed instalacją
@@ -48,7 +50,7 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
 - [ ] Uruchom `PlayTape.exe` z menu Start (nie z katalogu buildu).
 - [ ] Kreator po polsku: wybierz folder nagrań z polskimi znakami, np.
       `C:\Users\<konto>\Videos\Nagrania ąćęłńóśźż`, ustaw jakość i długość bufora, zakończ.
-- [ ] Kreator po angielsku: powtórz na świeżym profilu (nowe konto Windows albo snapshot).
+- [ ] Kreator po angielsku: powtórz na osobnym, świeżym koncie Windows.
 - [ ] Wybierz jako folder plik (np. `C:\Windows\notepad.exe`) - kreator ma pokazać czytelny
       błąd i pozwolić wybrać ponownie, bez kończenia z wadliwą konfiguracją.
 - [ ] Wybierz folder bez prawa zapisu (np. `C:\Windows\System32\config`) - jw.
@@ -92,12 +94,13 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
       i nadwyżkę, a poprzedni plik docelowy i oryginał pozostają nietknięte.
 - [ ] Anuluj eksport w trakcie - brak pliku tymczasowego i brak fałszywego sukcesu.
 - [ ] Niedostępny folder docelowy (np. odłączony dysk) - czytelny błąd, oryginał dostępny.
-- [ ] Brak miejsca na dysku (VM z małym dyskiem) - czytelny błąd, brak uszkodzonego wyniku.
+- [ ] Brak miejsca na osobnym, kontrolowanym woluminie testowym. Oczekiwany jest czytelny błąd
+      oraz brak uszkodzonego wyniku.
 - [ ] Utrata źródła w trakcie nagrania - aplikacja nie zawiesza się i pokazuje stan.
 
 ## 6. Upgrade i deinstalacja
 
-- [ ] Na snapshocie zainstaluj `PlayTape-Setup-0.19.0-m12-win-x64.exe`, utwórz nagranie,
+- [ ] Na oddzielnym koncie lub stanowisku zainstaluj `PlayTape-Setup-0.19.0-m12-win-x64.exe`, utwórz nagranie,
       ustaw własny folder i eksport.
 - [ ] Zainstaluj kandydata `0.20.0-alpha.1` na wierzch; sprawdź, że nagrania, ustawienia,
       folder eksportu i skróty zostały.

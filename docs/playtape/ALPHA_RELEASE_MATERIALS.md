@@ -4,7 +4,7 @@
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
 **Kandydat:** `d72b094ca` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12 + REL-13)
 **Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **148,65 MB**, SHA-256 `1f8df189894375b5b27435a63699fa7f756cb4a6733776e96e583efed0be7164`
-**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `d72b094ca`), SHA-256 `656936c0e7c7d9d1468b9961a8bc2fcd36cb43c7d010a1dda9b1ab95903bfbe6`
+**Źródła:** `dist/alpha-sources-complete/PlayTape-0.20.0-alpha.1-sources.zip` (commit `d72b094ca` ze źródłami przypiętych submodułów), SHA-256 `79bfa6ac234c47ed19ac5b1f12f8d57c26de5bca5096266899ca861c2347f0ad`
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
@@ -52,26 +52,33 @@ Dwie dopuszczalne drogi:
 
 1. **Publiczne repozytorium** `9Erza/PlayTape` po przeglądzie historii (najprostsze dla GPL;
    trzeba sprawdzić, czy historia nie zawiera danych poufnych).
-2. **Osobny publiczny punkt źródeł** dla tagu `v0.20.0-alpha.1`: archiwum źródeł PlayTape + OBS
-   33.0.1 + skrypt pozyskania dokładnych wersji zależności z `.deps` (Qt/FFmpeg/CEF), linkowany
-   z tej samej strony co instalator.
+2. **Osobny publiczny punkt źródeł** dla tagu `v0.20.0-alpha.1`: archiwum źródeł PlayTape i OBS
+   z przypiętymi submodułami oraz materiały źródłowe i instrukcje dla dokładnych buildów
+   dystrybuowanych zależności. Spis i odnośniki mają być dostępne obok instalatora.
+
+Nowe archiwum PlayTape zawiera trzy bezpośrednie submoduły oraz jeden zagnieżdżony.
+Stare archiwum w `dist/alpha-candidate` jest dowodem historycznym. Źródła i parametry
+budowy gotowych zależności, w tym Qt, FFmpeg i CEF, wymagają osobnego sprawdzenia.
 
 Rekomendacja: **2** na czas alfy, jeśli repo ma pozostać prywatne; przed publikacją sprawdzić
 link bez logowania. decyzja: **DEC-REL-SRC** (właściciel).
 
 ## 4. Podpis i SHA-256
 
-Kolejność: podpisz `PlayTape.exe`, podpisz instalator, dopiero potem licz SHA-256.
+Podpisz `PlayTape.exe`, odtwórz staging z tego buildu, zbuduj instalator ze
+świeżego stagingu i podpisz instalator. SHA-256 licz po podpisaniu.
 
 ```powershell
 # Przykład; wskaż certyfikat i timestamp dopiero po decyzji o tożsamości wydawcy.
 signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /a `
   build_alpha\rundir\RelWithDebInfo\bin\64bit\PlayTape.exe
+.\scripts\package-portable.ps1 -Version 0.20.0-alpha.1 -BuildDir build_alpha -OutDir dist/alpha-signed -StageOnly
+.\scripts\build-installer.ps1 -Version 0.20.0-alpha.1 -OutDir dist/alpha-signed
 signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /a `
-  dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe
-Get-AuthenticodeSignature dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
+  dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe
+Get-AuthenticodeSignature dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
   Format-List Status,SignerCertificate
-Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
+Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 ```
 
 - Podpis komponentów OBS nie jest podpisem PlayTape; SmartScreen może nadal ostrzegać przy
@@ -110,11 +117,11 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 
 | Obszar | Stan | Następne działanie |
 |---|---|---|
-| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na czystym Windows 11 x64 w VM |
+| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na fizycznym Windows 11 x64 z kontem testowym |
 | REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
-| REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS w VM; anti-cheat tylko z uprawnionym testerem |
-| REL-13 aktualizacje alpha | kod + testy logiczne **PASS** (wersja testowa nie twierdzi już „masz najnowszą”) | komunikat na zainstalowanym kandydacie w VM |
+| REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS na fizycznym stanowisku testowym |
+| REL-13 aktualizacje alpha | kod + testy logiczne **PASS** (wersja testowa nie twierdzi już „masz najnowszą”) | komunikat na zainstalowanym kandydacie na fizycznym stanowisku testowym |
 | REL-01 źródła | archiwum + manifest + SHA-256 z commita `d72b094ca` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
 | REL-02 podpis | instrukcja przygotowana | certyfikat/tożsamość wydawcy |
 | REL-13 publikacja | notatki PL/EN i checklista odbioru przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |

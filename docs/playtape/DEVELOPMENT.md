@@ -141,7 +141,8 @@ Testy główne: `build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-co
 ## 4c. Wydanie
 
 `release.ps1` przygotowuje wyłącznie instalator Windows, jego SHA-256 i notatki.
-Poniższą weryfikację instalacji uruchom na czystym koncie testowym lub w VM.
+Poniższą weryfikację instalacji uruchom na fizycznym stanowisku Windows 11 x64
+z czystym kontem testowym.
 [Plan pierwszego wydania](INITIAL_RELEASE_PLAN.md)
 
 ```powershell
@@ -159,7 +160,7 @@ cmake --build build_alpha --config RelWithDebInfo --parallel 8
 
 `-NoInstall` sprawdza staging, metadane, skróty i granice instalatora bez uruchamiania
 instalatora. Pełny odbiór (`-InstallerOnly` bez `-NoInstall`) wykonaj na czystym Windows 11 x64
-w VM lub na osobnym stanowisku. Nie uruchamiaj instalatora na profilu właściciela.
+na fizycznym stanowisku testowym. Nie uruchamiaj instalatora na profilu właściciela.
 `package-sources.ps1` tworzy archiwum odpowiadających źródeł i manifest; nie publikuje go.
 
 Dźwięki powiadomień można wygenerować ponownie: `python scripts/generate-sounds.py`.
