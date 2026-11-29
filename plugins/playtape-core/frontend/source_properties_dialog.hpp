@@ -27,6 +27,7 @@ private:
 	OBSPropertiesView *m_view = nullptr;
 	QDialogButtonBox *m_buttons = nullptr;
 	obs_data *m_old_settings = nullptr;
+	bool m_dirty = false;
 };
 
 } // namespace playtape::frontend

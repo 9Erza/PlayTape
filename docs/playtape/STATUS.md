@@ -77,6 +77,14 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
 
+- 2026-11-29  WIN-05  [PR #131](https://github.com/9Erza/PlayTape/pull/131)  Filtry źródła
+  otwierają się w oknie PlayTape (`PlayTapeSourceFilters`) zamiast w `OBSBasicFilters`: lista
+  z włączaniem/wyłączaniem, dodawanie i usuwanie filtrów, zmiana nazwy, kolejność przez
+  przeciąganie, `Domyślne` i `OBSPropertiesView` dla wybranego filtra. Zamknięcie okna filtrów
+  i Właściwości zapisuje zmiany w scenie (`obs_frontend_save`). Testy motywu i pustego
+  dialogu PASS (100%/125%), locale OK. Rzeczywiste operacje na filtrach: **NOT TESTED**
+  (zakaz uruchamiania).
+
 - 2026-11-29  WIN-04  [PR #130](https://github.com/9Erza/PlayTape/pull/130)  Właściwości źródła
   otwierają się w oknie PlayTape (`PlayTapeSourceProperties`) zamiast w `OBSBasicProperties`:
   motyw PlayTape, tytuł z nazwą źródła, Domyślne/OK/Anuluj i `OBSPropertiesView` dla wtyczek.

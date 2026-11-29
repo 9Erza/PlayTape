@@ -40,6 +40,7 @@
 #include "../frontend/playtape_main_window.hpp"
 #include "../frontend/playtape_workspace.hpp"
 #include "../frontend/startup_recovery_window.hpp"
+#include "../frontend/source_filters_dialog.hpp"
 #include "../frontend/source_properties_dialog.hpp"
 #include "../frontend/first_run_wizard.hpp"
 #include "../frontend/no_sources_dialog.hpp"
@@ -148,6 +149,13 @@ static void run_theme_checks()
 	{
 		playtape::frontend::SourcePropertiesDialog dialog(nullptr);
 		PT_CHECK(dialog.objectName() == QStringLiteral("PlayTapeSourceProperties"));
+		PT_CHECK(!dialog.windowTitle().isEmpty());
+		PT_CHECK(dialog.findChild<QDialogButtonBox *>() != nullptr);
+		PT_CHECK(dialog.findChild<QLabel *>() != nullptr);
+	}
+	{
+		playtape::frontend::SourceFiltersDialog dialog(nullptr);
+		PT_CHECK(dialog.objectName() == QStringLiteral("PlayTapeSourceFilters"));
 		PT_CHECK(!dialog.windowTitle().isEmpty());
 		PT_CHECK(dialog.findChild<QDialogButtonBox *>() != nullptr);
 		PT_CHECK(dialog.findChild<QLabel *>() != nullptr);

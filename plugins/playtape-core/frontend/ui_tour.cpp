@@ -12,6 +12,7 @@
 #include "frontend/overlay_toast.hpp"
 #include "frontend/first_run_wizard.hpp"
 #include "frontend/playtape_workspace.hpp"
+#include "frontend/source_filters_dialog.hpp"
 #include "frontend/source_properties_dialog.hpp"
 #include "frontend/tray_manager.hpp"
 #include "frontend/views/project_links_footer.hpp"
@@ -118,6 +119,23 @@ void capture_source_dialogs(const std::shared_ptr<TourState> &state)
 			dialog.show();
 			QCoreApplication::processEvents();
 			state->saved += grab_dialog(dialog, state->out_dir, "source_properties_playtape");
+			dialog.close();
+			obs_source_release(source);
+		}
+
+		// WIN-05: the PlayTape-owned filters dialog, with one real filter.
+		if (auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr)) {
+			if (const char *filter_id = "color_filter_v2") {
+				if (auto *filter = obs_source_create_private(filter_id, "Color Correction", nullptr)) {
+					obs_source_filter_add(source, filter);
+					obs_source_release(filter);
+				}
+			}
+			SourceFiltersDialog dialog(source, nullptr);
+			dialog.setAttribute(Qt::WA_DontShowOnScreen);
+			dialog.show();
+			QCoreApplication::processEvents();
+			state->saved += grab_dialog(dialog, state->out_dir, "source_filters_playtape");
 			dialog.close();
 			obs_source_release(source);
 		}

@@ -4,6 +4,7 @@
 
 #include <obs.hpp>
 #include <obs-data.h>
+#include <obs-frontend-api.h>
 #include <properties-view.hpp>
 
 #include <QApplication>
@@ -49,6 +50,7 @@ SourcePropertiesDialog::SourcePropertiesDialog(obs_source_t *source, QWidget *pa
 	m_view = new OBSPropertiesView(current, m_source, (PropertiesReloadCallback)obs_source_properties,
 				       nullptr, (PropertiesVisualUpdateCb)obs_source_update);
 	m_view->setMinimumHeight(220);
+	connect(m_view, &OBSPropertiesView::Changed, this, [this]() { m_dirty = true; });
 	layout->addWidget(m_view, 1);
 
 	m_buttons = new QDialogButtonBox(this);
@@ -76,6 +78,11 @@ SourcePropertiesDialog::~SourcePropertiesDialog()
 		m_old_settings = nullptr;
 	}
 	if (m_source) {
+		// Source settings are part of the scene collection; persist them like
+		// the OBS properties dialog does when it closes.
+		if (m_dirty) {
+			obs_frontend_save();
+		}
 		obs_source_release(m_source);
 		m_source = nullptr;
 	}
@@ -91,6 +98,7 @@ void SourcePropertiesDialog::restore_defaults()
 	}
 	obs_data_release(settings);
 	m_view->ReloadProperties();
+	m_dirty = true;
 }
 
 void SourcePropertiesDialog::apply_or_revert(bool accept)
@@ -112,6 +120,7 @@ void SourcePropertiesDialog::apply_or_revert(bool accept)
 		}
 	}
 	if (accept) {
+		m_dirty = true;
 		QDialog::accept();
 	} else {
 		QDialog::reject();
