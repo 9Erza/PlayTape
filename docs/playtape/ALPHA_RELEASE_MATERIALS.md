@@ -9,8 +9,10 @@
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
 **Częściowy odbiór fizyczny:** instalacja cicha, deinstalacja i upgrade
-`0.19.0-m12` → `0.20.0-alpha.1` przeszły na Windows 11 Pro. Profil aplikacji
-i normalny start pozostają do weryfikacji. [Dowody i scenariusze](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
+`0.19.0-m12` → `0.20.0-alpha.1` przeszły na Windows 11 Pro. Zweryfikowano
+skrót menu Start oraz UI w PL i EN z rzeczywiście zainstalowanego EXE
+i tymczasowej konfiguracji aplikacji na bieżącym koncie. Standardowy
+pierwszy start pozostaje do weryfikacji. [Dowody i scenariusze](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
 
 ## 1. Co jest w paczce
 
@@ -121,7 +123,7 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algori
 
 | Obszar | Stan | Następne działanie |
 |---|---|---|
-| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na fizycznym Windows 11 x64 z kontem testowym |
+| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na fizycznym Windows 11 x64 |
 | REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
 | REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS na fizycznym stanowisku testowym |

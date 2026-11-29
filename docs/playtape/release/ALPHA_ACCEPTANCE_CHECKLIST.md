@@ -26,19 +26,29 @@ instalacji i wyłączonymi skrótami. Aplikacja pozostała zamknięta.
 | FFmpeg i ffprobe z paczki, syntetyczny MP4 z obrazem H.264, dźwiękiem AAC i nazwą Unicode | **PASS** | narzędzia z paczki z ograniczonym PATH |
 | Pełna suita `test-playtape-core` z buildu alpha | **PASS**, 0 awarii testów | `scratch/alpha-core-tests-30b6cc9aa5e8404ca5aa3e7ee606b127/core-tests.log` |
 
-Instalacja interaktywna, skróty w menu Start, kreator PL/EN, ustawienia w
-istniejącym profilu, nagrywanie i eksport z zainstalowanej aplikacji pozostają
-**NOT TESTED**. Plik kontrolny pokrywa zachowanie danych poza katalogiem app.
+W kolejnym przebiegu na tym samym koncie instalator utworzył tymczasową
+grupę menu Start. Zweryfikowano docelowy EXE i katalog roboczy skrótu.
+Zainstalowany EXE przeszedł odizolowany `--ui-tour` w PL i EN. Każdy
+przebieg zapisał 52 zrzuty, w tym strony kreatora i edytor z syntetycznym klipem.
+Geometria okna **PASS** w obu językach. Deinstalacja usunęła skrót i wpis
+instalacji. Dowody w `scratch/alpha-installed-ui-10c98717082f4e56a2c7585c7e3d7d7c/`.
+
+Instalacja interaktywna, normalny start przez skrót, zatwierdzenie ustawień
+w kreatorze, nagrywanie i eksport z zainstalowanej aplikacji pozostają
+**NOT TESTED**. Tour używał tymczasowej konfiguracji i pomijał zwykły pierwszy start.
 
 ## 0. Środowisko i bezpieczeństwo
 
-- [ ] Fizyczne stanowisko testowe z Windows 11 x64 i zwykłym kontem, bez OBS Studio,
-      zewnętrznego FFmpeg w `PATH` i wcześniejszego PlayTape w przebiegu czystej instalacji.
+- [ ] Fizyczny Windows 11 x64. Testy izolowane można wykonać na bieżącym koncie
+      z osobnym katalogiem instalacji, unikalną grupą menu Start i tymczasowym
+      profilem PlayTape. Odbiór standardowego startu wymaga odrębnego wyniku.
       Zapisz wersję systemu (`winver`), GPU, sterownik i skalowanie (100% / 125%).
-- [ ] Nie uruchamiaj instalatora na profilu właściciela i nie testuj CS2, Steam, GSI ani
-      anti-cheatu. Gra do testu: inna niż CS2, na izolowanym stanowisku.
-- [ ] Wykonaj oddzielne przebiegi czystej instalacji i aktualizacji. Użyj osobnych
-      testowych kont albo stanowisk i kontrolnych nagrań.
+- [ ] Zachowaj istniejącą konfigurację PlayTape. W przebiegu izolowanym wyłącz
+      wykrywanie gier, Smart Clips i automatyczny bufor. CS2, Steam, GSI i
+      anti-cheat pozostają poza testem.
+- [ ] Wykonaj oddzielne przebiegi czystej instalacji i aktualizacji. Przed każdym
+      sprawdź, czy poprzedni test usunął własne skróty i wpis instalacji. Użyj
+      oddzielnych katalogów testowych oraz kontrolnych nagrań.
 - [ ] Skopiuj na stanowisko testowe kandydata, `0.19.0-m12` (test upgrade'u),
       archiwum źródeł i sumy SHA-256.
       Nie pobieraj artefaktów z nieistniejącego jeszcze publicznego linku.
@@ -68,7 +78,7 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
 - [ ] Uruchom `PlayTape.exe` z menu Start (nie z katalogu buildu).
 - [ ] Kreator po polsku: wybierz folder nagrań z polskimi znakami, np.
       `C:\Users\<konto>\Videos\Nagrania ąćęłńóśźż`, ustaw jakość i długość bufora, zakończ.
-- [ ] Kreator po angielsku: powtórz na osobnym, świeżym koncie Windows.
+- [ ] Kreator po angielsku: powtórz ze świeżą konfiguracją testową PlayTape.
 - [ ] Wybierz jako folder plik (np. `C:\Windows\notepad.exe`) - kreator ma pokazać czytelny
       błąd i pozwolić wybrać ponownie, bez kończenia z wadliwą konfiguracją.
 - [ ] Wybierz folder bez prawa zapisu (np. `C:\Windows\System32\config`) - jw.
@@ -118,7 +128,7 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
 
 ## 6. Upgrade i deinstalacja
 
-- [ ] Na oddzielnym koncie lub stanowisku zainstaluj `PlayTape-Setup-0.19.0-m12-win-x64.exe`, utwórz nagranie,
+- [ ] W testowym katalogu zainstaluj `PlayTape-Setup-0.19.0-m12-win-x64.exe`, utwórz nagranie,
       ustaw własny folder i eksport.
 - [ ] Zainstaluj kandydata `0.20.0-alpha.1` na wierzch; sprawdź, że nagrania, ustawienia,
       folder eksportu i skróty zostały.

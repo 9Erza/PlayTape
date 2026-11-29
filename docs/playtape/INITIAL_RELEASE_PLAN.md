@@ -54,9 +54,10 @@ Mamy lokalne testy jednostkowe i izolowane uruchomienia UI. Nowa ścieżka skomp
 
 ## Matryca odbioru kandydata
 
-Odbiór instalacji odbywa się na fizycznym Windows 11 x64 z przeznaczonym
-do tego kontem. Lokalna weryfikacja bez instalacji używa `-InstallerOnly
--NoInstall`. Statyczny PASS pozostaje osobnym wynikiem.
+Odbiór odbywa się na fizycznym Windows 11 x64 bez zakładania dodatkowego konta.
+Używaj tymczasowej instalacji i oddzielnej konfiguracji PlayTape. Lokalna
+weryfikacja bez instalacji używa `-InstallerOnly -NoInstall`. Statyczny PASS
+oraz uruchomienie z izolacją konfiguracji są osobnymi wynikami.
 
 | Obszar | Minimalny dowód |
 | --- | --- |
