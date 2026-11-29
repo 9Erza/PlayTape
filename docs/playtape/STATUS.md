@@ -12,7 +12,8 @@
 
 **2026-11-29 · REL-14/15.** Izolowana instalacja zapisała nagranie i powtórkę
 z syntetycznego źródła. Uzupełniono próbnik Intel Quick Sync w pakiecie.
-Test obu presetów wykrył błąd inicjalizacji NVENC. Wyniki w
+Po błędzie inicjalizacji NVENC edytor ponawia eksport programowo. Oba
+presety zapisały pliki z dekodowalnym obrazem i dźwiękiem. Wyniki w
 [checkliście odbioru](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
 
 **2026-11-29 · REL-09/10/11/12/13.** Kandydat `0.20.0-alpha.1` z commita `d72b094ca`

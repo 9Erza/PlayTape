@@ -87,6 +87,7 @@ private:
 	void cleanup_temp_file();
 
 	bool m_exporting = false;
+	bool m_using_hardware_encoder = false;
 	ClipExportOptions m_current_options;
 	ClipExportOptions m_last_options;
 	logic::ExportFailureKind m_last_failure_kind = logic::ExportFailureKind::None;

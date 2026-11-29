@@ -692,6 +692,12 @@ static void test_export_recovery()
 	PT_CHECK(export_failure_from_stderr("Unknown encoder 'h264_nvenc'") ==
 		 ExportFailureKind::EncoderUnavailable);
 	PT_CHECK(export_failure_from_stderr("could not open input") == ExportFailureKind::SourceUnreadable);
+	PT_CHECK(export_failure_from_stderr("[h264_nvenc] Cannot load nvcuda.dll") ==
+		 ExportFailureKind::EncoderUnavailable);
+	PT_CHECK(export_failure_from_stderr("Could not open encoder before EOF") ==
+		 ExportFailureKind::EncoderUnavailable);
+	PT_CHECK(export_failure_from_stderr("No space left on device\nCould not open encoder before EOF") ==
+		 ExportFailureKind::DiskFull);
 	PT_CHECK(export_failure_from_stderr("some random error") == ExportFailureKind::None);
 
 	ctx = {};

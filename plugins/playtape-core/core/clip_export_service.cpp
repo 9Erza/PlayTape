@@ -377,6 +377,8 @@ bool ClipExportService::start_export_internal(const ClipExportOptions &options)
 		encoder = detect_best_video_encoder(m_current_options.mode);
 	}
 
+	m_using_hardware_encoder =
+		encoder.endsWith("_nvenc") || encoder.endsWith("_amf") || encoder.endsWith("_qsv");
 	QStringList args = build_ffmpeg_args(m_current_options, m_current_temp_path, encoder);
 
 	Logger::info(QString("Starting clip export: %1 -> %2 (mode=%3, encoder=%4)")
@@ -513,6 +515,8 @@ void ClipExportService::on_process_ready_read_stderr()
 void ClipExportService::on_process_finished(int exit_code, QProcess::ExitStatus exit_status)
 {
 	if (m_ffmpeg_process) {
+		m_stderr_tail += QString::fromUtf8(m_ffmpeg_process->readAllStandardError());
+		m_stderr_tail = m_stderr_tail.right(8192);
 		m_ffmpeg_process->deleteLater();
 		m_ffmpeg_process = nullptr;
 	}
@@ -566,6 +570,14 @@ void ClipExportService::on_process_finished(int exit_code, QProcess::ExitStatus 
 			       QFileInfo(m_current_temp_path).size() == 0;
 	context.stderr_tail = m_stderr_tail.toStdString();
 	const auto kind = logic::classify_export_failure(context);
+	if (m_using_hardware_encoder && logic::export_failure_needs_software_fallback(kind)) {
+		auto fallback = m_current_options;
+		fallback.custom_video_encoder = fallback.mode == ClipExportMode::PreciseAV1 ? "libsvtav1" : "libx264";
+		cleanup_temp_file();
+		Logger::info("Hardware export encoder unavailable; retrying with software encoding.");
+		start_export_internal(fallback);
+		return;
+	}
 
 	QString detail = context.output_empty ? tr("The export produced no file.")
 					      : tr("Export failed or produced empty file.");
@@ -577,7 +589,8 @@ void ClipExportService::on_process_finished(int exit_code, QProcess::ExitStatus 
 
 void ClipExportService::on_process_error(QProcess::ProcessError error)
 {
-	if (!m_exporting) return;
+	// finished still arrives after Crashed and has the encoder's diagnostic output.
+	if (!m_exporting || error == QProcess::Crashed) return;
 
 	logic::ExportFailureContext context;
 	context.source_exists = QFileInfo::exists(m_current_options.source_path);

@@ -282,6 +282,9 @@ void run_clip_editor_tests()
 			PT_CHECK(ok_dir.isValid());
 			ClipExportOptions generous = export_opts;
 			generous.destination_path = ok_dir.filePath("fits.mp4");
+			generous.mode = ClipExportMode::PreciseH264;
+			// FFmpeg rejects the missing hardware codec on every test machine.
+			generous.custom_video_encoder = "playtape_missing_nvenc";
 			generous.max_output_bytes = 10ULL * 1000 * 1000;
 			success = false;
 			kind = -1;
@@ -294,7 +297,9 @@ void run_clip_editor_tests()
 				PT_CHECK(static_cast<uint64_t>(QFileInfo(generous.destination_path).size()) <=
 					 generous.max_output_bytes);
 			}
+			PT_CHECK(QDir(ok_dir.path()).entryList(QStringList{".tmp_export_*"}, QDir::Files | QDir::Hidden).isEmpty());
 			service.clear_failed_export();
+			std::cout << "[PASS] REL-15: unavailable hardware encoder falls back to software" << std::endl;
 			std::cout << "[PASS] REL-11: export size limit checked on the finished file" << std::endl;
 		}
 

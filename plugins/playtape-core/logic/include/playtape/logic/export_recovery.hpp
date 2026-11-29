@@ -69,7 +69,10 @@ inline ExportFailureKind export_failure_from_stderr(const std::string &stderr_ta
 	if (stderr_mentions(stderr_tail, "unknown encoder") ||
 	    stderr_mentions(stderr_tail, "encoder not found") ||
 	    stderr_mentions(stderr_tail, "could not find encoder") ||
-	    stderr_mentions(stderr_tail, "error initializing output stream")) {
+	    stderr_mentions(stderr_tail, "error initializing output stream") ||
+	    stderr_mentions(stderr_tail, "cannot load nvcuda.dll") ||
+	    stderr_mentions(stderr_tail, "error while opening encoder") ||
+	    stderr_mentions(stderr_tail, "could not open encoder before eof")) {
 		return ExportFailureKind::EncoderUnavailable;
 	}
 	if (stderr_mentions(stderr_tail, "no such file or directory") ||

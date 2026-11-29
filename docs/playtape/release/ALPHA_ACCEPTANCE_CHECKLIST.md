@@ -39,9 +39,20 @@ dekodowalne wideo i audio. Dowody w katalogu
 scratch/alpha-installed-capture-095b5ed4742444f1a864dfb811126bef.
 Ten przebieg ujawnił brak próbnika Intel Quick Sync (REL-14).
 
-Eksport obu presetów z widżetu edytora na zapisanej powtórce dał **FAIL**
-przez niedostępny NVENC (REL-15). Logi w katalogu
-scratch/alpha-editor-export-0bbeb27dfbfa4505b4e66800724bd1eb.
+Instalator po poprawce REL-14 przeszedł weryfikację statyczną, cichą instalację
+i deinstalację. Start nie zgłosił błędu próbnika. Nagranie i powtórka z kolejnego
+przebiegu dały się zdekodować. Kontroler testowy zakończył ten proces po
+przekroczeniu limitu oczekiwania na zamknięcie. Wynik zwykłego zamknięcia
+wciąż wymaga odrębnego testu. Dowody w katalogu
+scratch/alpha-installed-capture-a7837b80e38242d3971c80a36f25acbf.
+
+Eksport obu presetów z widżetu edytora na zapisanej powtórce początkowo
+dał **FAIL** przez niedostępny NVENC (REL-15). Po poprawce oba presety
+użyły zapasowego enkodera programowego i dały **PASS**. Każdy wynik ma
+1 606 843 B, dekodowalne H.264 i AAC, a SHA-256 źródła pozostał bez zmian.
+Wynik z testu widżetu jest w katalogu
+scratch/alpha-editor-export-3e08a52a806a4c649eb4efb56b3be9e7.
+Ręczny eksport z zainstalowanego EXE pozostaje **NOT TESTED**.
 
 Instalacja interaktywna, zwykły start przez skrót, zapis ustawień w kreatorze,
 nagrywanie z gry i zapis skrótem pozostają **NOT TESTED**.
