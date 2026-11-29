@@ -21,7 +21,9 @@ Wszelki nowy kod tworzony bezpośrednio w ramach projektu PlayTape (w tym moduł
 - **Licencja projektu**: **GPL-2.0-or-later** (zgodnie z `COPYING` i licencją OBS Studio).
 - Qt 6 jest linkowane dynamicznie (LGPLv3/GPLv3), dlatego użytkownik może podmienić biblioteki DLL. FFmpeg z x264 jest częścią buildu GPL.
 - Cały kod PlayTape jest udostępniany na zasadach wolnego oprogramowania. Publiczny punkt dostępu do odpowiadających źródeł jest przygotowywany w ramach REL-01; do czasu jego udostępnienia repozytorium pozostaje prywatne i nie publikujemy binariów.
-- Dokładne teksty licencji wszystkich DLL z paczki muszą znaleźć się w `THIRD_PARTY_NOTICES.md`; to blokada publikacji alfy.
+- Dokładne teksty licencji wszystkich DLL z paczki są w katalogu `licenses/`, a podsumowanie
+  w `THIRD_PARTY_NOTICES.md`; `scripts/verify-package.ps1` sprawdza ich obecność w stagingu
+  i instalacji.
 
 ---
 
