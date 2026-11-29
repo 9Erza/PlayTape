@@ -245,6 +245,10 @@ void ClipPlayerDialog::play_clip(const QString &file_path)
 				.arg(m_player->video_height())
 				.arg(static_cast<int>(m_player->fps()))
 				.arg(m_player->codec_name().toUpper());
+			if (m_player->hardware_decoding()) {
+				info += QStringLiteral("  ·  ") +
+					tr_text("PlayTape.Player.HardwareDecode", "sprzętowo");
+			}
 			m_info_label->setText(info);
 			m_player->play();
 		} else {
