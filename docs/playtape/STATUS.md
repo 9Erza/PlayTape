@@ -96,6 +96,14 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   0.19.0-m12 smoke: 148,62 MB, metadane OK. Świeży `build_alpha` (RelWithDebInfo) w toku.
   Pełna instalacja/deinstalacja na czystym Windows 11 x64, podpis, publiczne źródła i publikacja:
   **NOT TESTED / decyzje właściciela**. Materiały: [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md).
+- 2026-11-29  REL-10  [PR #143](https://github.com/9Erza/PlayTape/pull/143)  kreator pierwszego
+  startu stosuje folder nagrań przed oznaczeniem zakończenia. prepare_output_folder tworzy
+  katalog, sprawdza zapis i zwraca czytelny błąd; set_output_folder zapisuje profil transakcyjnie
+  i zachowuje poprzedni katalog przy błędzie. Kreator ponawia wybór zamiast kończyć z wadliwą
+  konfiguracją. Testy: istniejący/nowy folder, Unicode, plik jako katalog, ścieżka z plikiem
+  w rodzicu, pusty wybór, zachowanie poprzedniej wartości; --studio-layout-only PASS, locale OK.
+  Błąd zapisu profilu i pełny odbiór na czystym Windows: **NOT TESTED**.
+>>>>>>> agent/rel-10-wizard-folder
 
 - 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
   Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki
