@@ -44,7 +44,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
 | Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja, sześć rozmiarów oficjalnej ikony. Aktualne paczki lokalne w `dist/0.19.0-branded/`. |
 
-WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio nie zapisuje ustawienia, a skróty działają przez wspólną kontrolę widoczności. Odbiór rzeczywistego startu, zasobnika i przejścia do Classic: **NOT TESTED**.
+WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio nie zapisuje ustawienia, a skróty działają przez wspólną kontrolę widoczności. Decyzja o starcie do zasobnika jest wydzielona do testowalnej funkcji; wejście do PlayTape wyłącza ukryty podgląd Classic. Odbiór rzeczywistego startu, zasobnika i przejścia do Classic: **NOT TESTED**.
 
 ## Znane otwarte sprawy
 
