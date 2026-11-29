@@ -9,8 +9,12 @@
 #include <QPointer>
 #include <QString>
 #include <QMutex>
+#include <atomic>
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
+#include <mutex>
+#include <thread>
 
 // Forward declarations of FFmpeg C structs
 struct AVFormatContext;
@@ -40,7 +44,10 @@ public:
 	void play();
 	void pause();
 	void stop();
+	// Seek decodes on a worker thread. The UI thread stays responsive; the
+	// position, frame and seek_finished signals arrive when the frame is ready.
 	void seek(qint64 target_ms);
+	bool is_seeking() const { return m_seek_in_progress.load(); }
 
 	bool is_playing() const { return m_playing; }
 	qint64 position() const { return m_current_pos_ms; }
@@ -65,6 +72,7 @@ signals:
 	void duration_changed(qint64 ms);
 	void playback_state_changed(bool playing);
 	void frame_rendered(qint64 ms);
+	void seek_finished(qint64 ms);
 	void error_occurred(const QString &error_msg);
 
 protected:
@@ -76,7 +84,12 @@ private slots:
 
 private:
 	bool decode_next_frame(qint64 target_ms);
-	bool read_video_frame(int &packet_budget);
+	bool read_video_frame(int &packet_budget, bool decode_audio = true, uint64_t seek_generation = 0);
+	bool decode_frame_at(qint64 target_ms, uint64_t generation, QImage &image, qint64 &position_ms);
+	bool seek_cancelled(uint64_t generation) const;
+	void start_seek_worker();
+	void stop_seek_worker();
+	void seek_worker_loop();
 	qint64 frame_time_ms(const AVFrame *frame, int stream_index, qint64 fallback) const;
 	void decode_audio_packet(const AVPacket *packet);
 	void queue_audio(const AVFrame *frame);
@@ -148,6 +161,18 @@ private:
 	QTimer m_playback_timer;
 	qint64 m_play_start_ms = 0;
 	QElapsedTimer m_play_clock;
+
+	// PERF-01: the seek decode runs on a worker thread. Only that thread touches
+	// the demux/decode state while a request is in flight; the UI thread reads
+	// the finished QImage under m_render_mutex.
+	std::thread m_seek_thread;
+	std::mutex m_seek_mutex;
+	std::condition_variable m_seek_cv;
+	std::atomic<bool> m_seek_stop{false};
+	std::atomic<bool> m_seek_in_progress{false};
+	std::atomic<uint64_t> m_seek_generation{0};
+	bool m_seek_has_request = false;
+	qint64 m_seek_target_ms = 0;
 };
 
 } // namespace playtape::frontend

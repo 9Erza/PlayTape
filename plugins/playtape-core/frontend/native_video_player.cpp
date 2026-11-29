@@ -301,14 +301,31 @@ bool NativeVideoPlayer::load(const QString &file_path)
 
 	emit duration_changed(m_duration_ms);
 
-	// Immediately decode the first frame so the preview is NEVER black!
-	seek(0);
+	// Decode the first frame on the loading thread so the preview is never
+	// black and loading does not need to spin an event loop. Later seeks use
+	// the worker started below.
+	reset_audio();
+	m_audio_start_ms = 0;
+	QImage first_frame;
+	qint64 first_pos = 0;
+	decode_frame_at(0, 0, first_frame, first_pos);
+	m_current_pos_ms = first_pos;
+	m_last_video_ms = first_pos;
+	if (!first_frame.isNull()) {
+		m_current_image = std::move(first_frame);
+	}
+
+	start_seek_worker();
+	emit position_changed(first_pos);
+	emit frame_rendered(first_pos);
+	update();
 
 	return true;
 }
 
 void NativeVideoPlayer::unload()
 {
+	stop_seek_worker();
 	pause();
 	cleanup_audio_sink();
 	free_ffmpeg_resources();
@@ -423,26 +440,46 @@ void NativeVideoPlayer::stop()
 
 void NativeVideoPlayer::seek(qint64 target_ms)
 {
-	if (!m_fmt_ctx || m_video_stream_idx < 0) {
+	if (!m_fmt_ctx || m_video_stream_idx < 0 || !m_seek_thread.joinable()) {
 		return;
 	}
 
 	target_ms = std::clamp<qint64>(target_ms, 0, m_duration_ms);
 
-	QMutexLocker locker(&m_render_mutex);
+	// The audio queue belongs to the UI thread; drop it before the worker starts
+	// so a new request cannot play samples left over from the previous position.
+	reset_audio();
+	m_audio_start_ms = target_ms;
+	m_current_pos_ms = target_ms;
 
+	{
+		std::lock_guard<std::mutex> lock(m_seek_mutex);
+		m_seek_target_ms = target_ms;
+		m_seek_has_request = true;
+		m_seek_generation.fetch_add(1);
+		m_seek_in_progress = true;
+	}
+	m_seek_cv.notify_one();
+}
+
+bool NativeVideoPlayer::seek_cancelled(uint64_t generation) const
+{
+	return m_seek_stop.load() || m_seek_generation.load() != generation;
+}
+
+bool NativeVideoPlayer::decode_frame_at(qint64 target_ms, uint64_t generation, QImage &image,
+					qint64 &position_ms)
+{
 	AVStream *st = m_fmt_ctx->streams[m_video_stream_idx];
 	const int64_t target_pts = av_rescale_q(target_ms + m_media_start_ms, AVRational{1, 1000}, st->time_base);
 	if (av_seek_frame(m_fmt_ctx, m_video_stream_idx, target_pts, AVSEEK_FLAG_BACKWARD) < 0) {
-		return;
+		return false;
 	}
 
 	avcodec_flush_buffers(m_v_codec_ctx);
 	if (m_a_codec_ctx) {
 		avcodec_flush_buffers(m_a_codec_ctx);
 	}
-	reset_audio();
-	m_audio_start_ms = target_ms;
 	m_demux_finished = false;
 	m_video_draining = false;
 	m_video_finished = false;
@@ -450,12 +487,14 @@ void NativeVideoPlayer::seek(qint64 target_ms)
 	av_frame_unref(m_pending_frame);
 	av_frame_unref(m_due_frame);
 
-	m_current_pos_ms = target_ms;
 	m_last_video_ms = target_ms;
 	qint64 last_ms = target_ms;
 	while (!m_video_finished) {
+		if (generation != 0 && seek_cancelled(generation)) {
+			return false;
+		}
 		int budget = playback_packet_budget;
-		if (!read_video_frame(budget)) {
+		if (!read_video_frame(budget, false, generation)) {
 			if (budget > 0) break;
 			continue;
 		}
@@ -464,20 +503,94 @@ void NativeVideoPlayer::seek(qint64 target_ms)
 		av_frame_move_ref(m_due_frame, m_raw_frame);
 		if (last_ms >= target_ms) break;
 	}
-	if (m_due_frame->data[0] && scale_frame_to_image(m_due_frame, m_current_image, false)) {
-		m_current_pos_ms = std::clamp(last_ms, qint64{0}, m_duration_ms > 0 ? m_duration_ms : std::max(qint64{0}, last_ms));
-		m_last_video_ms = m_current_pos_ms;
+	if (m_due_frame->data[0] && scale_frame_to_image(m_due_frame, image, false)) {
+		position_ms = std::clamp(last_ms, qint64{0},
+					 m_duration_ms > 0 ? m_duration_ms : std::max(qint64{0}, last_ms));
 	}
 	av_frame_unref(m_due_frame);
-	locker.unlock();
+	return true;
+}
 
-	if (m_playing) {
-		m_play_start_ms = m_current_pos_ms;
-		m_play_clock.restart();
+void NativeVideoPlayer::start_seek_worker()
+{
+	stop_seek_worker();
+	m_seek_stop = false;
+	m_seek_has_request = false;
+	m_seek_generation.fetch_add(1);
+	m_seek_thread = std::thread(&NativeVideoPlayer::seek_worker_loop, this);
+}
+
+void NativeVideoPlayer::stop_seek_worker()
+{
+	{
+		std::lock_guard<std::mutex> lock(m_seek_mutex);
+		m_seek_stop = true;
+		m_seek_has_request = false;
+		m_seek_generation.fetch_add(1);
 	}
-	emit position_changed(m_current_pos_ms);
-	emit frame_rendered(m_current_pos_ms);
-	update();
+	m_seek_cv.notify_all();
+	if (m_seek_thread.joinable()) {
+		m_seek_thread.join();
+	}
+	m_seek_in_progress = false;
+}
+
+void NativeVideoPlayer::seek_worker_loop()
+{
+	for (;;) {
+		qint64 target_ms = 0;
+		uint64_t generation = 0;
+		{
+			std::unique_lock<std::mutex> lock(m_seek_mutex);
+			m_seek_cv.wait(lock, [this]() { return m_seek_stop.load() || m_seek_has_request; });
+			if (m_seek_stop.load()) {
+				return;
+			}
+			target_ms = m_seek_target_ms;
+			generation = m_seek_generation.load();
+			m_seek_has_request = false;
+		}
+
+		QImage image;
+		qint64 position_ms = target_ms;
+		decode_frame_at(target_ms, generation, image, position_ms);
+		if (seek_cancelled(generation)) {
+			continue;
+		}
+
+		{
+			QMutexLocker locker(&m_render_mutex);
+			if (seek_cancelled(generation)) {
+				continue;
+			}
+			if (!image.isNull()) {
+				m_current_image = std::move(image);
+			}
+		}
+
+		QMetaObject::invokeMethod(
+			this,
+			[this, position_ms, generation]() {
+				if (generation != m_seek_generation.load()) {
+					return;
+				}
+				m_seek_in_progress = false;
+				const qint64 clamped = m_duration_ms > 0
+					? std::clamp(position_ms, qint64{0}, m_duration_ms)
+					: std::max<qint64>(0, position_ms);
+				m_current_pos_ms = clamped;
+				m_last_video_ms = clamped;
+				if (m_playing) {
+					m_play_start_ms = clamped;
+					m_play_clock.restart();
+				}
+				emit position_changed(clamped);
+				emit frame_rendered(clamped);
+				emit seek_finished(clamped);
+				update();
+			},
+			Qt::QueuedConnection);
+	}
 }
 
 qint64 NativeVideoPlayer::frame_time_ms(const AVFrame *frame, int stream_index, qint64 fallback) const
@@ -563,9 +676,12 @@ void NativeVideoPlayer::write_pending_audio()
 	}
 }
 
-bool NativeVideoPlayer::read_video_frame(int &packet_budget)
+bool NativeVideoPlayer::read_video_frame(int &packet_budget, bool decode_audio, uint64_t seek_generation)
 {
 	while (!m_video_finished) {
+		if (seek_generation != 0 && seek_cancelled(seek_generation)) {
+			return false;
+		}
 		const int received = avcodec_receive_frame(m_v_codec_ctx, m_raw_frame);
 		if (received == 0) return true;
 		if (received != AVERROR(EAGAIN) || m_video_draining) {
@@ -582,16 +698,18 @@ bool NativeVideoPlayer::read_video_frame(int &packet_budget)
 				int sent = 0;
 				if (m_packet->stream_index == m_video_stream_idx) {
 					sent = avcodec_send_packet(m_v_codec_ctx, m_packet);
-				} else if (m_packet->stream_index == m_audio_stream_idx) {
+				} else if (decode_audio && m_packet->stream_index == m_audio_stream_idx) {
 					decode_audio_packet(m_packet);
 				}
 				av_packet_unref(m_packet);
 				if (sent < 0 && sent != AVERROR_INVALIDDATA) m_video_finished = true;
-				if (m_audio_pending.size() - m_audio_offset >= audio_queue_limit) break;
+				if (decode_audio && m_audio_pending.size() - m_audio_offset >= audio_queue_limit) break;
 				continue;
 			}
 			m_demux_finished = true;
-			decode_audio_packet(nullptr);
+			if (decode_audio) {
+				decode_audio_packet(nullptr);
+			}
 		}
 		m_video_draining = avcodec_send_packet(m_v_codec_ctx, nullptr) == 0;
 		if (!m_video_draining) m_video_finished = true;
@@ -639,6 +757,9 @@ bool NativeVideoPlayer::decode_next_frame(qint64 target_ms)
 void NativeVideoPlayer::on_playback_timer_tick()
 {
 	if (!m_playing) return;
+	// The worker owns the demux/decode state while a seek is in flight; the
+	// timer keeps running so playback resumes without a visible gap after it.
+	if (m_seek_in_progress.load()) return;
 
 	const auto previous_pos = m_current_pos_ms;
 	qint64 target_ms = m_play_start_ms + m_play_clock.elapsed();
