@@ -10,6 +10,9 @@
 
 ## W skrócie (stan na 2026-11-28)
 
+**2026-11-29 · L-11.** Biblioteka po odświeżeniu ukrywa brakujące pliki i nie
+wlicza ich do statystyk. Zachowane metadane wracają razem z przywróconym plikiem.
+
 PlayTape to fork OBS Studio z własnym interfejsem (Qt 6); cała logika i UI są w `plugins/playtape-core`.
 Po audycie 2026-11-27 zrobiono M6 (zaufanie: prawdziwe testy, długość bufora, cisza sieciowa, watchdog
 zapisu), M7 (architektura: wątek główny, podział workspace na widoki, biblioteka `playtape-logic` z

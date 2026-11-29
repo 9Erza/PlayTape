@@ -175,7 +175,8 @@ QString RecentClipCard::resolve_clip_path() const
 {
 	auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
 	std::string path = clip.path;
-	if (path.empty()) {
+	if (path.empty() || !QFile::exists(QString::fromStdString(path))) {
+		path.clear();
 		auto all = core::ClipIndexManager::instance().get_all_clips();
 		if (!all.empty()) {
 			path = all.front().file_path;
@@ -195,7 +196,8 @@ void RecentClipCard::refresh()
 	std::string quality_str;
 	std::string game_str;
 
-	if (clip_path.empty()) {
+	if (clip_path.empty() || !QFile::exists(QString::fromStdString(clip_path))) {
+		clip_path.clear();
 		auto all_clips = core::ClipIndexManager::instance().get_all_clips();
 		if (!all_clips.empty()) {
 			const auto &top = all_clips.front();

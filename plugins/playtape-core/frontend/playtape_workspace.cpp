@@ -380,11 +380,13 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 
 	// Listen to ClipIndexManager changes & thumbnail events
 	core::ClipIndexManager::instance().add_change_listener(this, [this]() {
-		QMetaObject::invokeMethod(this, "refresh_clips_library", Qt::QueuedConnection);
-		QMetaObject::invokeMethod(this, "update_recent_clip_display", Qt::QueuedConnection);
+		QMetaObject::invokeMethod(this, [this]() {
+			refresh_clips_library();
+			update_recent_clip_display();
+		}, Qt::QueuedConnection);
 	});
 	core::ClipIndexManager::instance().add_thumbnail_listener(this, [this](const std::string &, const std::string &) {
-		QMetaObject::invokeMethod(this, "update_recent_clip_display", Qt::QueuedConnection);
+		QMetaObject::invokeMethod(this, &PlayTapeWorkspace::update_recent_clip_display, Qt::QueuedConnection);
 	});
 
 	// Listen to ReplayController state changes for immediate reactive UI feedback
