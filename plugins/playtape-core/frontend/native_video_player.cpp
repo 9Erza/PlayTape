@@ -9,6 +9,8 @@ extern "C" {
 #include <libswresample/swresample.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
+#include <libavutil/hwcontext.h>
+#include <libavutil/pixfmt.h>
 }
 
 #include <QPainter>
@@ -25,6 +27,56 @@ constexpr int audio_frame_bytes = 2 * sizeof(int16_t);
 constexpr qsizetype audio_queue_limit = audio_sample_rate * audio_frame_bytes;
 constexpr int playback_packet_budget = 96;
 constexpr size_t max_queued_frames = 3;
+
+#ifdef _WIN32
+AVPixelFormat hw_get_format(AVCodecContext *ctx, const AVPixelFormat *pix_fmts)
+{
+	const int wanted = ctx && ctx->opaque ? *static_cast<const int *>(ctx->opaque) : AV_PIX_FMT_D3D11;
+	for (const AVPixelFormat *format = pix_fmts; format && *format != AV_PIX_FMT_NONE; ++format) {
+		if (*format == wanted) {
+			return *format;
+		}
+	}
+	return AV_PIX_FMT_NONE;
+}
+
+bool codec_supports_d3d11(const AVCodec *codec, int &pix_fmt)
+{
+	if (!codec) return false;
+	for (int i = 0;; ++i) {
+		const AVCodecHWConfig *config = avcodec_get_hw_config(codec, i);
+		if (!config) break;
+		if (config->device_type == AV_HWDEVICE_TYPE_D3D11VA &&
+		    (config->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX)) {
+			pix_fmt = config->pix_fmt;
+			return true;
+		}
+	}
+	return false;
+}
+
+// Hardware decode pays off for 4K AV1 (the recording codec where software
+// decoding is slow) but is slower for short H.264 clips. Keep other codecs on
+// the software path until the benchmark says otherwise.
+bool prefer_d3d11_decoder(AVCodecID id, int width, int height)
+{
+	return id == AV_CODEC_ID_AV1 && width > 0 && height > 0 &&
+	       static_cast<int64_t>(width) * height >= 2560LL * 1440;
+}
+
+const AVCodec *find_d3d11_decoder(AVCodecID id, int &pix_fmt)
+{
+	void *iterator = nullptr;
+	for (const AVCodec *codec = av_codec_iterate(&iterator); codec;
+	     codec = av_codec_iterate(&iterator)) {
+		if (codec->id != id || !av_codec_is_decoder(codec)) continue;
+		if (codec_supports_d3d11(codec, pix_fmt)) {
+			return codec;
+		}
+	}
+	return nullptr;
+}
+#endif
 } // namespace
 
 NativeVideoPlayer::NativeVideoPlayer(QWidget *parent)
@@ -60,6 +112,10 @@ void NativeVideoPlayer::free_ffmpeg_resources()
 		av_frame_free(&m_audio_frame);
 		m_audio_frame = nullptr;
 	}
+	if (m_hw_frame) {
+		av_frame_free(&m_hw_frame);
+		m_hw_frame = nullptr;
+	}
 	if (m_due_frame) {
 		av_frame_free(&m_due_frame);
 		m_due_frame = nullptr;
@@ -86,6 +142,12 @@ void NativeVideoPlayer::free_ffmpeg_resources()
 		avcodec_free_context(&m_v_codec_ctx);
 		m_v_codec_ctx = nullptr;
 	}
+	if (m_hw_device_ctx) {
+		av_buffer_unref(&m_hw_device_ctx);
+		m_hw_device_ctx = nullptr;
+	}
+	m_hw_decoding = false;
+	m_hw_pix_fmt = -1;
 	if (m_a_codec_ctx) {
 		avcodec_free_context(&m_a_codec_ctx);
 		m_a_codec_ctx = nullptr;
@@ -246,14 +308,66 @@ bool NativeVideoPlayer::load(const QString &file_path)
 	m_video_stream_idx = av_find_best_stream(m_fmt_ctx, AVMEDIA_TYPE_VIDEO, -1, -1, &v_codec, 0);
 	if (m_video_stream_idx >= 0 && v_codec) {
 		AVStream *st = m_fmt_ctx->streams[m_video_stream_idx];
-		m_v_codec_ctx = avcodec_alloc_context3(v_codec);
-		avcodec_parameters_to_context(m_v_codec_ctx, st->codecpar);
 
-		// Enable multi-threaded decoding
-		m_v_codec_ctx->thread_count = 4;
-		m_v_codec_ctx->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+		const auto open_video = [&](const AVCodec *codec) {
+			if (m_v_codec_ctx) {
+				avcodec_free_context(&m_v_codec_ctx);
+			}
+			m_v_codec_ctx = avcodec_alloc_context3(codec);
+			if (!m_v_codec_ctx ||
+			    avcodec_parameters_to_context(m_v_codec_ctx, st->codecpar) < 0) {
+				return false;
+			}
+			m_v_codec_ctx->thread_count = 4;
+			m_v_codec_ctx->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+			return true;
+		};
 
-		if (avcodec_open2(m_v_codec_ctx, v_codec, nullptr) >= 0) {
+#ifdef _WIN32
+		// PERF-02: prefer a D3D11VA-capable decoder for 4K AV1, then fall back to
+		// the regular software decoder. The env vars are debugging/CI escape
+		// hatches (force is useful for comparing other codecs).
+		const bool force_hw = qEnvironmentVariableIsSet("PLAYTAPE_FORCE_HWDECODE");
+		if (!qEnvironmentVariableIsSet("PLAYTAPE_DISABLE_HWDECODE") &&
+		    (force_hw || prefer_d3d11_decoder(st->codecpar->codec_id, st->codecpar->width,
+						     st->codecpar->height))) {
+			int hw_pix_fmt = -1;
+			if (const AVCodec *hw_codec = find_d3d11_decoder(st->codecpar->codec_id, hw_pix_fmt)) {
+				const bool device_ready =
+					av_hwdevice_ctx_create(&m_hw_device_ctx, AV_HWDEVICE_TYPE_D3D11VA,
+							       nullptr, nullptr, 0) >= 0;
+				if (device_ready && open_video(hw_codec)) {
+					m_hw_pix_fmt = hw_pix_fmt;
+					m_v_codec_ctx->hw_device_ctx = av_buffer_ref(m_hw_device_ctx);
+					m_v_codec_ctx->get_format = hw_get_format;
+					m_v_codec_ctx->opaque = &m_hw_pix_fmt;
+					if (avcodec_open2(m_v_codec_ctx, hw_codec, nullptr) >= 0) {
+						m_hw_decoding = true;
+						v_codec = hw_codec;
+					}
+				}
+				if (!m_hw_decoding) {
+					if (m_v_codec_ctx) {
+						avcodec_free_context(&m_v_codec_ctx);
+					}
+					if (m_hw_device_ctx) {
+						av_buffer_unref(&m_hw_device_ctx);
+					}
+					m_hw_pix_fmt = -1;
+				}
+			}
+		}
+#endif
+		if (!m_hw_decoding) {
+			if (!open_video(v_codec) || avcodec_open2(m_v_codec_ctx, v_codec, nullptr) < 0) {
+				if (m_v_codec_ctx) {
+					avcodec_free_context(&m_v_codec_ctx);
+				}
+				m_video_stream_idx = -1;
+			}
+		}
+
+		if (m_video_stream_idx >= 0) {
 			m_width = m_v_codec_ctx->width;
 			m_height = m_v_codec_ctx->height;
 			m_codec_name = QString::fromUtf8(v_codec->name).toUpper();
@@ -265,9 +379,6 @@ bool NativeVideoPlayer::load(const QString &file_path)
 			} else {
 				m_fps = 60.0;
 			}
-		} else {
-			avcodec_free_context(&m_v_codec_ctx);
-			m_video_stream_idx = -1;
 		}
 	}
 
@@ -297,9 +408,10 @@ bool NativeVideoPlayer::load(const QString &file_path)
 	// scale_frame_to_image() at the current preview size.
 	m_raw_frame = av_frame_alloc();
 	m_audio_frame = av_frame_alloc();
+	m_hw_frame = av_frame_alloc();
 	m_due_frame = av_frame_alloc();
 	m_packet = av_packet_alloc();
-	if (!m_raw_frame || !m_audio_frame || !m_due_frame || !m_packet) {
+	if (!m_raw_frame || !m_audio_frame || !m_hw_frame || !m_due_frame || !m_packet) {
 		unload();
 		return false;
 	}
@@ -371,7 +483,7 @@ bool NativeVideoPlayer::scale_frame_to_image(AVFrame *frame, QImage &image, cons
 			sws_freeContext(m_sws_ctx);
 			m_sws_ctx = nullptr;
 		}
-		m_sws_ctx = sws_getContext(m_width, m_height, m_v_codec_ctx->pix_fmt, target.width(),
+		m_sws_ctx = sws_getContext(m_width, m_height, static_cast<AVPixelFormat>(frame->format), target.width(),
 					   target.height(), AV_PIX_FMT_RGB32, SWS_BILINEAR, nullptr, nullptr,
 					   nullptr);
 		m_sws_target_size = m_sws_ctx ? target : QSize();
@@ -803,8 +915,22 @@ bool NativeVideoPlayer::read_video_frame(int &packet_budget, bool decode_audio, 
 		if (generation != 0 && pipeline_seek_cancelled(generation)) {
 			return false;
 		}
-		const int received = avcodec_receive_frame(m_v_codec_ctx, m_raw_frame);
-		if (received == 0) return true;
+		const int received = avcodec_receive_frame(m_v_codec_ctx, m_hw_decoding ? m_hw_frame : m_raw_frame);
+		if (received == 0) {
+			if (m_hw_decoding) {
+				av_frame_unref(m_raw_frame);
+				if (av_hwframe_transfer_data(m_raw_frame, m_hw_frame, 0) < 0) {
+					Logger::warning("PlayTape: D3D11VA frame transfer failed.");
+					av_frame_unref(m_hw_frame);
+					m_video_finished = true;
+					return false;
+				}
+				m_raw_frame->best_effort_timestamp = m_hw_frame->best_effort_timestamp;
+				m_raw_frame->pts = m_hw_frame->pts;
+				av_frame_unref(m_hw_frame);
+			}
+			return true;
+		}
 		if (received != AVERROR(EAGAIN) || m_video_draining) {
 			m_video_finished = true;
 			break;

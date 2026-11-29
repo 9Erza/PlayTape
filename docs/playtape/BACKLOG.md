@@ -1012,6 +1012,26 @@ P1 · start Windows, Classic i zasobnik
   wysoki kontrast i Alt+Spacja (zakaz uruchamiania PlayTape). Snap Layouts po najechaniu na
   przycisk maksymalizacji nie są obsłużone - osobny follow-up.
 
+### PERF-02  D3D11VA dla 4K AV1
+`P1` · `M` · zależności: PERF-01b
+- Software 4K AV1 w odtwarzaczu: seek ~850-1030 ms, pamięć +628 MB, wysokie użycie CPU.
+- **Zrobione (PR #135):** na Windows player preferuje dekoder D3D11VA dla AV1 o powierzchni
+  co najmniej 2560×1440 (4K/1440p). Ramka sprzętowa jest przenoszona do CPU
+  (`av_hwframe_transfer_data`) i skalowana w istniejącym workerze, więc UI i audio bez zmian.
+  H.264 i 1080p AV1 pozostają na software, bo tam sprzęt wypada wolniej w benchmarku.
+  Automatyczny fallback do software przy braku urządzenia lub dekodera;
+  `PLAYTAPE_DISABLE_HWDECODE=1` wyłącza sprzęt, `PLAYTAPE_FORCE_HWDECODE=1` wymusza go
+  (diagnostyka). Edytor i okno odtwarzacza pokazują „sprzętowo”, gdy dekoder jest aktywny.
+- **Benchmark 2026-11-29 (ten PC):** 4K AV1 seek **640-735 ms** (software 850-1030), pamięć
+  **+246-249 MB** (software +628), max UI gap 6-7 ms; load 165-229 ms (software ~190).
+  1080p AV1 i H.264 bez zmian (software). Wymuszony sprzęt dla H.264 jest wolniejszy
+  (4K H.264 seek 270 ms vs 140-190 ms), dlatego heurystyka jest wąska.
+- **Testy:** `--video-benchmark` z asercjami pozycji po seeku (0 failures, hw=1 dla 4K AV1
+  na tym PC), `--video-player-only`, `--studio-layout-only` 100%/125%, pełny test i locale PASS.
+  `PLAYTAPE_DISABLE_HWDECODE=1` przechodzi ścieżkę software.
+- **NOT TESTED:** rzeczywista aplikacja, GPU właściciela, AV1 10-bit/HDR, zmiana GPU/sterownika
+  w trakcie sesji i zużycie CPU w grze.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

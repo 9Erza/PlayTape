@@ -482,7 +482,7 @@ static void run_video_benchmark()
 		{"4k_av1", "testsrc2=size=3840x2160:rate=60:duration=2", "libsvtav1", "13"},
 	};
 
-	std::cout << "clip,load_ms,seek_ms,max_ui_gap_ms,max_seek_gap_ms,private_delta_mb,position_ms" << std::endl;
+	std::cout << "clip,load_ms,seek_ms,max_ui_gap_ms,max_seek_gap_ms,private_delta_mb,position_ms,hw" << std::endl;
 	for (const auto &spec : specs) {
 		const QString clip = dir.filePath(QStringLiteral("%1.mkv").arg(spec.label));
 		QProcess generator;
@@ -564,9 +564,16 @@ static void run_video_benchmark()
 		const qint64 delta_mb = before_bytes >= 0 && after_bytes >= 0
 			? (after_bytes - before_bytes) / (1024 * 1024)
 			: -1;
+		if (loaded) {
+			// The benchmark also verifies the decoded frame after seek, including
+			// the D3D11VA transfer path for 4K AV1.
+			PT_CHECK(player.has_video());
+			PT_CHECK(player.duration() >= 1800 && player.duration() <= 2200);
+			PT_CHECK(player.position() >= 1350 && player.position() <= 1650);
+		}
 		std::cout << spec.label << "," << load_ms << "," << seek_ms << "," << max_ui_gap_ms << ","
 			  << max_seek_gap_ms << "," << delta_mb << "," << (loaded ? player.position() : -1)
-			  << std::endl;
+			  << "," << (loaded && player.hardware_decoding() ? 1 : 0) << std::endl;
 		player.unload();
 	}
 }
@@ -769,7 +776,9 @@ int main(int argc, char *argv[])
 	// Isolated player benchmark. Generates local H.264/AV1 clips; no app/capture.
 	if (app.arguments().contains("--video-benchmark")) {
 		run_video_benchmark();
-		return 0;
+		const int failures = playtape::tests::pt_failures();
+		std::cout << "Video benchmark tests: " << failures << " failures" << std::endl;
+		return failures == 0 ? 0 : 1;
 	}
 
 	// PLAY-01: only generated media and an in-memory sink. No OBS frontend or capture services.

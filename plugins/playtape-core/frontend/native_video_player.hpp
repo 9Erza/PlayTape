@@ -22,6 +22,7 @@ struct AVFormatContext;
 struct AVCodecContext;
 struct AVFrame;
 struct AVPacket;
+struct AVBufferRef;
 struct SwsContext;
 struct SwrContext;
 
@@ -61,6 +62,7 @@ public:
 	int video_height() const { return m_height; }
 	double fps() const { return m_fps; }
 	QString codec_name() const { return m_codec_name; }
+	bool hardware_decoding() const { return m_hw_decoding; }
 
 	void set_volume(float volume); // 0.0 .. 1.0
 	float volume() const { return m_volume; }
@@ -138,6 +140,12 @@ private:
 
 	AVFrame *m_raw_frame = nullptr;
 	AVFrame *m_audio_frame = nullptr;
+	AVFrame *m_hw_frame = nullptr;
+	// D3D11VA (PERF-02): hardware decode into a GPU frame, transferred to
+	// m_raw_frame for scaling/painting. Falls back to software silently.
+	AVBufferRef *m_hw_device_ctx = nullptr;
+	bool m_hw_decoding = false;
+	int m_hw_pix_fmt = -1;
 	// Seek candidate: the last frame at/before the target, or the first one after it.
 	AVFrame *m_due_frame = nullptr;
 	AVPacket *m_packet = nullptr;

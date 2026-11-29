@@ -54,6 +54,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 15 | WIN-04 | 🧪 Właściwości źródła w oknie PlayTape zamiast `OBSBasicProperties` ([PR #130](https://github.com/9Erza/PlayTape/pull/130)); dialog **NOT TESTED** | P1 | M | WIN-03c |
 | 16 | WIN-05 | 🧪 Filtry źródła w oknie PlayTape zamiast `OBSBasicFilters` ([PR #131](https://github.com/9Erza/PlayTape/pull/131)); dialog **NOT TESTED** | P1 | M | WIN-04 |
 | 17 | WIN-06 | 🧪 Własny pasek tytułu: PlayTape header z przyciskami okna, natywny Snap/resize/Alt+Spacja ([PR #134](https://github.com/9Erza/PlayTape/pull/134)); wygląd i Snap **NOT TESTED** | P1 | L | WIN-03c |
+| 18 | PERF-02 | 🧪 D3D11VA dla 4K AV1: seek 640-735 ms vs 850-1030, pamięć +247 vs +628 MB ([PR #135](https://github.com/9Erza/PlayTape/pull/135)); GPU/app **NOT TESTED** | P1 | M | PERF-01b |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 

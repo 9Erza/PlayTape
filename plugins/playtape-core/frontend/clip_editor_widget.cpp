@@ -574,6 +574,10 @@ void ClipEditorWidget::update_media_badge_from_player()
 		.arg(height > 0 ? height : 1080)
 		.arg(QString::number(std::llround(fps > 0.0 ? fps : 60.0)))
 		.arg(vcodec.isEmpty() ? "H264" : vcodec);
+	if (m_native_player->hardware_decoding()) {
+		badge_str += QStringLiteral("  ·  ") +
+			     tr_text("PlayTape.Player.HardwareDecode", "sprzętowo");
+	}
 
 	const int audio_tracks = m_native_player->audio_track_count();
 	if (audio_tracks > 1) {

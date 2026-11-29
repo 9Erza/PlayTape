@@ -60,6 +60,15 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  PERF-02  [PR #135](https://github.com/9Erza/PlayTape/pull/135)  odtwarzacz używa
+  D3D11VA dla AV1 4K/1440p: seek **640-735 ms** zamiast 850-1030 ms, pamięć **+246-249 MB**
+  zamiast +628 MB, max UI gap 6-7 ms. H.264 i 1080p AV1 pozostają software (sprzęt jest tam
+  wolniejszy), z automatycznym fallbackiem i flagami `PLAYTAPE_DISABLE_HWDECODE` /
+  `PLAYTAPE_FORCE_HWDECODE`. Edytor pokazuje badge „sprzętowo”. Benchmark z asercjami pozycji,
+  `--video-player-only`, `--studio-layout-only` 100%/125%, pełny test i locale PASS.
+  Rzeczywista aplikacja, GPU właściciela, AV1 10-bit/HDR i CPU w grze: **NOT TESTED**
+  (zakaz uruchamiania PlayTape).
+
 - 2026-11-29  WIN-06  [PR #134](https://github.com/9Erza/PlayTape/pull/134)  host window nie ma
   już natywnego paska Windows: `WM_NCCALCSIZE` ukrywa caption, a nagłówek PlayTape jest paskiem
   tytułu z przyciskami minimalizuj / maksymalizuj / przywróć / zamknij. Przeciąganie i dwuklik
