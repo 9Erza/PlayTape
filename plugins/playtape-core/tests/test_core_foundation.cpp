@@ -87,6 +87,7 @@ extern "C" const char *obs_module_text(const char *lookup_string)
 
 #ifdef _WIN32
 #include <windows.h>
+#include <psapi.h>
 #endif
 
 // The test binary must never show a window or a modal error dialog (it is run
@@ -395,6 +396,105 @@ static void run_player_audio_checks()
 	}
 }
 
+static qint64 process_private_bytes()
+{
+#ifdef _WIN32
+	using Fn = BOOL(WINAPI *)(HANDLE, PPROCESS_MEMORY_COUNTERS, DWORD);
+	static const Fn fn = reinterpret_cast<Fn>(
+		GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "K32GetProcessMemoryInfo"));
+	if (!fn) return -1;
+	PROCESS_MEMORY_COUNTERS_EX counters{};
+	counters.cb = sizeof(counters);
+	return fn(GetCurrentProcess(), reinterpret_cast<PPROCESS_MEMORY_COUNTERS>(&counters),
+		  sizeof(counters))
+		? static_cast<qint64>(counters.PrivateUsage)
+		: -1;
+#else
+	return -1;
+#endif
+}
+
+static void run_video_benchmark()
+{
+	const QString ffmpeg = playtape::core::ClipExportService::find_ffmpeg_executable();
+	QTemporaryDir dir;
+	if (ffmpeg.isEmpty() || !dir.isValid()) {
+		std::cout << "video benchmark skipped: ffmpeg/temp unavailable" << std::endl;
+		return;
+	}
+
+	struct Spec {
+		const char *label;
+		const char *lavfi;
+		const char *codec;
+		const char *preset;
+	};
+	const Spec specs[] = {
+		{"1080p_h264", "testsrc2=size=1920x1080:rate=60:duration=2", "libx264", "ultrafast"},
+		{"4k_h264", "testsrc2=size=3840x2160:rate=60:duration=2", "libx264", "ultrafast"},
+		{"1080p_av1", "testsrc2=size=1920x1080:rate=60:duration=2", "libsvtav1", "13"},
+		{"4k_av1", "testsrc2=size=3840x2160:rate=60:duration=2", "libsvtav1", "13"},
+	};
+
+	std::cout << "clip,load_ms,seek_ms,max_ui_gap_ms,private_delta_mb,position_ms" << std::endl;
+	for (const auto &spec : specs) {
+		const QString clip = dir.filePath(QStringLiteral("%1.mkv").arg(spec.label));
+		QProcess generator;
+		const bool av1 = QString::fromLatin1(spec.codec) == QStringLiteral("libsvtav1");
+		generator.start(ffmpeg, {"-y", "-v", "error", "-f", "lavfi", "-i", spec.lavfi,
+					 "-c:v", spec.codec, "-preset", spec.preset, "-crf",
+					 av1 ? "50" : "35", "-pix_fmt", "yuv420p",
+					 QDir::toNativeSeparators(clip)});
+		const bool generated = generator.waitForFinished(180000) &&
+			generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0;
+		if (!generated) {
+			std::cout << spec.label << ",generate_failed,,,," << std::endl;
+			continue;
+		}
+
+		playtape::frontend::NativeVideoPlayer player;
+		player.resize(1280, 720);
+		const qint64 before_bytes = process_private_bytes();
+		QElapsedTimer load_timer;
+		load_timer.start();
+		const bool loaded = player.load(clip);
+		const qint64 load_ms = load_timer.elapsed();
+		const qint64 after_bytes = process_private_bytes();
+
+		int max_ui_gap_ms = 0;
+		if (loaded) {
+			QElapsedTimer ui_clock;
+			ui_clock.start();
+			qint64 last_tick = ui_clock.elapsed();
+			QTimer heartbeat;
+			heartbeat.setInterval(5);
+			QObject::connect(&heartbeat, &QTimer::timeout, &heartbeat, [&]() {
+				const qint64 now = ui_clock.elapsed();
+				max_ui_gap_ms = std::max(max_ui_gap_ms, static_cast<int>(now - last_tick));
+				last_tick = now;
+			});
+			heartbeat.start();
+			player.play();
+			QEventLoop loop;
+			QTimer::singleShot(1200, &loop, &QEventLoop::quit);
+			loop.exec();
+			player.pause();
+			heartbeat.stop();
+		}
+
+		QElapsedTimer seek_timer;
+		seek_timer.start();
+		if (loaded) player.seek(1500);
+		const qint64 seek_ms = seek_timer.elapsed();
+		const qint64 delta_mb = before_bytes >= 0 && after_bytes >= 0
+			? (after_bytes - before_bytes) / (1024 * 1024)
+			: -1;
+		std::cout << spec.label << "," << load_ms << "," << seek_ms << "," << max_ui_gap_ms
+			  << "," << delta_mb << "," << (loaded ? player.position() : -1) << std::endl;
+		player.unload();
+	}
+}
+
 static void run_studio_empty_layout_checks()
 {
 	run_theme_checks();
@@ -511,6 +611,12 @@ int main(int argc, char *argv[])
 	// R-04: tests run without an event loop; core posts execute inline (see test_game_discovery
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
+
+	// Isolated player benchmark. Generates local H.264/AV1 clips; no app/capture.
+	if (app.arguments().contains("--video-benchmark")) {
+		run_video_benchmark();
+		return 0;
+	}
 
 	// PLAY-01: only generated media and an in-memory sink. No OBS frontend or capture services.
 	if (app.arguments().contains("--video-player-only")) {

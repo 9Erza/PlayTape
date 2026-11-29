@@ -56,7 +56,7 @@ WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio 
 
 ## Dziennik zmian (wpisy agentów)
 
-PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-player-only` przeszedł na czterech syntetycznych klipach z audio. Dodano bramę opóźnionego audio (ścieżka startująca po obrazie nie gra od zera), limit kolejki PCM oraz testy kolejnych seeków i ponownego otwarcia pliku. Odbiór aplikacji, fizycznego wyjścia audio i klipów 4K AV1: **NOT TESTED**.
+PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-player-only` przeszedł na czterech syntetycznych klipach z audio. Dodano bramę opóźnionego audio (ścieżka startująca po obrazie nie gra od zera), limit kolejki PCM oraz testy kolejnych seeków i ponownego otwarcia pliku. Dodano `--video-benchmark`: baseline 4K AV1 load 119 ms, seek 918 ms, max UI gap 70 ms, +653 MB (patrz `PLAYER_BENCHMARK_2026-11-29.md`). Odbiór aplikacji, fizycznego wyjścia audio i klipów 4K AV1: **NOT TESTED**.
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 

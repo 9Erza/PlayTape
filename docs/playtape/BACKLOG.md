@@ -543,6 +543,17 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
   **Zrobione (PR #16):** timer UI jest zatrzymywany w tray i wznawiany po przywróceniu okna.
   Pomiar wybudzeń: test właściciela.
 
+### PERF-01 · Odtwarzacz 4K AV1 bez blokowania UI
+`P1` · `M` · zależności: PLAY-01
+- Progowy test `test-playtape-core.exe --video-benchmark` generuje lokalne H.264/AV1 1080p i 4K,
+  mierzy `load`, seek, maksymalną przerwę pętli UI, prywatną pamięć i pozycję.
+- Baseline 2026-11-29 (Ryzen 7 7800X3D, preview 1280×720): 4K AV1 load 119 ms, seek 918 ms,
+  max UI gap 70 ms, +653 MB; 4K H.264 seek 172 ms, gap 25 ms; 1080p AV1 seek 248 ms.
+- Następny krok: bounded kolejka + dekodowanie poza wątkiem UI; anulowanie starego seeku przy
+  zmianie pliku; D3D11VA dopiero po potwierdzeniu korzyści. Bez launchu aplikacji w tej sesji.
+- **Akceptacja:** powtarzalny benchmark przed/po na tych samych plikach oraz brak wzrostu kolejki
+  i pamięci; realne audio/UI i 4K AV1 na sprzęcie właściciela pozostają **NOT TESTED**.
+
 ### C-06 · Podpisane binaria hooka OBS (C-6)
 `P1` · `M` · zależności: brak · **test właściciela obowiązkowy**
 - `scripts/package-portable.ps1` / instalator: podmiana `graphics-hook32/64.dll`,
