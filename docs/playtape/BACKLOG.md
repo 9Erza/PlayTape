@@ -559,13 +559,20 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
   sprzęcie właściciela (zakaz uruchamiania PlayTape).
 
 ### PERF-01b · Dekodowanie odtwarzania poza wątkiem UI
-`P1` · `M` · zależności: PERF-01a
-- Po PERF-01a seek nie blokuje UI, ale dekodowanie podczas odtwarzania nadal odbywa się w wątku
-  UI: 4K AV1 pokazuje max UI gap 72 ms (H.264 15 ms, 1080p AV1 24 ms).
-- Następny krok: ograniczona kolejka klatek + dekodowanie odtwarzania na wątku roboczym,
-  z zachowaniem zegara prezentacji i kolejki PCM. D3D11VA dopiero po powtórzeniu benchmarku.
-- **Akceptacja:** max UI gap w odtwarzaniu 4K AV1 istotnie niższy przy tym samym seeku i bez
-  wzrostu pamięci; realne audio/UI pozostaje **NOT TESTED**.
+`P1` · `M` · zależności: PERF-01a · **✅ zrobione (PR #133)**
+- Demux, dekodowanie wideo i audio oraz skalowanie do rozmiaru podglądu działają na jednym
+  wątku roboczym. UI tylko konsumuje ograniczoną kolejkę 3 klatek i maks. 1 s PCM zgodnie
+  z zegarem prezentacji; worker czeka na zwolnienie miejsca, bez pętli i odpytywania.
+- Ten sam worker obsługuje seek: nowe żądanie unieważnia bieżącą dekodację (generacja),
+  czyści kolejki i wznawia dźwięk od nowej pozycji. `unload()`/zmiana pliku czeka na wątek
+  przed zwolnieniem FFmpeg.
+- **Benchmark 2026-11-29:** max przerwa pętli UI podczas odtwarzania 4K AV1 spadła
+  z 56–72 ms do **6–11 ms** (timer 5 ms); 1080p/4K H.264 i 1080p AV1 też 6–7 ms. Seek 4K AV1 ~810 ms
+  (bez zmian), pamięć prywatna +627 MB (mniej niż baseline +655 MB).
+- **Testy:** pełny `test-playtape-core`, `--video-player-only` (w tym 12 szybkich seeków
+  pod rząd), `--studio-layout-only` 100%/125% PASS.
+- **NOT TESTED:** rzeczywiste odtwarzanie i przeciąganie w aplikacji, fizyczne audio i 4K AV1
+  na sprzęcie właściciela (zakaz uruchamiania PlayTape).
 
 ### C-06 · Podpisane binaria hooka OBS (C-6)
 `P1` · `M` · zależności: brak · **test właściciela obowiązkowy**
