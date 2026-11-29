@@ -559,6 +559,15 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
   `package-portable.ps1` + `build-installer.ps1` + `verify-package.ps1` PASS (ZIP 215,92 MB,
   installer 150,66 MB; oba zawierają podpisane hooki). Test anti-cheat w CS2/Valorant: **NOT TESTED**.
 
+### DEV-02 · Izolowany profil dla testu awarii
+`P2` · `S` · zależności: U-04
+- `--playtape-test-crash` jest dostępne wyłącznie w buildzie `PLAYTAPE_DEV_TOOLS` i tylko przy
+  starcie portable (`--portable` albo marker `portable_mode.txt`). Poza portable flaga jest
+  ignorowana i loguje ostrzeżenie, więc nie może zniszczyć normalnego profilu użytkownika.
+- **Zrobione (PR #121):** dodana brama `is_portable_launch()`; build release nie zawiera
+  stringów `playtape-test-crash` ani `U-04: forcing` (sprawdzone binarnie). Build dev kompiluje się,
+  ale uruchomienie wymuszonego crashu w tej sesji jest **NOT TESTED** (zakaz uruchamiania aplikacji).
+
 ### U-04 · Filtr wyjątków a crash handler OBS (U-4)
 `P2` · `S` · `[WERYFIKACJA]` — wymuszony crash (`--playtape-test-crash` za `PLAYTAPE_DEV_TOOLS`) →
 sprawdzić, że powstaje crash log OBS i minidump; poprawić łańcuchowanie filtrów, jeśli nie.
