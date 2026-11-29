@@ -793,6 +793,14 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   oraz 125% Qt w PL/EN, a przyciski dopasowania, właściwości i filtrów pozostały dostępne.
 - **Akceptacja:** zrzuty w obu rozmiarach, ze źródłem zablokowanym i odblokowanym.
 
+### STUDIO-04 · Czytelne Studio bez źródeł
+`P2` · `S` · zależności: STUDIO-03
+- W świeżym angielskim profilu przy 1280×720 etykieta akcji włączenia podglądu jest ucięta,
+  a szybkie akcje dodawania źródeł w pustym panelu nie pokazują tekstu.
+- Zapewnij czytelność tych akcji w PL/EN przy 1280×720 i 125% Qt. Zachowaj dodawanie źródeł
+  z klawiatury i możliwość uruchomienia podglądu.
+- **Akceptacja:** zrzuty świeżego profilu z pustą sceną i wyłączonym podglądem.
+
 ### UX-14e · Właściwości i filtry źródeł w stylu PlayTape
 `P1` · `S` · część UX-14
 - Okna otwierane w nowoczesnym interfejsie używają ikony PlayTape, wspólnej palety,
