@@ -540,6 +540,12 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
   sprawdza podpisy. Atrybucja i licencja bez zmian (GPL, te same źródła).
 - **Test właściciela:** CS2 bez `-allow_third_party_software` (tryb zaufany) — czy Game Capture
   łapie obraz; Valorant (Vanguard) — czy nie ma blokady/ostrzeżenia.
+- **Zrobione (PR #118):** `scripts/obs-hooks.ps1` przypina SHA-256 archiwum OBS 33.0.1 i sześciu
+  plików; `package-portable.ps1` pobiera archiwum do `.deps` (cache), weryfikuje hash, podmienia
+  hooki w stagingu i sprawdza Authenticode „OBS Project”. `verify-package.ps1` sprawdza te same
+  pliki w portable ZIP i w zainstalowanej aplikacji. Test 2026-11-29:
+  `package-portable.ps1` + `build-installer.ps1` + `verify-package.ps1` PASS (ZIP 215,92 MB,
+  installer 150,66 MB; oba zawierają podpisane hooki). Test anti-cheat w CS2/Valorant: **NOT TESTED**.
 
 ### U-04 · Filtr wyjątków a crash handler OBS (U-4)
 `P2` · `S` · `[WERYFIKACJA]` — wymuszony crash (`--playtape-test-crash` za `PLAYTAPE_DEV_TOOLS`) →

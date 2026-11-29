@@ -32,6 +32,7 @@ function Remove-TestDirectory([string]$Path) {
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
+. (Join-Path $PSScriptRoot "obs-hooks.ps1")
 
 Write-Host "=== PlayTape Distribution Verification ===" -ForegroundColor Cyan
 Write-Host "Version: $Version"
@@ -133,6 +134,13 @@ try {
     }
     Write-Host "[PASS] Core plugins verified (playtape-core, win-capture)" -ForegroundColor Green
 
+    # C-06: win-capture hooks must be the signed official OBS binaries.
+    $pHookRoot = Join-Path $testPortable "core\win-capture\data"
+    foreach ($hook in $ObsHooks.Files) {
+        Assert-ObsHookFile -Path (Join-Path $pHookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
+    }
+    Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in portable package" -ForegroundColor Green
+
     # Check no PDB files in package
     $pdbs = @(Get-ChildItem -Path $testPortable -Recurse -Filter "*.pdb")
     if ($pdbs.Count -gt 0) {
@@ -184,6 +192,13 @@ try {
         throw "ffmpeg.exe not found at $instFFmpeg"
     }
     Write-Host "[PASS] Installed files and uninstaller verified" -ForegroundColor Green
+
+    # C-06: the installer must carry the same signed OBS hooks.
+    $instHookRoot = Join-Path $testInstall "core\win-capture\data"
+    foreach ($hook in $ObsHooks.Files) {
+        Assert-ObsHookFile -Path (Join-Path $instHookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
+    }
+    Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in installed files" -ForegroundColor Green
 
     if (Test-Path (Join-Path $testInstall "config")) {
         throw "The installer contains developer-run configuration files."
