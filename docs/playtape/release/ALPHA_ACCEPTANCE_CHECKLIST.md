@@ -12,6 +12,24 @@
 Wynik każdego punktu zapisz jako **PASS**, **FAIL** albo **NOT TESTED**, z datą, systemem,
 ścieżką logu/zrzutu i krótkim opisem. Nie wpisuj PASS bez wykonania kroku.
 
+## Częściowy odbiór na fizycznym Windowsie
+
+2026-11-29 · Windows 11 Pro, kompilacja 26300 · konto bez podniesionych uprawnień.
+Instalator był uruchamiany w trybie cichym, z osobnym tymczasowym katalogiem
+instalacji i wyłączonymi skrótami. Aplikacja pozostała zamknięta.
+
+| Test | Wynik | Dowód lokalny |
+|---|---|---|
+| Instalacja alfy, sprawdzenie zainstalowanych modułów i odinstalowanie | **PASS** | `scratch/alpha-physical-install-65754e1736e44265aa960bf64ea955d0/verify.log` |
+| Upgrade `0.19.0-m12` → `0.20.0-alpha.1`, zgodność SHA-256 zainstalowanego EXE ze stagingiem, usunięcie wpisu instalacji podczas deinstalacji | **PASS** | `scratch/alpha-physical-upgrade-1df147d4c1d04188bac31ff92c6f42c1/` |
+| Przetrwanie kontrolnego pliku nagrania poza katalogiem aplikacji po aktualizacji i deinstalacji | **PASS** | ten sam przebieg upgrade'u, niezmieniony SHA-256 pliku |
+| FFmpeg i ffprobe z paczki, syntetyczny MP4 z obrazem H.264, dźwiękiem AAC i nazwą Unicode | **PASS** | narzędzia z paczki z ograniczonym PATH |
+| Pełna suita `test-playtape-core` z buildu alpha | **PASS**, 0 awarii testów | `scratch/alpha-core-tests-30b6cc9aa5e8404ca5aa3e7ee606b127/core-tests.log` |
+
+Instalacja interaktywna, skróty w menu Start, kreator PL/EN, ustawienia w
+istniejącym profilu, nagrywanie i eksport z zainstalowanej aplikacji pozostają
+**NOT TESTED**. Plik kontrolny pokrywa zachowanie danych poza katalogiem app.
+
 ## 0. Środowisko i bezpieczeństwo
 
 - [ ] Fizyczne stanowisko testowe z Windows 11 x64 i zwykłym kontem, bez OBS Studio,

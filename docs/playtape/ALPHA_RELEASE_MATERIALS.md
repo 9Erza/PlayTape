@@ -8,6 +8,10 @@
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
+**Częściowy odbiór fizyczny:** instalacja cicha, deinstalacja i upgrade
+`0.19.0-m12` → `0.20.0-alpha.1` przeszły na Windows 11 Pro. Profil aplikacji
+i normalny start pozostają do weryfikacji. [Dowody i scenariusze](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
+
 ## 1. Co jest w paczce
 
 Staging instalatora (dla tego kandydata `dist/alpha-candidate/staging`) zawiera wyłącznie pliki
