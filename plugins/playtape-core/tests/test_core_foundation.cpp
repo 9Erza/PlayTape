@@ -204,6 +204,7 @@ int main(int argc, char *argv[])
 		if (studio.scene_combo()) {
 			PT_CHECK(studio.scene_combo()->count() == 2);
 			PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
+			PT_CHECK(studio.scene_combo()->toolTip() == QStringLiteral("Gaming"));
 		}
 		int source_actions = 0;
 		const auto record_action = [&source_actions]() { ++source_actions; };

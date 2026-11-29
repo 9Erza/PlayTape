@@ -230,10 +230,6 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	// Scene selection: the user picks, creates, renames or removes a scene here.
 	auto *scene_row = new QHBoxLayout();
 	scene_row->setSpacing(6);
-	auto *scene_lbl = new QLabel(tr_text("PlayTape.Studio.SceneLabel", "Scena:"), studio_sidebar);
-	scene_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	scene_row->addWidget(scene_lbl);
-
 	m_scene_combo = new QComboBox(studio_sidebar);
 	m_scene_combo->setObjectName("PlayTapeStudioSceneCombo");
 	m_scene_combo->setEnabled(false);
@@ -241,9 +237,10 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	m_scene_combo->setMaximumWidth(300);
 	m_scene_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 	m_scene_combo->setToolTip(tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę"));
-	scene_lbl->setBuddy(m_scene_combo);
+	m_scene_combo->setAccessibleName(tr_text("PlayTape.Studio.SceneLabel", "Scena"));
 	connect(m_scene_combo, &QComboBox::currentTextChanged, this, [this](const QString &name) {
 		if (!name.isEmpty()) {
+			m_scene_combo->setToolTip(name);
 			emit scene_name_selected(name);
 		}
 	});
@@ -487,6 +484,7 @@ void StudioView::set_scenes(const QStringList &names, const QString &current)
 	}
 	const bool has_scene = m_scene_combo->currentIndex() >= 0;
 	m_scene_combo->setEnabled(has_scene);
+	m_scene_combo->setToolTip(has_scene ? m_scene_combo->currentText() : tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę"));
 	m_scene_actions_btn->setEnabled(has_scene);
 	m_scene_rename->setEnabled(has_scene);
 	m_scene_remove->setEnabled(m_scene_combo->count() > 1);
