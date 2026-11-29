@@ -147,7 +147,9 @@ Poniższą weryfikację instalacji uruchom na czystym koncie testowym lub w VM.
 ```powershell
 .\scripts\bump-version.ps1 -Version 0.20.0 -Suffix alpha.1
 cmake --preset windows-x64 -B build_alpha
-cmake --build build_alpha --config RelWithDebInfo --target obs-studio --parallel 8
+# Full build: the installer also needs libobs-d3d11/libobs-winrt and every OBS module.
+# A build limited to --target obs-studio is not a runnable package.
+cmake --build build_alpha --config RelWithDebInfo --parallel 8
 .\scripts\package-portable.ps1 -StageOnly -Version 0.20.0-alpha.1 -BuildDir build_alpha -OutDir dist/alpha
 .\scripts\build-installer.ps1 -Version 0.20.0-alpha.1 -StagingDir dist/alpha/staging -OutDir dist/alpha
 .\scripts\verify-package.ps1 -InstallerOnly -NoInstall -Version 0.20.0-alpha.1 -DistDir dist/alpha
