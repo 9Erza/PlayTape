@@ -204,6 +204,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Aplikacja → „Pokaż Studio”: przycisk wraca bez restartu; po wyłączeniu zakładka Studio znika, a aktywny widok wraca do Gier.
 
 ## 2026-11-28 — zmiany z PR #23–#41 (dopisane przez agenta)
+- [ ] **REL-16:** Na NVIDIA i Intel użyj kreatora, wybierz Lekką i zalecany kodek. W grze innej niż CS2 zapisz powtórkę, sprawdź kodek i rozdzielczość w MediaInfo. Powtórz z ręcznie wybranym H.264.
 - [ ] **E-04/R-09:** Ustawienia → Nagrywanie pokazuje Twój enkoder (AMF/NVENC/QSV) i Twoją rozdzielczość/FPS; „Zastosuj” bez zmian nie zmienia `basic.ini`; klip nagrany po „Zastosuj” ma enkoder sprzętowy (MediaInfo).
 - [ ] **UX-02:** pierwsze uruchomienie (lub Ustawienia → Aplikacja → „Uruchom kreator konfiguracji”): 4 kroki; po „Gotowe” skrót, mikrofon, folder, długość bufora i jakość są ustawione; „Pomiń” nic nie zmienia i kreator nie wraca.
 - [ ] **UX-12:** gra w oknie bez ramek → zapis klipu → w prawym górnym rogu na ~2,5 s „✓ Klip zapisany”, gra nie traci fokusu ani klawiatury.
