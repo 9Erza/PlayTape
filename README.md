@@ -5,55 +5,64 @@
   </picture>
 </p>
 
-<p align="center"><strong>Game recording, instant replays, and clip editing for Windows&nbsp;11.</strong></p>
+<p align="center"><strong>Record, replay, and edit game clips on Windows 11.</strong></p>
 
 <p align="center">
-  <a href="https://erza.studio/">Erza Studio</a> ·
-  <a href="docs/playtape/STATUS.md">Project status</a> ·
+  <a href="https://erza.studio/playtape/">Explore PlayTape</a> ·
+  <a href="#build-on-windows">Build from source</a> ·
   <a href="docs/playtape/ROADMAP.md">Roadmap</a> ·
-  <a href="https://buymeacoffee.com/9erza">Support PlayTape</a>
+  <a href="https://buymeacoffee.com/9erza">Support the project</a>
 </p>
 
 <p align="center">
-  <img src="docs/playtape/brand/games-demo.webp" width="960" alt="PlayTape Games dashboard with the replay buffer, a recent Counter-Strike 2 clip, and recording settings">
+  <img src="docs/playtape/brand/capture-mirage.webp" width="960" alt="PlayTape Capture view showing the replay buffer and a recent Counter-Strike 2 clip from Mirage">
 </p>
 
-PlayTape buffers your game in the background so you can save the last few seconds with a global shortcut. Open the replay in the clip library, trim it on the timeline, and export the part you want to share. Clips stay on your PC.
+PlayTape is a standalone Windows app. Save the last few seconds with a global shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish.
 
-<p align="center">
-  <img src="docs/playtape/brand/library-selection-demo.webp" width="960" alt="PlayTape clip library with multiple clips selected for favorites, copying, or moving to the Recycle Bin">
-</p>
+## From replay to finished clip
 
-## What you can do
+| Workflow | What you can do |
+| --- | --- |
+| **Capture** | Set the replay length, start the buffer manually or automatically for supported games, and configure game and microphone audio. |
+| **Organize** | Browse your clips by date, filter by game, favorites, or Smart Clips, and preview recordings from their thumbnails. |
+| **Edit and share** | Trim on the timeline, scrub with J/K/L, and export with 10 MB or 50 MB size presets for sharing. |
+| **Set up Studio** | Create scenes with game, window, or display capture, plus camera, image, text, and browser sources. Use NVENC, AMF, or QSV when supported. |
 
-- **Save a replay or record a full session.** Set a buffer length, choose your shortcuts, and let game detection start the buffer when a supported game opens.
-- **Find the clip you want.** Search by title or game, go through favorites and Smart Clips, and move across a thumbnail to preview a recording.
-- **Trim and export.** Set in and out points, adjust with keyboard controls, and use the 10 MB or 50 MB presets when sharing size matters.
-- **Build your scene.** Switch or create scenes in Studio, add game/window/display capture, a camera, text, an image, or a URL overlay.
-- **Set up capture for your PC.** Choose per-game profiles, configure game and microphone audio, and use NVENC, AMF, or QSV when supported.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/playtape/brand/library-mirage.webp" alt="PlayTape clip library with the Mirage recording"></td>
+    <td width="50%"><img src="docs/playtape/brand/editor-mirage.webp" alt="PlayTape editor showing Mirage gameplay, the trim timeline, and export settings"></td>
+  </tr>
+  <tr>
+    <td><strong>Clip library</strong></td>
+    <td><strong>Clip editor</strong></td>
+  </tr>
+</table>
 
-The interface is available in English and Polish. PlayTape works without a PlayTape account, cloud storage, or telemetry. [Privacy details (PL)](docs/playtape/PRIVACY.md)
+The screenshots show real Counter-Strike 2 footage from Mirage opened in PlayTape. [More screenshots in English and Polish](https://erza.studio/playtape/)
 
 ## Build on Windows
 
-PlayTape 0.19 is in private development. The status page records what has been built and what still needs testing in real games. [Current status (PL)](docs/playtape/STATUS.md)
+PlayTape 0.19 is in development. The current build and verification status is documented in the repository. [Project status (PL)](docs/playtape/STATUS.md)
 
-Use Windows 11 x64, Visual Studio 2026 Build Tools with C++, Windows SDK 10.0.26100, CMake 3.28 or newer, Python, and Git.
+You’ll need Windows 11 x64, Visual Studio 2026 Build Tools with C++, Windows SDK 10.0.26100, CMake 3.28 or later, Python, and Git.
 
 ```powershell
 git clone --recurse-submodules https://github.com/9Erza/PlayTape.git
 cd PlayTape
 cmake --preset windows-x64
 cmake --build --preset windows-x64 --parallel 8
+
 Push-Location .\build_x64\rundir\RelWithDebInfo\bin\64bit
 .\PlayTape.exe --portable --multi
 Pop-Location
 ```
 
-Run `.\scripts\agent-check.ps1 -Tour` from the repository root to build, test, validate both locales, and capture the UI. [Development guide (PL)](docs/playtape/DEVELOPMENT.md)
+[Development guide (PL)](docs/playtape/DEVELOPMENT.md) · [Manual test checklist (PL)](docs/playtape/MANUAL_TEST_CHECKLIST.md) · [Privacy (PL)](docs/playtape/PRIVACY.md)
 
 ## Project and license
 
-PlayTape is an independent fork of OBS Studio 33.0.1, licensed under GPL-2.0-or-later. [License](COPYING) · [OBS Studio](https://github.com/obsproject/obs-studio) · [Original OBS README](README.rst)
+PlayTape is developed by 9Erza at Erza Studio. [Erza Studio](https://erza.studio/) · [9Erza on GitHub](https://github.com/9Erza) · [Buy Me a Coffee](https://buymeacoffee.com/9erza)
 
-PlayTape is developed by 9Erza at Erza Studio. If you’d like to support its development, you can do so through Buy Me a Coffee. [Erza Studio](https://erza.studio/) · [9Erza on GitHub](https://github.com/9Erza) · [Buy Me a Coffee](https://buymeacoffee.com/9erza)
+PlayTape is a fork of OBS Studio 33.0.1 and is distributed under GPL-2.0-or-later. [License](COPYING) · [OBS Studio](https://github.com/obsproject/obs-studio) · [Upstream README](README.rst)
