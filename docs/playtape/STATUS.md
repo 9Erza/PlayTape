@@ -15,6 +15,9 @@ natywny hit test, a przywrócone okno ma widoczną krawędź. Izolowany tour
 potwierdził maksymalizację w obszarze roboczym i powrót do tej samej geometrii
 klienta. Fizyczne przeciąganie i Snap pozostają do odbioru.
 
+**2026-11-29 · L-11.** Biblioteka po odświeżeniu ukrywa brakujące pliki i nie
+wlicza ich do statystyk. Zachowane metadane wracają razem z przywróconym plikiem.
+
 PlayTape to fork OBS Studio z własnym interfejsem (Qt 6); cała logika i UI są w `plugins/playtape-core`.
 Po audycie 2026-11-27 zrobiono M6 (zaufanie: prawdziwe testy, długość bufora, cisza sieciowa, watchdog
 zapisu), M7 (architektura: wątek główny, podział workspace na widoki, biblioteka `playtape-logic` z
@@ -33,6 +36,10 @@ sprzątanie). Najważniejsze funkcje dziś:
   lokalizacja EN/PL (0 twardych polskich tekstów, CI pilnuje).
 
 ## Co jest zweryfikowane, a co nie
+
+**2026-11-29 · T-07.** Pełny zestaw testów Windows przeszedł bez porażek.
+Test dopasowania gier korzysta z fikcyjnych zdarzeń, a test odzyskiwania
+sesji z katalogu tymczasowego.
 
 | Obszar | Stan |
 |---|---|

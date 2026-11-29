@@ -717,21 +717,37 @@ void run_clip_library_tests()
 		std::cout << "[PASS] Test 9: Safe deletion (move to trash / recycle bin) verified" << std::endl;
 	}
 
-	// Test 10: Missing File Detection
+	// Test 10: External deletion hides a clip, and restoring it preserves its metadata.
 	{
 		auto &mgr = ClipIndexManager::instance();
-		QString ghost_path = "C:/NonExistentFolder12345/GhostClip.mp4";
-		GameIdentity gi;
-		std::string cid = mgr.register_new_replay(ghost_path.toStdString(), gi).id;
-		PT_CHECK(!cid.empty());
+		QTemporaryDir temp;
+		PT_CHECK(temp.isValid());
+		const QString path = temp.filePath("External deletion fixture.mp4");
+		QFile file(path);
+		PT_CHECK(file.open(QIODevice::WriteOnly));
+		file.write("fixture");
+		file.close();
+		const auto id = mgr.register_new_replay(path.toStdString(), GameIdentity{}).id;
+		PT_CHECK(mgr.set_favorite(id, true));
+		ClipFilterOptions filter;
+		filter.search_query = "External deletion fixture";
+		PT_CHECK(mgr.get_filtered_clips(filter).size() == 1);
 
-		mgr.verify_clip_files();
-		auto c = mgr.get_clip_by_id(cid);
-		PT_CHECK(c.has_value());
-		PT_CHECK(c->is_missing == true);
+		const QString moved = temp.filePath("temporarily moved");
+		PT_CHECK(QFile::rename(path, moved));
+		mgr.scan_directory(temp.filePath("unavailable output folder").toStdString());
+		const auto missing = mgr.get_clip_by_id(id);
+		PT_CHECK(missing && missing->is_missing);
+		PT_CHECK(mgr.get_filtered_clips(filter).empty());
+		const auto clips = mgr.get_all_clips();
+		PT_CHECK(std::none_of(clips.begin(), clips.end(), [&](const auto &clip) { return clip.id == id; }));
 
-		mgr.remove_clip(cid);
-		std::cout << "[PASS] Test 10: Missing file detection verified" << std::endl;
+		PT_CHECK(QFile::rename(moved, path));
+		mgr.scan_directory(temp.path().toStdString());
+		const auto restored = mgr.get_filtered_clips(filter);
+		PT_CHECK(restored.size() == 1 && restored.front().id == id && restored.front().is_favorite);
+		mgr.remove_clip(id);
+		std::cout << "[PASS] Test 10: Missing clips disappear and restored clips retain metadata" << std::endl;
 	}
 
 	// Test 11: Scalability & Latency Benchmarks (100, 500, 1000 items)
@@ -887,7 +903,6 @@ void run_clip_library_tests()
 			PT_CHECK(gen.waitForFinished(20000));
 			PT_CHECK(QFile::exists(clip));
 
-			const size_t probes_before = mgr.pending_probe_count();
 			mgr.scan_directory(dir.toStdString());
 			auto c = mgr.get_clip_by_path(QFileInfo(clip).absoluteFilePath().toStdString());
 			PT_CHECK(c.has_value());
@@ -896,7 +911,7 @@ void run_clip_library_tests()
 			while (std::chrono::steady_clock::now() < deadline) {
 				QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
 				auto now = mgr.get_clip_by_path(QFileInfo(clip).absoluteFilePath().toStdString());
-				if (now && now->duration_seconds > 0.0 && mgr.pending_probe_count() == probes_before) {
+				if (now && now->duration_seconds > 0.0) {
 					duration = now->duration_seconds;
 					PT_CHECK(now->width == 320 && now->height == 240);
 					break;

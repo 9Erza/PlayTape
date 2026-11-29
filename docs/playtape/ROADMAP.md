@@ -54,7 +54,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 15 | WIN-04 | 🧪 Właściwości źródła w oknie PlayTape zamiast `OBSBasicProperties` ([PR #130](https://github.com/9Erza/PlayTape/pull/130)); dialog **NOT TESTED** | P1 | M | WIN-03c |
 | 16 | WIN-05 | 🧪 Filtry źródła w oknie PlayTape zamiast `OBSBasicFilters` ([PR #131](https://github.com/9Erza/PlayTape/pull/131)); dialog **NOT TESTED** | P1 | M | WIN-04 |
 | 17 | WIN-06 | 🧪 Własny pasek tytułu: PlayTape header z przyciskami okna, natywny Snap/resize/Alt+Spacja ([PR #134](https://github.com/9Erza/PlayTape/pull/134)); wygląd i Snap **NOT TESTED** | P1 | L | WIN-03c |
-| 18 | WIN-07 | 🧪 Przeciąganie nagłówka, obrys przywróconego okna i krawędzie zależne od DPI | P1 | S | WIN-06 |
+| 18 | WIN-07 | 🧪 Przeciąganie nagłówka, obrys przywróconego okna i krawędzie zależne od DPI ([PR #138](https://github.com/9Erza/PlayTape/pull/138)) | P1 | S | WIN-06 |
 | 18 | PERF-02 | 🧪 D3D11VA dla 4K AV1: seek 640-735 ms vs 850-1030, pamięć +247 vs +628 MB ([PR #135](https://github.com/9Erza/PlayTape/pull/135)); GPU/app **NOT TESTED** | P1 | M | PERF-01b |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
@@ -250,6 +250,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | ✅ | T-06 | `--ui-tour`: automatyczne zrzuty wszystkich widoków dla agentów (PR #35, docs PR #36; 18 PNG, czyste wyjście, kod 0) | P1 | M | — |
+| ✅ | T-07 | Testy Windows bez skanowania launcherów, uchwytów obcych okien i zapisu znacznika awarii w profilu użytkownika | P1 | S | — |
 | 🧪 | L-10 | Szybkie akcje na klipie: kopiuj plik do schowka, przeciąganie, dwuklik = odtwórz, prawy przycisk = menu (PR #32; kopiowanie sprawdzone, przeciąganie do Discorda NOT TESTED) | P1 | S | — |
 | ✅ | T-05b | (PR #33) `check-locale.py` wykrywa zduplikowane klucze (np. `PlayTape.Clips.Delete` dwa razy w obu plikach) i je usuwa | P2 | S | — |
 | 🧪 | ED-01a | Edytor: J/K/L, klatka po klatce (`,` `.`), przyciski nie zabierają fokusu, legenda skrótów (PR #34; zbudowane, w aplikacji NOT TESTED) | P1 | S | — |
@@ -283,6 +284,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
 | ✅ | L-09 | Podgląd po najechaniu na kartę klipu ([PR #85](https://github.com/9Erza/PlayTape/pull/85)) | P2 | M | L-07 |
+| 🧪 | L-11 | Brakujące pliki znikają z biblioteki i liczników, odzyskany plik zachowuje metadane ([PR #137](https://github.com/9Erza/PlayTape/pull/137)) | P1 | S | L-10 |
 | 🧪 | UX-15 | Skalowanie Qt 100–200% i testy klawiatury ([PR #106](https://github.com/9Erza/PlayTape/pull/106)). Fizyczna macierz w QA-01 | P2 | M | A-01e |
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |
 | ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |

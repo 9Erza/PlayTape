@@ -110,10 +110,9 @@ void run_game_discovery_tests()
 		std::cout << "[PASS] Catalog exclusions engine" << std::endl;
 	}
 
-	// 3. Catalog matching test (Known, Manual, Steam)
+	// 3. Match built-in and manually registered games without scanning launchers.
 	{
 		GameCatalog catalog;
-		catalog.initialize();
 
 		// Match built-in known game
 		GameIdentity matched_known;
@@ -202,7 +201,6 @@ void run_game_discovery_tests()
 
 		// Transition 1: Game enters foreground
 		platform::ForegroundWindowEvent evt1;
-		evt1.hwnd = reinterpret_cast<HWND>(0x1000);
 		evt1.pid = 4444;
 		evt1.creation_time = 5000000;
 		evt1.exe_path = L"C:\\Games\\TestAction\\test_action.exe";
@@ -217,7 +215,6 @@ void run_game_discovery_tests()
 
 		// Transition 2: User Alt+Tabs to Explorer (an excluded app)
 		platform::ForegroundWindowEvent evt2;
-		evt2.hwnd = reinterpret_cast<HWND>(0x2000);
 		evt2.pid = 1000;
 		evt2.creation_time = 100000;
 		evt2.exe_path = L"C:\\Windows\\explorer.exe";
@@ -238,7 +235,6 @@ void run_game_discovery_tests()
 
 		// Transition 4: User focuses an unknown candidate process
 		platform::ForegroundWindowEvent evt3;
-		evt3.hwnd = reinterpret_cast<HWND>(0x3000);
 		evt3.pid = 8888;
 		evt3.creation_time = 300000;
 		evt3.exe_path = L"C:\\Apps\\UnknownTool\\unknown_tool.exe";
@@ -267,7 +263,6 @@ void run_game_discovery_tests()
 		});
 
 		platform::ForegroundWindowEvent evt;
-		evt.hwnd = reinterpret_cast<HWND>(0x1000);
 		evt.pid = 4444;
 		evt.creation_time = 5000000;
 		evt.exe_path = L"C:\\Games\\TestAction\\test_action.exe";
@@ -276,7 +271,6 @@ void run_game_discovery_tests()
 
 		// Make the event a state change: put the game in the background first
 		platform::ForegroundWindowEvent explorer;
-		explorer.hwnd = reinterpret_cast<HWND>(0x2000);
 		explorer.pid = 1000;
 		explorer.creation_time = 100000;
 		explorer.exe_path = L"C:\\Windows\\explorer.exe";
@@ -308,7 +302,6 @@ void run_game_discovery_tests()
 		discovery.apply_user_lists();
 
 		platform::ForegroundWindowEvent evt;
-		evt.hwnd = reinterpret_cast<HWND>(0x7000); // not a real window: never counted as full screen
 		evt.pid = 7777;
 		evt.creation_time = 7000000;
 		evt.exe_path = L"D:\\Indie\\my_indie_game.exe";
@@ -322,7 +315,6 @@ void run_game_discovery_tests()
 
 		Config::instance().data().user_games = saved_games;
 		platform::ForegroundWindowEvent explorer;
-		explorer.hwnd = reinterpret_cast<HWND>(0x7001);
 		explorer.pid = 1000;
 		explorer.exe_path = L"C:\\Windows\\explorer.exe";
 		explorer.exe_name = "explorer.exe";

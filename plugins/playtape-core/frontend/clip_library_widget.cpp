@@ -426,7 +426,7 @@ void ClipLibraryWidget::refresh_library(bool rescan_disk)
 	QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
 	if (rec_path_c) bfree(rec_path_c);
 
-	if (rescan_disk && !rec_path.isEmpty()) {
+	if (rescan_disk) {
 		core::ClipIndexManager::instance().scan_directory(rec_path.toStdString());
 	}
 
