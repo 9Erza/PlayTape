@@ -116,6 +116,7 @@ if ($NoInstall) {
         throw "Unexpected staged PlayTape.exe metadata: $($stageInfo.ProductName) $($stageInfo.ProductVersion)"
     }
     foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
+                            "bin\64bit\Qt6Multimedia.dll", "bin\64bit\Qt6MultimediaWidgets.dll",
                             "bin\64bit\tls\qschannelbackend.dll",
                             "core\playtape-core\playtape-core.dll",
                             "core\win-capture\win-capture.dll",
@@ -200,6 +201,13 @@ if (-not $InstallerOnly) {
         }
         Write-Host "[PASS] Core plugins verified (playtape-core, win-capture)" -ForegroundColor Green
 
+        foreach ($qtModule in @("Qt6Multimedia.dll", "Qt6MultimediaWidgets.dll")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $testPortable "bin\64bit\$qtModule"))) {
+                throw "Portable package is missing the Qt module $qtModule required by playtape-core."
+            }
+        }
+        Write-Host "[PASS] Qt Multimedia modules required by playtape-core present" -ForegroundColor Green
+
         # C-06: win-capture hooks must be the signed official OBS binaries.
         $pHookRoot = Join-Path $testPortable "core\win-capture\data"
         foreach ($hook in $ObsHooks.Files) {
@@ -279,6 +287,11 @@ try {
     }
     if (-not (Test-Path -LiteralPath (Join-Path $testInstall "bin\64bit\tls\qschannelbackend.dll"))) {
         throw "The installed package is missing the Qt TLS backend."
+    }
+    foreach ($qtModule in @("Qt6Multimedia.dll", "Qt6MultimediaWidgets.dll")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $testInstall "bin\64bit\$qtModule"))) {
+            throw "The installed package is missing the Qt module $qtModule required by playtape-core."
+        }
     }
     $exeInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($instExe)
     if ($exeInfo.ProductName -ne "PlayTape" -or $exeInfo.ProductVersion -ne $Version) {
