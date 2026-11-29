@@ -89,6 +89,13 @@ static void test_version_compare()
 	PT_CHECK(is_newer_version("1.0.0", 0, "0.99.99-m9", 9999));
 	const SemVer sv = parse_semver("0.18.2-m5f");
 	PT_CHECK(sv.major == 0 && sv.minor == 18 && sv.patch == 2);
+	PT_CHECK(is_prerelease_version("0.20.0-alpha.1"));
+	PT_CHECK(is_prerelease_version("0.19.0-m12"));
+	PT_CHECK(is_prerelease_version("v1.0.0-rc.1"));
+	PT_CHECK(!is_prerelease_version("0.19.0"));
+	PT_CHECK(!is_prerelease_version("v1.0.0"));
+	PT_CHECK(!is_prerelease_version("1.0.0+build.5"));
+	PT_CHECK(!is_prerelease_version(""));
 	std::cout << "[PASS] logic: semver comparison" << std::endl;
 }
 
