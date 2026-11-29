@@ -71,8 +71,10 @@ void setup_playtape_ui()
 	if (main_win) {
 		playtape::frontend::PlayTapeWorkspace::initialize(main_win);
 		qApp->setProperty("playtapeUiReady", true);
-		const bool start_hidden = playtape::Config::instance().data().start_minimized_to_tray &&
-					  QSystemTrayIcon::isSystemTrayAvailable();
+		const bool start_hidden =
+			(playtape::Config::instance().data().start_minimized_to_tray ||
+			 QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray"))) &&
+			QSystemTrayIcon::isSystemTrayAvailable();
 		if (!start_hidden) {
 			main_win->show();
 			main_win->raise();
