@@ -131,6 +131,8 @@ target_sources(
     frontend/about_dialog.cpp
     frontend/startup_recovery_window.hpp
     frontend/startup_recovery_window.cpp
+    frontend/playtape_main_window.hpp
+    frontend/playtape_main_window.cpp
     frontend/tray_manager.hpp
     frontend/tray_manager.cpp
     frontend/diagnostic_export_dialog.hpp
