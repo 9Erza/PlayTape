@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <vector>
+#include <QTemporaryDir>
 #include "../core/diagnostics_service.hpp"
 #include "../core/recording_diagnostics.hpp"
 #include "../core/crash_recovery_manager.hpp"
@@ -104,7 +105,10 @@ void test_crash_recovery_manager()
 	std::cout << "Testing CrashRecoveryManager (M4-A)..." << std::endl;
 
 	auto &crm = core::CrashRecoveryManager::instance();
-	crm.initialize();
+	const QTemporaryDir sandbox;
+	PT_CHECK(sandbox.isValid());
+	if (!sandbox.isValid()) return;
+	PT_CHECK(crm.initialize(sandbox.path().toStdString()));
 
 	// Test simulation of abnormal shutdown
 	crm.simulate_abnormal_shutdown_for_test("Unit Test Simulated Crash");
