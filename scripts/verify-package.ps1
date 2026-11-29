@@ -15,7 +15,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.19.0-m12",
+    [string]$Version = "0.20.0-alpha.1",
     [string]$DistDir = "dist",
     [switch]$InstallerOnly,
     [switch]$NoInstall
