@@ -246,3 +246,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] '+ Dodaj zrodlo' -> Kamera: wybierz urzadzenie we wlasciwosciach, obraz pojawia sie w PiP.
 - [ ] '+ Dodaj zrodlo' -> Nakladka (URL): podaj adres, nakladka pojawia sie na scenie i przezywa restart profilu.
 - [ ] 1280x720: karta wybranego zrodla i przyciski transformacji sa w calosci widoczne.
+
+## STUDIO-04 - podglad, profil/scena, Wlasciwosci/Filtry, odtwarzacz (2026-11-29)
+- [ ] Studio: po kazdym wejsciu podglad jest wylaczony. Wlacz go, przejdz do Klipow i wroc - musi byc wylaczony, a obraz nie odswieza sie w tle.
+- [ ] Najedz na "Profil:" i "Scena:" - tooltipy wyjasniaja roznice miedzy ustawieniami gry a ukladem zrodel.
+- [ ] Nawigacja: Tab przechodzi przez przyciski, fokus nie wyglada jak druga zaznaczona zakladka.
+- [ ] Wlasciwosci i Filtry: tlo, pola, listy, przewijanie i przyciski sa w stylu PlayTape; Tab/Enter/Esc dzialaja. Powtorz w Classic.
+- [ ] Odtwarzacz: klip 4K 120/240 fps odtwarza sie w czasie rzeczywistym (nie w slow motion), seek nie blokuje UI, CPU/GPU bez dlugich skokow.
+- [ ] Edytor: generowanie paska klatek nie zamraza odtwarzania; otwarcie odtwarzacza nie uruchamia miniatur biblioteki w tle.

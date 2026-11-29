@@ -44,7 +44,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 6 | UX-14e | 🧪 Właściwości i filtry źródeł stosują wygląd PlayTape oraz zachowują możliwości wtyczek ([PR #111](https://github.com/9Erza/PlayTape/pull/111)). |
 | 7 | STUDIO-02 | 🧪 Czytelne przyciski nowej sceny i opcji sceny, test klawiatury i zrzuty przy 1280×720 oraz 125% Qt ([PR #113](https://github.com/9Erza/PlayTape/pull/113)). |
 | 8 | STUDIO-03 | 🧪 Typ źródła, widoczność i blokada są czytelne w PL i EN przy 1280×720 i 125% Qt ([PR #114](https://github.com/9Erza/PlayTape/pull/114)). |
-| 9 | STUDIO-04 | 🧪 Czytelne szybkie akcje i przycisk podglądu w pustym Studio ([PR #115](https://github.com/9Erza/PlayTape/pull/115)). |
+| 9 | STUDIO-04 | 🧪 Czytelne szybkie akcje i przycisk podglądu w pustym Studio; poprawki po opinii (podgląd tylko w Studio, motyw Właściwości/Filtry, odtwarzacz) ([PR #115](https://github.com/9Erza/PlayTape/pull/115)). |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 

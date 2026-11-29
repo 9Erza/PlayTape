@@ -118,3 +118,42 @@ Nie uruchamiać tego w tej sesji.
 - `agent/playtape-release-test-plan` pozostaje nietknięta (`1179f20db`), jej plan wydania
   jest źródłem kolejności prac.
 - PR #115 jest draftem; nie scalono go i nie opublikowano wydania.
+
+## 7. Poprawki po opinii właściciela (2026-11-29)
+
+Zakres dopisany do tego samego PR, bez uruchamiania aplikacji:
+
+- **Mignięcie OBS przy starcie.** `OBSBasic::OBSInit()` nie pokazuje już okna OBS, gdy
+  ustawiono `playtapeDeferWindowShow`; okno jest pokazywane po
+  `PlayTapeWorkspace::initialize()`. Pozostał 5-sekundowy fallback, jeśli wtyczka nie
+  zainicjuje UI (nie pokazuje okna przy starcie do zasobnika).
+- **Podgląd w Studio.** Podgląd jest wyłączany przy wejściu do Studio, wyjściu z niego
+  i przy starcie aplikacji; nie jest zapisywany w configu i nie może działać poza Studio.
+- **Nawigacja.** Fokus klawiatury na nieaktywnym przycisku nawigacji ma tylko subtelną
+  ramkę, a nie wygląd zaznaczonej zakładki.
+- **Profil vs scena.** Etykieta to "Profil:" / "Profile:" z tooltipem wyjaśniającym,
+  że profil gry trzyma ustawienia nagrywania i dźwięku, a scena kompozycji układ źródeł.
+- **Właściwości i Filtry.** `source_dialog.qss` pokrywa teraz viewport `QAbstractScrollArea`
+  (wcześniej malował się kolorem OBS `#1D1F26`), pola, listy, przewijanie, checkboxy i
+  przyciski. Styl jest nakładany także wtedy, gdy workspace jest ukryty (Classic).
+- **Odtwarzacz.** Klatki są dekodowane według zegara prezentacji, a nie po jednej na tick:
+  klipy 120/240 fps nie zwalniają. `sws_scale` tworzy obraz od razu w rozmiarze podglądu,
+  bez bufora 4K i bez `QImage::copy()` na każdą klatkę. Seek w trakcie odtwarzania
+  przestawia zegar, a dekoder nie gubi się przy 30 fps.
+- **Biblioteka i edytor.** Otwarcie odtwarzacza wstrzymuje `ClipPreviewCache` (miniatury
+  nie konkurują o CPU), a ffmpeg generujący pasek klatek dostał `-threads 1`.
+
+Weryfikacja po tych zmianach (bez uruchamiania PlayTape):
+
+| Krok | Wynik |
+|---|---|
+| Kompilacja `playtape-core-static`, `test-playtape-core`, `obs-studio` (ClCompile) | PASS |
+| `check-locale.py --strict` | PASS |
+| `--studio-layout-only` 100%, 125%, 150% | **0 failures** |
+| Test tła dialogu Właściwości (`QScrollArea` viewport) | `#101016`, PASS |
+| Test odtwarzacza 240 fps: pozycja po 900 ms | 892 ms, PASS (dopuszczalne 650-1300) |
+| Test odtwarzacza: seek na 1500 ms | 1500 ms, PASS |
+| `--ui-tour`, zrzuty, fizyczne DPI, gra, FPS, anti-cheat | **NOT TESTED** |
+
+Nadal obowiązuje warunek z sekcji 5: tour i merge dopiero po zamknięciu CS2 i potwierdzeniu
+właściciela. Wydajność na prawdziwym klipie 4K AV1 nie była mierzona na maszynie właściciela.

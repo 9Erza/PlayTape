@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-04)
+**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-04 feedback)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -67,6 +67,21 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   `check-locale --strict` PASS, `playtape-logic` ctest PASS, layout 0 FAIL przy 100%,
   `QT_SCALE_FACTOR=1.25` i `1.5`. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI,
   gra i anti-cheat: **NOT TESTED** zgodnie z zakazem tej sesji.
+
+- 2026-11-29  STUDIO-04 (feedback)  [PR #115](https://github.com/9Erza/PlayTape/pull/115)  podgląd
+  wideo w Studio jest wyłączany przy każdym wejściu i wyjściu z zakładki (nigdy nie działa w tle),
+  a nieaktywne przyciski nawigacji nie wyglądają jak wybrane. Etykieta profilu to "Profil:"
+  z tooltipem odróżniającym profil gry od sceny kompozycji. Okna Właściwości i Filtry dostały
+  pełny motyw PlayTape (tło viewportu `OBSPropertiesView`, pola, listy, przewijanie, przyciski),
+  także w trybie Classic. Okno OBS jest pokazywane dopiero po zainicjowaniu workspace (koniec
+  mignięcia interfejsu OBS). Odtwarzacz: dekodowanie klatki pokazywanej w czasie rzeczywistym
+  (klipy 120/240 fps nie zwalniają), skalowanie sws tylko do rozmiaru podglądu, bez kopii 33 MB
+  na klatkę i bez wygładzania 4K przy każdym odmalowaniu; biblioteka wstrzymuje miniatury na czas
+  otwartego odtwarzacza, a pasek klatek nie zajmuje wszystkich rdzeni. Kompilacja Windows PASS,
+  `--studio-layout-only` 0 FAIL (100/125/150%), nowy test odtwarzacza 240 fps: pozycja 892 ms po
+  900 ms i 1500 ms po seeku, test tła okna Właściwości `#101016` PASS,
+  `check-locale --strict` PASS. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI, gra,
+  FPS i anti-cheat: **NOT TESTED** (CS2 uruchomione; nie uruchamiano PlayTape).
 
 - 2026-11-29 · STUDIO-03 · [PR #114](https://github.com/9Erza/PlayTape/pull/114) · typ źródła
   jest w osobnym wierszu, a widoczność i blokada mają osobne, zawijane pola. Typ korzysta z nazwy
