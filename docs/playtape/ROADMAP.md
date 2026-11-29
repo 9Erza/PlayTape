@@ -32,6 +32,24 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | UX-24a | Aktualne zrzuty i README po przebudowie UI | QA-01 | 🧪 [PR #104](https://github.com/9Erza/PlayTape/pull/104) |
 | UX-24 | Paczki i podstrona po odbiorze UI | UX-23, UX-24a | ⬜ |
 
+## Plan do wydania testowego
+
+| Kolejność | Zakres | Kryterium odbioru |
+|---|---|---|
+| 1 | STUDIO-04 · Pusta scena i wstrzymany podgląd | Wszystkie akcje dodawania źródeł oraz włączenia podglądu widać przy 1280×720 i 125% Qt w PL/EN. Tab i Spacja działają. |
+| 2 | Przegląd układu pięciu głównych widoków · UX-04..05 i QA-01 | Przechwytywanie, Klipy, Edytor, Studio i Ustawienia używają spójnej siatki, odstępów, stanów fokusu i hierarchii przycisków. Sprawdź polskie i angielskie etykiety, długie nazwy oraz pusty, aktywny i błędny stan. Fizyczny test DPI, Snap i zasobnika jest częścią QA-01. |
+| 3 | Sprawdzenie nagrywania i odporności na błędy · UX-23, UX-26, UX-27, P-01 | Dwie gry z różnymi metodami przechwytywania przechodzą pełną ścieżkę od automatycznego bufora do gotowego eksportu z obrazem i dźwiękiem. W profilu testowym sprawdź niedostępny folder, ponowienie eksportu i bibliotekę co najmniej 300 klipów. Zapisz FPS, 1% low i p99 frametime z buforem i bez niego. |
+| 4 | Lokalny kandydat do wydania · UX-24, REL-03 | ZIP i instalator z dokładnie tego commita przechodzą weryfikację. Na czystym Windows 11 sprawdź instalację, pierwszy start, zapis, eksport i odinstalowanie z zachowaniem nagrań. Odśwież README i przygotuj aktualne materiały dla erza.studio. |
+| 5 | Decyzja o publikacji · REL-01, REL-02, REL-04, C-06 | Rozstrzygnij dostępność źródeł i podpis pakietu. Przed włączeniem powiadomień o aktualizacjach sprawdź publiczny kanał wydań bez logowania. Zgodność przechwytywania w grach z anti-cheatem potwierdź testem, zanim pojawi się w materiałach produktu. |
+
+Automatyczne testy, przegląd wyglądu i przygotowanie materiałów mogą iść równolegle
+z ręcznym odbiorem na Windows. Zrzuty Qt potwierdzają układ interfejsu. Wyniki z gier,
+fizycznych monitorów i testowej instalacji zapisz w STATUS z wersją oraz sprzętem.
+
+Największe otwarte ryzyko to niezweryfikowane nagrywanie i wydajność w prawdziwej grze.
+Nowsze zmiany Studio trafiły na main po zbudowaniu ostatnich lokalnych paczek z 28 listopada.
+Przy odbiorze użyj świeżego kandydata. Na komputerze jest dostępny kompilator Inno Setup 6.
+
 ## Po przebudowie
 
 | Kolejność | ID | Następny wynik |
