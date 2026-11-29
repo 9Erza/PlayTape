@@ -47,6 +47,12 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_transform = make_metadata("PlayTapeStudioSourceTransform");
 	layout->addWidget(m_transform);
 
+	m_actions_container = new QWidget(this);
+	m_actions_container->setObjectName("PlayTapeStudioSourceActions");
+	auto *actions_layout = new QVBoxLayout(m_actions_container);
+	actions_layout->setContentsMargins(0, 0, 0, 0);
+	actions_layout->setSpacing(4);
+
 	// Quick Transform Grid
 	auto *trans_grid = new QGridLayout();
 	trans_grid->setSpacing(4);
@@ -97,7 +103,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	connect(m_reset_btn, &QPushButton::clicked, this, &SelectedSourceCard::reset_requested);
 	trans_grid->addWidget(m_reset_btn, 0, 3);
 
-	layout->addLayout(trans_grid);
+	actions_layout->addLayout(trans_grid);
 
 	// Properties and Filters action buttons
 	auto *btn_row = new QHBoxLayout();
@@ -117,7 +123,8 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	connect(m_filters_btn, &QPushButton::clicked, this, &SelectedSourceCard::filters_requested);
 	btn_row->addWidget(m_filters_btn);
 
-	layout->addLayout(btn_row);
+	actions_layout->addLayout(btn_row);
+	layout->addWidget(m_actions_container);
 	set_item(nullptr);
 }
 
@@ -136,6 +143,7 @@ void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 		m_center_btn->setEnabled(false);
 		m_stretch_btn->setEnabled(false);
 		m_reset_btn->setEnabled(false);
+		m_actions_container->hide();
 		return;
 	}
 
@@ -174,6 +182,7 @@ void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 	m_center_btn->setEnabled(true);
 	m_stretch_btn->setEnabled(true);
 	m_reset_btn->setEnabled(true);
+	m_actions_container->show();
 }
 
 } // namespace playtape::frontend

@@ -42,6 +42,9 @@ public:
 	void populate_fixture_clips_for_demo(int count);
 	bool verify_grid_geometries(QString *error_out = nullptr) const;
 	bool grab_preview_for_tour(const QString &path);
+	// Performance: pause thumbnail preview generation while a modal player is open.
+	void suspend_previews();
+	void resume_previews();
 
 	// UX-27 demo / acceptance helpers
 	void set_selection_mode_for_demo(bool enabled);

@@ -1052,8 +1052,14 @@ void OBSBasic::OBSInit()
 #ifdef _WIN32
 	SetWin32DropStyle(this);
 
-	if (!hideWindowOnStart) {
+	if (!hideWindowOnStart && !qApp->property("playtapeDeferWindowShow").toBool()) {
 		show();
+	} else if (qApp->property("playtapeDeferWindowShow").toBool()) {
+		QTimer::singleShot(5000, this, [this]() {
+			if (!qApp->property("playtapeUiReady").toBool()) {
+				show();
+			}
+		});
 	}
 #endif
 
@@ -1077,7 +1083,7 @@ void OBSBasic::OBSInit()
 	}
 
 #ifndef _WIN32
-	if (!hideWindowOnStart) {
+	if (!hideWindowOnStart && !qApp->property("playtapeDeferWindowShow").toBool()) {
 		show();
 	}
 #endif

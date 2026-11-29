@@ -179,9 +179,12 @@ void ClipTimelineWidget::load_filmstrip(const QString &clip_path, qint64 duratio
 	// so ffmpeg got "frame_%<dir>d.jpg" and the filmstrip never appeared.
 	const auto seeks = logic::filmstrip_seek_times(duration_ms / 1000.0, NUM_FRAMES);
 	QStringList args;
-	args << "-v" << "error" << "-y";
+	// Keep the filmstrip from grabbing every core while the user is already
+	// playing or scrubbing the clip; it is generated once and then cached.
+	args << "-v" << "error" << "-y" << "-filter_threads" << "1";
 	for (double t : seeks) {
-		args << "-ss" << QString::number(t, 'f', 3) << "-i" << QDir::toNativeSeparators(clip_path);
+		args << "-threads" << "1" << "-ss" << QString::number(t, 'f', 3) << "-i"
+		     << QDir::toNativeSeparators(clip_path);
 	}
 	for (int i = 0; i < static_cast<int>(seeks.size()); ++i) {
 		args << "-map" << QString("%1:v:0").arg(i) << "-frames:v" << "1" << "-vf" << "scale=160:90"

@@ -2,6 +2,7 @@
 
 #include <QWidget>
 #include <QImage>
+#include <QSize>
 #include <QTimer>
 #include <QString>
 #include <QMutex>
@@ -41,6 +42,7 @@ public:
 	qint64 duration() const { return m_duration_ms; }
 	bool has_video() const { return m_video_stream_idx >= 0; }
 	bool has_audio() const { return m_audio_stream_idx >= 0; }
+	int audio_track_count() const { return m_audio_track_count; }
 
 	int video_width() const { return m_width; }
 	int video_height() const { return m_height; }
@@ -68,7 +70,9 @@ private slots:
 	void on_playback_timer_tick();
 
 private:
-	bool decode_next_frame(bool is_seek = false);
+	bool decode_next_frame(qint64 target_ms);
+	bool scale_frame_to_image(AVFrame *frame, QImage &image, bool fit_to_widget);
+	QSize render_target_size(bool fit_to_widget) const;
 	void free_ffmpeg_resources();
 	void init_audio_sink();
 	void cleanup_audio_sink();
@@ -93,13 +97,23 @@ private:
 
 	int m_video_stream_idx = -1;
 	int m_audio_stream_idx = -1;
+	int m_audio_track_count = 0;
 
 	AVFrame *m_raw_frame = nullptr;
-	AVFrame *m_rgb_frame = nullptr;
+	AVFrame *m_audio_frame = nullptr;
+	// Playback clock buffers: the frame covering the clock (due) and the first
+	// frame ahead of it (pending). This lets high-fps clips drop display work
+	// without reading the stream backwards or playing faster than real time.
+	AVFrame *m_due_frame = nullptr;
+	AVFrame *m_pending_frame = nullptr;
+	qint64 m_pending_frame_ms = 0;
+	bool m_has_pending_frame = false;
 	AVPacket *m_packet = nullptr;
 
-	uint8_t *m_rgb_buffer = nullptr;
-	int m_rgb_buffer_size = 0;
+	// The RGB frame is scaled straight to the widget size instead of the full
+	// video resolution. A 4K frame used to cost a 33 MB copy plus a 4K smooth
+	// scale in paintEvent on every tick, which is what made the player stutter.
+	QSize m_sws_target_size;
 
 	QImage m_current_image;
 	mutable QMutex m_render_mutex;
@@ -109,7 +123,8 @@ private:
 	QIODevice *m_audio_io = nullptr;
 
 	QTimer m_playback_timer;
-	qint64 m_last_tick_epoch_ms = 0;
+	qint64 m_play_start_ms = 0;
+	qint64 m_play_start_epoch_ms = 0;
 };
 
 } // namespace playtape::frontend

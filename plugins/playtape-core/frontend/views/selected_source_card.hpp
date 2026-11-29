@@ -33,6 +33,7 @@ private:
 	QLabel *m_visibility = nullptr;
 	QLabel *m_lock = nullptr;
 	QLabel *m_transform = nullptr;
+	QWidget *m_actions_container = nullptr;
 	QPushButton *m_fit_btn = nullptr;
 	QPushButton *m_center_btn = nullptr;
 	QPushButton *m_stretch_btn = nullptr;

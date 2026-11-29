@@ -820,7 +820,15 @@ QLabel#PlayTapeStudioEmptyDescription {
 }
 
 
-QPushButton.PlayTapeNavBtn:focus,
+QPushButton.PlayTapeNavBtn:focus {
+    border-color: #4A3F6B;
+}
+
+QPushButton.PlayTapeNavBtn:checked:focus {
+    background-color: #27213A;
+    border-color: #4A3F6B;
+}
+
 QPushButton.PlayTapeNavBottomBtn:focus,
 QPushButton.PlayTapePrimaryBtn:focus,
 QPushButton.PlayTapeSecondaryBtn:focus,
@@ -1016,6 +1024,10 @@ QLabel#PlayTapeClipMissing {
     font-size: 11px;
     font-weight: 700;
     padding: 3px 6px;
+}
+
+QPushButton[quickSource="true"] {
+    padding: 4px 6px;
 }
 
 QFrame#PlayTapeClipCard {

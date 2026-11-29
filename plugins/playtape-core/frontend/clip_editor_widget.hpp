@@ -81,7 +81,7 @@ private:
 	void layout_transport(bool compact);
 	void update_time_display();
 	void update_range_display();
-	void probe_media_info(const QString &file_path);
+	void update_media_badge_from_player();
 
 	QString m_clip_path;
 	qint64 m_duration_ms = 0;

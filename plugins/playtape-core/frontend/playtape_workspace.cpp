@@ -1344,6 +1344,9 @@ void PlayTapeWorkspace::setup_clips_view()
 void PlayTapeWorkspace::setup_studio_view()
 {
 	m_studio_view = new StudioView(this);
+	// Preview is an explicit, temporary Studio action; never restore it from a previous session.
+	Config::instance().update([](ConfigData &d) { d.preview_enabled = false; });
+	m_studio_view->set_preview_enabled(false);
 	connect(m_studio_view, &StudioView::profile_index_changed, this, &PlayTapeWorkspace::on_profile_combo_changed);
 	connect(m_studio_view, &StudioView::profile_save_requested, this, &PlayTapeWorkspace::on_profile_save_clicked);
 	connect(m_studio_view, &StudioView::profile_pin_requested, this, &PlayTapeWorkspace::on_profile_pin_clicked);
@@ -1625,32 +1628,20 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 		if (auto *mixer = audio_mixer()) {
 			mixer->set_meter_updates_enabled(false);
 		}
-		if (s_main_window) {
-			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
-		}
+		set_preview_display_enabled(false);
 		if (s_canvas_editor) {
 			s_canvas_editor->setVisible(false);
 		}
 	} else {
-		// In Studio: resume audio peak meters and respect preview_enabled setting
+		// In Studio: resume audio peak meters. The preview is opt-in for every visit:
+		// it must never stay enabled in the background or after returning to this tab.
 		if (auto *mixer = audio_mixer()) {
 			mixer->set_meter_updates_enabled(true);
 		}
-		bool prev_enabled = Config::instance().data().preview_enabled;
-		if (s_main_window) {
-			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
-			if (prev_enabled) {
-				QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
-			}
+		set_preview_display_enabled(false);
+		if (m_studio_view) {
+			m_studio_view->set_preview_enabled(false);
 		}
-		if (s_canvas_editor) {
-			s_canvas_editor->setVisible(prev_enabled);
-			if (prev_enabled) {
-				s_canvas_editor->raise();
-				s_canvas_editor->update();
-			}
-		}
-		m_studio_view->set_preview_enabled(prev_enabled);
 	}
 
 	if (tab == WorkspaceTab::Clips) {
@@ -1675,6 +1666,10 @@ void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
 void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 {
 	bool in_studio = (m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
+	// Preview is a Studio-only, session-only mode. It must never run from another tab.
+	if (enable && !in_studio) {
+		enable = false;
+	}
 	if (s_main_window) {
 		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, enable && in_studio));
 		if (enable && in_studio) {
@@ -2440,11 +2435,18 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 void PlayTapeWorkspace::open_clip_player(const QString &file_path)
 {
 	if (file_path.isEmpty()) return;
+	auto *library = clip_library();
+	if (library) {
+		library->suspend_previews();
+	}
 	ClipPlayerDialog dlg(file_path, this);
 	connect(&dlg, &ClipPlayerDialog::edit_requested, this, [this](const QString &path) {
 		open_clip_editor(path);
 	});
 	dlg.exec();
+	if (library) {
+		library->resume_previews();
+	}
 }
 
 void PlayTapeWorkspace::on_settings_category_changed(int index)
