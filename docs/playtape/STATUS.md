@@ -95,6 +95,13 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   installer 150,66 MB, podpisy i hashe zgodne, cicha instalacja/deinstalacja PASS).
   Test w CS2 w trybie zaufanym i Valorant/Vanguard: **NOT TESTED** (wymaga właściciela).
 
+- 2026-11-29  DEV-02  [PR #121](https://github.com/9Erza/PlayTape/pull/121)  flaga testu awarii jest
+  teraz dodatkowo ograniczona do startu portable (`--portable` lub marker `portable_mode.txt`);
+  poza portable jest ignorowana z ostrzeżeniem, więc nie może uszkodzić normalnego profilu.
+  Build dev kompiluje się, build release nie zawiera stringów `playtape-test-crash` ani
+  `U-04: forcing` (sprawdzone binarnie). Wymuszony crash w tej sesji: **NOT TESTED**
+  (zakaz uruchamiania aplikacji).
+
 - 2026-11-29  U-04  [PR #117](https://github.com/9Erza/PlayTape/pull/117)  weryfikacja crash handlerów:
   za flagą `PLAYTAPE_DEV_TOOLS` dodano `--playtape-test-crash`, które po 2,5 s wymusza
   `EXCEPTION_ACCESS_VIOLATION`. Test na buildzie dev: powstał log OBS

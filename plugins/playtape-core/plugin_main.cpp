@@ -1,6 +1,8 @@
 #include <obs-module.h>
 #include <obs-frontend-api.h>
 #include <QApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QPointer>
 #include <QDockWidget>
 #include <QMainWindow>
@@ -27,6 +29,16 @@ namespace {
 
 QPointer<playtape::frontend::FoundationDockWidget> s_foundation_widget;
 bool s_ui_initialized = false;
+
+bool is_portable_launch()
+{
+	if (QCoreApplication::arguments().contains(QStringLiteral("--portable"))) {
+		return true;
+	}
+	// Portable builds also use a marker next to bin/64bit.
+	const QDir app_dir(QCoreApplication::applicationDirPath());
+	return QFileInfo(app_dir.filePath(QStringLiteral("../../portable_mode.txt"))).exists();
+}
 
 void show_foundation_dock(void *)
 {
@@ -96,6 +108,11 @@ void setup_playtape_ui()
 	// unhandled-exception filter, so both the OBS crash log and the PlayTape
 	// minidump must appear.
 	if (QCoreApplication::arguments().contains(QStringLiteral("--playtape-test-crash"))) {
+		if (!is_portable_launch()) {
+			// Never let a developer-only crash test touch a normal profile.
+			playtape::Logger::warning("U-04: --playtape-test-crash ignored outside portable mode");
+			return;
+		}
 		playtape::Logger::info("U-04: forcing an access violation in 2.5 s");
 		QTimer::singleShot(2500, []() {
 			RaiseException(EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, nullptr);
