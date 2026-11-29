@@ -65,6 +65,9 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	auto *profile_lbl = new QLabel(tr_text("PlayTape.Profile.Header", "Profil:"), studio_top_bar);
 	profile_lbl->setObjectName("PlayTapeStudioProfileLabel");
+	profile_lbl->setToolTip(tr_text(
+		"PlayTape.Profile.HeaderTip",
+		"Profil gry: ustawienia nagrywania i dźwięku dla tej gry. Scena kompozycji to układ źródeł w Studio."));
 	top_bar_layout->addWidget(profile_lbl);
 
 	m_profile_combo = new QComboBox(studio_top_bar);
@@ -266,7 +269,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	m_scene_combo->setMinimumWidth(108);
 	m_scene_combo->setMaximumWidth(300);
 	m_scene_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-	m_scene_combo->setToolTip(tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę"));
+	m_scene_combo->setToolTip(tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę kompozycji (źródła i układ)"));
 	m_scene_combo->setAccessibleName(tr_text("PlayTape.Studio.SceneLabel", "Scena"));
 	connect(m_scene_combo, &QComboBox::currentTextChanged, this, [this](const QString &name) {
 		if (!name.isEmpty()) {

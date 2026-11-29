@@ -820,7 +820,15 @@ QLabel#PlayTapeStudioEmptyDescription {
 }
 
 
-QPushButton.PlayTapeNavBtn:focus,
+QPushButton.PlayTapeNavBtn:focus {
+    border-color: #4A3F6B;
+}
+
+QPushButton.PlayTapeNavBtn:checked:focus {
+    background-color: #27213A;
+    border-color: #4A3F6B;
+}
+
 QPushButton.PlayTapeNavBottomBtn:focus,
 QPushButton.PlayTapePrimaryBtn:focus,
 QPushButton.PlayTapeSecondaryBtn:focus,
