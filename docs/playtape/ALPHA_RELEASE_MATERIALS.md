@@ -2,9 +2,9 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** `5278c2fa6` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12)
+**Kandydat:** `21f5ee0e1` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12)
 **Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **147,87 MB**, SHA-256 `77a5f39533e3aba394366a80af043485fbe34280193bdf98faff3f2fe1824695`
-**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (ten sam commit; SHA-256 zostanie wpisany po wygenerowaniu z finalnego commita)
+**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `21f5ee0e1`), SHA-256 `9d0061e8442834e7e82e673dac552db5684acd436456f0971823c0cc4889ddfa`
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
