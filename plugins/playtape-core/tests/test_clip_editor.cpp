@@ -233,6 +233,71 @@ void run_clip_editor_tests()
 		double probed_dur = probe_proc.readAllStandardOutput().trimmed().toDouble();
 		PT_CHECK(probed_dur >= 0.8 && probed_dur <= 1.5);
 
+		// REL-11: the finished file size is enforced on the actual temp file,
+		// before the existing destination is replaced. Equal limit is allowed;
+		// one byte over is not.
+		{
+			auto &service = ClipExportService::instance();
+			service.cancel_export();
+			service.clear_failed_export();
+			const auto run_service_export = [&](const ClipExportOptions &opts, bool &success, int &kind,
+							     bool &done) {
+				QEventLoop loop;
+				const auto completed = QObject::connect(
+					&service, &ClipExportService::export_completed, &loop,
+					[&](bool ok, const QString &, const QString &) {
+						success = ok;
+						done = true;
+						loop.quit();
+					});
+				const auto failed = QObject::connect(
+					&service, &ClipExportService::export_failed, &loop,
+					[&](int failure_kind, const QString &, bool) { kind = failure_kind; });
+				PT_CHECK(service.start_export(opts));
+				QTimer::singleShot(15000, &loop, &QEventLoop::quit);
+				loop.exec();
+				QObject::disconnect(completed);
+				QObject::disconnect(failed);
+			};
+
+			const QTemporaryDir limit_dir;
+			PT_CHECK(limit_dir.isValid());
+			ClipExportOptions limited = export_opts;
+			limited.destination_path = limit_dir.filePath("limited.mp4");
+			limited.max_output_bytes = 1024; // the encoded 1 s clip is larger
+			bool success = true;
+			int kind = -1;
+			bool done = false;
+			run_service_export(limited, success, kind, done);
+			PT_CHECK(done);
+			PT_CHECK(!success);
+			PT_CHECK(kind == static_cast<int>(logic::ExportFailureKind::SizeLimitExceeded));
+			PT_CHECK(!QFileInfo::exists(limited.destination_path));
+			PT_CHECK(QDir(limit_dir.path())
+					 .entryList(QStringList{".tmp_export_*", ".tmp_probe_*"}, QDir::Files)
+					 .isEmpty());
+			service.clear_failed_export();
+
+			const QTemporaryDir ok_dir;
+			PT_CHECK(ok_dir.isValid());
+			ClipExportOptions generous = export_opts;
+			generous.destination_path = ok_dir.filePath("fits.mp4");
+			generous.max_output_bytes = 10ULL * 1000 * 1000;
+			success = false;
+			kind = -1;
+			done = false;
+			run_service_export(generous, success, kind, done);
+			PT_CHECK(done);
+			PT_CHECK(success);
+			PT_CHECK(QFileInfo::exists(generous.destination_path));
+			if (QFileInfo::exists(generous.destination_path)) {
+				PT_CHECK(static_cast<uint64_t>(QFileInfo(generous.destination_path).size()) <=
+					 generous.max_output_bytes);
+			}
+			service.clear_failed_export();
+			std::cout << "[PASS] REL-11: export size limit checked on the finished file" << std::endl;
+		}
+
 		// UX-20: go through the actual editor controls with a local fixture.
 		const QTemporaryDir workbench_dir;
 		PT_CHECK(workbench_dir.isValid());

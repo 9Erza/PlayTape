@@ -21,6 +21,7 @@ enum class ExportFailureKind {
 	DiskFull,
 	EncoderUnavailable,
 	EmptyOutput,
+	SizeLimitExceeded,
 	ProcessError,
 	Unknown,
 };
@@ -134,9 +135,36 @@ inline bool export_failure_is_retryable(ExportFailureKind kind)
 	case ExportFailureKind::None:
 	case ExportFailureKind::Cancelled:
 	case ExportFailureKind::InvalidRange:
+	case ExportFailureKind::SizeLimitExceeded:
 		return false;
 	}
 	return false;
+}
+
+// REL-11: the size-limited export presets must be checked against the produced
+// file, not only against a bitrate estimate. Zero bytes is still an empty result;
+// a limit of zero means "no limit".
+enum class ExportSizeStatus {
+	Ok,
+	Empty,
+	TooLarge,
+};
+
+inline ExportSizeStatus check_export_size(uint64_t bytes, uint64_t limit_bytes, uint64_t *over_by = nullptr)
+{
+	if (over_by) {
+		*over_by = 0;
+	}
+	if (bytes == 0) {
+		return ExportSizeStatus::Empty;
+	}
+	if (limit_bytes > 0 && bytes > limit_bytes) {
+		if (over_by) {
+			*over_by = bytes - limit_bytes;
+		}
+		return ExportSizeStatus::TooLarge;
+	}
+	return ExportSizeStatus::Ok;
 }
 
 // An unavailable hardware encoder is retried once with the bundled software encoder.

@@ -1,6 +1,9 @@
 #include "clip_export_service.hpp"
 #include "logger.hpp"
 #include "encoder_manager.hpp"
+#include "core_text.hpp"
+
+#include <obs-module.h>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -518,6 +521,26 @@ void ClipExportService::on_process_finished(int exit_code, QProcess::ExitStatus 
 	if (exit_status == QProcess::NormalExit && exit_code == 0 && QFile::exists(m_current_temp_path)) {
 		QFileInfo temp_info(m_current_temp_path);
 		if (temp_info.size() > 0) {
+			uint64_t over_by = 0;
+			const auto size_status = logic::check_export_size(
+				static_cast<uint64_t>(temp_info.size()), m_current_options.max_output_bytes, &over_by);
+			if (size_status == logic::ExportSizeStatus::TooLarge) {
+				const double out_mb = static_cast<double>(temp_info.size()) / 1000000.0;
+				const double limit_mb = static_cast<double>(m_current_options.max_output_bytes) / 1000000.0;
+				const double over_mb = static_cast<double>(over_by) / 1000000.0;
+				QString pattern = QString::fromStdString(core_text(
+					"PlayTape.Editor.SizeLimitDetail",
+					"Plik wynikowy ma %1 MB, limit to %2 MB (przekroczono o %3 MB). "
+					"Skróć klip lub wybierz większy limit."));
+				if (pattern.isEmpty()) {
+					pattern = QStringLiteral("The exported file exceeds the size limit.");
+				}
+				fail_export(logic::ExportFailureKind::SizeLimitExceeded,
+					    pattern.arg(out_mb, 0, 'f', 1)
+						    .arg(limit_mb, 0, 'f', 1)
+						    .arg(over_mb, 0, 'f', 1));
+				return;
+			}
 			QString commit_error;
 			if (commit_export_file(m_current_temp_path, m_current_final_path, &commit_error)) {
 				m_current_temp_path.clear();
