@@ -68,6 +68,14 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   `QT_SCALE_FACTOR=1.25` i `1.5`. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI,
   gra i anti-cheat: **NOT TESTED** zgodnie z zakazem tej sesji.
 
+- 2026-11-29  UX-04..05  [PR #116](https://github.com/9Erza/PlayTape/pull/116)  dopracowanie układu:
+  strony Ustawień mają opaque tło `#0D1017` (koniec „ducha” stopki Nagrywania widocznego po przejściu
+  na krótszą stronę Diagnostics przy 1280×720), 16 px dolnego marginesu przewijania oraz krótszą
+  etykietę „Diagnostyka”/„Diagnostics” zamiast ucinanego „Aktualizacje i diagnostyka”. Studio/mikser
+  i siatka Klipów były już gotowe w STUDIO-04/UX-19/L-08a. Kompilacja Windows PASS,
+  `agent-check.ps1 -Tour` **GREEN** (52 PNG, maximize/restore PASS, testy 0 FAIL, logika OK,
+  locale OK); zrzuty 1280×720 i 1920×1080 sprawdzone. Fizyczne DPI i 125%: **NOT TESTED**.
+
 - 2026-11-29  STUDIO-04 (feedback)  [PR #115](https://github.com/9Erza/PlayTape/pull/115)  podgląd
   wideo w Studio jest wyłączany przy każdym wejściu i wyjściu z zakładki (nigdy nie działa w tle),
   a nieaktywne przyciski nawigacji nie wyglądają jak wybrane. Etykieta profilu to "Profil:"

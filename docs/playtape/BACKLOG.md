@@ -472,6 +472,10 @@
   stanu; Klipy — siatka wypełnia szerokość (liczba kolumn z szerokości), data w meta.
 - UX-06: „Klasyczny OBS” do Ustawienia → Zaawansowane.
 - **Akceptacja:** zrzuty 1280×720 / 1920×1080 dołączone do PR (właściciel lub capture suite z `PLAYTAPE_DEV_TOOLS`).
+- **Zrobione (PR #116):** Studio/mikser i siatka Klipów były już gotowe w STUDIO-04/UX-19/L-08a. Ten PR
+  domyka Ustawienia: opaque tło stron (koniec „ducha” stopki Nagrywania po przejściu na krótszą stronę),
+  16 px dolnego marginesu przewijania i krótsza etykieta „Diagnostyka”/„Diagnostics”. `agent-check.ps1 -Tour`
+  GREEN, 52 PNG; zrzuty 1280×720 i 1920×1080 sprawdzone.
 
 ### SC-04 · LoL tylko podczas meczu (SC-4)
 `P2` · `S` · zależności: R-04
