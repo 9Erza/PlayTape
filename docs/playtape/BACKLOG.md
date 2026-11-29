@@ -632,6 +632,37 @@ i `release.ps1` w `DEVELOPMENT.md`; zrzuty — do uzupełnienia.
 ### REL-07 · Propozycja trybu awaryjnego po 2 kolejnych awariach (U-5)
 **Zrobione (PR #18):** `docs/playtape/archive/SAFE_MODE_PROPOSAL.md` (bez implementacji, decyzja właściciela).
 
+### REL-09 · Instalator i spójne wersjonowanie prerelease
+
+Wydanie ma jeden instalator aplikacji, jego sumę SHA-256 i notatki. Sufiks
+prerelease jest zgodny w EXE, instalatorze i tagu. Weryfikacja sprawdza
+oba narzędzia FFmpeg, metadane EXE i brak plików trybu portable.
+
+### REL-10 · Instalacja na czystym Windowsie
+
+Zainstaluj jako zwykły użytkownik, przejdź kreator w PL i EN, sprawdź menu
+Start, zasobnik, aktualizację i deinstalację. Zachowaj nagrania i ustawienia.
+Obsłuż nieudane tworzenie katalogu i zapis profilu w kreatorze. Po błędzie
+zachowaj poprzednią lokalizację i daj użytkownikowi zmienić wybór.
+
+### REL-11 · Pierwszy klip z zainstalowanej wersji
+
+Potwierdź nagranie z dźwiękiem, zapis powtórki, edycję i działający eksport MP4
+oraz rzeczywiste limity 10/50 MB. Wykonaj kontrolowany test błędów źródła i zapisu.
+Po enkodowaniu porównaj rozmiar z limitem przed zgłoszeniem sukcesu eksportu.
+
+### REL-12 · Integracja z grami poza instalatorem
+
+Usuń dostęp deinstalatora do Steam i folderu CS2. Działania integracyjne
+pozostaw za osobną zgodą użytkownika w aplikacji i sprawdź je na fikcyjnym
+katalogu. Nie wykonuj testu na uruchomionym CS2.
+
+### REL-13 · Kanał alpha i materiały wydania
+
+Rozwiąż komunikaty aktualizacji dla prerelease. Udostępnij bezpośredni link do
+podpisanego EXE, kod źródłowy, sumę SHA-256, przewodnik PL/EN i formularz zgłoszeń.
+Szczegóły odbioru w [planie pierwszego wydania](INITIAL_RELEASE_PLAN.md).
+
 ---
 
 ## M6b — Błędy z przeglądu 2026-11-27 (Claude, po PR #1–#21)

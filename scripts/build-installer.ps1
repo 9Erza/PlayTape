@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.19.0",
+    [string]$Version = "0.19.0-m12",
     [string]$StagingDir,
     [string]$OutDir = "dist"
 )
@@ -61,6 +61,17 @@ if (-not (Test-Path "$absStaging\bin\64bit\PlayTape.exe")) {
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Failed to generate staging directory."
         exit $LASTEXITCODE
+    }
+}
+
+$stagedExe = Join-Path $absStaging "bin\64bit\PlayTape.exe"
+$stagedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($stagedExe).ProductVersion
+if ($Version -ne $stagedVersion) {
+    throw "Expected PlayTape $Version in staging, found $stagedVersion. Rebuild PlayTape and refresh staging."
+}
+foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
+    if (Test-Path -LiteralPath (Join-Path $absStaging $developerItem)) {
+        throw "Installed package staging contains a portable item: $developerItem"
     }
 }
 

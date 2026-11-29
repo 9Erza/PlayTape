@@ -17,7 +17,7 @@ param(
     [string]$Config = "RelWithDebInfo",
     [string]$BuildDir = "build_x64",
     [string]$OutDir = "dist",
-    [string]$Version = "0.19.0",
+    [string]$Version = "0.19.0-m12",
     [switch]$StageOnly
 )
 
@@ -45,7 +45,13 @@ $portableDir = Join-Path $distPath "portable\PlayTape"
 
 # 1. Clean staging directory
 if (Test-Path $stagingDir) {
-    Remove-Item -Recurse -Force $stagingDir
+    $target = Get-Item -LiteralPath $stagingDir -Force
+    if ($target.Parent.FullName -ne (Resolve-Path -LiteralPath $distPath).Path -or
+        ($target.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        (Test-Path -LiteralPath (Join-Path $stagingDir "config"))) {
+        throw "Unsafe staging directory: $stagingDir"
+    }
+    Remove-Item -LiteralPath $target.FullName -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 
@@ -193,16 +199,13 @@ $readmeContent = @"
 
 PlayTape is a native high-performance Windows game clip & replay studio built upon OBS Studio 33.0.1 and libobs.
 
-## Quick Start (Portable Mode)
-- Double-click `PlayTape.bat` in this folder, or run `bin\64bit\PlayTape.exe --portable`.
-- Portable settings are stored in the `config/` subfolder.
+## Quick start
+Open PlayTape from the Windows Start menu. Complete the first-run setup and choose
+a folder for your recordings.
 
 ## System Requirements
-- Windows 10 (1903+) or Windows 11 64-bit
-- Modern GPU with hardware encoding support:
-  - AMD Radeon RX 5000+ (RDNA/RDNA2/RDNA3) for AV1 / HEVC / AVC
-  - NVIDIA GeForce GTX 16-series / RTX 20/30/40/50-series for NVENC AV1 / HEVC / NVENC H.264
-  - Intel Arc / Iris Xe for QSV AV1 / HEVC / AVC
+- Windows 11 x64.
+- Hardware encoding options depend on the GPU and its driver.
 
 ## Default Hotkeys
 - **F2**: Open Clips Library
@@ -217,6 +220,10 @@ Portions copyright (C) 2012-2026 OBS Studio Authors and PlayTape Contributors.
 
 Write-Host "Staging directory prepared successfully at: $stagingDir" -ForegroundColor Green
 
+if ($StageOnly) {
+    exit 0
+}
+
 # 7. Prepare Portable folder
 if (Test-Path $portableDir) {
     if (Test-Path (Join-Path $portableDir "config")) {
@@ -226,6 +233,8 @@ if (Test-Path $portableDir) {
 }
 New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
 Copy-Item -Path "$stagingDir\*" -Destination $portableDir -Recurse -Force
+$portableReadme = $readmeContent -replace 'Open PlayTape from the Windows Start menu\. Complete the first-run setup and choose\r?\na folder for your recordings\.', 'Double-click PlayTape.bat. Settings are stored in this folder under config/.'
+Set-Content -LiteralPath (Join-Path $portableDir "README.md") -Value $portableReadme -Encoding UTF8
 
 # Mark portable mode
 Set-Content -Path (Join-Path $portableDir "portable_mode.txt") -Value "PlayTape Portable Mode" -Encoding ASCII
@@ -239,11 +248,6 @@ start "" PlayTape.exe --portable %*
 [System.IO.File]::WriteAllText((Join-Path $portableDir "PlayTape.bat"), $launcherBat, [System.Text.Encoding]::ASCII)
 
 Write-Host "Portable directory populated at: $portableDir" -ForegroundColor Green
-
-if ($StageOnly) {
-    Write-Host "StageOnly specified. Skipping ZIP archive creation." -ForegroundColor Yellow
-    exit 0
-}
 
 # 8. Create Portable ZIP archive
 $zipName = "PlayTape-$Version-win-x64-portable.zip"

@@ -140,13 +140,20 @@ Testy główne: `build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-co
 
 ## 4c. Wydanie
 
+`release.ps1` przygotowuje wyłącznie instalator Windows, jego SHA-256 i notatki.
+Poniższą weryfikację instalacji uruchom na czystym koncie testowym lub w VM.
+[Plan pierwszego wydania](INITIAL_RELEASE_PLAN.md)
+
 ```powershell
-.\scripts\bump-version.ps1 -Version 0.19.0 -Suffix ""
-.\scripts\release.ps1 -Version 0.19.0                 # build + checksumy + notatki lokalnie
-.\scripts\release.ps1 -Version 0.19.0 -SkipBuild -Publish   # draft GitHub Release
+.\scripts\bump-version.ps1 -Version 0.20.0 -Suffix alpha.1
+cmake --preset windows-x64
+cmake --build --preset windows-x64 --parallel 8
+.\scripts\release.ps1 -Version 0.20.0-alpha.1 -DistDir dist/0.20.0-alpha.1
 ```
 
-`release.ps1` używa `gh` tylko z `-Publish`; bez tej flagi nic nie idzie do sieci.
+Powyższe polecenia przygotowują wydanie lokalne. Staging może pobrać oficjalne
+komponenty OBS do pamięci podręcznej. Po odbiorze podpisanego instalatora
+`-SkipBuild -Publish` tworzy szkic GitHub Release dla istniejącego tagu.
 Dźwięki powiadomień można wygenerować ponownie: `python scripts/generate-sounds.py`.
 
 ## 5. Standardy Kodu i Narzędzia

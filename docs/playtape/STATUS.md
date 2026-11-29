@@ -10,6 +10,10 @@
 
 ## W skrócie (stan na 2026-11-28)
 
+**2026-11-29 · REL-09.** Pierwsze wydanie planowane jako
+`0.20.0-alpha.1` dla Windows 11 x64. Skrypt wydania przygotowuje instalator
+i wymaga pełnej wersji aplikacji. [Audyt i kryteria wydania](INITIAL_RELEASE_PLAN.md)
+
 **2026-11-29 · WIN-08.** Natywne okno potomne nagłówka Qt przekazuje
 przeciąganie do głównego okna. Test uwzględnia rzeczywistego odbiorcę kliknięcia.
 Obrys ma neutralny kolor, a pusta biblioteka krótszy komunikat i układ

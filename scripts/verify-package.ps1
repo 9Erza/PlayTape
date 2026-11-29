@@ -7,11 +7,14 @@
     Product release version string.
 .PARAMETER DistDir
     Directory containing distribution artifacts (default: dist).
+.PARAMETER InstallerOnly
+    Verify the installed distribution without requiring a developer portable ZIP.
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.19.0",
-    [string]$DistDir = "dist"
+    [string]$Version = "0.19.0-m12",
+    [string]$DistDir = "dist",
+    [switch]$InstallerOnly
 )
 
 Set-StrictMode -Version Latest
@@ -54,7 +57,7 @@ foreach ($hive in @('HKCU:\', 'HKLM:\')) {
 }
 
 # 1. Check artifact existence
-if (-not (Test-Path $zipPath)) {
+if (-not $InstallerOnly -and -not (Test-Path $zipPath)) {
     Write-Error "Portable ZIP not found at $zipPath"
     exit 1
 }
@@ -63,106 +66,111 @@ if (-not (Test-Path $installerPath)) {
     exit 1
 }
 
-$zipItem = Get-Item $zipPath
 $instItem = Get-Item $installerPath
 
 Write-Host "Found Artifacts:" -ForegroundColor Green
-Write-Host "  ZIP:       $($zipItem.Name) ($([math]::Round($zipItem.Length / 1MB, 2)) MB)"
+if (-not $InstallerOnly) {
+    $zipItem = Get-Item $zipPath
+    Write-Host "  ZIP:       $($zipItem.Name) ($([math]::Round($zipItem.Length / 1MB, 2)) MB)"
+}
 Write-Host "  Installer: $($instItem.Name) ($([math]::Round($instItem.Length / 1MB, 2)) MB)"
 
 # 2. Compute and write SHA-256 manifest
 Write-Host "Computing SHA-256 hashes..." -ForegroundColor Cyan
-$zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
 $instHash = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash.ToLower()
 
 $shaManifestPath = Join-Path $distPath "SHA256SUMS.txt"
-$shaManifestContent = @"
-$zipHash  $($zipItem.Name)
-$instHash  $($instItem.Name)
-"@
+$shaManifestContent = if (-not $InstallerOnly) {
+    $zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
+    "$zipHash  $($zipItem.Name)`n$instHash  $($instItem.Name)"
+} else {
+    "$instHash  $($instItem.Name)"
+}
 [System.IO.File]::WriteAllText($shaManifestPath, $shaManifestContent, [System.Text.Encoding]::UTF8)
 
 Write-Host "SHA-256 Manifest generated at: $shaManifestPath" -ForegroundColor Green
-Write-Host "  $($zipItem.Name): $zipHash"
+if (-not $InstallerOnly) { Write-Host "  $($zipItem.Name): $zipHash" }
 Write-Host "  $($instItem.Name): $instHash"
 
-# 3. Test Portable ZIP extraction and structure
-Write-Host "`n--- Testing Portable ZIP Archive ---" -ForegroundColor Cyan
-$testPortable = Join-Path $env:TEMP "playtape_test_portable_$([System.Guid]::NewGuid().ToString('N'))"
-New-Item -ItemType Directory -Force -Path $testPortable | Out-Null
+# 3. Test Portable ZIP extraction and structure (developer packages)
+if (-not $InstallerOnly) {
+    Write-Host "`n--- Testing Portable ZIP Archive ---" -ForegroundColor Cyan
+    $testPortable = Join-Path $env:TEMP "playtape_test_portable_$([System.Guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Force -Path $testPortable | Out-Null
 
-try {
-    Write-Host "Extracting portable package to: $testPortable..."
-    [System.Reflection.Assembly]::LoadWithPartialName("System.IO.Compression.FileSystem") | Out-Null
-    [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $testPortable)
+    try {
+        Write-Host "Extracting portable package to: $testPortable..."
+        [System.Reflection.Assembly]::LoadWithPartialName("System.IO.Compression.FileSystem") | Out-Null
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $testPortable)
 
-    if (Test-Path (Join-Path $testPortable "config")) {
-        throw "The portable package contains developer-run configuration files."
+        if (Test-Path (Join-Path $testPortable "config")) {
+            throw "The portable package contains developer-run configuration files."
+        }
+
+        # Check portable_mode.txt
+        $portableMarker = Join-Path $testPortable "portable_mode.txt"
+        if (-not (Test-Path $portableMarker)) {
+            throw "portable_mode.txt is missing from portable root!"
+        }
+        Write-Host "[PASS] portable_mode.txt verified" -ForegroundColor Green
+
+        # Check PlayTape.exe
+        $portableExe = Join-Path $testPortable "bin\64bit\PlayTape.exe"
+        if (-not (Test-Path $portableExe)) {
+            throw "bin\64bit\PlayTape.exe is missing from portable package!"
+        }
+        $pInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($portableExe)
+        if ($pInfo.ProductName -ne "PlayTape" -or $pInfo.ProductVersion -ne $Version) {
+            throw "Unexpected portable executable metadata: $($pInfo.ProductName) $($pInfo.ProductVersion)"
+        }
+        Write-Host "[PASS] bin\64bit\PlayTape.exe metadata verified ($($pInfo.ProductName) $($pInfo.ProductVersion))" -ForegroundColor Green
+
+        # Check FFmpeg CLI
+        $pFFmpeg = Join-Path $testPortable "bin\64bit\ffmpeg.exe"
+        $pFFprobe = Join-Path $testPortable "bin\64bit\ffprobe.exe"
+        if (-not (Test-Path $pFFmpeg) -or -not (Test-Path $pFFprobe)) {
+            throw "Bundled ffmpeg.exe or ffprobe.exe is missing from portable bin\64bit!"
+        }
+        Write-Host "[PASS] Bundled ffmpeg.exe and ffprobe.exe present" -ForegroundColor Green
+
+        # Check core plugins
+        $pCoreDll = Join-Path $testPortable "core\playtape-core\playtape-core.dll"
+        $pCapDll = Join-Path $testPortable "core\win-capture\win-capture.dll"
+        if (-not (Test-Path $pCoreDll) -or -not (Test-Path $pCapDll)) {
+            throw "Required core plugin DLLs (playtape-core, win-capture) missing from portable package!"
+        }
+        Write-Host "[PASS] Core plugins verified (playtape-core, win-capture)" -ForegroundColor Green
+
+        # C-06: win-capture hooks must be the signed official OBS binaries.
+        $pHookRoot = Join-Path $testPortable "core\win-capture\data"
+        foreach ($hook in $ObsHooks.Files) {
+            Assert-ObsHookFile -Path (Join-Path $pHookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
+        }
+        Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in portable package" -ForegroundColor Green
+
+        # Check no PDB files in package
+        $pdbs = @(Get-ChildItem -Path $testPortable -Recurse -Filter "*.pdb")
+        if ($pdbs.Count -gt 0) {
+            throw "Found $($pdbs.Count) .pdb debug symbol files in portable package! Standard releases must exclude PDBs."
+        }
+        Write-Host "[PASS] Zero .pdb debug symbols present in package" -ForegroundColor Green
+
+        $testBins = @(Get-ChildItem -Path $testPortable -Recurse -File -Filter "*-test.exe")
+        if ($testBins.Count -gt 0) {
+            throw "Found test executables in portable package: $($testBins.Name -join ', ')"
+        }
+        Write-Host "[PASS] Zero *-test.exe binaries in portable package" -ForegroundColor Green
+
+        # Check license files
+        $pLic = Join-Path $testPortable "LICENSE"
+        if (-not (Test-Path $pLic)) {
+            throw "LICENSE file is missing from portable root!"
+        }
+        Write-Host "[PASS] LICENSE file verified" -ForegroundColor Green
+
+    } finally {
+        Remove-TestDirectory $testPortable
     }
-
-    # Check portable_mode.txt
-    $portableMarker = Join-Path $testPortable "portable_mode.txt"
-    if (-not (Test-Path $portableMarker)) {
-        throw "portable_mode.txt is missing from portable root!"
-    }
-    Write-Host "[PASS] portable_mode.txt verified" -ForegroundColor Green
-
-    # Check PlayTape.exe
-    $portableExe = Join-Path $testPortable "bin\64bit\PlayTape.exe"
-    if (-not (Test-Path $portableExe)) {
-        throw "bin\64bit\PlayTape.exe is missing from portable package!"
-    }
-    $pInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($portableExe)
-    if ($pInfo.ProductName -ne "PlayTape" -or ($pInfo.ProductVersion -split '-', 2)[0] -ne $Version) {
-        throw "Unexpected portable executable metadata: $($pInfo.ProductName) $($pInfo.ProductVersion)"
-    }
-    Write-Host "[PASS] bin\64bit\PlayTape.exe metadata verified ($($pInfo.ProductName) $($pInfo.ProductVersion))" -ForegroundColor Green
-
-    # Check FFmpeg CLI
-    $pFFmpeg = Join-Path $testPortable "bin\64bit\ffmpeg.exe"
-    $pFFprobe = Join-Path $testPortable "bin\64bit\ffprobe.exe"
-    if (-not (Test-Path $pFFmpeg) -or -not (Test-Path $pFFprobe)) {
-        throw "Bundled ffmpeg.exe or ffprobe.exe is missing from portable bin\64bit!"
-    }
-    Write-Host "[PASS] Bundled ffmpeg.exe and ffprobe.exe present" -ForegroundColor Green
-
-    # Check core plugins
-    $pCoreDll = Join-Path $testPortable "core\playtape-core\playtape-core.dll"
-    $pCapDll = Join-Path $testPortable "core\win-capture\win-capture.dll"
-    if (-not (Test-Path $pCoreDll) -or -not (Test-Path $pCapDll)) {
-        throw "Required core plugin DLLs (playtape-core, win-capture) missing from portable package!"
-    }
-    Write-Host "[PASS] Core plugins verified (playtape-core, win-capture)" -ForegroundColor Green
-
-    # C-06: win-capture hooks must be the signed official OBS binaries.
-    $pHookRoot = Join-Path $testPortable "core\win-capture\data"
-    foreach ($hook in $ObsHooks.Files) {
-        Assert-ObsHookFile -Path (Join-Path $pHookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
-    }
-    Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in portable package" -ForegroundColor Green
-
-    # Check no PDB files in package
-    $pdbs = @(Get-ChildItem -Path $testPortable -Recurse -Filter "*.pdb")
-    if ($pdbs.Count -gt 0) {
-        throw "Found $($pdbs.Count) .pdb debug symbol files in portable package! Standard releases must exclude PDBs."
-    }
-    Write-Host "[PASS] Zero .pdb debug symbols present in package" -ForegroundColor Green
-
-    $testBins = @(Get-ChildItem -Path $testPortable -Recurse -File -Filter "*-test.exe")
-    if ($testBins.Count -gt 0) {
-        throw "Found test executables in portable package: $($testBins.Name -join ', ')"
-    }
-    Write-Host "[PASS] Zero *-test.exe binaries in portable package" -ForegroundColor Green
-
-    # Check license files
-    $pLic = Join-Path $testPortable "LICENSE"
-    if (-not (Test-Path $pLic)) {
-        throw "LICENSE file is missing from portable root!"
-    }
-    Write-Host "[PASS] LICENSE file verified" -ForegroundColor Green
-
-} finally {
-    Remove-TestDirectory $testPortable
 }
 
 # 4. Test Windows Installer (Silent install, file validation, silent uninstall)
@@ -184,6 +192,7 @@ try {
     $instExe = Join-Path $testInstall "bin\64bit\PlayTape.exe"
     $instCoreDll = Join-Path $testInstall "core\playtape-core\playtape-core.dll"
     $instFFmpeg = Join-Path $testInstall "bin\64bit\ffmpeg.exe"
+    $instFFprobe = Join-Path $testInstall "bin\64bit\ffprobe.exe"
 
     if (-not (Test-Path $instExe)) {
         throw "Installed PlayTape.exe not found at $instExe"
@@ -194,8 +203,15 @@ try {
     if (-not (Test-Path $instCoreDll)) {
         throw "playtape-core.dll not found at $instCoreDll"
     }
-    if (-not (Test-Path $instFFmpeg)) {
-        throw "ffmpeg.exe not found at $instFFmpeg"
+    if (-not (Test-Path $instFFmpeg) -or -not (Test-Path $instFFprobe)) {
+        throw "The installed package must contain ffmpeg.exe and ffprobe.exe."
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $testInstall "bin\64bit\tls\qschannelbackend.dll"))) {
+        throw "The installed package is missing the Qt TLS backend."
+    }
+    $exeInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($instExe)
+    if ($exeInfo.ProductName -ne "PlayTape" -or $exeInfo.ProductVersion -ne $Version) {
+        throw "Unexpected installed executable metadata: $($exeInfo.ProductName) $($exeInfo.ProductVersion)"
     }
     Write-Host "[PASS] Installed files and uninstaller verified" -ForegroundColor Green
 
@@ -206,8 +222,10 @@ try {
     }
     Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in installed files" -ForegroundColor Green
 
-    if (Test-Path (Join-Path $testInstall "config")) {
-        throw "The installer contains developer-run configuration files."
+    foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
+        if (Test-Path -LiteralPath (Join-Path $testInstall $developerItem)) {
+            throw "The installer contains a portable item: $developerItem"
+        }
     }
 
     # Verify no PDBs
