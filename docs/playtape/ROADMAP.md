@@ -49,6 +49,8 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 
+| P1 | PLAY-01 | Synchronizacja odtwarzacza. Test syntetycznych klipów przeszedł. Odbiór aplikacji pozostaje otwarty. |
+
 ## Next up (kolejność dla agenta, 2026-11-28)
 
 Po odblokowanych zadaniach z sekcji „Przebudowa produktu” i „Po przebudowie” wróć do tej listy. Każde zadanie: osobna gałąź i PR, `scripts\agent-check.ps1 -Tour` = GREEN przed merge,

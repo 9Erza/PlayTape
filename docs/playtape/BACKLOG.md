@@ -828,6 +828,11 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
   oraz 125% Qt w PL/EN, a przyciski dopasowania, właściwości i filtrów pozostały dostępne.
 - **Akceptacja:** zrzuty w obu rozmiarach, ze źródłem zablokowanym i odblokowanym.
 
+### PLAY-01 · Zegar, przewijanie i koniec klipu
+P1 · odtwarzacz i edytor
+- Zegar monotoniczny, wyczyszczenie audio po przewinięciu, zachowanie danych przy częściowym zapisie i opróżnienie dekodera przy końcu pliku.
+- Akceptacja obejmuje klipy syntetyczne AV przy 30, 60, 120 i 240 fps oraz odbiór rzeczywistego odtwarzania w PlayTape.
+
 ### STUDIO-04 · Czytelne Studio bez źródeł
 `P2` · `S` · zależności: STUDIO-03
 - W świeżym angielskim profilu przy 1280×720 etykieta akcji włączenia podglądu jest ucięta,

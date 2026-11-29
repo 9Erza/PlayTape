@@ -56,6 +56,8 @@ WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio 
 
 ## Dziennik zmian (wpisy agentów)
 
+PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-player-only` przeszedł na czterech syntetycznych klipach z audio. Odbiór aplikacji, fizycznego wyjścia audio i klipów 4K AV1: **NOT TESTED**.
+
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
 - 2026-11-29  B-01 (inwentaryzacja)  [PR #123](https://github.com/9Erza/PlayTape/pull/123)  świeży
