@@ -33,6 +33,7 @@
 #include "../frontend/views/games_view.hpp"
 #include "../frontend/views/project_links_footer.hpp"
 #include "../frontend/views/studio_view.hpp"
+#include "../frontend/views/selected_source_card.hpp"
 #include "../frontend/views/studio_scene_dialog.hpp"
 #include "../frontend/views/settings/application_page.hpp"
 #include "../frontend/views/settings/audio_page.hpp"
@@ -219,6 +220,18 @@ int main(int argc, char *argv[])
 		studio.stretch_source(nullptr);
 		studio.reset_source(nullptr);
 		PT_CHECK(source_actions == 0);
+	}
+
+	// STUDIO-03: metadata can wrap independently, and an empty card shows no phantom source status.
+	{
+		playtape::frontend::SelectedSourceCard card;
+		for (const auto *name : {"PlayTapeStudioSourceType", "PlayTapeStudioSourceVisibility",
+					"PlayTapeStudioSourceLock", "PlayTapeStudioSourceTransform"}) {
+			const auto *label = card.findChild<QLabel *>(name);
+			PT_CHECK(label && label->wordWrap() && label->isHidden());
+		}
+		const auto *fit = card.findChild<QPushButton *>("PlayTapeStudioFitBtn");
+		PT_CHECK(fit && !fit->isEnabled());
 	}
 
 	// STUDIO-02: compact scene actions are keyboard reachable and protect the last scene.

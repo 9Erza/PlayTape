@@ -53,6 +53,19 @@ QMenu#PlayTapeStudioSceneMenu::item:disabled {
     color: @textMuted@;
 }
 
+QLabel#PlayTapeStudioSourceType,
+QLabel#PlayTapeStudioSourceVisibility,
+QLabel#PlayTapeStudioSourceLock {
+    color: @textSecondary@;
+    font-size: 11px;
+}
+
+QLabel#PlayTapeStudioSourceTransform {
+    color: @accent@;
+    font-size: 10px;
+    font-weight: 600;
+}
+
 QPushButton#PlayTapeNotificationDismiss {
     background: transparent;
     border: 1px solid transparent;

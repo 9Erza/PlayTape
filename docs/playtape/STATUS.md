@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-02)
+**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-03)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,13 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-29 · STUDIO-03 · [PR #114](https://github.com/9Erza/PlayTape/pull/114) · typ źródła
+  jest w osobnym wierszu, a widoczność i blokada mają osobne, zawijane pola. Typ korzysta z nazwy
+  podanej przez wtyczkę. Przy braku zaznaczenia karta ukrywa metadane i blokuje akcje.
+  Kompilacja Windows tak, `agent-check.ps1 -Tour` GREEN (52 PNG), testy 0 FAIL.
+  Zrzuty obu stanów przy 1280×720 i `QT_SCALE_FACTOR=1.25` w PL i EN. Fizyczna zmiana DPI Windows
+  i przełączanie stanów źródła w aktywnej scenie: **NOT TESTED**.
 
 - 2026-11-29 · STUDIO-02 · [PR #113](https://github.com/9Erza/PlayTape/pull/113) · Studio ma
   przyciski tworzenia sceny i opcji sceny o równym rozmiarze, z ikonami, widocznym fokusem

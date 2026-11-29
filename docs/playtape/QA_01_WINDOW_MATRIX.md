@@ -37,6 +37,8 @@ skróty (Alt+Spacja, Alt+F4, Tab) na dostępnym sprzęcie.
 - Tura STUDIO-02 w PR #113 zawiera **48 PNG**, w tym menu `menu_studio_scenes.png`.
   Osobny przebieg `QT_SCALE_FACTOR=1.25` pokazuje przyciski i menu także w obszarze
   roboczym przy symulowanym skalowaniu Qt. Test headless obejmuje Tab, Spację i ochronę ostatniej sceny.
+- Tura STUDIO-03 w PR #114 zawiera **52 PNG**, w tym oba stany blokady prywatnego
+  źródła testowego. Układ sprawdzono w PL i EN przy 1280×720 oraz przy `QT_SCALE_FACTOR=1.25`.
 - Tura ze skalowaniem używa rzeczywistego dostępnego widoku zmaksymalizowanego okna. Sam stan „maksymalizowane” jest niewystarczający. Kontrola wymaga dopasowania klienta do obu boków i dolnej krawędzi obszaru roboczego oraz przywrócenia wcześniejszego położenia i rozmiaru.
 - Testy klawiatury wysyłają zdarzenia Qt do własnych widgetów w środowisku headless. Sprawdzają pełne przejście Tab przez widoczne i aktywne elementy czterech formularzy ustawień, kolejność GitHub → wsparcie → menu, Enter w kreatorze, dialogu braku źródeł i dialogu Kosza oraz Esc w kreatorze.
 

@@ -15,6 +15,7 @@
 #include "frontend/tray_manager.hpp"
 #include "frontend/views/project_links_footer.hpp"
 #include "frontend/views/studio_scene_dialog.hpp"
+#include "frontend/views/studio_view.hpp"
 #include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
 
@@ -33,6 +34,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QSize>
+#include <QSignalBlocker>
 #include <QScreen>
 #include <QTimer>
 
@@ -315,6 +317,36 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 				}});
 	// Studio is always available: scenes, sources, camera and overlays.
 	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }, 1400});
+	// Exercise the card with both lock states on a private scene, away from the active collection.
+	auto fixture_scene = std::shared_ptr<obs_scene_t>(obs_scene_create_private("PlayTape"), obs_scene_release);
+	auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr);
+	auto *item = fixture_scene && source ? obs_scene_add(fixture_scene.get(), source) : nullptr;
+	obs_source_release(source);
+	if (item) {
+		for (const bool locked : {false, true}) {
+			state->steps.push_back({locked ? "studio-source-locked" : "studio-source-unlocked",
+				[ws, fixture_scene, item, locked]() {
+					if (ws && fixture_scene) {
+						obs_sceneitem_set_locked(item, locked);
+						obs_sceneitem_set_visible(item, !locked);
+						if (auto *studio = ws->findChild<StudioView *>()) {
+							auto *list = studio->sources_list();
+							const QSignalBlocker blocker(list);
+							list->clear();
+							list->addItem(QStringLiteral("PlayTape"));
+							list->setCurrentRow(0);
+							studio->set_sources_available(true);
+							studio->set_selected_source(item);
+						}
+					}
+				},
+				220, [ws]() {
+					if (ws) ws->refresh_sources_list();
+				}});
+		}
+	} else {
+		Logger::warning("UI tour: could not create the selected source fixture.");
+	}
 	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
 			       "settings-smartclips", "settings-application", "settings-diagnostics"};
 	for (int i = 0; i < 6; ++i) {

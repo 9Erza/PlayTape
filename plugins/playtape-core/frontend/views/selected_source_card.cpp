@@ -13,6 +13,7 @@ namespace playtape::frontend {
 
 SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 {
+	setObjectName("PlayTapeSelectedSourceCard");
 	setProperty("class", "PlayTapeCard");
 	auto *layout = new QVBoxLayout(this);
 	layout->setContentsMargins(8, 8, 8, 8);
@@ -21,16 +22,29 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_title = new QLabel(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"), this);
 	m_title->setStyleSheet("font-size: 12px; font-weight: 700; color: #FFFFFF;");
 	m_title->setWordWrap(true);
+	m_title->setTextFormat(Qt::PlainText);
 	layout->addWidget(m_title);
 
-	m_details = new QLabel(tr_text("PlayTape.Studio.SelDetailsEmpty", "Typ: -- • Widoczne • Odblokowane"), this);
-	m_details->setStyleSheet("color: #8995A9; font-size: 10px;");
-	m_details->setWordWrap(false);
-	layout->addWidget(m_details);
+	const auto make_metadata = [this](const char *name) {
+		auto *label = new QLabel(this);
+		label->setObjectName(QString::fromLatin1(name));
+		label->setTextFormat(Qt::PlainText);
+		label->setWordWrap(true);
+		return label;
+	};
 
-	m_transform = new QLabel(tr_text("PlayTape.Studio.SelTransformEmpty", "Pozycja: (0, 0) • Skala: (1.0, 1.0)"), this);
-	m_transform->setStyleSheet("color: #8B7BFF; font-size: 10px; font-weight: 600;");
-	m_transform->setWordWrap(false);
+	m_type = make_metadata("PlayTapeStudioSourceType");
+	layout->addWidget(m_type);
+
+	auto *status_row = new QHBoxLayout();
+	status_row->setSpacing(8);
+	m_visibility = make_metadata("PlayTapeStudioSourceVisibility");
+	m_lock = make_metadata("PlayTapeStudioSourceLock");
+	status_row->addWidget(m_visibility, 1, Qt::AlignTop);
+	status_row->addWidget(m_lock, 1, Qt::AlignTop);
+	layout->addLayout(status_row);
+
+	m_transform = make_metadata("PlayTapeStudioSourceTransform");
 	layout->addWidget(m_transform);
 
 	// Quick Transform Grid
@@ -104,14 +118,18 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	btn_row->addWidget(m_filters_btn);
 
 	layout->addLayout(btn_row);
+	set_item(nullptr);
 }
 
 void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 {
 	if (!item) {
 		m_title->setText(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"));
-		m_details->setText(tr_text("PlayTape.Studio.SelDetailsNone", "Typ: -- • -- • --"));
-		m_transform->setText(tr_text("PlayTape.Studio.SelTransformNone", "Pozycja: -- • Skala: --"));
+		m_type->hide();
+		m_visibility->hide();
+		m_lock->hide();
+		m_transform->hide();
+		m_transform->setToolTip({});
 		m_properties_btn->setEnabled(false);
 		m_filters_btn->setEnabled(false);
 		m_fit_btn->setEnabled(false);
@@ -122,8 +140,9 @@ void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 	}
 
 	obs_source_t *source = obs_sceneitem_get_source(item);
-	const char *name = source ? obs_source_get_name(source) : "Unnamed";
-	const char *id = source ? obs_source_get_id(source) : "unknown";
+	const char *name = source ? obs_source_get_name(source) : nullptr;
+	const char *id = source ? obs_source_get_id(source) : nullptr;
+	const char *type = id ? obs_source_get_display_name(id) : nullptr;
 	bool visible = obs_sceneitem_visible(item);
 	bool locked = obs_sceneitem_locked(item);
 
@@ -132,20 +151,21 @@ void SelectedSourceCard::set_item(obs_sceneitem_t *item)
 	obs_sceneitem_get_pos(item, &pos);
 	obs_sceneitem_get_scale(item, &scale);
 
-	m_title->setText(
-		tr_text("PlayTape.Studio.SelectedTitle", "Wybrane źródło: %1").arg(QString::fromUtf8(name)));
-	QString vis_str = visible ? tr_text("PlayTape.Studio.SelectedVisible", "Widoczne")
-				  : tr_text("PlayTape.Studio.SelectedHidden", "Ukryte");
-	QString lock_str = locked ? tr_text("PlayTape.Studio.SelectedLocked", "Zablokowane")
-				  : tr_text("PlayTape.Studio.SelectedUnlocked", "Odblokowane");
-
-	m_details->setText(QString(tr_text("PlayTape.Studio.SelDetails", "Typ: %1 • %2 • %3")).arg(QString::fromUtf8(id)).arg(vis_str).arg(lock_str));
-	m_details->setToolTip(m_details->text());
-	m_transform->setText(QString(tr_text("PlayTape.Studio.SelTransform", "Pozycja: (%1, %2) • Skala: (%3, %4)"))
-				     .arg(QString::number(pos.x, 'f', 0))
-				     .arg(QString::number(pos.y, 'f', 0))
-				     .arg(QString::number(scale.x, 'f', 2))
-				     .arg(QString::number(scale.y, 'f', 2)));
+	const auto source_name = name ? QString::fromUtf8(name) : tr_text("PlayTape.Studio.SourceFallback", "źródło");
+	m_title->setText(tr_text("PlayTape.Studio.SelectedTitle", "Wybrane źródło: %1").arg(source_name));
+	m_type->setText(tr_text("PlayTape.Studio.SelectedType", "Typ: %1")
+				.arg(type && *type ? QString::fromUtf8(type) : QString::fromUtf8(id ? id : "—")));
+	m_visibility->setText(visible ? tr_text("PlayTape.Studio.SelectedVisible", "Widoczność: Widoczne")
+				      : tr_text("PlayTape.Studio.SelectedHidden", "Widoczność: Ukryte"));
+	m_lock->setText(locked ? tr_text("PlayTape.Studio.SelectedLocked", "Blokada: Zablokowane")
+			       : tr_text("PlayTape.Studio.SelectedUnlocked", "Blokada: Odblokowane"));
+	m_transform->setText(tr_text("PlayTape.Studio.SelTransform", "Pozycja: (%1, %2) • Skala: (%3, %4)")
+				     .arg(QString::number(pos.x, 'f', 0), QString::number(pos.y, 'f', 0),
+					  QString::number(scale.x, 'f', 2), QString::number(scale.y, 'f', 2)));
+	m_type->show();
+	m_visibility->show();
+	m_lock->show();
+	m_transform->show();
 	m_transform->setToolTip(m_transform->text());
 
 	m_properties_btn->setEnabled(source != nullptr);
