@@ -57,12 +57,14 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	scroll->setWidgetResizable(true);
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	scroll->setFrameShape(QFrame::NoFrame);
-	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
+	// Opaque viewport: otherwise a shorter page can reveal stale pixels from
+	// the previously selected settings category at the bottom of the stack.
+	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: #0D1017; border: none; }");
 	outer->addWidget(scroll, 1);
 
 	auto *page = new QWidget(scroll);
 	auto *page_layout = new QVBoxLayout(page);
-	page_layout->setContentsMargins(0, 0, 16, 0);
+	page_layout->setContentsMargins(0, 0, 16, 16);
 	page_layout->setSpacing(16);
 	auto *heading = new QLabel(tr_text("PlayTape.Ws.PageRecording", "Ustawienia Nagrywania i Akceleracji GPU"), page);
 	heading->setObjectName("PlayTapeSettingsHeading");

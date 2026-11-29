@@ -1470,11 +1470,14 @@ void PlayTapeWorkspace::setup_settings_view()
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavHotkeys", "⌨  Skróty klawiszowe"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavSmart", "⚡  Smart Clips"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavApp", "⚙  Aplikacja"));
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavDiag", "🛠  Aktualizacje i diagnostyka"));
+	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavDiag", "🛠  Diagnostyka"));
 
 	outer_layout->addWidget(m_settings_nav_list);
 
 	m_settings_stack = new QStackedWidget(m_settings_view);
+	// Keep the page area opaque so switching between differently sized
+	// settings pages cannot leave fragments of the previous page behind.
+	m_settings_stack->setStyleSheet("QStackedWidget { background-color: #0D1017; }");
 	connect(m_settings_nav_list, &QListWidget::currentRowChanged, this, &PlayTapeWorkspace::on_settings_category_changed);
 
 	auto make_scroll_page = [this](const QString &hdr_text, const std::vector<QWidget *> &cards) -> QScrollArea * {
@@ -1482,11 +1485,15 @@ void PlayTapeWorkspace::setup_settings_view()
 		scroll->setWidgetResizable(true);
 		scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 		scroll->setFrameShape(QFrame::NoFrame);
-		scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
+		// Opaque, not transparent: a transparent viewport left stale pixels
+		// from the previous settings page (e.g. the recording action row)
+		// visible at the bottom after switching to a shorter page.
+		scroll->setStyleSheet(
+			"QScrollArea, QWidget#qt_scrollarea_viewport { background: #0D1017; border: none; }");
 
 		auto *page = new QWidget();
 		auto *playout = new QVBoxLayout(page);
-		playout->setContentsMargins(0, 0, 16, 0);
+		playout->setContentsMargins(0, 0, 16, 16);
 		playout->setSpacing(16);
 
 		auto *title = new QLabel(hdr_text, page);
