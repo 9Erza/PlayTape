@@ -657,6 +657,18 @@ Usuń dostęp deinstalatora do Steam i folderu CS2. Działania integracyjne
 pozostaw za osobną zgodą użytkownika w aplikacji i sprawdź je na fikcyjnym
 katalogu. Nie wykonuj testu na uruchomionym CS2.
 
+### REL-14 · Detekcja Intel Quick Sync w instalatorze
+
+Staging pomijał obs-qsv-test.exe przez filtr nazw testów. Dołącz próbnik obok
+PlayTape.exe i zweryfikuj obecność modułu obs-qsv11 oraz start po instalacji.
+
+### REL-15 · Eksport przy braku działającego enkodera sprzętowego
+
+Presety 10 i 50 MB wybrały h264_nvenc bez działającej biblioteki CUDA. FFmpeg
+zakończył pracę bez pliku. Ponów eksport programowo po błędzie inicjalizacji
+enkodera. Potwierdź oba presety, rozmiar, ścieżki audio/wideo i brak tymczasowych
+plików po zakończeniu.
+
 ### REL-13 · Kanał alpha i materiały wydania
 
 Rozwiąż komunikaty aktualizacji dla prerelease. Udostępnij bezpośredni link do

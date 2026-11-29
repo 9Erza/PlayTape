@@ -10,6 +10,11 @@
 
 ## W skrócie (stan na 2026-11-29)
 
+**2026-11-29 · REL-14/15.** Izolowana instalacja zapisała nagranie i powtórkę
+z syntetycznego źródła. Uzupełniono próbnik Intel Quick Sync w pakiecie.
+Test obu presetów wykrył błąd inicjalizacji NVENC. Wyniki w
+[checkliście odbioru](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
+
 **2026-11-29 · REL-09/10/11/12/13.** Kandydat `0.20.0-alpha.1` z commita `d72b094ca`
 (gałąź `agent/alpha-candidate`): instalator **148,65 MB**, SHA-256 `1f8df189...`, źródła
 SHA-256 `656936c0...`. Lokalnie PASS: pełny build, `test-playtape-core`, `--studio-layout-only`,

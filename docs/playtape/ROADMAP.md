@@ -242,6 +242,8 @@ instalator. [Plan i bramy wydania](INITIAL_RELEASE_PLAN.md) · [Kolejka dla Open
 | 🧪 | REL-10 | Czysty Windows: instalacja, pierwszy start, aktualizacja i deinstalacja z zachowaniem danych ([PR #143](https://github.com/9Erza/PlayTape/pull/143)); kod i testy PASS, VM otwarte | P0 | M | REL-09 |
 | 🧪 | REL-11 | Pierwsze nagranie, powtórka i eksport z wersji zainstalowanej ([PR #144](https://github.com/9Erza/PlayTape/pull/144)); test syntetyczny PASS, rzeczywiste 10/50 MB otwarte | P0 | M | REL-10 |
 | 🧪 | REL-12 | Instalator bez operacji w katalogach gier; jawne zarządzanie integracją ([PR #145](https://github.com/9Erza/PlayTape/pull/145)); kod i guard PASS, VM otwarte | P0 | M | REL-09 |
+| 🧪 | REL-14 | Próbnik Intel Quick Sync w instalatorze, enkodowanie na GPU Intel do sprawdzenia | P0 | S | REL-09 |
+| ⬜ | REL-15 | Eksport 10/50 MB po błędzie enkodera sprzętowego | P0 | S | REL-11 |
 | 🧪 | REL-13 | Informacje o aktualizacjach alpha, materiały i publiczne pobranie ([PR #146](https://github.com/9Erza/PlayTape/pull/146)); komunikat i materiały gotowe, publikacja po decyzjach REL-01/REL-02 | P1 | M | REL-01, REL-02, REL-10..12 |
 | ✅ | REL-03 | GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`) (PR #17; składnia PowerShell OK) | P1 | M | E-03 |
 | 🧪 | REL-04 | Aktualizacje opt-in „tylko powiadomienie” przez GitHub Releases (PR #42 + #43 backend TLS; zapytanie HTTPS sprawdzone: GitHub odpowiada 404, bo repo prywatne) | P0* | M | DEC-6 |

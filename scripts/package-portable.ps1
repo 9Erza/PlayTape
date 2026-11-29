@@ -69,7 +69,7 @@ Get-ChildItem -Path $binSource -File | Where-Object {
     $_.Name -ne "obs64.exe" -and
     $_.Name -ne "obs32.exe" -and
     $_.Name -notlike "test-*.exe" -and
-    $_.Name -notlike "*-test.exe"
+    ($_.Name -notlike "*-test.exe" -or $_.Name -eq "obs-qsv-test.exe")
 } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $destBin -Force
 }

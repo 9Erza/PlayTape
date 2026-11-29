@@ -11,7 +11,7 @@
     Verify the installed distribution without requiring a developer portable ZIP.
 .PARAMETER NoInstall
     Static verification of the installer and staging tree without running the installer
-    (safe on a developer machine; the full installer test still requires a clean Windows VM).
+    without changing the installed state. The full verification checks for an existing PlayTape installation.
 #>
 [CmdletBinding()]
 param(
@@ -23,6 +23,23 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+function Get-PackagedTestExecutables([string]$Root) {
+    # OBS launches the Intel encoder probe from the same directory as PlayTape.exe.
+    $qsvHelper = Join-Path $Root "bin\64bit\obs-qsv-test.exe"
+    Get-ChildItem -LiteralPath $Root -Recurse -File | Where-Object {
+        ($_.Name -like "test-*.exe" -or $_.Name -like "*-test.exe") -and
+        $_.FullName -ne $qsvHelper
+    }
+}
+
+function Assert-QsvRuntime([string]$Root) {
+    foreach ($required in @("bin\64bit\obs-qsv-test.exe", "core\obs-qsv11\obs-qsv11.dll")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Root $required) -PathType Leaf)) {
+            throw "Package is missing a required Intel Quick Sync runtime file: $required"
+        }
+    }
+}
 
 function Remove-TestDirectory([string]$Path) {
     if (Test-Path -LiteralPath $Path) {
@@ -45,7 +62,7 @@ Write-Host "=== PlayTape Distribution Verification ===" -ForegroundColor Cyan
 Write-Host "Version: $Version"
 Write-Host "Distribution Directory: $DistDir"
 
-$distPath = Join-Path $repoRoot $DistDir
+$distPath = if ([IO.Path]::IsPathRooted($DistDir)) { $DistDir } else { Join-Path $repoRoot $DistDir }
 $zipPath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
 $installerPath = Join-Path $distPath "PlayTape-Setup-$Version-win-x64.exe"
 
@@ -136,11 +153,12 @@ if ($NoInstall) {
     foreach ($hook in $ObsHooks.Files) {
         Assert-ObsHookFile -Path (Join-Path $hookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
     }
+    Assert-QsvRuntime $stage
     $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
         $_.Name -in @("obs64.exe", "obs32.exe") -or
-        $_.Extension -in @(".pdb", ".log", ".dmp") -or
-        $_.Name -like "test-*.exe" -or $_.Name -like "*-test.exe"
+        $_.Extension -in @(".pdb", ".log", ".dmp")
     })
+    $forbidden += @(Get-PackagedTestExecutables $stage)
     if ($forbidden.Count -gt 0) {
         throw "Staging contains forbidden files: $($forbidden.FullName -join ', ')"
     }
@@ -238,11 +256,12 @@ if (-not $InstallerOnly) {
         }
         Write-Host "[PASS] Zero .pdb debug symbols present in package" -ForegroundColor Green
 
-        $testBins = @(Get-ChildItem -Path $testPortable -Recurse -File -Filter "*-test.exe")
+        Assert-QsvRuntime $testPortable
+        $testBins = @(Get-PackagedTestExecutables $testPortable)
         if ($testBins.Count -gt 0) {
             throw "Found test executables in portable package: $($testBins.Name -join ', ')"
         }
-        Write-Host "[PASS] Zero *-test.exe binaries in portable package" -ForegroundColor Green
+        Write-Host "[PASS] Zero unit test executables in portable package" -ForegroundColor Green
 
         $portableObsLaunchers = @(Get-ChildItem -Path $testPortable -Recurse -File |
             Where-Object { $_.Name -in @("obs64.exe", "obs32.exe") })
@@ -346,11 +365,12 @@ try {
     }
     Write-Host "[PASS] Zero .pdb debug symbols in installed files" -ForegroundColor Green
 
-    $instTestBins = @(Get-ChildItem -Path $testInstall -Recurse -File -Filter "*-test.exe")
+    Assert-QsvRuntime $testInstall
+    $instTestBins = @(Get-PackagedTestExecutables $testInstall)
     if ($instTestBins.Count -gt 0) {
         throw "Found test executables in installed files: $($instTestBins.Name -join ', ')"
     }
-    Write-Host "[PASS] Zero *-test.exe binaries in installed files" -ForegroundColor Green
+    Write-Host "[PASS] Zero unit test executables in installed files" -ForegroundColor Green
 
     $instObsLaunchers = @(Get-ChildItem -Path $testInstall -Recurse -File |
         Where-Object { $_.Name -in @("obs64.exe", "obs32.exe") })

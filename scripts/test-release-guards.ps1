@@ -35,9 +35,11 @@ function New-Staging([string]$Name, [bool]$WithConfig, [bool]$WithPortableMarker
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "bin\64bit") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\playtape-core") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\win-capture") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\obs-qsv11") | Out-Null
     Copy-Item -LiteralPath $exe -Destination (Join-Path $staging "bin\64bit\PlayTape.exe")
     foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
                             "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
+                            "bin\64bit\obs-qsv-test.exe", "core\obs-qsv11\obs-qsv11.dll",
                             "core\playtape-core\playtape-core.dll",
                             "core\win-capture\win-capture.dll")) {
         Set-Content -LiteralPath (Join-Path $staging $required) -Value "guard fixture" -Encoding ASCII
@@ -57,11 +59,14 @@ function New-Staging([string]$Name, [bool]$WithConfig, [bool]$WithPortableMarker
     return $staging
 }
 
-function Expect-Failure([string]$Name, [scriptblock]$Action) {
+function Expect-Failure([string]$Name, [scriptblock]$Action, [string]$ExpectedMessage = "") {
     $failed = $false
     try {
         & $Action
     } catch {
+        if ($ExpectedMessage -and -not $_.Exception.Message.Contains($ExpectedMessage)) {
+            throw "Guard test $Name failed for an unexpected reason: $($_.Exception.Message)"
+        }
         $failed = $true
     }
     if (-not $failed) {
@@ -94,6 +99,12 @@ try {
     Expect-Failure "missing OBS graphics module" {
         & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $noGraphics -OutDir $out
     }
+
+    $noQsvHelper = New-Staging "missing-qsv-helper" $false $false $false $false
+    Move-Item -LiteralPath (Join-Path $noQsvHelper "bin\64bit\obs-qsv-test.exe") -Destination (Join-Path $noQsvHelper "core\obs-qsv11")
+    Expect-Failure "Intel Quick Sync helper absent from executable directory" {
+        & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $noQsvHelper -OutDir $out
+    } -ExpectedMessage "missing a required file: bin\64bit\obs-qsv-test.exe"
 
     $dev = New-Staging "dev-config" $true $false $false $false
     Expect-Failure "developer config in staging" {

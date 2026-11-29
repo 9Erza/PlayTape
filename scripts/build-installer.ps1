@@ -51,7 +51,7 @@ Write-Host "Found Inno Setup Compiler: $isccPath" -ForegroundColor Green
 if (-not $StagingDir) {
     $StagingDir = Join-Path $OutDir "staging"
 }
-$absStaging = Join-Path $repoRoot $StagingDir
+$absStaging = if ([IO.Path]::IsPathRooted($StagingDir)) { $StagingDir } else { Join-Path $repoRoot $StagingDir }
 if (-not (Test-Path "$absStaging\bin\64bit\PlayTape.exe")) {
     if ($StagingDir -ne (Join-Path $OutDir "staging")) {
         throw "Custom staging directory is incomplete: $absStaging"
@@ -71,6 +71,7 @@ if ($Version -ne $stagedVersion) {
 }
 foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
                         "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
+                        "bin\64bit\obs-qsv-test.exe", "core\obs-qsv11\obs-qsv11.dll",
                         "core\playtape-core\playtape-core.dll",
                         "core\win-capture\win-capture.dll")) {
     if (-not (Test-Path -LiteralPath (Join-Path $absStaging $required))) {

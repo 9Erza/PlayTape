@@ -33,9 +33,18 @@ przebieg zapisał 52 zrzuty, w tym strony kreatora i edytor z syntetycznym klipe
 Geometria okna **PASS** w obu językach. Deinstalacja usunęła skrót i wpis
 instalacji. Dowody w `scratch/alpha-installed-ui-10c98717082f4e56a2c7585c7e3d7d7c/`.
 
-Instalacja interaktywna, normalny start przez skrót, zatwierdzenie ustawień
-w kreatorze, nagrywanie i eksport z zainstalowanej aplikacji pozostają
-**NOT TESTED**. Tour używał tymczasowej konfiguracji i pomijał zwykły pierwszy start.
+Zainstalowana aplikacja w tymczasowej konfiguracji zapisała syntetyczne
+nagranie i powtórkę przez lokalny WebSocket z hasłem. Oba pliki zawierają
+dekodowalne wideo i audio. Dowody w katalogu
+scratch/alpha-installed-capture-095b5ed4742444f1a864dfb811126bef.
+Ten przebieg ujawnił brak próbnika Intel Quick Sync (REL-14).
+
+Eksport obu presetów z widżetu edytora na zapisanej powtórce dał **FAIL**
+przez niedostępny NVENC (REL-15). Logi w katalogu
+scratch/alpha-editor-export-0bbeb27dfbfa4505b4e66800724bd1eb.
+
+Instalacja interaktywna, zwykły start przez skrót, zapis ustawień w kreatorze,
+nagrywanie z gry i zapis skrótem pozostają **NOT TESTED**.
 
 ## 0. Środowisko i bezpieczeństwo
 
