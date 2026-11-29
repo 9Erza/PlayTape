@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-03)
+**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-04)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -55,6 +55,15 @@ sprzątanie). Najważniejsze funkcje dziś:
 ## Dziennik zmian (wpisy agentów)
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-29 · STUDIO-04 · [PR #115](https://github.com/9Erza/PlayTape/pull/115) · puste Studio:
+  krótkie etykiety szybkich akcji z pełnymi tooltipami i nazwami dostępności, elastyczny
+  przycisk podglądu bez stałej szerokości, kompaktowa siatka i ukryte akcje wybranego źródła,
+  gdy nic nie jest zaznaczone. Dodany bezpieczny tryb `test-playtape-core --studio-layout-only`
+  (tylko widget, bez ServiceManager/discovery/capture). Kompilacja Windows PASS,
+  `check-locale --strict` PASS, `playtape-logic` ctest PASS, layout 0 FAIL przy 100%,
+  `QT_SCALE_FACTOR=1.25` i `1.5`. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI,
+  gra i anti-cheat: **NOT TESTED** zgodnie z zakazem tej sesji.
 
 - 2026-11-29 · STUDIO-03 · [PR #114](https://github.com/9Erza/PlayTape/pull/114) · typ źródła
   jest w osobnym wierszu, a widoczność i blokada mają osobne, zawijane pola. Typ korzysta z nazwy
