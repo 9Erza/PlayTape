@@ -83,7 +83,6 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   Test izolowanego okna i `--studio-layout-only` 0 failures 100/125, locale OK. Rzeczywisty start
   bez okna OBS, tray/close, DPI/Snap i podgląd: **NOT TESTED** (zakaz uruchamiania). Następny krok:
   własny pasek tytułu, dialogi źródeł i odbiór Windows.
->>>>>>> 5c1bb8d7d (feat(playtape): WIN-03c host the workspace in a PlayTape window)
 - 2026-11-29  BRAND-02  [PR #128](https://github.com/9Erza/PlayTape/pull/128)  dialog awarii na Windows
   nie mówi już „OBS has crashed!”; treść i tytuł `MessageBoxA` używają „PlayTape has stopped
   unexpectedly”. Ścieżka logu i atrybucja OBS bez zmian. Kompilacja frontendu PASS; rzeczywiste

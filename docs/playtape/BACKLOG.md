@@ -930,7 +930,6 @@ P1 · start Windows, Classic i zasobnik
 - **NOT TESTED:** rzeczywisty start bez okna OBS, tray/close, DPI/Snap/multi-monitor, podgląd
   i zamknięcie przy aktywnym nagraniu (zakaz uruchamiania).
 - **Następny krok:** własny pasek tytułu, przeniesienie źródłowych dialogów do PlayTape i odbiór Windows.
->>>>>>> 5c1bb8d7d (feat(playtape): WIN-03c host the workspace in a PlayTape window)
 ### BRAND-02 · Komunikat awarii bez marki OBS
 `P2` · `S` · zależności: BRAND-01
 - Dialog wymuszonej awarii na Windows nadal mówił „OBS has crashed!” i pokazywał nazwę OBS
