@@ -45,6 +45,10 @@
 #include <memory>
 #include <vector>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 namespace playtape::frontend {
 
 namespace {
@@ -205,7 +209,8 @@ void finish(const std::shared_ptr<TourState> &state)
 		state->saved += scene_menu->grab().save(QDir(state->out_dir).filePath("menu_studio_scenes.png"), "PNG") ? 1 : 0;
 	}
 	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
-	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2");
+	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2",
+				   state->window->screen());
 	if (QWidget *toast = OverlayToast::current()) {
 		if (toast->grab().save(QDir(state->out_dir).filePath("toast.png"), "PNG")) {
 			++state->saved;
@@ -216,14 +221,23 @@ void finish(const std::shared_ptr<TourState> &state)
 	TrayManager::instance().request_exit();
 }
 
-void finish_after_maximize(const std::shared_ptr<TourState> &state)
+QRect client_screen_rect(QWidget *window)
+{
+#ifdef _WIN32
+	const auto hwnd = reinterpret_cast<HWND>(window->winId());
+	RECT client{};
+	POINT top_left{};
+	if (GetClientRect(hwnd, &client) && ClientToScreen(hwnd, &top_left)) {
+		return QRect(top_left.x, top_left.y, client.right - client.left, client.bottom - client.top);
+	}
+#endif
+	return window->geometry();
+}
+
+void check_window_geometry(const std::shared_ptr<TourState> &state)
 {
 	auto *window = state->window.data();
-	window->showNormal();
-	const QRect work_area = window->screen()->availableGeometry();
-	window->resize(QSize(1120, 700).boundedTo(work_area.size() - QSize(48, 64)));
-	window->move(work_area.topLeft() + QPoint(24, 24));
-	const QRect restored = window->geometry();
+	const QRect restored = client_screen_rect(window);
 	window->showMaximized();
 
 	QTimer::singleShot(500, window, [state, restored]() {
@@ -240,20 +254,52 @@ void finish_after_maximize(const std::shared_ptr<TourState> &state)
 		}
 		window->showNormal();
 		QTimer::singleShot(250, window, [state, fits, restored, maximized, work_area]() {
-			const bool returned = !state->window->isMaximized() && state->window->geometry() == restored;
+			const QRect normal_client = client_screen_rect(state->window);
+			const bool returned = !state->window->isMaximized() && normal_client == restored;
+			QString hit_test = QStringLiteral("native frame");
+#ifdef _WIN32
+			if (state->window->property("playtapeCustomFrame").toBool()) {
+				auto *host = state->window.data();
+				const auto hwnd = reinterpret_cast<HWND>(host->winId());
+				const auto hit = [host, hwnd](const char *name) {
+					const auto *widget = host->findChild<QWidget *>(QString::fromLatin1(name));
+					if (!widget) return static_cast<LRESULT>(HTNOWHERE);
+					const QPoint local = widget->mapTo(host, widget->rect().center());
+					const qreal scale = host->devicePixelRatioF();
+					POINT point{qRound(local.x() * scale), qRound(local.y() * scale)};
+					if (!ClientToScreen(hwnd, &point)) return static_cast<LRESULT>(HTNOWHERE);
+					return SendMessageW(hwnd, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y));
+				};
+				hit_test = hit("PlayTapeViewTitle") == HTCAPTION && hit("PlayTapeHeaderSave") == HTCLIENT
+					   ? QStringLiteral("PASS") : QStringLiteral("FAIL");
+			}
+#endif
 			QFile report(QDir(state->out_dir).filePath("window_geometry.txt"));
 			if (report.open(QIODevice::WriteOnly | QIODevice::Text)) {
 				const auto describe = [](const QRect &rect) {
 					return QString("%1,%2 %3x%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height());
 				};
-				const QString result = QString("result=%1\nwork_area=%2\nmaximized_client=%3\nrestored=%4\n")
-					.arg(fits && returned ? "PASS" : "FAIL", describe(work_area), describe(maximized),
-					     returned ? "yes" : "no");
+				const QString result = QString("result=%1\nwork_area=%2\nmaximized_client=%3\nrestored=%4\n"
+							       "caption_hit_test=%5\ninitial_normal_client=%6\nrestored_client=%7\n")
+						.arg(fits && returned && hit_test != "FAIL" ? "PASS" : "FAIL", describe(work_area),
+						     describe(maximized), returned ? "yes" : "no", hit_test,
+						     describe(restored), describe(normal_client));
 				report.write(result.toUtf8());
 			}
 			capture_source_dialogs(state);
 		});
 	});
+}
+
+void finish_after_maximize(const std::shared_ptr<TourState> &state)
+{
+	auto *window = state->window.data();
+	window->showNormal();
+	const QRect work_area = window->screen()->availableGeometry();
+	window->resize(QSize(1120, 700).boundedTo(work_area.size() - QSize(48, 64)));
+	window->move(work_area.topLeft() + QPoint(24, 24));
+	// Give Qt a turn to reconcile the native client rect after move/resize.
+	QTimer::singleShot(100, window, [state]() { check_window_geometry(state); });
 }
 
 void next_step(const std::shared_ptr<TourState> &state)

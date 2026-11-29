@@ -10,6 +10,9 @@
 
 ## W skrócie (stan na 2026-11-28)
 
+**2026-11-29 · WIN-07.** Własny nagłówek rozpoznaje przeciąganie przez
+natywny hit test, a przywrócone okno ma widoczną krawędź.
+
 **2026-11-29 · L-11.** Biblioteka po odświeżeniu ukrywa brakujące pliki i nie
 wlicza ich do statystyk. Zachowane metadane wracają razem z przywróconym plikiem.
 

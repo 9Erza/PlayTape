@@ -9,6 +9,7 @@
 
 class QLabel;
 class QPropertyAnimation;
+class QScreen;
 class QTimer;
 
 namespace playtape::frontend {
@@ -17,14 +18,14 @@ class OverlayToast : public QWidget {
 	Q_OBJECT
 
 public:
-	static void show_message(const QString &text);
+	static void show_message(const QString &text, QScreen *screen = nullptr);
 	// The toast window, or nullptr before the first message (used by --ui-tour screenshots).
 	static QWidget *current();
 
 private:
 	explicit OverlayToast();
-	void present(const QString &text);
-	void place_on_game_screen();
+	void present(const QString &text, QScreen *screen);
+	void place_on_screen(QScreen *screen);
 
 	QLabel *m_label = nullptr;
 	QTimer *m_hide_timer = nullptr;

@@ -3210,19 +3210,16 @@ bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
 		if (event->type() == QEvent::MouseButtonPress) {
 			auto *me = static_cast<QMouseEvent *>(event);
 			if (me->button() == Qt::LeftButton) {
-				QWidget *child = m_header_frame->childAt(me->pos());
-				if (!child || qobject_cast<QLabel *>(child) || child == m_header_frame) {
+				if (is_workspace_caption_point(m_header_frame, me->pos())) {
 					if (window && window->windowHandle()) {
-						window->windowHandle()->startSystemMove();
-						return true;
+						return window->windowHandle()->startSystemMove();
 					}
 				}
 			}
 		} else if (event->type() == QEvent::MouseButtonDblClick) {
 			auto *me = static_cast<QMouseEvent *>(event);
 			if (me->button() == Qt::LeftButton) {
-				QWidget *child = m_header_frame->childAt(me->pos());
-				if (!child || qobject_cast<QLabel *>(child) || child == m_header_frame) {
+				if (is_workspace_caption_point(m_header_frame, me->pos())) {
 					if (window) {
 						if (window->isMaximized()) {
 							window->showNormal();
