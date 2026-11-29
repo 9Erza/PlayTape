@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QFile>
 #include <QFormLayout>
 #include <QLabel>
 #include <QLayout>
@@ -115,6 +116,8 @@ static void run_theme_checks()
 	PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
 	PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
 	PT_CHECK(theme.contains("background-color: #101016;"));
+	PT_CHECK(theme.contains("checkmark.svg"));
+	PT_CHECK(QFile(QStringLiteral(":/playtape/theme/checkmark.svg")).exists());
 	PT_CHECK(!theme.contains('@'));
 	const auto &source_theme = playtape::frontend::get_source_dialog_stylesheet();
 	PT_CHECK(source_theme.contains("QDialog#OBSBasicProperties"));
@@ -124,6 +127,7 @@ static void run_theme_checks()
 	PT_CHECK(source_theme.contains("QAbstractScrollArea"));
 	PT_CHECK(source_theme.contains("QComboBox"));
 	PT_CHECK(source_theme.contains("QSpinBox"));
+	PT_CHECK(source_theme.contains("checkmark.svg"));
 	PT_CHECK(!source_theme.contains('@'));
 
 	// The OBS properties view is a scroll area; its viewport used to paint

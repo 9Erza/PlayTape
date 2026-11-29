@@ -274,6 +274,14 @@ QDialog#OBSBasicProperties QCheckBox::indicator:checked,
 QDialog#OBSBasicFilters QCheckBox::indicator:checked {
     background-color: @accent@;
     border-color: @accent@;
+    image: url(:/playtape/theme/checkmark.svg);
+}
+
+QDialog#OBSBasicProperties QCheckBox::indicator:checked:disabled,
+QDialog#OBSBasicFilters QCheckBox::indicator:checked:disabled {
+    background-color: @stroke@;
+    border-color: @stroke@;
+    image: url(:/playtape/theme/checkmark.svg);
 }
 
 QDialog#OBSBasicProperties QSlider::groove:horizontal,

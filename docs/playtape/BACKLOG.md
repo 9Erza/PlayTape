@@ -852,6 +852,15 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 
 ---
 
+### UI-01 · Czytelny znacznik checkboxa w ciemnym motywie
+`P2` · `S` · zależności: UX-10, UX-14e
+- Checkboxy w PlayTape i w oknach Właściwości/Filtry miały po zaznaczeniu jednolite fioletowe pole
+  bez checkmarki; wyglądało to jak przełącznik, nie jak zaznaczenie.
+- **Zrobione (PR #122):** `checkmark.svg` w zasobie motywu, `image:` w `playtape.qss` i
+  `source_dialog.qss`, także dla stanu `:checked:disabled`. Test sprawdza obecność zasobu i QSS.
+- **Akceptacja:** zrzut checkboxów w PL/EN przy 1280×720 i 125%; odbiór wizualny aplikacji
+  pozostaje **NOT TESTED** (zakaz uruchamiania PlayTape w tej sesji).
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

@@ -67,6 +67,12 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   instalacji. Świeży staging: brak `*-test.exe`. `obs64.exe` (9,9 MB) pozostaje do decyzji.
   Instalatora/deinstalatora nie uruchamiano.
 
+- 2026-11-29  UI-01  [PR #122](https://github.com/9Erza/PlayTape/pull/122)  checkboxy w ciemnym
+  motywie mają teraz checkmarkę (`checkmark.svg`) zamiast jednolitego fioletowego pola; dotyczy
+  Ustawień, Studia i okien Właściwości/Filtry, także stanu `:checked:disabled`. Kompilacja testu
+  PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
+  wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
+>>>>>>> 6580a8094 (fix(playtape): draw a checkmark in dark-theme checkboxes)
 
 - 2026-11-29 · STUDIO-04 · [PR #115](https://github.com/9Erza/PlayTape/pull/115) · puste Studio:
   krótkie etykiety szybkich akcji z pełnymi tooltipami i nazwami dostępności, elastyczny
