@@ -1,13 +1,13 @@
 # PlayTape 0.20.0-alpha.1 - checklista odbioru na czystym Windows
 
 **Przeznaczenie:** odbiór instalatora przez właściciela lub upoważnionego testera.
-**Kandydat:** `b86023ad5` (gałąź `agent/alpha-candidate`).
+**Kandydat:** `5a6ff8848` (gałąź `agent/alpha-candidate`).
 **Wersja:** `0.20.0-alpha.1`, Windows 11 x64.
 
 | Artefakt | Plik | Rozmiar | SHA-256 |
 |---|---|---|---|
-| Instalator | `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | 147,96 MB | `350a893719c63c22cdd3a7a926f56f3ef524ee5401081945054c7a33d09e529d` |
-| Źródła | `PlayTape-0.20.0-alpha.1-sources.zip` | 36,15 MB | `fbe04b029bc495fe62c1b5d1d711150a554224b9c78d9d5b2c5ea611d03c643a` |
+| Instalator | `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | 148,00 MB | `cc316d6af18f61625a9d46c7be940b53f72ddae8e16351f7f6e88523955f0e5a` |
+| Źródła | `PlayTape-0.20.0-alpha.1-sources.zip` | 36,15 MB | `eac7dabba8d93f5be34443d0ad5ef877a591d3dca01ac3bb6102a662d2c70687` |
 
 Wynik każdego punktu zapisz jako **PASS**, **FAIL** albo **NOT TESTED**, z datą, systemem,
 ścieżką logu/zrzutu i krótkim opisem. Nie wpisuj PASS bez wykonania kroku.
@@ -63,6 +63,9 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
 - [ ] Włącz autostart (opt-in), wyloguj się i zaloguj ponownie - aplikacja startuje, ale nie
       wymusza okna na wierzchu. Wyłącz autostart - wpis znika.
 - [ ] Sprawdź, że ukryte okno nie zużywa CPU w tle (Menedżer zadań, 1 minuta).
+- [ ] W Ustawienia → Diagnostyka kliknij „Sprawdź aktualizacje”. Na wersji `0.20.0-alpha.1`
+      ma pojawić się komunikat o wersji testowej i przycisk „Otwórz stronę wydań”, a **nie**
+      „Masz najnowszą wersję”. Przycisk otwiera `https://github.com/9Erza/PlayTape/releases`.
 
 ## 4. Nagranie, powtórka, biblioteka
 
@@ -122,6 +125,7 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
 | Instalacja + kreator EN |  |  |  |  |
 | Folder Unicode / błędne foldery |  |  |  |  |
 | Okno, zasobnik, autostart |  |  |  |  |
+| Komunikat aktualizacji alpha |  |  |  |  |
 | Nagranie ręczne i powtórka |  |  |  |  |
 | Biblioteka po restarcie |  |  |  |  |
 | Eksport 10 MB / 50 MB |  |  |  |  |

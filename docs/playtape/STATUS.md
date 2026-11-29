@@ -87,14 +87,21 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  REL-13  [PR #146](https://github.com/9Erza/PlayTape/pull/146)  komunikat aktualizacji
+  na wersji testowej nie twierdzi już „masz najnowszą wersję”. Dodano `is_prerelease_version()`
+  (sufiks semver po numerze, bez `+metadata`) i testy; Ustawienia → Diagnostyka pokazują
+  „wersja testowa… sprawdź stronę wydań” oraz przycisk `github.com/9Erza/PlayTape/releases`.
+  Wersje stabilne zachowują stary komunikat; aplikacja nadal tylko powiadamia i linkuje.
+  Testy logiczne **1/1 PASS**, pełny `test-playtape-core` i `--studio-layout-only` **PASS**
+  na kandydacie `5a6ff8848`, locale OK. Komunikat na zainstalowanej aplikacji: **NOT TESTED**.
 - 2026-11-29  REL-09  [PR #142](https://github.com/9Erza/PlayTape/pull/142)  ścieżka instalatora
   przygotowana do alfy: pełna wersja `0.20.0-alpha.1` w CMake/EXE/instalatorze/nazwie, staging-only,
   weryfikacja SHA i statyczna `-NoInstall`. Podczas testu znaleziono i naprawiono: blokadę
   ponownego stagingu przez stary `config`, `obs64.exe` (launcher OBS Studio 33.0.1) oraz
   `capture_suite.log` w paczce. Guardy wydania: **8/8 PASS** (wersja, brak EXE, dev config,
   portable marker, OBS launcher, prywatny log, wersja release, pusty dystrybucja). Instalator
-  0.19.0-m12 smoke: 148,62 MB, metadane OK. Kandydat `0.20.0-alpha.1` z commita `b86023ad5`:
-  instalator **147,96 MB**, SHA-256 `350a8937...`, staging i statyczna weryfikacja PASS, w paczce
+  0.19.0-m12 smoke: 148,62 MB, metadane OK. Kandydat `0.20.0-alpha.1` z commita `5a6ff8848`:
+  instalator **148,00 MB**, SHA-256 `cc316d6a...`, staging i statyczna weryfikacja PASS, w paczce
   `THIRD_PARTY_NOTICES.md` i teksty licencji obs-deps/Qt6/CEF. Po drodze wykryto brak
   `Qt6Multimedia.dll` w świeżym buildzie (plugin go wymaga); CMake kopiuje teraz Qt
   Multimedia/MultimediaWidgets, a weryfikator to sprawdza. Pełna

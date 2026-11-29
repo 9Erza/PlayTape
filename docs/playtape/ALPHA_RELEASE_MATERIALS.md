@@ -2,9 +2,9 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** `b86023ad5` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12)
-**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **147,96 MB**, SHA-256 `350a893719c63c22cdd3a7a926f56f3ef524ee5401081945054c7a33d09e529d`
-**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `b86023ad5`), SHA-256 `fbe04b029bc495fe62c1b5d1d711150a554224b9c78d9d5b2c5ea611d03c643a`
+**Kandydat:** `5a6ff8848` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12 + REL-13)
+**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **148,00 MB**, SHA-256 `cc316d6af18f61625a9d46c7be940b53f72ddae8e16351f7f6e88523955f0e5a`
+**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `5a6ff8848`), SHA-256 `eac7dabba8d93f5be34443d0ad5ef877a591d3dca01ac3bb6102a662d2c70687`
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
@@ -82,6 +82,9 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 
 - Obecny checker używa GitHub `releases/latest`, które **pomija prerelease** i odrzuca je także
   w parserze. Alpha nie będzie proponowana jako „najnowsza” stabilnym użytkownikom.
+- Na wersji testowej (`-alpha`, `-m…`) aplikacja nie twierdzi już „masz najnowszą wersję”:
+  pokazuje komunikat „wersja testowa… sprawdź stronę wydań” i przycisk otwierający
+  `https://github.com/9Erza/PlayTape/releases`. Wersje stabilne zachowują stary komunikat.
 - Dla testerów alfy podajemy bezpośredni link:
   `https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.1`
   oraz plik `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`.
@@ -95,7 +98,8 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 - Notatki EN: [release/0.20.0-alpha.1_NOTES_EN.md](release/0.20.0-alpha.1_NOTES_EN.md)
 - README: po otrzymaniu działającego URL podmienić główną akcję na instalator i dodać
   sekcję „Alpha download”; do tego czasu nie linkować nieistniejącego wydania.
-- Błędy: GitHub Issues w `9Erza/PlayTape`; załączyć log z `config/PlayTape/logs` i wersję.
+- Błędy: GitHub Issues w `9Erza/PlayTape`; załączyć log z Ustawienia → Diagnostyka →
+  „Otwórz katalog logów” i wersję.
 - Wymagania: Windows 11 x64, GPU z aktualnym sterownikiem; sprzętowe kodowanie zależy od GPU.
 - Alpha nie obiecuje zgodności z anti-cheatem ani pełnej macierzy gier; CS2 nie jest częścią
   testu odbioru.
@@ -108,7 +112,8 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 | REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
 | REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS w VM; anti-cheat tylko z uprawnionym testerem |
-| REL-01 źródła | archiwum + manifest + SHA-256 z commita `b86023ad5` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
+| REL-13 aktualizacje alpha | kod + testy logiczne **PASS** (wersja testowa nie twierdzi już „masz najnowszą”) | komunikat na zainstalowanym kandydacie w VM |
+| REL-01 źródła | archiwum + manifest + SHA-256 z commita `5a6ff8848` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
 | REL-02 podpis | instrukcja przygotowana | certyfikat/tożsamość wydawcy |
 | REL-13 publikacja | notatki PL/EN i checklista odbioru przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |
 
