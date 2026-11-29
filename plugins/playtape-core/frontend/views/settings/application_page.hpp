@@ -25,7 +25,6 @@ signals:
 
 private slots:
 	void on_ui_mode_changed(int index);
-	void on_preview_startup_toggled(bool checked);
 	void on_autostart_toggled(bool checked);
 	void on_start_minimized_toggled(bool checked);
 	void on_close_action_changed(int index);
@@ -42,7 +41,6 @@ private slots:
 
 private:
 	QComboBox *m_ui_mode_combo = nullptr;
-	QCheckBox *m_preview_startup_check = nullptr;
 	QCheckBox *m_autostart_checkbox = nullptr;
 	QCheckBox *m_start_minimized_checkbox = nullptr;
 	QComboBox *m_close_action_combo = nullptr;

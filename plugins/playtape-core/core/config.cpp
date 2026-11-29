@@ -59,7 +59,6 @@ bool Config::load()
 	obs_data_set_default_string(data, "language", "auto");
 	obs_data_set_default_bool(data, "game_discovery_enabled", true);
 	obs_data_set_default_bool(data, "classic_ui", false);
-	obs_data_set_default_bool(data, "preview_enabled", false);
 	obs_data_set_default_bool(data, "studio_advanced_visible", false);
 	obs_data_set_default_bool(data, "first_run_completed", false);
 
@@ -111,7 +110,7 @@ bool Config::load()
 	data_.language = obs_data_get_string(data, "language");
 	data_.game_discovery_enabled = obs_data_get_bool(data, "game_discovery_enabled");
 	data_.classic_ui = obs_data_get_bool(data, "classic_ui");
-	data_.preview_enabled = obs_data_get_bool(data, "preview_enabled");
+	data_.preview_enabled = false; // Studio preview is session-only; ignore the legacy saved value.
 	data_.studio_advanced_visible = obs_data_get_bool(data, "studio_advanced_visible");
 	data_.first_run_completed = obs_data_get_bool(data, "first_run_completed");
 
@@ -266,7 +265,6 @@ bool Config::save() const
 	obs_data_set_string(data, "language", data_.language.c_str());
 	obs_data_set_bool(data, "game_discovery_enabled", data_.game_discovery_enabled);
 	obs_data_set_bool(data, "classic_ui", data_.classic_ui);
-	obs_data_set_bool(data, "preview_enabled", data_.preview_enabled);
 	obs_data_set_bool(data, "studio_advanced_visible", data_.studio_advanced_visible);
 	obs_data_set_bool(data, "first_run_completed", data_.first_run_completed);
 

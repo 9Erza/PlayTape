@@ -877,6 +877,7 @@ private slots:
 	void on_previewDisabledWidget_customContextMenuRequested();
 
 	void EnablePreviewDisplay(bool enable);
+	Q_INVOKABLE void RestoreClassicPreviewDisplay();
 	void TogglePreview();
 
 public:

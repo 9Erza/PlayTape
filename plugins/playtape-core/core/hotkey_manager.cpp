@@ -7,6 +7,7 @@
 #include "diagnostics_service.hpp"
 #include "main_thread.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
+#include "frontend/playtape_workspace.hpp"
 
 #include <obs-interaction.h>
 #include <algorithm>
@@ -412,10 +413,10 @@ void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 	case PlayTapeHotkeyId::TogglePreview:
 		if (pressed) {
 			Logger::info("[Hotkey] Triggered: TogglePreview");
-			bool current = Config::instance().data().preview_enabled;
-			Config::instance().data().preview_enabled = !current;
-			Config::instance().save();
-			// Handled via status refresh
+			if (auto *workspace = frontend::PlayTapeWorkspace::instance();
+			    workspace && !workspace->isHidden()) {
+				workspace->set_preview_display_enabled(!workspace->is_preview_display_enabled());
+			}
 		}
 		break;
 

@@ -1049,17 +1049,21 @@ void OBSBasic::OBSInit()
 	bool hideWindowOnStart = QSystemTrayIcon::isSystemTrayAvailable() && sysTrayEnabled &&
 				 (opt_minimize_tray || sysTrayWhenStarted);
 
-#ifdef _WIN32
-	SetWin32DropStyle(this);
-
-	if (!hideWindowOnStart && !qApp->property("playtapeDeferWindowShow").toBool()) {
-		show();
-	} else if (qApp->property("playtapeDeferWindowShow").toBool()) {
+	const bool deferWindowShow = qApp->property("playtapeDeferWindowShow").toBool();
+	if (deferWindowShow) {
+		qApp->setProperty("playtapeLegacyHideOnStart", hideWindowOnStart);
 		QTimer::singleShot(5000, this, [this]() {
-			if (!qApp->property("playtapeUiReady").toBool()) {
+			if (!qApp->property("playtapeUiReady").toBool() && !isVisible()) {
+				// The PlayTape tray was not initialized. Leave a visible path to recovery.
 				show();
 			}
 		});
+	}
+#ifdef _WIN32
+	SetWin32DropStyle(this);
+
+	if (!hideWindowOnStart && !deferWindowShow) {
+		show();
 	}
 #endif
 
@@ -1083,7 +1087,7 @@ void OBSBasic::OBSInit()
 	}
 
 #ifndef _WIN32
-	if (!hideWindowOnStart && !qApp->property("playtapeDeferWindowShow").toBool()) {
+	if (!hideWindowOnStart && !deferWindowShow) {
 		show();
 	}
 #endif
