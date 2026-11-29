@@ -58,6 +58,9 @@ public:
 	static QIcon more_vert_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon star_icon(bool filled, int size = 16, const QColor &color = QColor("#facc15"));
 	static QIcon close_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
+	static QIcon minimize_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
+	static QIcon maximize_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
+	static QIcon restore_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
 };
 
 } // namespace playtape::frontend

@@ -41,6 +41,7 @@ class RecentClipCard;
 class GamesView;
 class StudioView;
 class StudioTestPatternCanvas;
+class WindowCaptionButtons;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -242,6 +243,7 @@ private:
 
 	// UI Elements
 	QFrame *m_header_frame = nullptr;
+	WindowCaptionButtons *m_caption_buttons = nullptr;
 	QLabel *m_header_view_title = nullptr;
 	QLabel *m_game_status_pill = nullptr;
 	QLabel *m_capture_status_pill = nullptr;

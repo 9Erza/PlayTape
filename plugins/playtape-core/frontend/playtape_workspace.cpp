@@ -11,6 +11,7 @@
 #include "frontend/short_clip_trimmer.hpp"
 #include "frontend/game_icon_cache.hpp"
 #include "playtape_main_window.hpp"
+#include "window_caption_buttons.hpp"
 #include "workspace_window_frame.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
@@ -800,6 +801,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 
 void PlayTapeWorkspace::teardown()
 {
+	if (s_instance && s_instance->m_caption_buttons) {
+		s_instance->m_caption_buttons->set_window(nullptr);
+	}
 	set_workspace_window_frame(s_host_window ? s_host_window.data() : s_main_window.data(), nullptr, false);
 	frontend::TrayManager::instance().teardown();
 	platform::SingleInstanceManager::instance().shutdown();
@@ -913,6 +917,9 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		s_host_window->setWindowTitle(QStringLiteral("PlayTape"));
 		s_host_window->setWindowIcon(qApp->windowIcon());
 		set_workspace_window_frame(s_host_window, s_instance->m_header_frame, true);
+		if (s_instance->m_caption_buttons) {
+			s_instance->m_caption_buttons->set_window(s_host_window);
+		}
 		if (s_main_window && s_main_window->isVisible()) {
 			s_main_window->hide();
 			s_host_window->show();
@@ -949,6 +956,9 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		}
 		if (s_instance) {
 			set_workspace_window_frame(s_host_window ? s_host_window.data() : s_main_window.data(), nullptr, false);
+			if (s_instance->m_caption_buttons) {
+				s_instance->m_caption_buttons->set_window(nullptr);
+			}
 		}
 
 		if (s_instance && s_instance->clip_editor()) {
@@ -1228,6 +1238,12 @@ void PlayTapeWorkspace::setup_header()
 			QPoint(header_menu_btn->width() - menu->sizeHint().width(), header_menu_btn->height() + 4)));
 	});
 	layout->addWidget(header_menu_btn);
+
+	// WIN-06: custom title bar controls; the native caption is hidden only for
+	// the PlayTape host window (see set_workspace_window_frame).
+	layout->addSpacing(4);
+	m_caption_buttons = new WindowCaptionButtons(m_header_frame);
+	layout->addWidget(m_caption_buttons, 0, Qt::AlignVCenter);
 
 	// Hidden child elements for slot compatibility
 	m_capture_status_pill = new QLabel(m_header_frame);
