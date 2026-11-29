@@ -312,6 +312,9 @@ void NativeVideoPlayer::play()
 	int interval_ms = static_cast<int>(std::round(1000.0 / (m_fps > 0 ? m_fps : 60.0)));
 	interval_ms = std::clamp(interval_ms, 10, 16);
 	m_playback_timer.start(interval_ms);
+	if (m_audio_sink) {
+		m_audio_sink->resume();
+	}
 
 	emit playback_state_changed(true);
 }
@@ -324,6 +327,9 @@ void NativeVideoPlayer::pause()
 
 	m_playing = false;
 	m_playback_timer.stop();
+	if (m_audio_sink) {
+		m_audio_sink->suspend();
+	}
 	emit playback_state_changed(false);
 }
 
@@ -425,7 +431,9 @@ bool NativeVideoPlayer::decode_next_frame(qint64 target_ms)
 
 	// A frame decoded ahead of the presentation clock waits here until due.
 	if (m_has_pending_frame) {
-		if (m_pending_frame_ms > target_ms) {
+		// At the end of the clip consume the buffered frame even if its
+		// timestamp is a fraction past the container duration.
+		if (m_pending_frame_ms > target_ms && target_ms < m_duration_ms) {
 			return true;
 		}
 		QImage image;
