@@ -2,8 +2,9 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** `TBD` (commit zostanie wpisany po zbudowaniu `build_alpha`)
-**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` (SHA-256 i rozmiar po zbudowaniu)
+**Kandydat:** `5278c2fa6` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12)
+**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **147,87 MB**, SHA-256 `77a5f39533e3aba394366a80af043485fbe34280193bdf98faff3f2fe1824695`
+**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (ten sam commit; SHA-256 zostanie wpisany po wygenerowaniu z finalnego commita)
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
@@ -102,13 +103,15 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 
 | Obszar | Stan | Następne działanie |
 |---|---|---|
-| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (build, staging, statyczna weryfikacja, 8 guardów) | pełna instalacja na czystym Windows 11 x64 w VM |
+| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (build, staging, statyczna weryfikacja, 8 guardów; Qt Multimedia dołączone) | pełna instalacja na czystym Windows 11 x64 w VM |
 | REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
 | REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS w VM; anti-cheat tylko z uprawnionym testerem |
 | REL-01 źródła | materiał przygotowany | decyzja właściciela o publicznym repo/punkcie źródeł |
 | REL-02 podpis | instrukcja przygotowana | certyfikat/tożsamość wydawcy |
 | REL-13 publikacja | notatki PL/EN przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |
+
+**Znaleziony blocker w trakcie odbioru:** świeży build nie zawierał `Qt6Multimedia.dll` wymaganego przez `playtape-core.dll`; CMake teraz kopiuje Qt Multimedia/MultimediaWidgets do `bin/64bit`, a weryfikator tego pilnuje.
 
 **GO/NO-GO:** obecnie **NO-GO na publikację** - brak odbioru instalatora na czystym Windows,
 brak podpisu i brak publicznego dostępu do odpowiadających źródeł. Kod i materiały są gotowe;

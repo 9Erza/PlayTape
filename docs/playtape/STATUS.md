@@ -93,8 +93,11 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   ponownego stagingu przez stary `config`, `obs64.exe` (launcher OBS Studio 33.0.1) oraz
   `capture_suite.log` w paczce. Guardy wydania: **8/8 PASS** (wersja, brak EXE, dev config,
   portable marker, OBS launcher, prywatny log, wersja release, pusty dystrybucja). Instalator
-  0.19.0-m12 smoke: 148,62 MB, metadane OK. Świeży `build_alpha` (RelWithDebInfo) w toku.
-  Pełna instalacja/deinstalacja na czystym Windows 11 x64, podpis, publiczne źródła i publikacja:
+  0.19.0-m12 smoke: 148,62 MB, metadane OK. Kandydat `0.20.0-alpha.1` z commita `5278c2fa6`:
+  instalator **147,87 MB**, SHA-256 `77a5f395...`, staging i statyczna weryfikacja PASS.
+  Po drodze wykryto brak `Qt6Multimedia.dll` w świeżym buildzie (plugin go wymaga); CMake
+  kopiuje teraz Qt Multimedia/MultimediaWidgets, a weryfikator to sprawdza. Pełna
+  instalacja/deinstalacja na czystym Windows 11 x64, podpis, publiczne źródła i publikacja:
   **NOT TESTED / decyzje właściciela**. Materiały: [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md).
 - 2026-11-29  REL-10  [PR #143](https://github.com/9Erza/PlayTape/pull/143)  kreator pierwszego
   startu stosuje folder nagrań przed oznaczeniem zakończenia. prepare_output_folder tworzy
