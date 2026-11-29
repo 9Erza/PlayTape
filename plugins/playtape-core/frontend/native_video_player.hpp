@@ -4,6 +4,9 @@
 #include <QImage>
 #include <QSize>
 #include <QTimer>
+#include <QByteArray>
+#include <QElapsedTimer>
+#include <QPointer>
 #include <QString>
 #include <QMutex>
 #include <cstdint>
@@ -27,6 +30,8 @@ class NativeVideoPlayer : public QWidget {
 
 public:
 	explicit NativeVideoPlayer(QWidget *parent = nullptr);
+	// An external sink accepts 48 kHz stereo S16. Its reset() must discard previously buffered PCM.
+	NativeVideoPlayer(QIODevice &audio_output, QWidget *parent = nullptr);
 	~NativeVideoPlayer() override;
 
 	bool load(const QString &file_path);
@@ -71,6 +76,14 @@ private slots:
 
 private:
 	bool decode_next_frame(qint64 target_ms);
+	bool read_video_frame(int &packet_budget);
+	qint64 frame_time_ms(const AVFrame *frame, int stream_index, qint64 fallback) const;
+	void decode_audio_packet(const AVPacket *packet);
+	void queue_audio(const AVFrame *frame);
+	void write_pending_audio();
+	void reset_audio();
+	qint64 playback_clock_ms() const;
+	bool audio_output_alive();
 	bool scale_frame_to_image(AVFrame *frame, QImage &image, bool fit_to_widget);
 	QSize render_target_size(bool fit_to_widget) const;
 	void free_ffmpeg_resources();
@@ -109,6 +122,11 @@ private:
 	qint64 m_pending_frame_ms = 0;
 	bool m_has_pending_frame = false;
 	AVPacket *m_packet = nullptr;
+	bool m_demux_finished = false;
+	bool m_video_finished = false;
+	bool m_video_draining = false;
+	qint64 m_media_start_ms = 0;
+	qint64 m_last_video_ms = 0;
 
 	// The RGB frame is scaled straight to the widget size instead of the full
 	// video resolution. A 4K frame used to cost a 33 MB copy plus a 4K smooth
@@ -119,12 +137,17 @@ private:
 	mutable QMutex m_render_mutex;
 
 	// Audio output
+	QPointer<QIODevice> m_external_audio;
+	QByteArray m_audio_pending;
+	qsizetype m_audio_offset = 0;
+	qint64 m_audio_start_ms = 0;
+	qint64 m_audio_pending_start_ms = 0;
 	QAudioSink *m_audio_sink = nullptr;
 	QIODevice *m_audio_io = nullptr;
 
 	QTimer m_playback_timer;
 	qint64 m_play_start_ms = 0;
-	qint64 m_play_start_epoch_ms = 0;
+	QElapsedTimer m_play_clock;
 };
 
 } // namespace playtape::frontend

@@ -20,6 +20,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QProcess>
+#include <QtEndian>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
@@ -86,6 +87,7 @@ extern "C" const char *obs_module_text(const char *lookup_string)
 
 #ifdef _WIN32
 #include <windows.h>
+#include <psapi.h>
 #endif
 
 // The test binary must never show a window or a modal error dialog (it is run
@@ -242,6 +244,257 @@ static void run_video_player_checks()
 	PT_CHECK(!player.has_video());
 }
 
+// A deterministic sink with short writes and periodic backpressure. No OS audio device.
+class PlaybackTestSink : public QIODevice {
+public:
+	PlaybackTestSink() { open(QIODevice::WriteOnly | QIODevice::Unbuffered); }
+	bool isSequential() const override { return true; }
+	bool reset() override
+	{
+		bytes.clear();
+		++resets;
+		return true;
+	}
+
+	QByteArray bytes;
+	int resets = 0;
+	int short_writes = 0;
+	int blocked_writes = 0;
+	QElapsedTimer *clock = nullptr;
+	qint64 first_write_ms = -1;
+
+protected:
+	qint64 readData(char *, qint64) override { return -1; }
+	qint64 writeData(const char *data, qint64 length) override
+	{
+		if (first_write_ms < 0 && clock) first_write_ms = clock->elapsed();
+		if (++m_calls % 4 == 0) {
+			++blocked_writes;
+			return 0;
+		}
+		const qint64 accepted = std::min(length, qint64{1024});
+		if (accepted < length) ++short_writes;
+		bytes.append(data, accepted);
+		return accepted;
+	}
+
+private:
+	int m_calls = 0;
+};
+
+static void run_player_audio_checks()
+{
+	const QString ffmpeg = playtape::core::ClipExportService::find_ffmpeg_executable();
+	QTemporaryDir dir;
+	PT_CHECK(!ffmpeg.isEmpty() && dir.isValid());
+	if (ffmpeg.isEmpty() || !dir.isValid()) return;
+
+	const auto wait_ms = [](int ms) {
+		QEventLoop loop;
+		QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+		loop.exec();
+	};
+	for (const int fps : {30, 60, 120, 240}) {
+		const auto clip = dir.filePath(QStringLiteral("player-%1.mkv").arg(fps));
+		QProcess generator;
+		generator.start(ffmpeg, {"-y", "-v", "error", "-f", "lavfi", "-i",
+			QStringLiteral("testsrc2=size=160x90:rate=%1:duration=2").arg(fps),
+			"-f", "lavfi", "-i", QStringLiteral(R"(aevalsrc=if(lt(t\,1)\,0.35\,-0.35):s=44100:d=2)"),
+			"-c:v", "mpeg4", "-bf", "2", "-g", QString::number(fps / 2), "-c:a", "pcm_s16le",
+			QDir::toNativeSeparators(clip)});
+		const bool generated = generator.waitForFinished(30000) &&
+			generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0;
+		PT_CHECK(generated);
+		if (!generated) {
+			std::cerr << generator.readAllStandardError().constData() << std::endl;
+			continue;
+		}
+
+		PlaybackTestSink audio;
+		playtape::frontend::NativeVideoPlayer player(audio);
+		qint64 last_frame_ms = -1;
+		QObject::connect(&player, &playtape::frontend::NativeVideoPlayer::frame_rendered, &player,
+			[&last_frame_ms](qint64 ms) { last_frame_ms = ms; });
+		const bool loaded = player.load(clip);
+		PT_CHECK(loaded && player.has_audio() && player.audio_track_count() == 1);
+		if (!loaded) continue;
+		player.play();
+		wait_ms(380);
+		PT_CHECK(player.position() >= 200 && player.position() <= 600);
+		PT_CHECK(audio.bytes.size() > 4096);
+		if (audio.bytes.size() > 4096) {
+			PT_CHECK(qFromLittleEndian<qint16>(audio.bytes.constData() + 2048) > 4000);
+		}
+		const int before_seeks = audio.resets;
+		player.seek(700);
+		PT_CHECK(audio.resets == before_seeks + 1);
+		PT_CHECK(player.position() >= 650 && player.position() <= 780);
+		wait_ms(100);
+		player.seek(450);
+		PT_CHECK(audio.resets == before_seeks + 2);
+		PT_CHECK(player.position() >= 400 && player.position() <= 530);
+		wait_ms(100);
+		const int old_resets = audio.resets;
+		player.seek(1300);
+		PT_CHECK(audio.resets == old_resets + 1 && audio.bytes.isEmpty());
+		PT_CHECK(player.position() >= 1250 && player.position() <= 1380);
+		wait_ms(260);
+		player.pause();
+		const qsizetype paused_bytes = audio.bytes.size();
+		PT_CHECK(paused_bytes > 4096);
+		if (paused_bytes > 4096) {
+			PT_CHECK(qFromLittleEndian<qint16>(audio.bytes.constData() + 2048) < -4000);
+		}
+		wait_ms(80);
+		PT_CHECK(audio.bytes.size() == paused_bytes);
+		player.play();
+		wait_ms(1800);
+		PT_CHECK(!player.is_playing());
+		PT_CHECK(player.position() == player.duration());
+		PT_CHECK(last_frame_ms >= 2000 - (1000 / fps + 2));
+		PT_CHECK(audio.short_writes > 0 && audio.blocked_writes > 0);
+		// ~700 ms after seeking. Samples before the seek must not remain queued.
+		PT_CHECK(audio.bytes.size() >= 125000 && audio.bytes.size() <= 138000);
+		const qsizetype bytes_after_seek = audio.bytes.size();
+		const qint64 last_frame_after_eof = last_frame_ms;
+		// Reopening the same path must not keep the previous clock or PCM queue.
+		PT_CHECK(player.load(clip));
+		PT_CHECK(!player.is_playing());
+		PT_CHECK(player.position() <= 100);
+		PT_CHECK(player.audio_track_count() == 1);
+		std::cout << fps << " fps AV: last frame " << last_frame_after_eof << " ms, "
+			  << bytes_after_seek << " PCM bytes after seek" << std::endl;
+	}
+
+	// Audio track starting after the video: it must not be played from t=0.
+	const auto delayed_clip = dir.filePath(QStringLiteral("player-delayed-audio.mkv"));
+	QProcess delayed_generator;
+	delayed_generator.start(ffmpeg, {"-y", "-v", "error", "-f", "lavfi", "-i",
+		"testsrc2=size=160x90:rate=30:duration=2.4", "-itsoffset", "0.6",
+		"-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1.4",
+		"-map", "0:v:0", "-map", "1:a:0", "-c:v", "mpeg4", "-bf", "2", "-g", "15",
+		"-c:a", "pcm_s16le", QDir::toNativeSeparators(delayed_clip)});
+	const bool delayed_generated = delayed_generator.waitForFinished(30000) &&
+		delayed_generator.exitStatus() == QProcess::NormalExit && delayed_generator.exitCode() == 0;
+	PT_CHECK(delayed_generated);
+	if (delayed_generated) {
+		PlaybackTestSink audio;
+		QElapsedTimer clock;
+		audio.clock = &clock;
+		playtape::frontend::NativeVideoPlayer player(audio);
+		PT_CHECK(player.load(delayed_clip));
+		PT_CHECK(player.has_audio());
+		clock.start();
+		player.play();
+		QEventLoop loop;
+		QTimer::singleShot(1000, &loop, &QEventLoop::quit);
+		loop.exec();
+		std::cout << "delayed audio first write: " << audio.first_write_ms << " ms" << std::endl;
+		PT_CHECK(audio.first_write_ms >= 500 && audio.first_write_ms <= 950);
+		PT_CHECK(audio.bytes.size() > 4096);
+		player.pause();
+	}
+}
+
+static qint64 process_private_bytes()
+{
+#ifdef _WIN32
+	using Fn = BOOL(WINAPI *)(HANDLE, PPROCESS_MEMORY_COUNTERS, DWORD);
+	static const Fn fn = reinterpret_cast<Fn>(
+		GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "K32GetProcessMemoryInfo"));
+	if (!fn) return -1;
+	PROCESS_MEMORY_COUNTERS_EX counters{};
+	counters.cb = sizeof(counters);
+	return fn(GetCurrentProcess(), reinterpret_cast<PPROCESS_MEMORY_COUNTERS>(&counters),
+		  sizeof(counters))
+		? static_cast<qint64>(counters.PrivateUsage)
+		: -1;
+#else
+	return -1;
+#endif
+}
+
+static void run_video_benchmark()
+{
+	const QString ffmpeg = playtape::core::ClipExportService::find_ffmpeg_executable();
+	QTemporaryDir dir;
+	if (ffmpeg.isEmpty() || !dir.isValid()) {
+		std::cout << "video benchmark skipped: ffmpeg/temp unavailable" << std::endl;
+		return;
+	}
+
+	struct Spec {
+		const char *label;
+		const char *lavfi;
+		const char *codec;
+		const char *preset;
+	};
+	const Spec specs[] = {
+		{"1080p_h264", "testsrc2=size=1920x1080:rate=60:duration=2", "libx264", "ultrafast"},
+		{"4k_h264", "testsrc2=size=3840x2160:rate=60:duration=2", "libx264", "ultrafast"},
+		{"1080p_av1", "testsrc2=size=1920x1080:rate=60:duration=2", "libsvtav1", "13"},
+		{"4k_av1", "testsrc2=size=3840x2160:rate=60:duration=2", "libsvtav1", "13"},
+	};
+
+	std::cout << "clip,load_ms,seek_ms,max_ui_gap_ms,private_delta_mb,position_ms" << std::endl;
+	for (const auto &spec : specs) {
+		const QString clip = dir.filePath(QStringLiteral("%1.mkv").arg(spec.label));
+		QProcess generator;
+		const bool av1 = QString::fromLatin1(spec.codec) == QStringLiteral("libsvtav1");
+		generator.start(ffmpeg, {"-y", "-v", "error", "-f", "lavfi", "-i", spec.lavfi,
+					 "-c:v", spec.codec, "-preset", spec.preset, "-crf",
+					 av1 ? "50" : "35", "-pix_fmt", "yuv420p",
+					 QDir::toNativeSeparators(clip)});
+		const bool generated = generator.waitForFinished(180000) &&
+			generator.exitStatus() == QProcess::NormalExit && generator.exitCode() == 0;
+		if (!generated) {
+			std::cout << spec.label << ",generate_failed,,,," << std::endl;
+			continue;
+		}
+
+		playtape::frontend::NativeVideoPlayer player;
+		player.resize(1280, 720);
+		const qint64 before_bytes = process_private_bytes();
+		QElapsedTimer load_timer;
+		load_timer.start();
+		const bool loaded = player.load(clip);
+		const qint64 load_ms = load_timer.elapsed();
+		const qint64 after_bytes = process_private_bytes();
+
+		int max_ui_gap_ms = 0;
+		if (loaded) {
+			QElapsedTimer ui_clock;
+			ui_clock.start();
+			qint64 last_tick = ui_clock.elapsed();
+			QTimer heartbeat;
+			heartbeat.setInterval(5);
+			QObject::connect(&heartbeat, &QTimer::timeout, &heartbeat, [&]() {
+				const qint64 now = ui_clock.elapsed();
+				max_ui_gap_ms = std::max(max_ui_gap_ms, static_cast<int>(now - last_tick));
+				last_tick = now;
+			});
+			heartbeat.start();
+			player.play();
+			QEventLoop loop;
+			QTimer::singleShot(1200, &loop, &QEventLoop::quit);
+			loop.exec();
+			player.pause();
+			heartbeat.stop();
+		}
+
+		QElapsedTimer seek_timer;
+		seek_timer.start();
+		if (loaded) player.seek(1500);
+		const qint64 seek_ms = seek_timer.elapsed();
+		const qint64 delta_mb = before_bytes >= 0 && after_bytes >= 0
+			? (after_bytes - before_bytes) / (1024 * 1024)
+			: -1;
+		std::cout << spec.label << "," << load_ms << "," << seek_ms << "," << max_ui_gap_ms
+			  << "," << delta_mb << "," << (loaded ? player.position() : -1) << std::endl;
+		player.unload();
+	}
+}
+
 static void run_studio_empty_layout_checks()
 {
 	run_theme_checks();
@@ -358,6 +611,20 @@ int main(int argc, char *argv[])
 	// R-04: tests run without an event loop; core posts execute inline (see test_game_discovery
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
+
+	// Isolated player benchmark. Generates local H.264/AV1 clips; no app/capture.
+	if (app.arguments().contains("--video-benchmark")) {
+		run_video_benchmark();
+		return 0;
+	}
+
+	// PLAY-01: only generated media and an in-memory sink. No OBS frontend or capture services.
+	if (app.arguments().contains("--video-player-only")) {
+		run_player_audio_checks();
+		const int failures = playtape::tests::pt_failures();
+		std::cout << "Video player tests: " << failures << " failures" << std::endl;
+		return failures == 0 ? 0 : 1;
+	}
 
 	// STUDIO-04: safe layout/widget mode. It creates one StudioView, renders the source
 	// dialog theme and decodes a generated clip. It never initializes ServiceManager,

@@ -12,13 +12,19 @@ extern "C" {
 }
 
 #include <QPainter>
-#include <QDateTime>
 #include <QAudioFormat>
 #include <QAudioSink>
 #include <QMediaDevices>
 #include <algorithm>
 
 namespace playtape::frontend {
+
+namespace {
+constexpr int audio_sample_rate = 48000;
+constexpr int audio_frame_bytes = 2 * sizeof(int16_t);
+constexpr qsizetype audio_queue_limit = audio_sample_rate * audio_frame_bytes;
+constexpr int playback_packet_budget = 96;
+} // namespace
 
 NativeVideoPlayer::NativeVideoPlayer(QWidget *parent)
 	: QWidget(parent)
@@ -28,6 +34,12 @@ NativeVideoPlayer::NativeVideoPlayer(QWidget *parent)
 	setMinimumHeight(240);
 
 	connect(&m_playback_timer, &QTimer::timeout, this, &NativeVideoPlayer::on_playback_timer_tick);
+}
+
+NativeVideoPlayer::NativeVideoPlayer(QIODevice &audio_output, QWidget *parent)
+	: NativeVideoPlayer(parent)
+{
+	m_external_audio = &audio_output;
 }
 
 NativeVideoPlayer::~NativeVideoPlayer()
@@ -57,6 +69,11 @@ void NativeVideoPlayer::free_ffmpeg_resources()
 	}
 	m_has_pending_frame = false;
 	m_pending_frame_ms = 0;
+	m_demux_finished = false;
+	m_video_draining = false;
+	m_video_finished = false;
+	m_media_start_ms = 0;
+	m_last_video_ms = 0;
 	if (m_packet) {
 		av_packet_free(&m_packet);
 		m_packet = nullptr;
@@ -101,15 +118,16 @@ void NativeVideoPlayer::init_audio_sink()
 		return;
 	}
 
-	QAudioFormat format;
-	format.setSampleRate(48000);
-	format.setChannelCount(2);
-	format.setSampleFormat(QAudioFormat::Int16);
-
-	auto device = QMediaDevices::defaultAudioOutput();
-	m_audio_sink = new QAudioSink(device, format, this);
-	m_audio_sink->setVolume(m_muted ? 0.0f : m_volume);
-	m_audio_io = m_audio_sink->start();
+	if (!m_external_audio) {
+		QAudioFormat format;
+		format.setSampleRate(audio_sample_rate);
+		format.setChannelCount(2);
+		format.setSampleFormat(QAudioFormat::Int16);
+		m_audio_sink = new QAudioSink(QMediaDevices::defaultAudioOutput(), format, this);
+		m_audio_sink->setVolume(m_muted ? 0.0f : m_volume);
+	} else {
+		m_audio_io = m_external_audio;
+	}
 
 	// Setup SwrContext for audio conversion to 48kHz Stereo 16-bit PCM
 	AVChannelLayout out_ch_layout;
@@ -118,13 +136,13 @@ void NativeVideoPlayer::init_audio_sink()
 	int ret = swr_alloc_set_opts2(&m_swr_ctx,
 	                              &out_ch_layout,
 	                              AV_SAMPLE_FMT_S16,
-	                              48000,
+	                              audio_sample_rate,
 	                              &m_a_codec_ctx->ch_layout,
 	                              m_a_codec_ctx->sample_fmt,
 	                              m_a_codec_ctx->sample_rate,
 	                              0, nullptr);
-	if (ret >= 0 && m_swr_ctx) {
-		swr_init(m_swr_ctx);
+	if (ret < 0 || !m_swr_ctx || swr_init(m_swr_ctx) < 0) {
+		swr_free(&m_swr_ctx);
 	}
 }
 
@@ -134,7 +152,46 @@ void NativeVideoPlayer::cleanup_audio_sink()
 		m_audio_sink->stop();
 		delete m_audio_sink;
 		m_audio_sink = nullptr;
+	}
+	m_audio_io = nullptr;
+	m_audio_pending.clear();
+	m_audio_offset = 0;
+	m_audio_pending_start_ms = 0;
+}
+
+qint64 NativeVideoPlayer::playback_clock_ms() const
+{
+	return m_playing ? m_play_start_ms + m_play_clock.elapsed() : m_current_pos_ms;
+}
+
+bool NativeVideoPlayer::audio_output_alive()
+{
+	if (!m_audio_sink && m_audio_io && m_external_audio.isNull()) {
+		// The caller-owned sink disappeared while the player was open.
 		m_audio_io = nullptr;
+		m_audio_pending.clear();
+		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
+	}
+	return m_audio_io != nullptr || m_audio_sink != nullptr;
+}
+
+void NativeVideoPlayer::reset_audio()
+{
+	m_audio_pending.clear();
+	m_audio_offset = 0;
+	m_audio_pending_start_ms = 0;
+	if (m_swr_ctx) {
+		swr_close(m_swr_ctx);
+		if (swr_init(m_swr_ctx) < 0) {
+			swr_free(&m_swr_ctx);
+		}
+	}
+	if (m_audio_sink) {
+		m_audio_sink->reset();
+		m_audio_io = m_playing ? m_audio_sink->start() : nullptr;
+	} else if (m_external_audio) {
+		m_external_audio->reset();
 	}
 }
 
@@ -165,6 +222,9 @@ bool NativeVideoPlayer::load(const QString &file_path)
 	} else {
 		m_duration_ms = 0;
 	}
+
+	m_media_start_ms = m_fmt_ctx->start_time == AV_NOPTS_VALUE ? 0
+		: av_rescale_q(m_fmt_ctx->start_time, AV_TIME_BASE_Q, AVRational{1, 1000});
 
 	// Count audio tracks once so the editor can show its badge without a
 	// second blocking ffprobe call.
@@ -222,6 +282,7 @@ bool NativeVideoPlayer::load(const QString &file_path)
 
 	if (m_video_stream_idx < 0) {
 		emit error_occurred("Brak kompatybilnego strumienia wideo w pliku.");
+		cleanup_audio_sink();
 		free_ffmpeg_resources();
 		return false;
 	}
@@ -233,6 +294,10 @@ bool NativeVideoPlayer::load(const QString &file_path)
 	m_due_frame = av_frame_alloc();
 	m_pending_frame = av_frame_alloc();
 	m_packet = av_packet_alloc();
+	if (!m_raw_frame || !m_audio_frame || !m_due_frame || !m_pending_frame || !m_packet) {
+		unload();
+		return false;
+	}
 
 	emit duration_changed(m_duration_ms);
 
@@ -299,10 +364,13 @@ bool NativeVideoPlayer::scale_frame_to_image(AVFrame *frame, QImage &image, bool
 	}
 
 	QImage scaled(target, QImage::Format_RGB32);
+	if (scaled.isNull()) return false;
 	uint8_t *dst_data[4] = {scaled.bits(), nullptr, nullptr, nullptr};
 	int dst_linesize[4] = {static_cast<int>(scaled.bytesPerLine()), 0, 0, 0};
-	sws_scale(m_sws_ctx, frame->data, frame->linesize, 0, m_height, dst_data, dst_linesize);
-	image = scaled;
+	if (sws_scale(m_sws_ctx, frame->data, frame->linesize, 0, m_height, dst_data, dst_linesize) <= 0) {
+		return false;
+	}
+	image = std::move(scaled);
 	return true;
 }
 
@@ -314,7 +382,7 @@ void NativeVideoPlayer::play()
 
 	m_playing = true;
 	m_play_start_ms = m_current_pos_ms;
-	m_play_start_epoch_ms = QDateTime::currentMSecsSinceEpoch();
+	m_play_clock.start();
 
 	// Tick fast enough for 60 fps playback, but never decode ahead of the
 	// presentation clock: high-fps clips drop frames instead of running in
@@ -323,7 +391,11 @@ void NativeVideoPlayer::play()
 	interval_ms = std::clamp(interval_ms, 10, 16);
 	m_playback_timer.start(interval_ms);
 	if (m_audio_sink) {
-		m_audio_sink->resume();
+		if (m_audio_io && m_audio_sink->state() == QtAudio::SuspendedState) {
+			m_audio_sink->resume();
+		} else if (!m_audio_io || m_audio_sink->state() == QtAudio::StoppedState) {
+			m_audio_io = m_audio_sink->start();
+		}
 	}
 
 	emit playback_state_changed(true);
@@ -360,203 +432,231 @@ void NativeVideoPlayer::seek(qint64 target_ms)
 	QMutexLocker locker(&m_render_mutex);
 
 	AVStream *st = m_fmt_ctx->streams[m_video_stream_idx];
-	int64_t target_pts = av_rescale_q(target_ms, AVRational{1, 1000}, st->time_base);
+	const int64_t target_pts = av_rescale_q(target_ms + m_media_start_ms, AVRational{1, 1000}, st->time_base);
+	if (av_seek_frame(m_fmt_ctx, m_video_stream_idx, target_pts, AVSEEK_FLAG_BACKWARD) < 0) {
+		return;
+	}
 
-	av_seek_frame(m_fmt_ctx, m_video_stream_idx, target_pts, AVSEEK_FLAG_BACKWARD);
-	if (m_v_codec_ctx) avcodec_flush_buffers(m_v_codec_ctx);
-	if (m_a_codec_ctx) avcodec_flush_buffers(m_a_codec_ctx);
+	avcodec_flush_buffers(m_v_codec_ctx);
+	if (m_a_codec_ctx) {
+		avcodec_flush_buffers(m_a_codec_ctx);
+	}
+	reset_audio();
+	m_audio_start_ms = target_ms;
+	m_demux_finished = false;
+	m_video_draining = false;
+	m_video_finished = false;
 	m_has_pending_frame = false;
-	if (m_pending_frame) av_frame_unref(m_pending_frame);
-	if (m_due_frame) av_frame_unref(m_due_frame);
+	av_frame_unref(m_pending_frame);
+	av_frame_unref(m_due_frame);
 
 	m_current_pos_ms = target_ms;
-
-	// Decode from the preceding keyframe until we reach or pass target_ms. Only the
-	// frame we stop on is converted to RGB; if the stream ends first, the last decoded
-	// frame is shown. (Previously the keyframe itself was accepted, so seeks landed up to
-	// a whole GOP early.)
-	AVFrame *last_frame = av_frame_alloc();
-	bool have_last = false;
-	int64_t last_ms = target_ms;
-	bool reached = false;
-	while (!reached && av_read_frame(m_fmt_ctx, m_packet) >= 0) {
-		if (m_packet->stream_index == m_video_stream_idx) {
-			if (avcodec_send_packet(m_v_codec_ctx, m_packet) == 0) {
-				while (avcodec_receive_frame(m_v_codec_ctx, m_raw_frame) == 0) {
-					const int64_t frame_ms = (m_raw_frame->pts != AV_NOPTS_VALUE)
-						? av_rescale_q(m_raw_frame->pts, st->time_base, AVRational{1, 1000})
-						: target_ms;
-					if (last_frame) {
-						av_frame_unref(last_frame);
-						av_frame_move_ref(last_frame, m_raw_frame);
-						have_last = true;
-					}
-					last_ms = frame_ms;
-					if (frame_ms >= target_ms) {
-						reached = true;
-						break;
-					}
-				}
-			}
+	m_last_video_ms = target_ms;
+	qint64 last_ms = target_ms;
+	while (!m_video_finished) {
+		int budget = playback_packet_budget;
+		if (!read_video_frame(budget)) {
+			if (budget > 0) break;
+			continue;
 		}
-		av_packet_unref(m_packet);
+		last_ms = frame_time_ms(m_raw_frame, m_video_stream_idx, last_ms);
+		av_frame_unref(m_due_frame);
+		av_frame_move_ref(m_due_frame, m_raw_frame);
+		if (last_ms >= target_ms) break;
 	}
-
-	if (have_last) {
-		QImage image;
-		// Paused/seeking frames stay at video resolution so resizing the
-		// player while paused does not show a soft, pre-scaled image.
-		if (scale_frame_to_image(last_frame, image, false)) {
-			m_current_image = image;
-			m_current_pos_ms = last_ms;
-		}
+	if (m_due_frame->data[0] && scale_frame_to_image(m_due_frame, m_current_image, false)) {
+		m_current_pos_ms = std::clamp(last_ms, qint64{0}, m_duration_ms > 0 ? m_duration_ms : std::max(qint64{0}, last_ms));
+		m_last_video_ms = m_current_pos_ms;
 	}
-	av_frame_free(&last_frame);
-
+	av_frame_unref(m_due_frame);
 	locker.unlock();
 
-	// Keyboard and slider seeks can happen during playback; re-anchor the
-	// presentation clock at the new position instead of racing towards the
-	// old target.
 	if (m_playing) {
 		m_play_start_ms = m_current_pos_ms;
-		m_play_start_epoch_ms = QDateTime::currentMSecsSinceEpoch();
+		m_play_clock.restart();
 	}
-
 	emit position_changed(m_current_pos_ms);
 	emit frame_rendered(m_current_pos_ms);
 	update();
 }
 
+qint64 NativeVideoPlayer::frame_time_ms(const AVFrame *frame, int stream_index, qint64 fallback) const
+{
+	const auto pts = frame->best_effort_timestamp;
+	return pts == AV_NOPTS_VALUE ? fallback
+		: av_rescale_q(pts, m_fmt_ctx->streams[stream_index]->time_base, AVRational{1, 1000}) -
+			m_media_start_ms;
+}
+
+void NativeVideoPlayer::queue_audio(const AVFrame *frame)
+{
+	if (!m_swr_ctx || !audio_output_alive()) return;
+
+	const int capacity = swr_get_out_samples(m_swr_ctx, frame ? frame->nb_samples : 0);
+	if (capacity <= 0) return;
+	QByteArray pcm(capacity * audio_frame_bytes, Qt::Uninitialized);
+	auto *out = reinterpret_cast<uint8_t *>(pcm.data());
+	const int samples = swr_convert(m_swr_ctx, &out, capacity,
+		frame ? const_cast<const uint8_t **>(frame->extended_data) : nullptr, frame ? frame->nb_samples : 0);
+	if (samples <= 0) return;
+
+	const qint64 frame_ms = frame ? frame_time_ms(frame, m_audio_stream_idx, m_audio_start_ms) : m_audio_start_ms;
+	const auto skip_ms = std::clamp<qint64>(m_audio_start_ms - frame_ms, 0, 1000LL * samples / audio_sample_rate + 1);
+	const auto skip_samples = std::min<qint64>(samples, skip_ms * audio_sample_rate / 1000);
+	if (skip_samples == samples) return;
+	if (m_audio_offset > 0) {
+		m_audio_pending.remove(0, m_audio_offset);
+		m_audio_offset = 0;
+	}
+	if (m_audio_pending.isEmpty()) {
+		m_audio_pending_start_ms =
+			frame_ms + skip_samples * 1000 / audio_sample_rate;
+	}
+	m_audio_pending.append(pcm.constData() + skip_samples * audio_frame_bytes,
+		(samples - skip_samples) * audio_frame_bytes);
+}
+
+void NativeVideoPlayer::decode_audio_packet(const AVPacket *packet)
+{
+	if (!m_a_codec_ctx || !m_swr_ctx) return;
+	if (avcodec_send_packet(m_a_codec_ctx, packet) < 0) return;
+
+	while (avcodec_receive_frame(m_a_codec_ctx, m_audio_frame) == 0) {
+		queue_audio(m_audio_frame);
+		av_frame_unref(m_audio_frame);
+	}
+	if (!packet) {
+		queue_audio(nullptr);
+	}
+}
+
+void NativeVideoPlayer::write_pending_audio()
+{
+	if (!audio_output_alive() || !m_audio_io) {
+		m_audio_pending.clear();
+		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
+		return;
+	}
+	const auto remaining = m_audio_pending.size() - m_audio_offset;
+	if (remaining <= 0) return;
+	// A track whose first PTS is later than the video must not be played early.
+	// Keep it queued until the presentation clock reaches its first sample.
+	if (m_audio_pending_start_ms > playback_clock_ms() + 5) return;
+
+	const qint64 written = m_audio_io->write(m_audio_pending.constData() + m_audio_offset, remaining);
+	if (written < 0) {
+		m_audio_pending.clear();
+		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
+		return;
+	}
+	if (written == 0) return;
+	m_audio_offset += written;
+	if (m_audio_offset == m_audio_pending.size()) {
+		m_audio_pending.clear();
+		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
+	} else {
+		m_audio_pending_start_ms +=
+			written * 1000 / (audio_sample_rate * audio_frame_bytes);
+	}
+}
+
+bool NativeVideoPlayer::read_video_frame(int &packet_budget)
+{
+	while (!m_video_finished) {
+		const int received = avcodec_receive_frame(m_v_codec_ctx, m_raw_frame);
+		if (received == 0) return true;
+		if (received != AVERROR(EAGAIN) || m_video_draining) {
+			m_video_finished = true;
+			break;
+		}
+		if (packet_budget <= 0) break;
+		--packet_budget;
+
+		if (!m_demux_finished) {
+			const int read = av_read_frame(m_fmt_ctx, m_packet);
+			if (read == AVERROR(EAGAIN)) break;
+			if (read >= 0) {
+				int sent = 0;
+				if (m_packet->stream_index == m_video_stream_idx) {
+					sent = avcodec_send_packet(m_v_codec_ctx, m_packet);
+				} else if (m_packet->stream_index == m_audio_stream_idx) {
+					decode_audio_packet(m_packet);
+				}
+				av_packet_unref(m_packet);
+				if (sent < 0 && sent != AVERROR_INVALIDDATA) m_video_finished = true;
+				if (m_audio_pending.size() - m_audio_offset >= audio_queue_limit) break;
+				continue;
+			}
+			m_demux_finished = true;
+			decode_audio_packet(nullptr);
+		}
+		m_video_draining = avcodec_send_packet(m_v_codec_ctx, nullptr) == 0;
+		if (!m_video_draining) m_video_finished = true;
+	}
+	return false;
+}
+
 bool NativeVideoPlayer::decode_next_frame(qint64 target_ms)
 {
-	if (!m_fmt_ctx || m_video_stream_idx < 0) return false;
-
 	QMutexLocker locker(&m_render_mutex);
-
-	AVStream *v_st = m_fmt_ctx->streams[m_video_stream_idx];
-	bool have_frame = false;
-	bool have_due = false;
-	qint64 due_frame_ms = m_current_pos_ms;
-
-	// A frame decoded ahead of the presentation clock waits here until due.
+	qint64 due_ms = m_current_pos_ms;
+	const bool at_duration = m_duration_ms > 0 && target_ms >= m_duration_ms;
 	if (m_has_pending_frame) {
-		// At the end of the clip consume the buffered frame even if its
-		// timestamp is a fraction past the container duration.
-		if (m_pending_frame_ms > target_ms && target_ms < m_duration_ms) {
-			return true;
-		}
-		QImage image;
-		if (scale_frame_to_image(m_pending_frame, image, true)) {
-			m_current_image = image;
-			m_current_pos_ms = m_pending_frame_ms;
-		}
+		if (m_pending_frame_ms > target_ms && !at_duration) return true;
+		av_frame_move_ref(m_due_frame, m_pending_frame);
+		due_ms = m_pending_frame_ms;
 		m_has_pending_frame = false;
-		av_frame_unref(m_pending_frame);
-		return true;
 	}
 
-	int decoded_frames = 0;
-	while (av_read_frame(m_fmt_ctx, m_packet) >= 0) {
-		if (m_packet->stream_index == m_video_stream_idx) {
-			if (avcodec_send_packet(m_v_codec_ctx, m_packet) == 0) {
-				while (avcodec_receive_frame(m_v_codec_ctx, m_raw_frame) == 0) {
-					++decoded_frames;
-					const qint64 frame_ms = (m_raw_frame->pts != AV_NOPTS_VALUE)
-						? av_rescale_q(m_raw_frame->pts, v_st->time_base, AVRational{1, 1000})
-						: due_frame_ms;
-					if (frame_ms <= target_ms) {
-						// Keep only the newest frame that is due. Earlier ones
-						// were decoded as references and need no sws/paint work.
-						av_frame_unref(m_due_frame);
-						av_frame_move_ref(m_due_frame, m_raw_frame);
-						due_frame_ms = frame_ms;
-						have_due = true;
-					} else {
-						// First frame ahead of the clock; show it on a later
-						// tick when the clock actually reaches it.
-						av_frame_unref(m_pending_frame);
-						av_frame_move_ref(m_pending_frame, m_raw_frame);
-						m_pending_frame_ms = frame_ms;
-						m_has_pending_frame = true;
-						break;
-					}
-					if (decoded_frames >= 60) {
-						break;
-					}
-				}
-			}
-		} else if (m_packet->stream_index == m_audio_stream_idx && m_a_codec_ctx && m_audio_io && !m_muted) {
-			// Process audio
-			if (avcodec_send_packet(m_a_codec_ctx, m_packet) == 0 && m_audio_frame) {
-				while (avcodec_receive_frame(m_a_codec_ctx, m_audio_frame) == 0) {
-					if (m_swr_ctx && m_audio_frame->nb_samples > 0) {
-						int max_out_samples = swr_get_out_samples(m_swr_ctx, m_audio_frame->nb_samples);
-						QByteArray pcm_buf;
-						pcm_buf.resize(max_out_samples * 2 * sizeof(int16_t)); // Stereo 16-bit
-
-						uint8_t *out_data[1] = { reinterpret_cast<uint8_t *>(pcm_buf.data()) };
-						int converted = swr_convert(m_swr_ctx, out_data, max_out_samples,
-									    (const uint8_t **)m_audio_frame->data,
-									    m_audio_frame->nb_samples);
-						if (converted > 0) {
-							int bytes = converted * 2 * sizeof(int16_t);
-							m_audio_io->write(pcm_buf.constData(), bytes);
-						}
-					}
-				}
-				av_frame_unref(m_audio_frame);
-			}
+	int budget = playback_packet_budget;
+	while (m_audio_pending.size() - m_audio_offset < audio_queue_limit && read_video_frame(budget)) {
+		const auto fallback = m_last_video_ms + std::max<qint64>(1, std::llround(1000.0 / m_fps));
+		const qint64 frame_ms = frame_time_ms(m_raw_frame, m_video_stream_idx, fallback);
+		m_last_video_ms = frame_ms;
+		if (frame_ms > target_ms && !at_duration) {
+			av_frame_move_ref(m_pending_frame, m_raw_frame);
+			m_pending_frame_ms = frame_ms;
+			m_has_pending_frame = true;
+			break;
 		}
-
-		av_packet_unref(m_packet);
-		if (m_has_pending_frame || decoded_frames >= 60) break;
+		av_frame_unref(m_due_frame);
+		av_frame_move_ref(m_due_frame, m_raw_frame);
+		due_ms = frame_ms;
 	}
 
-	if (have_due) {
-		QImage image;
-		if (scale_frame_to_image(m_due_frame, image, true)) {
-			m_current_image = image;
-			m_current_pos_ms = due_frame_ms;
-			have_frame = true;
+	if (m_due_frame->data[0]) {
+		if (scale_frame_to_image(m_due_frame, m_current_image, true)) {
+			m_current_pos_ms = std::max(m_current_pos_ms, due_ms);
 		}
 		av_frame_unref(m_due_frame);
 	}
-
-	// true while a buffered frame is still waiting for its clock; false only
-	// when the stream really ended and nothing is left to show.
-	return have_frame || m_has_pending_frame;
+	return !m_video_finished || m_has_pending_frame;
 }
 
 void NativeVideoPlayer::on_playback_timer_tick()
 {
 	if (!m_playing) return;
 
-	const qint64 now = QDateTime::currentMSecsSinceEpoch();
-	qint64 target_ms = m_play_start_ms + (now - m_play_start_epoch_ms);
-	if (m_duration_ms > 0) {
-		target_ms = std::min(target_ms, m_duration_ms);
-	}
+	const auto previous_pos = m_current_pos_ms;
+	qint64 target_ms = m_play_start_ms + m_play_clock.elapsed();
+	if (m_duration_ms > 0) target_ms = std::min(target_ms, m_duration_ms);
+	write_pending_audio();
+	const bool video_remaining = decode_next_frame(target_ms);
+	write_pending_audio();
 
-	if (!decode_next_frame(target_ms)) {
-		// End of clip reached
-		pause();
-		if (m_duration_ms > 0) {
-			m_current_pos_ms = m_duration_ms;
-		}
+	if (m_current_pos_ms != previous_pos) {
 		emit position_changed(m_current_pos_ms);
-		return;
+		emit frame_rendered(m_current_pos_ms);
+		update();
 	}
-
-	emit position_changed(m_current_pos_ms);
-	emit frame_rendered(m_current_pos_ms);
-	update();
-
-	// If the decoder cannot keep up (software 4K AV1 on a loaded machine),
-	// re-anchor the presentation clock so lag does not grow without bound.
-	if (target_ms - m_current_pos_ms > 250) {
-		m_play_start_ms = m_current_pos_ms;
-		m_play_start_epoch_ms = now;
+	const bool sink_playing = m_audio_sink && m_audio_sink->state() == QtAudio::ActiveState;
+	if (!video_remaining && m_audio_pending.isEmpty() && !sink_playing) {
+		pause();
+		if (m_duration_ms > 0) m_current_pos_ms = m_duration_ms;
+		emit position_changed(m_current_pos_ms);
 	}
 }
 
