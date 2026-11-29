@@ -68,6 +68,15 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   `QT_SCALE_FACTOR=1.25` i `1.5`. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI,
   gra i anti-cheat: **NOT TESTED** zgodnie z zakazem tej sesji.
 
+- 2026-11-29  C-06  [PR #118](https://github.com/9Erza/PlayTape/pull/118)  podpisane hooki OBS:
+  `scripts/obs-hooks.ps1` przypina SHA-256 oficjalnego archiwum OBS Studio 33.0.1 oraz sześciu
+  plików `graphics-hook*`, `get-graphics-offsets*`, `inject-helper*`. `package-portable.ps1`
+  pobiera archiwum do `.deps` (cache), weryfikuje ZIP i Authenticode „OBS Project”, podmienia
+  hooki w stagingu; `verify-package.ps1` sprawdza je w portable ZIP i po instalacji.
+  Test: `package-portable` + `build-installer` + `verify-package` **PASS** (ZIP 215,92 MB,
+  installer 150,66 MB, podpisy i hashe zgodne, cicha instalacja/deinstalacja PASS).
+  Test w CS2 w trybie zaufanym i Valorant/Vanguard: **NOT TESTED** (wymaga właściciela).
+
 - 2026-11-29  U-04  [PR #117](https://github.com/9Erza/PlayTape/pull/117)  weryfikacja crash handlerów:
   za flagą `PLAYTAPE_DEV_TOOLS` dodano `--playtape-test-crash`, które po 2,5 s wymusza
   `EXCEPTION_ACCESS_VIOLATION`. Test na buildzie dev: powstał log OBS
