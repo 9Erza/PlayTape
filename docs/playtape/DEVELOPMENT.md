@@ -146,14 +146,20 @@ Poniższą weryfikację instalacji uruchom na czystym koncie testowym lub w VM.
 
 ```powershell
 .\scripts\bump-version.ps1 -Version 0.20.0 -Suffix alpha.1
-cmake --preset windows-x64
-cmake --build --preset windows-x64 --parallel 8
-.\scripts\release.ps1 -Version 0.20.0-alpha.1 -DistDir dist/0.20.0-alpha.1
+cmake --preset windows-x64 -B build_alpha
+cmake --build build_alpha --config RelWithDebInfo --target obs-studio --parallel 8
+.\scripts\package-portable.ps1 -StageOnly -Version 0.20.0-alpha.1 -BuildDir build_alpha -OutDir dist/alpha
+.\scripts\build-installer.ps1 -Version 0.20.0-alpha.1 -StagingDir dist/alpha/staging -OutDir dist/alpha
+.\scripts\verify-package.ps1 -InstallerOnly -NoInstall -Version 0.20.0-alpha.1 -DistDir dist/alpha
+.\scripts\test-release-guards.ps1
+.\scripts\package-sources.ps1 -Version 0.20.0-alpha.1 -Commit HEAD
 ```
 
-Powyższe polecenia przygotowują wydanie lokalne. Staging może pobrać oficjalne
-komponenty OBS do pamięci podręcznej. Po odbiorze podpisanego instalatora
-`-SkipBuild -Publish` tworzy szkic GitHub Release dla istniejącego tagu.
+`-NoInstall` sprawdza staging, metadane, skróty i granice instalatora bez uruchamiania
+instalatora. Pełny odbiór (`-InstallerOnly` bez `-NoInstall`) wykonaj na czystym Windows 11 x64
+w VM lub na osobnym stanowisku. Nie uruchamiaj instalatora na profilu właściciela.
+`package-sources.ps1` tworzy archiwum odpowiadających źródeł i manifest; nie publikuje go.
+
 Dźwięki powiadomień można wygenerować ponownie: `python scripts/generate-sounds.py`.
 
 ## 5. Standardy Kodu i Narzędzia
