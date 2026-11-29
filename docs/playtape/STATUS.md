@@ -79,7 +79,7 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   na klatkę i bez wygładzania 4K przy każdym odmalowaniu; biblioteka wstrzymuje miniatury na czas
   otwartego odtwarzacza, a pasek klatek nie zajmuje wszystkich rdzeni. Kompilacja Windows PASS,
   `--studio-layout-only` 0 FAIL (100/125/150%), nowy test odtwarzacza 240 fps: pozycja 892 ms po
-  900 ms i 1500 ms po seeku, test tła okna Właściwości `#101016` PASS,
+  900 ms, 1500 ms po seeku i 2000 ms na końcu klipu, test tła okna Właściwości `#101016` PASS,
   `check-locale --strict` PASS. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI, gra,
   FPS i anti-cheat: **NOT TESTED** (CS2 uruchomione; nie uruchamiano PlayTape).
 

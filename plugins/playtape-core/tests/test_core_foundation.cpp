@@ -205,6 +205,17 @@ static void run_video_player_checks()
 	std::cout << "video player position after seek: " << player.position() << " ms" << std::endl;
 	PT_CHECK(player.position() >= 1350 && player.position() <= 1650);
 
+	// Play the last 200 ms: the buffered frame at the container duration must
+	// be consumed and the timer must stop at EOF, not spin forever.
+	player.seek(1800);
+	player.play();
+	QEventLoop end_loop;
+	QTimer::singleShot(600, &end_loop, &QEventLoop::quit);
+	end_loop.exec();
+	std::cout << "video player position after end: " << player.position() << " ms" << std::endl;
+	PT_CHECK(!player.is_playing());
+	PT_CHECK(player.position() >= 1900);
+
 	player.unload();
 	PT_CHECK(!player.has_video());
 }

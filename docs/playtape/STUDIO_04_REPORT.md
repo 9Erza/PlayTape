@@ -153,6 +153,7 @@ Weryfikacja po tych zmianach (bez uruchamiania PlayTape):
 | Test tła dialogu Właściwości (`QScrollArea` viewport) | `#101016`, PASS |
 | Test odtwarzacza 240 fps: pozycja po 900 ms | 892 ms, PASS (dopuszczalne 650-1300) |
 | Test odtwarzacza: seek na 1500 ms | 1500 ms, PASS |
+| Test odtwarzacza: koniec klipu po 1800 ms | pozycja 2000 ms, timer zatrzymany, PASS |
 | `--ui-tour`, zrzuty, fizyczne DPI, gra, FPS, anti-cheat | **NOT TESTED** |
 
 Nadal obowiązuje warunek z sekcji 5: tour i merge dopiero po zamknięciu CS2 i potwierdzeniu
