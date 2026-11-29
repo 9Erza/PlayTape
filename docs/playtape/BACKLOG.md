@@ -920,6 +920,14 @@ P1 · start Windows, Classic i zasobnik
 - **NOT TESTED:** rzeczywisty start, brak okna OBS i ścieżka Classic (zakaz uruchamiania).
 - **Następny krok:** WIN-03c — PlayTape-owned host window dla normalnego startu.
 
+### BRAND-02 · Komunikat awarii bez marki OBS
+`P2` · `S` · zależności: BRAND-01
+- Dialog wymuszonej awarii na Windows nadal mówił „OBS has crashed!” i pokazywał nazwę OBS
+  w tytule, mimo że produktem jest PlayTape.
+- **Zrobione (PR #128):** treść i tytuł `MessageBoxA` mówią „PlayTape has stopped unexpectedly”;
+  ścieżka techniczna logu i atrybucja OBS pozostają bez zmian.
+- **NOT TESTED:** rzeczywiste okno awarii (zakaz uruchamiania); kompilacja frontendu PASS.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
