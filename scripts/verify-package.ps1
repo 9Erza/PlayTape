@@ -9,12 +9,16 @@
     Directory containing distribution artifacts (default: dist).
 .PARAMETER InstallerOnly
     Verify the installed distribution without requiring a developer portable ZIP.
+.PARAMETER NoInstall
+    Static verification of the installer and staging tree without running the installer
+    (safe on a developer machine; the full installer test still requires a clean Windows VM).
 #>
 [CmdletBinding()]
 param(
     [string]$Version = "0.19.0-m12",
     [string]$DistDir = "dist",
-    [switch]$InstallerOnly
+    [switch]$InstallerOnly,
+    [switch]$NoInstall
 )
 
 Set-StrictMode -Version Latest
@@ -92,6 +96,61 @@ Write-Host "SHA-256 Manifest generated at: $shaManifestPath" -ForegroundColor Gr
 if (-not $InstallerOnly) { Write-Host "  $($zipItem.Name): $zipHash" }
 Write-Host "  $($instItem.Name): $instHash"
 
+$instInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($installerPath)
+if (([string]$instInfo.ProductName).Trim() -ne "PlayTape" -or
+    ([string]$instInfo.ProductVersion).Trim() -ne $Version) {
+    throw "Unexpected installer metadata: $($instInfo.ProductName) $($instInfo.ProductVersion)"
+}
+Write-Host "[PASS] Installer metadata: PlayTape $($instInfo.ProductVersion)" -ForegroundColor Green
+
+if ($NoInstall) {
+    Write-Host "`n--- Static staging and installer verification (no install) ---" -ForegroundColor Cyan
+    $stage = Join-Path $distPath "staging"
+    if (-not (Test-Path -LiteralPath (Join-Path $stage "bin\64bit\PlayTape.exe"))) {
+        throw "Static verification needs the installer staging tree at $stage."
+    }
+    $stageExe = Join-Path $stage "bin\64bit\PlayTape.exe"
+    $stageInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($stageExe)
+    if (([string]$stageInfo.ProductName).Trim() -ne "PlayTape" -or
+        ([string]$stageInfo.ProductVersion).Trim() -ne $Version) {
+        throw "Unexpected staged PlayTape.exe metadata: $($stageInfo.ProductName) $($stageInfo.ProductVersion)"
+    }
+    foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
+                            "bin\64bit\tls\qschannelbackend.dll",
+                            "core\playtape-core\playtape-core.dll",
+                            "core\win-capture\win-capture.dll",
+                            "LICENSE", "AUTHORS")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $stage $required))) {
+            throw "Staging is missing a required file: $required"
+        }
+    }
+    foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
+        if (Test-Path -LiteralPath (Join-Path $stage $developerItem)) {
+            throw "Staging contains a portable item: $developerItem"
+        }
+    }
+    $hookRoot = Join-Path $stage "core\win-capture\data"
+    foreach ($hook in $ObsHooks.Files) {
+        Assert-ObsHookFile -Path (Join-Path $hookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
+    }
+    $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
+        $_.Name -in @("obs64.exe", "obs32.exe") -or
+        $_.Extension -in @(".pdb", ".log", ".dmp") -or
+        $_.Name -like "test-*.exe" -or $_.Name -like "*-test.exe"
+    })
+    if ($forbidden.Count -gt 0) {
+        throw "Staging contains forbidden files: $($forbidden.FullName -join ', ')"
+    }
+    $iss = Get-Content -LiteralPath (Join-Path $repoRoot "installer\playtape_setup.iss") -Raw
+    if ($iss -notmatch 'Filename: "\{app\}\\bin\\64bit\\\{#MyAppExeName\}"' -or
+        $iss -notmatch 'WorkingDir: "\{app\}\\bin\\64bit"') {
+        throw "The installer shortcuts must launch bin\64bit\PlayTape.exe from its working directory."
+    }
+    Write-Host "[PASS] Staging contents, hooks, licenses and shortcut paths verified (no install)" -ForegroundColor Green
+    Write-Host "`n=== Static distribution verification PASSED (installer was not run) ===" -ForegroundColor Green
+    exit 0
+}
+
 # 3. Test Portable ZIP extraction and structure (developer packages)
 if (-not $InstallerOnly) {
     Write-Host "`n--- Testing Portable ZIP Archive ---" -ForegroundColor Cyan
@@ -160,6 +219,18 @@ if (-not $InstallerOnly) {
             throw "Found test executables in portable package: $($testBins.Name -join ', ')"
         }
         Write-Host "[PASS] Zero *-test.exe binaries in portable package" -ForegroundColor Green
+
+        $portableObsLaunchers = @(Get-ChildItem -Path $testPortable -Recurse -File |
+            Where-Object { $_.Name -in @("obs64.exe", "obs32.exe") })
+        if ($portableObsLaunchers.Count -gt 0) {
+            throw "Found OBS launchers in portable package: $($portableObsLaunchers.FullName -join ', ')"
+        }
+        $portablePrivateFiles = @(Get-ChildItem -Path $testPortable -Recurse -File |
+            Where-Object { $_.Extension -in @(".log", ".dmp") })
+        if ($portablePrivateFiles.Count -gt 0) {
+            throw "Found private log/dump files in portable package: $($portablePrivateFiles.Name -join ', ')"
+        }
+        Write-Host "[PASS] No OBS launchers or private logs in portable package" -ForegroundColor Green
 
         # Check license files
         $pLic = Join-Path $testPortable "LICENSE"
@@ -240,6 +311,18 @@ try {
         throw "Found test executables in installed files: $($instTestBins.Name -join ', ')"
     }
     Write-Host "[PASS] Zero *-test.exe binaries in installed files" -ForegroundColor Green
+
+    $instObsLaunchers = @(Get-ChildItem -Path $testInstall -Recurse -File |
+        Where-Object { $_.Name -in @("obs64.exe", "obs32.exe") })
+    if ($instObsLaunchers.Count -gt 0) {
+        throw "Found OBS launchers in installed files: $($instObsLaunchers.FullName -join ', ')"
+    }
+    $instPrivateFiles = @(Get-ChildItem -Path $testInstall -Recurse -File |
+        Where-Object { $_.Extension -in @(".log", ".dmp") })
+    if ($instPrivateFiles.Count -gt 0) {
+        throw "Found private log/dump files in installed files: $($instPrivateFiles.Name -join ', ')"
+    }
+    Write-Host "[PASS] No OBS launchers or private logs in installed files" -ForegroundColor Green
 
     # Test silent uninstallation
     Write-Host "Running silent uninstallation via unins000.exe..."

@@ -74,6 +74,16 @@ foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
         throw "Installed package staging contains a portable item: $developerItem"
     }
 }
+$privateFiles = @(Get-ChildItem -LiteralPath $absStaging -Recurse -File |
+    Where-Object { $_.Extension -in @(".log", ".dmp") })
+if ($privateFiles.Count -gt 0) {
+    throw "Installed package staging contains private files: $($privateFiles.Name -join ', ')"
+}
+$obsLaunchers = @(Get-ChildItem -LiteralPath $absStaging -Recurse -File |
+    Where-Object { $_.Name -in @("obs64.exe", "obs32.exe") })
+if ($obsLaunchers.Count -gt 0) {
+    throw "Installed package staging contains an OBS launcher: $($obsLaunchers.FullName -join ', ')"
+}
 
 # 3. Compile Inno Setup Script
 $issScript = Join-Path $repoRoot "installer\playtape_setup.iss"

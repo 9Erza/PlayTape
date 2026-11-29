@@ -46,9 +46,11 @@ $portableDir = Join-Path $distPath "portable\PlayTape"
 # 1. Clean staging directory
 if (Test-Path $stagingDir) {
     $target = Get-Item -LiteralPath $stagingDir -Force
+    # A stale staging tree may contain a developer config from an older run; it
+    # is still safe to remove because it is exactly <dist>/staging and not a
+    # reparse point. The final package is checked for developer files later.
     if ($target.Parent.FullName -ne (Resolve-Path -LiteralPath $distPath).Path -or
-        ($target.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-        (Test-Path -LiteralPath (Join-Path $stagingDir "config"))) {
+        ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "Unsafe staging directory: $stagingDir"
     }
     Remove-Item -LiteralPath $target.FullName -Recurse -Force
@@ -63,7 +65,9 @@ New-Item -ItemType Directory -Force -Path $destBin | Out-Null
 
 $binSource = Join-Path $rundir "bin\64bit"
 Get-ChildItem -Path $binSource -File | Where-Object {
-    $_.Extension -ne ".pdb" -and
+    $_.Extension -notin @(".pdb", ".log", ".dmp") -and
+    $_.Name -ne "obs64.exe" -and
+    $_.Name -ne "obs32.exe" -and
     $_.Name -notlike "test-*.exe" -and
     $_.Name -notlike "*-test.exe"
 } | ForEach-Object {
