@@ -832,6 +832,10 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 P1 · odtwarzacz i edytor
 - Zegar monotoniczny, wyczyszczenie audio po przewinięciu, zachowanie danych przy częściowym zapisie i opróżnienie dekodera przy końcu pliku.
 - Akceptacja obejmuje klipy syntetyczne AV przy 30, 60, 120 i 240 fps oraz odbiór rzeczywistego odtwarzania w PlayTape.
+- **Dopisane w audycie:** `m_audio_pending_start_ms` blokuje odtwarzanie audio przed jego PTS (np. ścieżka
+  startująca 600 ms po obrazie), kolejka PCM jest twardo ograniczona także w pętli demuksera,
+  a testy pokrywają dwa kolejne seeki, pauzę/wznowienie i ponowne `load()` tego samego pliku.
+  `--video-player-only` PASS; rzeczywiste wyjście audio Windows nadal **NOT TESTED**.
 
 ### STUDIO-04 · Czytelne Studio bez źródeł
 `P2` · `S` · zależności: STUDIO-03
