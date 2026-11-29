@@ -520,9 +520,13 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
 
 ### B-01 · Wariant „slim” (B-1)
 `P2` · `M` · zależności: **DEC-3**
-- Preset CMake `windows-x64-slim`: `ENABLE_BROWSER=OFF`, `ENABLE_WEBSOCKET=OFF`, bez integracji
-  Twitch/YouTube/Restream, VLC, DeckLink, AJA, NDI. Skrypt pakujący z parametrem `-Variant slim`.
-  Zmierzyć (właściciel): rozmiar paczki, RAM w idle, czas startu — tabela do `STATUS.md`.
+- Preset CMake `windows-x64-slim`: **CEF zostaje (DEC-3)**, bez opcjonalnych integracji broadcast
+  (AJA, DeckLink), VLC, WebSocket/WebRTC, jeśli właściciel je zaakceptuje. Skrypt pakujący z
+  parametrem `-Variant slim`; nie zmieniać domyślnej paczki bez decyzji.
+  Zmierzyć (właściciel): rozmiar, RAM w idle, czas startu — tabela do `STATUS.md`.
+- **Inwentaryzacja 2026-11-29:** [`B01_SLIM_INVENTORY.md`](B01_SLIM_INVENTORY.md) — staging 511,3 MB,
+  CEF 359 MB (70%), realny zysk bez CEF ok. 20–30 MB; `obs64.exe` i `obs-qsv-test.exe` do higieny.
+  To nie jest decyzja o usunięciu komponentów.
 
 ### P-02 · Zero wybudzeń w zasobniku (P-2)
 `P3` · `S` · zależności: C-04
