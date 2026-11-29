@@ -69,6 +69,14 @@ $stagedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($stagedExe
 if ($Version -ne $stagedVersion) {
     throw "Expected PlayTape $Version in staging, found $stagedVersion. Rebuild PlayTape and refresh staging."
 }
+foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
+                        "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
+                        "core\playtape-core\playtape-core.dll",
+                        "core\win-capture\win-capture.dll")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $absStaging $required))) {
+        throw "Installed package staging is missing a required file: $required"
+    }
+}
 foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
     if (Test-Path -LiteralPath (Join-Path $absStaging $developerItem)) {
         throw "Installed package staging contains a portable item: $developerItem"

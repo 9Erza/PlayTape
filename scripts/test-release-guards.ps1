@@ -33,7 +33,15 @@ $passed = 0
 function New-Staging([string]$Name, [bool]$WithConfig, [bool]$WithPortableMarker, [bool]$WithObsLauncher, [bool]$WithLog) {
     $staging = Join-Path $tempRoot $Name
     New-Item -ItemType Directory -Force -Path (Join-Path $staging "bin\64bit") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\playtape-core") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $staging "core\win-capture") | Out-Null
     Copy-Item -LiteralPath $exe -Destination (Join-Path $staging "bin\64bit\PlayTape.exe")
+    foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
+                            "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
+                            "core\playtape-core\playtape-core.dll",
+                            "core\win-capture\win-capture.dll")) {
+        Set-Content -LiteralPath (Join-Path $staging $required) -Value "guard fixture" -Encoding ASCII
+    }
     if ($WithConfig) {
         New-Item -ItemType Directory -Force -Path (Join-Path $staging "config") | Out-Null
     }
@@ -79,6 +87,12 @@ try {
     New-Item -ItemType Directory -Force -Path $empty | Out-Null
     Expect-Failure "missing staged PlayTape.exe" {
         & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $empty -OutDir $out
+    }
+
+    $noGraphics = New-Staging "missing-graphics" $false $false $false $false
+    Remove-Item -LiteralPath (Join-Path $noGraphics "bin\64bit\libobs-d3d11.dll") -Force
+    Expect-Failure "missing OBS graphics module" {
+        & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $noGraphics -OutDir $out
     }
 
     $dev = New-Staging "dev-config" $true $false $false $false

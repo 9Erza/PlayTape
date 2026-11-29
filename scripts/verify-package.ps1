@@ -116,6 +116,7 @@ if ($NoInstall) {
         throw "Unexpected staged PlayTape.exe metadata: $($stageInfo.ProductName) $($stageInfo.ProductVersion)"
     }
     foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
+                            "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
                             "bin\64bit\Qt6Multimedia.dll", "bin\64bit\Qt6MultimediaWidgets.dll",
                             "bin\64bit\tls\qschannelbackend.dll",
                             "core\playtape-core\playtape-core.dll",
@@ -193,6 +194,13 @@ if (-not $InstallerOnly) {
             throw "Bundled ffmpeg.exe or ffprobe.exe is missing from portable bin\64bit!"
         }
         Write-Host "[PASS] Bundled ffmpeg.exe and ffprobe.exe present" -ForegroundColor Green
+
+        foreach ($obsModule in @("libobs-d3d11.dll", "libobs-winrt.dll")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $testPortable "bin\64bit\$obsModule"))) {
+                throw "Portable package is missing the OBS graphics/capture module $obsModule."
+            }
+        }
+        Write-Host "[PASS] OBS graphics and WinRT modules present" -ForegroundColor Green
 
         # Check core plugins
         $pCoreDll = Join-Path $testPortable "core\playtape-core\playtape-core.dll"
@@ -292,6 +300,11 @@ try {
     }
     if (-not (Test-Path $instFFmpeg) -or -not (Test-Path $instFFprobe)) {
         throw "The installed package must contain ffmpeg.exe and ffprobe.exe."
+    }
+    foreach ($obsModule in @("libobs-d3d11.dll", "libobs-winrt.dll")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $testInstall "bin\64bit\$obsModule"))) {
+            throw "The installed package is missing the OBS graphics/capture module $obsModule."
+        }
     }
     if (-not (Test-Path -LiteralPath (Join-Path $testInstall "bin\64bit\tls\qschannelbackend.dll"))) {
         throw "The installed package is missing the Qt TLS backend."
