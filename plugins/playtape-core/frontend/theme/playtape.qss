@@ -654,6 +654,13 @@ QCheckBox::indicator:hover {
 QCheckBox::indicator:checked {
     background-color: @accent@;
     border-color: @accent@;
+    image: url(:/playtape/theme/checkmark.svg);
+}
+
+QCheckBox::indicator:checked:disabled {
+    background-color: @stroke@;
+    border-color: @stroke@;
+    image: url(:/playtape/theme/checkmark.svg);
 }
 
 /* -------------------------------------------------------------------------

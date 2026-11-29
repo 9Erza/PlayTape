@@ -268,6 +268,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | ✅ | P-03 | Skrypt pomiaru startu i RAM w idle `scripts/measure-idle.ps1` (PR #50; pierwszy pomiar w STATUS) | P2 | S | T-06 |
 | ✅ | UX-16 | Zawężone style kontenerów (edytor, O programie, usuwanie klipu, Studio, karta ostatniego klipu) — koniec ramek wokół etykiet (PR #38) | P2 | S | UX-10 |
 | ✅ | UX-16b | Karty wskazówek i banner przechwytywania w widoku Gier bez ramek wokół etykiet (PR #55) | P2 | S | UX-16 |
+| 🧪 | UI-01 | Checkmarka w checkboxach ciemnego motywu i źródłowych dialogów ([PR #122](https://github.com/9Erza/PlayTape/pull/122)); odbiór wizualny **NOT TESTED** | P2 | S | UX-10, UX-14e |
 
 ## M11 — Premium (później)
 
