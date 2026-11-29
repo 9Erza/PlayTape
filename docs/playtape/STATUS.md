@@ -60,6 +60,15 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  PERF-01a  [PR #132](https://github.com/9Erza/PlayTape/pull/132)  seek w odtwarzaczu
+  działa na wątku roboczym: UI nie zamarza podczas przewijania 4K AV1. Benchmark: 4K AV1 seek
+  905 ms (bez zmian), maksymalna przerwa pętli UI podczas seeku **6 ms** (wcześniej cały seek
+  blokował UI ~0,9 s); 1080p H.264/AV1 i 4K H.264 też 6 ms. Nowy seek anuluje poprzedni
+  (generacja), a `unload()` czeka na wątek przed zwolnieniem FFmpeg. Odtwarzanie 4K AV1 nadal
+  ma max UI gap 72 ms (PERF-01b). `--video-player-only`, pełny `test-playtape-core`
+  i `--studio-layout-only` 100%/125% PASS. Rzeczywiste suwaki, audio i 4K AV1 w aplikacji:
+  **NOT TESTED** (zakaz uruchamiania PlayTape).
+
 - 2026-11-29  B-01 (inwentaryzacja)  [PR #123](https://github.com/9Erza/PlayTape/pull/123)  świeży
   staging: **511,3 MB**, w tym `core/obs-browser` **359 MB** (70%). Bez CEF realny zysk to ok.
   20–30 MB; `obs64.exe` (9,9 MB) i `obs-qsv-test.exe` (0,8 MB) wymagają higieny paczki.

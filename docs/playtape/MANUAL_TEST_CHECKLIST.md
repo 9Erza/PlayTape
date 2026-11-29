@@ -48,6 +48,7 @@
 | **Przyciski scen w małym oknie** | STUDIO-02 | W Studio ustaw 1280×720, następnie sprawdź skalowanie Windows 125%. Tabem przejdź z listy scen do plusa i menu. Otwórz je Spacją i zamknij Esc. Otwórz menu także prawym przyciskiem na liście | Ikony mieszczą się, fokus jest widoczny, oba wejścia pokazują te same opcje. Usuń scenę jest nieaktywne przy jednej scenie. |
 | **Stan źródła w Studio** | STUDIO-03 | W Studio zaznacz źródło o długiej nazwie, ukryj je i zablokuj. Powtórz dla 1280×720, fizycznego DPI 125% i obu języków | Typ, widoczność i blokada są w całości czytelne. Właściwości, filtry i narzędzia transformacji mieszczą się w karcie. |
 | **FPS / frametime** | P-01 | Metoda z `M5B_REAL_WORLD_STABILITY.md`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
+| **Przewijanie 4K** | PERF-01a | Otwórz klip 4K AV1 i 4K H.264 w edytorze; przeciągaj suwak, używaj J/K/L i skoków do IN/OUT | UI nie zamarza podczas seeku; klatka AV1 dochodzi w ~1 s, H.264 szybciej; dźwięk wznawia się od nowej pozycji, bez resztek poprzedniej |
 | **Wariant slim** | B-01 | Porównaj paczkę pełną i slim | Rozmiar paczki, RAM w idle, czas startu → `STATUS.md` |
 
 ## C. Przed wydaniem publicznym (M10)
