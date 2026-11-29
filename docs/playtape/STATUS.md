@@ -83,6 +83,14 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  REL-12  [PR #145](https://github.com/9Erza/PlayTape/pull/145)  instalator i deinstalator
+  nie dotykają katalogów Steam/CS2 ani plików GSI; usunięty cały blok `[Code]` i parametr
+  `KEEPPLAYTAPEGSI`. Smart Clips nie instaluje już cfg CS2 automatycznie przy starcie, wykryciu gry
+  ani wyłączeniu opcji; użytkownik ma jawny przycisk „Instaluj/Usuń cfg CS2 GSI” z potwierdzeniem
+  i komunikatami. Istniejące pliki GSI pozostają nietknięte, dopóki użytkownik sam ich nie usunie.
+  Testy: fixture GSI w katalogu tymczasowym, pełny `test-playtape-core`, kompilacja instalatora,
+  locale OK. Instalacja/deinstalacja na czystym Windows, współistnienie z OBS i anti-cheat: **NOT TESTED**.
+
 - 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
   Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki
   i strony ustawień, edytor z badge „AV1 · sprzętowo”, okna Właściwości/Filtry, kreator i dialogi.
