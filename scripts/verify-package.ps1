@@ -148,6 +148,12 @@ try {
     }
     Write-Host "[PASS] Zero .pdb debug symbols present in package" -ForegroundColor Green
 
+    $testBins = @(Get-ChildItem -Path $testPortable -Recurse -File -Filter "*-test.exe")
+    if ($testBins.Count -gt 0) {
+        throw "Found test executables in portable package: $($testBins.Name -join ', ')"
+    }
+    Write-Host "[PASS] Zero *-test.exe binaries in portable package" -ForegroundColor Green
+
     # Check license files
     $pLic = Join-Path $testPortable "LICENSE"
     if (-not (Test-Path $pLic)) {
@@ -210,6 +216,12 @@ try {
         throw "Found $($instPdbs.Count) .pdb files in installed directory!"
     }
     Write-Host "[PASS] Zero .pdb debug symbols in installed files" -ForegroundColor Green
+
+    $instTestBins = @(Get-ChildItem -Path $testInstall -Recurse -File -Filter "*-test.exe")
+    if ($instTestBins.Count -gt 0) {
+        throw "Found test executables in installed files: $($instTestBins.Name -join ', ')"
+    }
+    Write-Host "[PASS] Zero *-test.exe binaries in installed files" -ForegroundColor Green
 
     # Test silent uninstallation
     Write-Host "Running silent uninstallation via unins000.exe..."
