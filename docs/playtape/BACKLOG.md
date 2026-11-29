@@ -947,6 +947,19 @@ P1 · start Windows, Classic i zasobnik
 - **NOT TESTED:** rzeczywista awaria wtyczki i okno komunikatu (zakaz uruchamiania); kompilacja
   frontendu PASS.
 
+### WIN-04  PlayTape-owned okno Właściwości źródła
+`P1` · `M` · zależności: WIN-03c, UX-14e
+- `obs_frontend_open_source_properties` w Studio otwierało dialog OBS (`OBSBasicProperties`)
+  z nazwą i wyglądem OBS, mimo że produktem jest PlayTape.
+- **Zrobione (PR #130):** `SourcePropertiesDialog` w pluginie: motyw PlayTape, tytuł z nazwą
+  źródła, Domyślne/OK/Anuluj oraz `OBSPropertiesView`, więc kontrolki i zachowanie wtyczek źródeł
+  działają jak dotąd. Anulowanie przywraca poprzednie ustawienia; źródła z
+  `OBS_PROPERTIES_DEFER_UPDATE` są obsłużone tak jak w OBS.
+- **Testy:** motyw PlayTape dla nowych nazw obiektów i konstrukcja dialogu bez źródła
+  w `--studio-layout-only` (także 125%).
+- **NOT TESTED:** rzeczywisty dialog na prawdziwym źródle i ustawienia wtyczek (zakaz uruchamiania).
+- **Następny krok:** WIN-05 - okno filtrów źródła zamiast `OBSBasicFilters`.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
