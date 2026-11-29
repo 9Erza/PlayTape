@@ -2,27 +2,24 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** `d72b094ca` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12 + REL-13)
-**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **148,65 MB**, SHA-256 `1f8df189894375b5b27435a63699fa7f756cb4a6733776e96e583efed0be7164`
-**Źródła:** `dist/alpha-sources-complete/PlayTape-0.20.0-alpha.1-sources.zip` (commit `d72b094ca` ze źródłami przypiętych submodułów), SHA-256 `79bfa6ac234c47ed19ac5b1f12f8d57c26de5bca5096266899ca861c2347f0ad`
-**Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
-[OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
+**Kandydat zainstalowany do odbioru:** REL-16, pakiet `dist/alpha-rel16-audit`.
+**SHA-256 instalatora QA:** `a4332980c5d385165cee996bc450fe1eb57a861373904a90a8b4ac7197af0ce3`.
+Pakiet zainstalowano na bieżącym koncie. Skrót menu Start, EXE, biblioteka
+PlayTape i moduły wykrywania enkoderów zgadzają się ze stagingiem.
+[Dowody i wcześniejsze kandydaty](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
 
-**Częściowy odbiór fizyczny:** instalacja cicha, deinstalacja i upgrade
-`0.19.0-m12` → `0.20.0-alpha.1` przeszły na Windows 11 Pro. Zweryfikowano
-skrót menu Start oraz UI w PL i EN z rzeczywiście zainstalowanego EXE
-i tymczasowej konfiguracji aplikacji na bieżącym koncie. Standardowy
-pierwszy start pozostaje do weryfikacji. [Dowody i scenariusze](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
+[Plan wydania i krótki odbiór właściciela](INITIAL_RELEASE_PLAN.md)
 
 ## 1. Co jest w paczce
 
-Staging instalatora (dla tego kandydata `dist/alpha-candidate/staging`) zawiera wyłącznie pliki
+Staging instalatora zawiera wyłącznie pliki
 potrzebne do uruchomienia PlayTape:
 
 - `bin/64bit/PlayTape.exe` - aplikacja (pełna wersja `0.20.0-alpha.1`),
 - silnik OBS/libobs, `obs.dll`, `obs-frontend-api.dll`, moduły `core/*` i wymagane DLL,
 - `bin/64bit/libobs-d3d11.dll`, `libobs-winrt.dll`, `libobs-opengl.dll` (grafika i przechwytywanie),
 - `bin/64bit/ffmpeg.exe` i `bin/64bit/ffprobe.exe`,
+- próbniki `obs-amf-test.exe`, `obs-nvenc-test.exe` i `obs-qsv-test.exe` w `bin/64bit`,
 - Qt 6 Core/Gui/Widgets/Multimedia/MultimediaWidgets/Network/Svg/Xml,
 - `bin/64bit/tls/qschannelbackend.dll` (HTTPS),
 - podpisane hooki OBS 33.0.1 w `core/win-capture/data`,
@@ -30,7 +27,7 @@ potrzebne do uruchomienia PlayTape:
 - `licenses/obs-deps/`, `licenses/qt6/`, `licenses/cef/` (teksty licencji zależności).
 
 **Nie może zawierać:** `obs64.exe`/`obs32.exe` (launcher OBS), `config/`, `portable_mode.txt`,
-`PlayTape.bat`, `*.pdb`, `*-test.exe`, logów ani zrzutów. Guardy są w
+`PlayTape.bat`, `*.pdb`, testów jednostkowych, logów ani zrzutów. Guardy są w
 `scripts/package-portable.ps1`, `scripts/build-installer.ps1` i `scripts/verify-package.ps1`.
 
 ## 2. Wykaz licencji
@@ -119,32 +116,15 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algori
 - Alpha nie obiecuje zgodności z anti-cheatem ani pełnej macierzy gier; CS2 nie jest częścią
   testu odbioru.
 
-## 7. Bramki i blokady
+## 7. Stan bramek
 
-| Obszar | Stan | Następne działanie |
+| Obszar | Potwierdzone | Otwarte |
 |---|---|---|
-| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na fizycznym Windows 11 x64 |
-| REL-10 kreator/folder | kod + testy lokalne **PASS** | standardowy start i kreator PL/EN na fizycznym Windowsie, Unicode, ponowny start |
-| REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
-| REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS na fizycznym stanowisku testowym |
-| REL-13 aktualizacje alpha | kod + testy logiczne **PASS** (wersja testowa nie twierdzi już „masz najnowszą”) | komunikat na zainstalowanym kandydacie na fizycznym stanowisku testowym |
-| REL-01 źródła | archiwum + manifest + SHA-256 z commita `d72b094ca` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
-| REL-02 podpis | instrukcja przygotowana | certyfikat/tożsamość wydawcy |
-| REL-13 publikacja | notatki PL/EN i checklista odbioru przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |
+| Instalator | REL-16 zainstalowany, zweryfikowane pliki, skrót i detekcja enkoderów | Końcowy podpisany pakiet z zatwierdzonego commita |
+| Kreator | Izolowany tour PL, AMD AMF AV1 i Lekka 720p30 | Zapis ustawień i ponowne uruchomienie w zwykłej sesji |
+| Nagranie i eksport | Syntetyczne nagranie i powtórka AV1 na RX 9070 XT, oba presety MP4 w teście edytora | Skrót w grze innej niż CS2, eksport i odtwarzanie z zainstalowanej aplikacji |
+| Źródła | Skrypt tworzy archiwum z przypiętymi submodułami | Źródła gotowych zależności, decyzja o hoście i weryfikacja pobrania |
+| Podpis i publikacja | Notatki PL/EN i lokalne sumy QA | Certyfikat/tożsamość, podpis, tag i publiczne pobranie |
 
-**Checklista odbioru:** [ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md) -
-środowisko, kroki, dowody i arkusz wyników dla czystego Windows 11 x64.
-
-**Znalezione i naprawione w trakcie odbioru:** świeży build nie zawierał `Qt6Multimedia.dll`
-wymaganego przez `playtape-core.dll` (CMake kopiuje teraz Qt Multimedia/MultimediaWidgets,
-a weryfikator tego pilnuje); staging nie zawierał tekstów licencji zależności (teraz
-`THIRD_PARTY_NOTICES.md` + `licenses/obs-deps`, `licenses/qt6`, `licenses/cef`, sprawdzane
-przez `verify-package.ps1`); build wykonany tylko celem `obs-studio` nie zawierał
-`libobs-d3d11.dll`/`libobs-winrt.dll`, więc aplikacja nie inicjowała grafiki. Pełny build
-uzupełnił moduły, a `build-installer.ps1` i `verify-package.ps1` teraz wymagają ich w paczce;
-`test-release-guards.ps1` ma na to osobny przypadek (9/9 PASS).
-
-**GO/NO-GO:** **NO-GO na publikację** z powodu niepełnego odbioru na fizycznym Windowsie, braku
-podpisu i brak publicznego dostępu do odpowiadających źródeł. Sam kandydat jest **gotowy do
-odbioru** (build, staging, instalator, źródła i materiały). Publiczny tag/release wymaga
-decyzji właściciela; po wykonaniu checklisty i zamknięciu REL-01/REL-02 można wydać decyzję GO.
+**Publikacja wstrzymana** do końcowego odbioru, decyzji źródłowej i podpisu.
+[Pełna checklista](release/ALPHA_ACCEPTANCE_CHECKLIST.md)

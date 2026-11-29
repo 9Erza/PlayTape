@@ -10,6 +10,12 @@
 
 ## W skrócie (stan na 2026-11-29)
 
+**2026-11-29 · REL-17.** README i notatki PL/EN opisują pierwszą alfę, a
+[plan wydania](INITIAL_RELEASE_PLAN.md) zawiera scenariusz odbioru na
+komputerze właściciela. Przygotowanie lokalnego wydania weryfikuje staging bez
+zmiany istniejącej instalacji. Skrypt publikacji wymaga archiwum źródeł z
+manifestem, zgodnego z kandydatem i tagiem. Publikacja pozostaje wstrzymana.
+
 **2026-11-29 · REL-16.** Filtr dystrybucji pomijał próbniki AMD i NVIDIA.
 Pakiet sprawdza komplet trzech próbników, a kreator zapisuje wybrany
 sprzętowy kodek i rekomenduje AV1 → HEVC → H.264. Lekka ogranicza wysokość

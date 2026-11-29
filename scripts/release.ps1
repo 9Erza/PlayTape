@@ -20,6 +20,7 @@ param(
     [string]$Version,
 
     [string]$DistDir = "dist",
+    [string]$BuildDir = "build_x64",
     [string]$NotesFile = "",
     [switch]$SkipBuild,
     [switch]$Publish,
@@ -52,11 +53,11 @@ New-Item -ItemType Directory -Force -Path $distPath | Out-Null
 
 # 2. Build and verify packages (unless the caller already did it).
 if (-not $SkipBuild) {
-    & (Join-Path $PSScriptRoot "package-portable.ps1") -StageOnly -Version $Version -OutDir $DistDir
+    & (Join-Path $PSScriptRoot "package-portable.ps1") -StageOnly -Version $Version -BuildDir $BuildDir -OutDir $DistDir
     if ($LASTEXITCODE -ne 0) { throw "Installer staging failed." }
     & (Join-Path $PSScriptRoot "build-installer.ps1") -Version $Version -OutDir $DistDir
     if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
-    & (Join-Path $PSScriptRoot "verify-package.ps1") -InstallerOnly -Version $Version -DistDir $DistDir
+    & (Join-Path $PSScriptRoot "verify-package.ps1") -InstallerOnly -NoInstall -Version $Version -DistDir $DistDir
     if ($LASTEXITCODE -ne 0) { throw "Installer verification failed." }
 }
 
@@ -72,8 +73,29 @@ if (([string]$setupInfo.ProductName).Trim() -ne "PlayTape" -or
 
 # 3. SHA-256 checksums for this release.
 $checksumsPath = Join-Path $distPath "SHA256SUMS-$Version.txt"
-$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $setupPath).Hash.ToLowerInvariant()
-"$hash  $(Split-Path -Leaf $setupPath)" | Set-Content -LiteralPath $checksumsPath -Encoding ASCII
+$sourceArchive = Join-Path $distPath "PlayTape-$Version-sources.zip"
+$sourceManifest = Join-Path $distPath "PlayTape-$Version-SOURCE_MANIFEST.md"
+$hasArchive = Test-Path -LiteralPath $sourceArchive -PathType Leaf
+$hasManifest = Test-Path -LiteralPath $sourceManifest -PathType Leaf
+if ($hasArchive -ne $hasManifest -or ($Publish -and -not $hasArchive)) {
+    throw "Corresponding source archive and manifest must be present together. Run package-sources.ps1 for this candidate."
+}
+$files = @($setupPath)
+if ($hasArchive) {
+    $archiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceArchive).Hash.ToLowerInvariant()
+    $manifest = Get-Content -LiteralPath $sourceManifest -Raw
+    $candidate = (git rev-parse --verify HEAD).Trim()
+    $manifestCommit = [regex]::Match($manifest, '(?m)^- PlayTape commit: .([0-9a-f]{40}).').Groups[1].Value
+    $manifestHash = [regex]::Match($manifest, '(?m)^- SHA-256: .([0-9a-f]{64}).').Groups[1].Value
+    if ($manifestCommit -ne $candidate -or $manifestHash -ne $archiveHash) {
+        throw "Source manifest does not match the candidate commit or archive hash."
+    }
+    $files += $sourceArchive, $sourceManifest
+}
+$files | ForEach-Object {
+    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLowerInvariant()
+    "$hash  $(Split-Path -Leaf $_)"
+} | Set-Content -LiteralPath $checksumsPath -Encoding ASCII
 Write-Host "Checksums: $checksumsPath" -ForegroundColor Green
 
 # 4. Release notes: explicit file or the newest STATUS.md journal entry.
@@ -122,9 +144,13 @@ if (-not $gh) {
     throw "GitHub CLI (gh) is required for -Publish."
 }
 
+$tagCommit = git rev-parse --verify "refs/tags/v$Version^{commit}" 2>$null
+if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $manifestCommit) {
+    throw "The local release tag must point to the commit recorded in the source manifest."
+}
 $releaseArgs = @(
     "release", "create", "v$Version",
-    $setupPath, $checksumsPath,
+    $setupPath, $sourceArchive, $sourceManifest, $checksumsPath,
     "--repo", "9Erza/PlayTape",
     "--verify-tag",
     "--title", "PlayTape $Version",

@@ -58,17 +58,6 @@ $distPath = if ([IO.Path]::IsPathRooted($DistDir)) { $DistDir } else { Join-Path
 $zipPath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
 $installerPath = Join-Path $distPath "PlayTape-Setup-$Version-win-x64.exe"
 
-# The installer uses the production AppId. Protect any existing install entry.
-$uninstallKey = '{8B5C9F1A-3E2D-4C5A-9D7E-8F1A2B3C4D5E}_is1'
-foreach ($hive in @('HKCU:\', 'HKLM:\')) {
-    foreach ($key in @('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-                       'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
-        if (Test-Path (Join-Path $hive "$key\$uninstallKey")) {
-            throw "PlayTape is already installed. Verify the installer under a clean Windows account."
-        }
-    }
-}
-
 # 1. Check artifact existence
 if (-not $InstallerOnly -and -not (Test-Path $zipPath)) {
     Write-Error "Portable ZIP not found at $zipPath"
@@ -162,6 +151,17 @@ if ($NoInstall) {
     Write-Host "[PASS] Staging contents, hooks, licenses and shortcut paths verified (no install)" -ForegroundColor Green
     Write-Host "`n=== Static distribution verification PASSED (installer was not run) ===" -ForegroundColor Green
     exit 0
+}
+
+# The installer uses the production AppId. Protect any existing install entry.
+$uninstallKey = '{8B5C9F1A-3E2D-4C5A-9D7E-8F1A2B3C4D5E}_is1'
+foreach ($hive in @('HKCU:\', 'HKLM:\')) {
+    foreach ($key in @('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+                       'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
+        if (Test-Path (Join-Path $hive "$key\$uninstallKey")) {
+            throw "PlayTape is already installed. Use -NoInstall to verify its files without changing the existing installation."
+        }
+    }
 }
 
 # 3. Test Portable ZIP extraction and structure (developer packages)

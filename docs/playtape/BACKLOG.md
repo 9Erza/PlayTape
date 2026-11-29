@@ -677,6 +677,13 @@ lub H.264 według dostępności. Preset Lekka ogranicza wysokość do 720p przy
 30 FPS i zachowuje proporcje. Sprawdź faktycznie używany kodek nagrania i
 powtórki, obsługę wyboru H.264 i komunikat przy braku sprzętowego enkodera.
 
+### REL-17 · Zintegrowany kandydat pierwszej alfy
+
+Złożyć instalator, archiwum źródeł i sumy z jednego przebiegu. Skrypt wydania
+ma weryfikować staging z bieżącą instalacją i odrzucać próbę publikacji bez
+pasującego archiwum i manifestu. README i notatki muszą odzwierciedlać faktyczny
+stan pobrania. Odbiór w grze, podpis i publiczny dostęp do źródeł są osobnymi bramkami.
+
 ### REL-13 · Kanał alpha i materiały wydania
 
 Rozwiąż komunikaty aktualizacji dla prerelease. Udostępnij bezpośredni link do
