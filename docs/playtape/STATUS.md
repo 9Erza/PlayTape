@@ -93,18 +93,19 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   „wersja testowa… sprawdź stronę wydań” oraz przycisk `github.com/9Erza/PlayTape/releases`.
   Wersje stabilne zachowują stary komunikat; aplikacja nadal tylko powiadamia i linkuje.
   Testy logiczne **1/1 PASS**, pełny `test-playtape-core` i `--studio-layout-only` **PASS**
-  na kandydacie `5a6ff8848`, locale OK. Komunikat na zainstalowanej aplikacji: **NOT TESTED**.
-- 2026-11-29  REL-09  [PR #142](https://github.com/9Erza/PlayTape/pull/142)  ścieżka instalatora
+  na kandydacie `5a6ff8848`, locale OK. Komunikat na zainstalowanej aplikacji: **NOT TESTED**.- 2026-11-29  REL-09  [PR #142](https://github.com/9Erza/PlayTape/pull/142)  ścieżka instalatora
   przygotowana do alfy: pełna wersja `0.20.0-alpha.1` w CMake/EXE/instalatorze/nazwie, staging-only,
   weryfikacja SHA i statyczna `-NoInstall`. Podczas testu znaleziono i naprawiono: blokadę
   ponownego stagingu przez stary `config`, `obs64.exe` (launcher OBS Studio 33.0.1) oraz
-  `capture_suite.log` w paczce. Guardy wydania: **8/8 PASS** (wersja, brak EXE, dev config,
-  portable marker, OBS launcher, prywatny log, wersja release, pusty dystrybucja). Instalator
-  0.19.0-m12 smoke: 148,62 MB, metadane OK. Kandydat `0.20.0-alpha.1` z commita `5a6ff8848`:
-  instalator **148,00 MB**, SHA-256 `cc316d6a...`, staging i statyczna weryfikacja PASS, w paczce
-  `THIRD_PARTY_NOTICES.md` i teksty licencji obs-deps/Qt6/CEF. Po drodze wykryto brak
-  `Qt6Multimedia.dll` w świeżym buildzie (plugin go wymaga); CMake kopiuje teraz Qt
-  Multimedia/MultimediaWidgets, a weryfikator to sprawdza. Pełna
+  `capture_suite.log` w paczce. Guardy wydania: **9/9 PASS** (wersja, brak EXE, dev config,
+  portable marker, OBS launcher, prywatny log, wersja release, pusty dystrybucja, brak modułu
+  grafiki). Instalator 0.19.0-m12 smoke: 148,62 MB, metadane OK. Kandydat `0.20.0-alpha.1`
+  z commita `d72b094ca`: instalator **148,65 MB**, SHA-256 `1f8df189...`, staging i statyczna
+  weryfikacja PASS, w paczce `THIRD_PARTY_NOTICES.md`, teksty licencji obs-deps/Qt6/CEF oraz
+  `libobs-d3d11.dll`/`libobs-winrt.dll`. Po drodze wykryto brak `Qt6Multimedia.dll` w świeżym
+  buildzie (plugin go wymaga; CMake kopiuje Qt Multimedia/MultimediaWidgets) oraz brak modułów
+  grafiki, bo build objął tylko cel `obs-studio`; pełny build je uzupełnił, a
+  `build-installer`/`verify-package` teraz tego pilnują. `--ui-tour`: **52 PNG, exit 0**. Pełna
   instalacja/deinstalacja na czystym Windows 11 x64, podpis, publiczne źródła i publikacja:
   **NOT TESTED / decyzje właściciela**. Materiały: [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
   checklista odbioru: [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).

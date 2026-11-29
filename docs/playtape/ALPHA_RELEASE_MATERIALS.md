@@ -2,9 +2,9 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** `5a6ff8848` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12 + REL-13)
-**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **148,00 MB**, SHA-256 `cc316d6af18f61625a9d46c7be940b53f72ddae8e16351f7f6e88523955f0e5a`
-**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `5a6ff8848`), SHA-256 `eac7dabba8d93f5be34443d0ad5ef877a591d3dca01ac3bb6102a662d2c70687`
+**Kandydat:** `d72b094ca` (gałąź `agent/alpha-candidate`; REL-09 + REL-10/11/12 + REL-13)
+**Instalator:** `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`, **148,65 MB**, SHA-256 `1f8df189894375b5b27435a63699fa7f756cb4a6733776e96e583efed0be7164`
+**Źródła:** `PlayTape-0.20.0-alpha.1-sources.zip` (commit `d72b094ca`), SHA-256 `656936c0e7c7d9d1468b9961a8bc2fcd36cb43c7d010a1dda9b1ab95903bfbe6`
 **Plan i kryteria:** [INITIAL_RELEASE_PLAN.md](INITIAL_RELEASE_PLAN.md),
 [OPENCODE_INITIAL_RELEASE.md](OPENCODE_INITIAL_RELEASE.md)
 
@@ -14,6 +14,7 @@ Staging instalatora (`dist/staging`) zawiera wyłącznie pliki potrzebne do uruc
 
 - `bin/64bit/PlayTape.exe` - aplikacja (pełna wersja `0.20.0-alpha.1`),
 - silnik OBS/libobs, `obs.dll`, `obs-frontend-api.dll`, moduły `core/*` i wymagane DLL,
+- `bin/64bit/libobs-d3d11.dll`, `libobs-winrt.dll`, `libobs-opengl.dll` (grafika i przechwytywanie),
 - `bin/64bit/ffmpeg.exe` i `bin/64bit/ffprobe.exe`,
 - Qt 6 Core/Gui/Widgets/Multimedia/MultimediaWidgets/Network/Svg/Xml,
 - `bin/64bit/tls/qschannelbackend.dll` (HTTPS),
@@ -108,12 +109,12 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 
 | Obszar | Stan | Następne działanie |
 |---|---|---|
-| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (build, staging, statyczna weryfikacja, 8 guardów; Qt Multimedia dołączone; teksty licencji w paczce) | pełna instalacja na czystym Windows 11 x64 w VM |
+| REL-09 instalator-only, staging, guardy | **PASS lokalnie** (pełny build, staging, statyczna weryfikacja, 9 guardów; Qt Multimedia + `libobs-d3d11`/`libobs-winrt`; teksty licencji w paczce; `--ui-tour` 52 PNG, exit 0) | pełna instalacja na czystym Windows 11 x64 w VM |
 | REL-10 kreator/folder | kod + testy lokalne **PASS** | kreator PL/EN na czystym koncie, Unicode, ponowny start |
 | REL-11 eksport 10/50 MB | kod + test syntetyczny **PASS** | rzeczywiste 10/50 MB z instalacji, odtwarzanie zewnętrzne |
 | REL-12 granice instalatora/GSI | kod + statyczny guard **PASS** | instalacja/deinstalacja i współistnienie z OBS w VM; anti-cheat tylko z uprawnionym testerem |
 | REL-13 aktualizacje alpha | kod + testy logiczne **PASS** (wersja testowa nie twierdzi już „masz najnowszą”) | komunikat na zainstalowanym kandydacie w VM |
-| REL-01 źródła | archiwum + manifest + SHA-256 z commita `5a6ff8848` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
+| REL-01 źródła | archiwum + manifest + SHA-256 z commita `d72b094ca` przygotowane | decyzja właściciela o publicznym repo/punkcie źródeł |
 | REL-02 podpis | instrukcja przygotowana | certyfikat/tożsamość wydawcy |
 | REL-13 publikacja | notatki PL/EN i checklista odbioru przygotowane | tag, GitHub Prerelease i URL po decyzji właściciela |
 
@@ -124,7 +125,10 @@ Get-FileHash dist\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algorithm SHA256
 wymaganego przez `playtape-core.dll` (CMake kopiuje teraz Qt Multimedia/MultimediaWidgets,
 a weryfikator tego pilnuje); staging nie zawierał tekstów licencji zależności (teraz
 `THIRD_PARTY_NOTICES.md` + `licenses/obs-deps`, `licenses/qt6`, `licenses/cef`, sprawdzane
-przez `verify-package.ps1`).
+przez `verify-package.ps1`); build wykonany tylko celem `obs-studio` nie zawierał
+`libobs-d3d11.dll`/`libobs-winrt.dll`, więc aplikacja nie inicjowała grafiki. Pełny build
+uzupełnił moduły, a `build-installer.ps1` i `verify-package.ps1` teraz wymagają ich w paczce;
+`test-release-guards.ps1` ma na to osobny przypadek (9/9 PASS).
 
 **GO/NO-GO:** **NO-GO na publikację** - brak odbioru instalatora na czystym Windows, brak
 podpisu i brak publicznego dostępu do odpowiadających źródeł. Sam kandydat jest **gotowy do

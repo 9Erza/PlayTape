@@ -1,13 +1,13 @@
 # PlayTape 0.20.0-alpha.1 - checklista odbioru na czystym Windows
 
 **Przeznaczenie:** odbiór instalatora przez właściciela lub upoważnionego testera.
-**Kandydat:** `5a6ff8848` (gałąź `agent/alpha-candidate`).
+**Kandydat:** `d72b094ca` (gałąź `agent/alpha-candidate`).
 **Wersja:** `0.20.0-alpha.1`, Windows 11 x64.
 
 | Artefakt | Plik | Rozmiar | SHA-256 |
 |---|---|---|---|
-| Instalator | `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | 148,00 MB | `cc316d6af18f61625a9d46c7be940b53f72ddae8e16351f7f6e88523955f0e5a` |
-| Źródła | `PlayTape-0.20.0-alpha.1-sources.zip` | 36,15 MB | `eac7dabba8d93f5be34443d0ad5ef877a591d3dca01ac3bb6102a662d2c70687` |
+| Instalator | `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | 148,65 MB | `1f8df189894375b5b27435a63699fa7f756cb4a6733776e96e583efed0be7164` |
+| Źródła | `PlayTape-0.20.0-alpha.1-sources.zip` | 36,15 MB | `656936c0e7c7d9d1468b9961a8bc2fcd36cb43c7d010a1dda9b1ab95903bfbe6` |
 
 Wynik każdego punktu zapisz jako **PASS**, **FAIL** albo **NOT TESTED**, z datą, systemem,
 ścieżką logu/zrzutu i krótkim opisem. Nie wpisuj PASS bez wykonania kroku.
@@ -36,6 +36,8 @@ Get-AuthenticodeSignature .\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe |
 
 - [ ] SHA-256 instalatora i źródeł zgadzają się z tabelą powyżej.
 - [ ] `ProductName` = `PlayTape`, `ProductVersion` = `0.20.0-alpha.1`.
+- [ ] W katalogu instalacji (`bin\64bit`) są `libobs-d3d11.dll` i `libobs-winrt.dll`; bez nich
+      aplikacja nie zainicjuje grafiki/przechwytywania.
 - [ ] Podpis: **NOT TESTED** do decyzji o certyfikacie (REL-02). Po podpisaniu sprawdź
       `Status = Valid`, nazwę wydawcy i timestamp; dopiero wtedy przelicz SHA-256.
 
