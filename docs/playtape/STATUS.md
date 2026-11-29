@@ -1013,6 +1013,7 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
 
 | Wersja | Data | Etap | Raport |
 |---|---|---|---|
+| 0.20.0-alpha.1 | 2026-11-29 | REL-09..13: kandydat alfy, instalator i źródła lokalnie PASS; publikacja NO-GO do odbioru VM, podpisu i decyzji o źródłach | [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md) |
 | 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator, weryfikacja PASS | [PR #83](https://github.com/9Erza/PlayTape/pull/83) |
 | 0.18.2 | 2026-11-14 | M5-F: profile przechwytywania per gra, 4:3 stretched, responsywny UI Gier | `M5F_CAPTURE_AND_LAYOUT_FIXES.md` |
 | 0.18.1 | 2026-11-14 | M5-E: start bez safe mode, auto-fit Studio, domyślne ustawienia ekranu | `M5E_CRITICAL_RUNTIME_FIXES.md` |
