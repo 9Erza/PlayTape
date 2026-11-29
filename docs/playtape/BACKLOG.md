@@ -938,6 +938,15 @@ P1 · start Windows, Classic i zasobnik
   ścieżka techniczna logu i atrybucja OBS pozostają bez zmian.
 - **NOT TESTED:** rzeczywiste okno awarii (zakaz uruchamiania); kompilacja frontendu PASS.
 
+### WIN-03d · Brak fallbacku okna OBS przy awarii wtyczki
+`P1` · `S` · zależności: WIN-03a, WIN-03c
+- Gdy PlayTape UI nie zgłosi gotowości (np. wtyczka nie załaduje się), stary fallback pokazywał
+  pełne okno OBS. To łamało wymóg, że OBS nie jest widoczny dla użytkownika.
+- **Zrobione (PR #129):** po 5 s pojawia się komunikat PlayTape o nieudanej inicjalizacji i aplikacja
+  kończy pracę; OBSBasic nigdy nie jest pokazywany w tej ścieżce.
+- **NOT TESTED:** rzeczywista awaria wtyczki i okno komunikatu (zakaz uruchamiania); kompilacja
+  frontendu PASS.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

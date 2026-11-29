@@ -77,6 +77,11 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
 
+- 2026-11-29  WIN-03d  [PR #129](https://github.com/9Erza/PlayTape/pull/129)  awaria wtyczki nie
+  pokazuje już okna OBS: po 5 s pojawia się komunikat PlayTape o nieudanej inicjalizacji i aplikacja
+  kończy pracę. Kompilacja frontendu PASS. Rzeczywista awaria i okno komunikatu: **NOT TESTED**
+  (zakaz uruchamiania).
+
 - 2026-11-29  WIN-03c  [PR #127](https://github.com/9Erza/PlayTape/pull/127)  PlayTape-owned host window:
   nowy `PlayTapeMainWindow` zawiera workspace, a `OBSBasic` zostaje ukrytym hostem silnika. Tray,
   tytuł, geometria i header drag trafiają na host; zamknięcie hosta przekazuje close do silnika.

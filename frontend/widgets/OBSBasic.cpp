@@ -20,6 +20,8 @@
 #include "OBSBasic.hpp"
 #include "ui-config.h"
 
+#include <QMessageBox>
+
 #include "ColorSelect.hpp"
 #include "OBSBasicControls.hpp"
 #include "OBSBasicStats.hpp"
@@ -1054,8 +1056,16 @@ void OBSBasic::OBSInit()
 		qApp->setProperty("playtapeLegacyHideOnStart", hideWindowOnStart);
 		QTimer::singleShot(5000, this, [this]() {
 			if (!qApp->property("playtapeUiReady").toBool() && !isVisible()) {
-				// The PlayTape tray was not initialized. Leave a visible path to recovery.
-				show();
+				// Never expose the OBS main window as a fallback. If the
+				// PlayTape plugin did not initialize, show a PlayTape-branded
+				// message and exit instead of leaving the user in OBS.
+				QMessageBox box(QMessageBox::Critical, QStringLiteral("PlayTape"),
+						QStringLiteral("PlayTape could not initialize its interface.\n\n"
+							       "Check the PlayTape diagnostics logs and try again."),
+						QMessageBox::Close, this);
+				box.setWindowIcon(qApp->windowIcon());
+				box.exec();
+				qApp->quit();
 			}
 		});
 	}
