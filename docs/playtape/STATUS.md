@@ -3,16 +3,21 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (UI tour i końcowy odbiór właściciela)
-**Wersja:** `0.19.0-m12` (paczki lokalne)
+**Ostatnia aktualizacja:** 2026-11-29 (kandydat alpha `0.20.0-alpha.1`)
+**Wersja:** `0.20.0-alpha.1` (kandydat; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
 
-## W skrócie (stan na 2026-11-28)
+## W skrócie (stan na 2026-11-29)
 
-**2026-11-29 · REL-09.** Pierwsze wydanie planowane jako
-`0.20.0-alpha.1` dla Windows 11 x64. Skrypt wydania przygotowuje instalator
-i wymaga pełnej wersji aplikacji. [Audyt i kryteria wydania](INITIAL_RELEASE_PLAN.md)
+**2026-11-29 · REL-09/10/11/12/13.** Kandydat `0.20.0-alpha.1` z commita `d72b094ca`
+(gałąź `agent/alpha-candidate`): instalator **148,65 MB**, SHA-256 `1f8df189...`, źródła
+SHA-256 `656936c0...`. Lokalnie PASS: pełny build, `test-playtape-core`, `--studio-layout-only`,
+`playtape-logic`, locale, 9 guardów, statyczna weryfikacja instalatora i `--ui-tour` (52 PNG).
+**Publikacja: NO-GO** do odbioru na czystym Windows 11 x64, podpisu (REL-02) i decyzji
+o publicznym dostępie do źródeł (REL-01). Szczegóły i checklista:
+[ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
+[release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
 
 **2026-11-29 · WIN-08.** Natywne okno potomne nagłówka Qt przekazuje
 przeciąganie do głównego okna. Test uwzględnia rzeczywistego odbiorcę kliknięcia.
@@ -52,11 +57,11 @@ sesji z katalogu tymczasowego.
 
 | Obszar | Stan |
 |---|---|
-| `test-playtape-core` | **PASS, 0 porażek** (2026-11-28, Eryk-PC, MSVC RelWithDebInfo, `scripts\agent-check.ps1`) |
+| `test-playtape-core` | **PASS, 0 porażek** (2026-11-29, kandydat `0.20.0-alpha.1`, MSVC RelWithDebInfo) |
 | `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
-| Pełny build | PASS (2026-11-28) |
-| Zrzuty UI (`--ui-tour`, 52 PNG) | **PASS, exit 0** (2026-11-29): własny pasek tytułu z przyciskami okna, Gry, biblioteka, Studio, ustawienia, edytor z badge „AV1 · sprzętowo”, okna Właściwości/Filtry, kreator i dialogi. |
+| Pełny build | PASS (2026-11-29, `build_alpha`, RelWithDebInfo) |
+| Zrzuty UI (`--ui-tour`, 52 PNG) | **PASS, exit 0** (2026-11-29, kandydat `0.20.0-alpha.1`): własny pasek tytułu z przyciskami okna, Gry, biblioteka, Studio, ustawienia, edytor z badge "AV1 · sprzętowo", okna Właściwości/Filtry, kreator i dialogi. |
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
