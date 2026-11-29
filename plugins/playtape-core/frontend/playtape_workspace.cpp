@@ -88,6 +88,7 @@
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QMenu>
+#include <QMessageBox>
 #include <QAction>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -3142,36 +3143,62 @@ void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, cons
 
 void PlayTapeWorkspace::run_first_run_wizard()
 {
-	FirstRunWizard wizard(this);
-	const bool accepted = wizard.exec() == QDialog::Accepted;
-	Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
-	if (!accepted) {
-		Logger::info("UX-02: first-run wizard skipped, keeping recommended defaults.");
+	// REL-10: applying the folder and profile must succeed before the wizard is
+	// marked as completed. A failed choice keeps the previous working folder and
+	// reopens the wizard so the user can pick another one.
+	for (;;) {
+		FirstRunWizard wizard(this);
+		const bool accepted = wizard.exec() == QDialog::Accepted;
+		if (!accepted) {
+			Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
+			Logger::info("UX-02: first-run wizard skipped, keeping recommended defaults.");
+			return;
+		}
+
+		const FirstRunChoices c = wizard.choices();
+		if (m_recording_page) {
+			QString error;
+			if (!m_recording_page->set_output_folder(c.clips_folder, &error)) {
+				QMessageBox::warning(
+					this, tr_text("PlayTape.Wizard.FolderErrorTitle", "Nie udało się wybrać folderu"),
+					error.isEmpty()
+						? tr_text("PlayTape.Wizard.FolderErrorText",
+							  "Poprzedni katalog pozostaje aktywny. Wybierz inny folder.")
+						: error);
+				continue;
+			}
+		} else if (!RecordingSettingsPage::prepare_output_folder(c.clips_folder)) {
+			QMessageBox::warning(this, tr_text("PlayTape.Wizard.FolderErrorTitle", "Nie udało się wybrać folderu"),
+					     tr_text("PlayTape.Wizard.FolderErrorText",
+						     "Poprzedni katalog pozostaje aktywny. Wybierz inny folder."));
+			continue;
+		}
+
+		if (!c.save_hotkey.isEmpty()) {
+			core::HotkeyManager::instance().set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay,
+									c.save_hotkey.toStdString());
+		}
+		auto &audio = core::AudioManager::instance();
+		if (!c.mic_device_id.isEmpty()) {
+			audio.set_mic_device(c.mic_device_id.toStdString());
+		}
+		audio.set_mic_enabled(c.mic_enabled);
+		audio.set_system_audio_enabled(c.system_audio);
+		Config::instance().update([&](ConfigData &d) { d.system_audio_enabled = c.system_audio; });
+
+		if (m_recording_page) {
+			const auto display = core::RecordingProfileService::get_primary_display();
+			const auto out = logic::preset_output(c.quality, display.width, display.height);
+			m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height),
+							     out.fps, c.buffer_seconds);
+		}
+
+		Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
+		update_hotkey_labels();
+		update_replay_status_ui();
+		Logger::info("UX-02: first-run wizard applied (hotkey, audio, folder, quality preset).");
 		return;
 	}
-
-	const FirstRunChoices c = wizard.choices();
-	if (!c.save_hotkey.isEmpty()) {
-		core::HotkeyManager::instance().set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay, c.save_hotkey.toStdString());
-	}
-	auto &audio = core::AudioManager::instance();
-	if (!c.mic_device_id.isEmpty()) {
-		audio.set_mic_device(c.mic_device_id.toStdString());
-	}
-	audio.set_mic_enabled(c.mic_enabled);
-	audio.set_system_audio_enabled(c.system_audio);
-	Config::instance().update([&](ConfigData &d) { d.system_audio_enabled = c.system_audio; });
-
-	if (m_recording_page) {
-		m_recording_page->set_output_folder(c.clips_folder);
-		const auto display = core::RecordingProfileService::get_primary_display();
-		const auto out = logic::preset_output(c.quality, display.width, display.height);
-		m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height), out.fps,
-						     c.buffer_seconds);
-	}
-	update_hotkey_labels();
-	update_replay_status_ui();
-	Logger::info("UX-02: first-run wizard applied (hotkey, audio, folder, quality preset).");
 }
 
 void PlayTapeWorkspace::on_about_playtape_clicked()
