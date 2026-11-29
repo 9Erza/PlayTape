@@ -4,6 +4,8 @@
 
 **Audyt** 2026-11-29 · baza `104463019` · obecna wersja robocza `0.19.0-m12`
 
+Kolejka do wdrożenia i kryteria techniczne są w [promptcie dla OpenCode](OPENCODE_INITIAL_RELEASE.md). Stan implementacji REL-09 śledzi [PR #142](https://github.com/9Erza/PlayTape/pull/142).
+
 ## Co dostaje użytkownik
 
 - Jeden instalator `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe`. Standardowa instalacja dla bieżącego użytkownika, skrót w menu Start i deinstalacja z Ustawień Windows. Paczka dla użytkownika nie zawiera wariantu portable.
@@ -43,3 +45,25 @@ linku i dostęp do źródeł w sesji bez logowania.
 Do publikacji przyjmujemy wyłącznie przetestowany instalator z odpowiadającym kodem źródłowym oraz notatkami PL/EN. Utrata nagrania, brak startu, brak odtwarzalnego eksportu, naruszenie folderu gry albo brak dostępu do źródeł wstrzymują wydanie. Problemy kosmetyczne i ograniczenia sprzętowe można publikować jako znane ograniczenia po sprawdzeniu podstawowej ścieżki.
 
 Mamy lokalne testy jednostkowe i izolowane uruchomienia UI. Nowa ścieżka skompilowała instalator roboczy `0.19.0-m12` (około 151 MiB), sprawdziła skład stagingu i wyliczyła SHA-256. Pełna instalacja tej paczki na czystym Windowsie pozostaje do wykonania. Zrzuty z Mirage pokazują rzeczywisty klip otwarty w edytorze, a test nagrywania gry przez zainstalowaną wersję pozostaje do wykonania. Publiczny tag i instalator alpha mają powstać po zamknięciu powyższych bram.
+
+## Kolejność wdrożenia
+
+1. Przejrzyj REL-09 i przygotuj poprawki kreatora, eksportu i deinstalatora jako osobne PR-y. Testy poszczególnych funkcji można wykonać na danych syntetycznych przed złożeniem instalatora alpha.
+2. Złóż jeden kandydat wewnętrzny z konkretnego commita. Przypnij do wyników jego pełną wersję i SHA-256. Jeśli zmienia się kod, metadane lub podpis, oznacz kolejny kandydat i powtórz odbiory, na które zmiana wpływa.
+3. Wykonaj odbiór końcowy z pobranego instalatora. Zbierz wyniki pilotażu, sprawdź odpowiadające źródła i przygotuj notatki oraz odnośniki PL/EN. Publiczny tag i publikacja wymagają decyzji właściciela.
+
+## Matryca odbioru kandydata
+
+| Obszar | Minimalny dowód |
+| --- | --- |
+| Instalacja i pierwszy start | Windows 11 x64, zwykłe konto, bez OBS i zewnętrznego FFmpeg w PATH. Uruchomienie z menu Start, kreator PL i EN, zapis w działającym katalogu Unicode. Odrzucony niedostępny katalog pozwala ponowić wybór. |
+| Okno i zasobnik | Przeciąganie za tytuł i wolną część nagłówka, przyciski okna, maksymalizacja względem paska zadań, przywracanie z zasobnika oraz ponowny start bez utraty ustawień. Sprawdź skalowanie 100% i 125%. |
+| Nagranie i powtórka | Źródło kontrolne daje obraz i oczekiwane ścieżki dźwięku. Nagranie ręczne oraz powtórka ze skrótu trafiają do wybranego folderu i biblioteki. Tester potwierdza też przebieg na wspieranej grze innej niż CS2. |
+| Eksport i błędy | Przycięty MP4 odtwarza się w zewnętrznym odtwarzaczu. Zmierz pliki z presetów 10 i 50 MB. Anulowanie, niedostępny folder, brak miejsca oraz utrata źródła dają czytelną informację. Oryginalny klip pozostaje dostępny. |
+| Aktualizacja i deinstalacja | Użyj poprzedniego instalatora testowego i aktualnego kandydata. Sprawdź zachowanie nagrań, ścieżki eksportu, profilu i skrótów. Deinstalator usuwa aplikację i jej skróty. Nagrania użytkownika dają się nadal otworzyć. Sprawdź współistnienie z OBS na osobnym środowisku testowym. |
+| Pobranie i zaufanie | Końcowy instalator i EXE aplikacji mają oczekiwany podpis. Pobranie po docelowym URL daje porównywalny SHA-256. Bez logowania można pobrać instalator i odpowiadające źródła. |
+
+Wynik zapisuj jako `PASS`, `FAIL` albo `NOT TESTED` wraz z commitem,
+wersją instalatora, systemem i użytym źródłem. Podaj ścieżkę do logu
+lub krótkie kroki odtworzenia. Zrzut UI i test syntetyczny zapisuj jako
+oddzielne dowody od testu zainstalowanej aplikacji w grze.

@@ -232,7 +232,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 ## M10 — Wydanie publiczne
 
 Pierwszy publiczny kandydat to `0.20.0-alpha.1` dla Windows 11 x64, jako
-instalator. [Plan i bramy wydania](INITIAL_RELEASE_PLAN.md)
+instalator. [Plan i bramy wydania](INITIAL_RELEASE_PLAN.md) · [Kolejka dla OpenCode](OPENCODE_INITIAL_RELEASE.md)
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
