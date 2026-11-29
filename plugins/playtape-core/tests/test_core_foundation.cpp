@@ -58,6 +58,7 @@
 #include "../frontend/views/settings/hotkeys_page.hpp"
 #include "../frontend/views/settings/recording_page.hpp"
 #include "../frontend/workspace_theme.hpp"
+#include "../frontend/window_caption_buttons.hpp"
 #include "../frontend/workspace_window_frame.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
@@ -126,6 +127,8 @@ static void run_theme_checks()
 	PT_CHECK(theme.contains("background-color: #101016;"));
 	PT_CHECK(theme.contains("checkmark.svg"));
 	PT_CHECK(QFile(QStringLiteral(":/playtape/theme/checkmark.svg")).exists());
+	PT_CHECK(theme.contains("QWidget#PlayTapeCaptionButtons"));
+	PT_CHECK(theme.contains("QToolButton#PlayTapeWindowClose"));
 	PT_CHECK(!theme.contains('@'));
 	const auto &source_theme = playtape::frontend::get_source_dialog_stylesheet();
 	PT_CHECK(source_theme.contains("QDialog#OBSBasicProperties"));
@@ -578,6 +581,50 @@ static void run_host_window_checks()
 			 &window, [&close_requested]() { close_requested = true; });
 	window.close();
 	PT_CHECK(close_requested);
+
+	// WIN-06: the header owns minimize/maximize/restore/close and the native
+	// frame is hidden only when the custom frame property is set.
+	playtape::frontend::PlayTapeMainWindow caption_window(new QLabel(QStringLiteral("content")));
+	caption_window.setProperty("playtapeCustomFrame", true);
+	playtape::frontend::WindowCaptionButtons caption;
+	caption.set_window(&caption_window);
+	PT_CHECK(!caption.isHidden());
+
+	auto *minimize = caption.findChild<QToolButton *>(QStringLiteral("PlayTapeWindowMinimize"));
+	auto *maximize = caption.findChild<QToolButton *>(QStringLiteral("PlayTapeWindowMaximize"));
+	auto *close = caption.findChild<QToolButton *>(QStringLiteral("PlayTapeWindowClose"));
+	PT_CHECK(minimize && maximize && close);
+	if (minimize && maximize && close) {
+		PT_CHECK(!minimize->toolTip().isEmpty() && !maximize->toolTip().isEmpty() && !close->toolTip().isEmpty());
+
+		minimize->click();
+		QCoreApplication::processEvents();
+		PT_CHECK(caption_window.isMinimized());
+		caption_window.showNormal();
+		QCoreApplication::processEvents();
+
+		maximize->click();
+		QCoreApplication::processEvents();
+		PT_CHECK(caption_window.isMaximized());
+		PT_CHECK(maximize->property("playtapeRestoreMode").toBool());
+		maximize->click();
+		QCoreApplication::processEvents();
+		PT_CHECK(!caption_window.isMaximized());
+		PT_CHECK(!maximize->property("playtapeRestoreMode").toBool());
+
+		bool caption_close_requested = false;
+		QObject::connect(&caption_window, &playtape::frontend::PlayTapeMainWindow::close_requested,
+				 &caption_window, [&caption_close_requested]() { caption_close_requested = true; });
+		close->click();
+		QCoreApplication::processEvents();
+		PT_CHECK(caption_close_requested);
+	}
+
+	caption.set_window(nullptr);
+	PT_CHECK(caption.isHidden());
+	caption_window.setProperty("playtapeCustomFrame", false);
+	caption.set_window(&caption_window);
+	PT_CHECK(caption.isHidden());
 }
 
 static void run_startup_recovery_checks()

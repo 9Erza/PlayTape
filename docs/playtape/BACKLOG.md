@@ -993,6 +993,25 @@ P1 · start Windows, Classic i zasobnik
   (zakaz uruchamiania).
 - **Następny krok:** własny pasek tytułu okna PlayTape i dalsze usuwanie śladów OBS.
 
+### WIN-06  Własny pasek tytułu okna PlayTape
+`P1` · `L` · zależności: WIN-03c
+- Host window używał standardowego paska Windows z nazwą PlayTape obok wewnętrznego nagłówka
+  PlayTape, więc produkt nadal wyglądał częściowo jak OBS.
+- **Zrobione (PR #134):** podklasa okna obsługuje `WM_NCCALCSIZE` i ukrywa natywny caption;
+  nagłówek PlayTape jest paskiem tytułu. Dodane przyciski minimalizuj / maksymalizuj /
+  przywróć / zamknij (`WindowCaptionButtons`), ikony w stylu PlayTape i tooltipy PL/EN.
+  Przeciąganie i dwuklik działają przez natywny `HTCAPTION`, więc Snap, zmiana rozmiaru,
+  cień DWM, menu Alt+Spacja i zachowanie paska zadań pozostają systemowe. Maksymalizacja wyrównuje
+  klienta do obszaru roboczego monitora. Wysoki kontrast wraca do systemowego paska,
+  a tryb Classic nie jest zmieniany. Awaryjnie PLAYTAPE_NATIVE_CAPTION=1 przywraca systemowy
+  pasek bez przebudowy.
+- **Testy:** `WindowCaptionButtons` w `--studio-layout-only` (widoczność zależna od
+  `playtapeCustomFrame`, kliknięcia minimalizuj/maks./przywróć/zamknij, aktualizacja ikony
+  po zmianie stanu okna), locale, pełny build.
+- **NOT TESTED:** rzeczywisty wygląd, Snap, zmiana rozmiaru z krawędzi, DPI, wiele monitorów,
+  wysoki kontrast i Alt+Spacja (zakaz uruchamiania PlayTape). Snap Layouts po najechaniu na
+  przycisk maksymalizacji nie są obsłużone - osobny follow-up.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

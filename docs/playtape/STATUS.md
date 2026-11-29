@@ -60,6 +60,15 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  WIN-06  [PR #134](https://github.com/9Erza/PlayTape/pull/134)  host window nie ma
+  już natywnego paska Windows: `WM_NCCALCSIZE` ukrywa caption, a nagłówek PlayTape jest paskiem
+  tytułu z przyciskami minimalizuj / maksymalizuj / przywróć / zamknij. Przeciąganie i dwuklik
+  korzystają z natywnego `HTCAPTION`, więc Snap, resize, cień i Alt+Spacja zostają systemowe.
+  Wysoki kontrast wraca do systemowego paska; Classic bez zmian. Test przycisków i stanów
+  w `--studio-layout-only` PASS, locale OK. Rzeczywisty wygląd, Snap, DPI, multi-monitor
+  i wysoki kontrast: **NOT TESTED** (zakaz uruchamiania PlayTape). Snap Layouts na przycisku
+  maksymalizacji: follow-up.
+
 - 2026-11-29  PERF-01b  [PR #133](https://github.com/9Erza/PlayTape/pull/133)  całe dekodowanie
   odtwarzania (demux, wideo, audio, skalowanie) działa na wątku roboczym; UI konsumuje kolejkę
   3 klatek i maks. 1 s PCM według zegara prezentacji. Max przerwa pętli UI podczas odtwarzania

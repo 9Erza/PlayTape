@@ -829,4 +829,49 @@ QIcon IconHelper::close_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::minimize_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.10f, Qt::SolidLine, Qt::RoundCap));
+	p.drawLine(QPointF(s * 0.24f, s * 0.62f), QPointF(s * 0.76f, s * 0.62f));
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::maximize_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.09f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+	p.drawRect(QRectF(s * 0.24f, s * 0.24f, s * 0.52f, s * 0.52f));
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::restore_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+	p.drawRect(QRectF(s * 0.32f, s * 0.20f, s * 0.44f, s * 0.44f));
+	p.drawRect(QRectF(s * 0.20f, s * 0.32f, s * 0.44f, s * 0.44f));
+
+	p.end();
+	return QIcon(pm);
+}
+
 } // namespace playtape::frontend

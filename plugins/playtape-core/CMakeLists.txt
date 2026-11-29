@@ -137,6 +137,8 @@ target_sources(
     frontend/source_properties_dialog.cpp
     frontend/source_filters_dialog.hpp
     frontend/source_filters_dialog.cpp
+    frontend/window_caption_buttons.hpp
+    frontend/window_caption_buttons.cpp
     frontend/tray_manager.hpp
     frontend/tray_manager.cpp
     frontend/diagnostic_export_dialog.hpp
