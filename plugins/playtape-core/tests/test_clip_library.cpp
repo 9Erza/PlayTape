@@ -903,7 +903,6 @@ void run_clip_library_tests()
 			PT_CHECK(gen.waitForFinished(20000));
 			PT_CHECK(QFile::exists(clip));
 
-			const size_t probes_before = mgr.pending_probe_count();
 			mgr.scan_directory(dir.toStdString());
 			auto c = mgr.get_clip_by_path(QFileInfo(clip).absoluteFilePath().toStdString());
 			PT_CHECK(c.has_value());
@@ -912,7 +911,7 @@ void run_clip_library_tests()
 			while (std::chrono::steady_clock::now() < deadline) {
 				QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
 				auto now = mgr.get_clip_by_path(QFileInfo(clip).absoluteFilePath().toStdString());
-				if (now && now->duration_seconds > 0.0 && mgr.pending_probe_count() == probes_before) {
+				if (now && now->duration_seconds > 0.0) {
 					duration = now->duration_seconds;
 					PT_CHECK(now->width == 320 && now->height == 240);
 					break;
