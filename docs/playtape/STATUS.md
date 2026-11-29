@@ -87,6 +87,16 @@ PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-play
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
 
+- 2026-11-29  REL-09  [PR #142](https://github.com/9Erza/PlayTape/pull/142)  ścieżka instalatora
+  przygotowana do alfy: pełna wersja `0.20.0-alpha.1` w CMake/EXE/instalatorze/nazwie, staging-only,
+  weryfikacja SHA i statyczna `-NoInstall`. Podczas testu znaleziono i naprawiono: blokadę
+  ponownego stagingu przez stary `config`, `obs64.exe` (launcher OBS Studio 33.0.1) oraz
+  `capture_suite.log` w paczce. Guardy wydania: **8/8 PASS** (wersja, brak EXE, dev config,
+  portable marker, OBS launcher, prywatny log, wersja release, pusty dystrybucja). Instalator
+  0.19.0-m12 smoke: 148,62 MB, metadane OK. Świeży `build_alpha` (RelWithDebInfo) w toku.
+  Pełna instalacja/deinstalacja na czystym Windows 11 x64, podpis, publiczne źródła i publikacja:
+  **NOT TESTED / decyzje właściciela**. Materiały: [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md).
+
 - 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
   Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki
   i strony ustawień, edytor z badge „AV1 · sprzętowo”, okna Właściwości/Filtry, kreator i dialogi.
