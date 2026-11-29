@@ -34,6 +34,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QSize>
+#include <QSignalBlocker>
 #include <QScreen>
 #include <QTimer>
 
@@ -325,10 +326,16 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 		for (const bool locked : {false, true}) {
 			state->steps.push_back({locked ? "studio-source-locked" : "studio-source-unlocked",
 				[ws, fixture_scene, item, locked]() {
-					if (ws) {
+					if (ws && fixture_scene) {
 						obs_sceneitem_set_locked(item, locked);
 						obs_sceneitem_set_visible(item, !locked);
 						if (auto *studio = ws->findChild<StudioView *>()) {
+							auto *list = studio->sources_list();
+							const QSignalBlocker blocker(list);
+							list->clear();
+							list->addItem(QStringLiteral("PlayTape"));
+							list->setCurrentRow(0);
+							studio->set_sources_available(true);
 							studio->set_selected_source(item);
 						}
 					}
