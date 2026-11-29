@@ -37,6 +37,7 @@
 #include "../frontend/native_video_player.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../frontend/playtape_workspace.hpp"
+#include "../frontend/startup_recovery_window.hpp"
 #include "../frontend/first_run_wizard.hpp"
 #include "../frontend/no_sources_dialog.hpp"
 #include "../frontend/output_error_text.hpp"
@@ -495,10 +496,31 @@ static void run_video_benchmark()
 	}
 }
 
+static void run_startup_recovery_checks()
+{
+	playtape::frontend::StartupRecoveryWindow recovery(QStringLiteral("test detail"));
+	auto *detail = recovery.findChild<QLabel *>(QStringLiteral("PlayTapeStartupDetail"));
+	auto *retry = recovery.findChild<QPushButton *>(QStringLiteral("PlayTapeStartupRetry"));
+	auto *logs = recovery.findChild<QPushButton *>(QStringLiteral("PlayTapeStartupOpenLogs"));
+	PT_CHECK(detail && detail->text() == QStringLiteral("test detail"));
+	PT_CHECK(retry && !retry->text().isEmpty());
+	PT_CHECK(logs && !logs->text().isEmpty());
+
+	bool retried = false;
+	QObject::connect(&recovery, &playtape::frontend::StartupRecoveryWindow::retry_requested,
+			 &recovery, [&retried]() { retried = true; });
+	if (retry) retry->click();
+	PT_CHECK(retried);
+
+	recovery.set_detail(QStringLiteral("second detail"));
+	PT_CHECK(detail && detail->text() == QStringLiteral("second detail"));
+}
+
 static void run_studio_empty_layout_checks()
 {
 	run_theme_checks();
 	run_startup_visibility_checks();
+	run_startup_recovery_checks();
 	run_video_player_checks();
 
 	struct QuickAction {

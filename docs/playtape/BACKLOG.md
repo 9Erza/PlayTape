@@ -900,6 +900,16 @@ P1 · start Windows, Classic i zasobnik
 - **Akceptacja:** zrzut checkboxów w PL/EN przy 1280×720 i 125%; odbiór wizualny aplikacji
   pozostaje **NOT TESTED** (zakaz uruchamiania PlayTape w tej sesji).
 
+### WIN-03a · PlayTape-owned startup recovery window
+`P1` · `S` · zależności: WIN-02
+- Gdy `PlayTapeWorkspace::initialize` zawiedzie, aplikacja nie może pokazać okna OBS ani jego fallbacku.
+  PlayTape pokazuje własne okno odzyskiwania z marką, przyczyną, przyciskiem ponowienia, logami i zamknięciem.
+- **Zrobione (PR #125):** `StartupRecoveryWindow` w pluginie; `plugin_main` ustawia `playtapeUiReady`,
+  ponowienie robi `teardown` + `initialize`, logi otwierają katalog diagnostyki, zamknięcie kończy proces.
+- **Testy:** izolowany widget test (teksty, przyciski, retry, detail); `--studio-layout-only` 0 failures.
+  Rzeczywista ścieżka awarii i start okna: **NOT TESTED** (zakaz uruchamiania).
+- **Następny krok:** WIN-03b — PlayTape-owned host window dla normalnego startu, bez OBSBasic jako UI.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

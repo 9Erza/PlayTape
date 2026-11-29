@@ -1,6 +1,7 @@
 #include <obs-module.h>
 #include <obs-frontend-api.h>
 #include <QApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QPointer>
@@ -8,6 +9,7 @@
 #include <QMainWindow>
 #include <QSystemTrayIcon>
 #include <QTimer>
+#include <QUrl>
 
 #include "core/logger.hpp"
 #include "core/config.hpp"
@@ -17,7 +19,10 @@
 #include "frontend/obs_frontend_gateway.hpp"
 #include "frontend/foundation_dock.hpp"
 #include "frontend/playtape_workspace.hpp"
+#include "frontend/startup_recovery_window.hpp"
+#include "frontend/tr_text.hpp"
 #include "frontend/tray_manager.hpp"
+#include "core/diagnostics_service.hpp"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -29,6 +34,7 @@ OBS_MODULE_USE_DEFAULT_LOCALE("playtape-core", "en-US")
 namespace {
 
 QPointer<playtape::frontend::FoundationDockWidget> s_foundation_widget;
+QPointer<playtape::frontend::StartupRecoveryWindow> s_startup_recovery;
 bool s_ui_initialized = false;
 
 bool is_portable_launch()
@@ -89,6 +95,60 @@ void setup_playtape_ui()
 	if (main_win) {
 		const bool initialized = playtape::frontend::PlayTapeWorkspace::initialize(main_win);
 		qApp->setProperty("playtapeUiReady", initialized);
+		if (!initialized) {
+			qApp->setProperty("playtapeUiReady", true);
+			const QString log_dir = QString::fromStdString(
+				playtape::core::DiagnosticsService::instance().log_directory());
+			const QString detail = playtape::frontend::tr_text(
+				"PlayTape.Startup.InitDetail",
+				"Nie udało się zainicjalizować interfejsu PlayTape. Logi: %1")
+				.arg(log_dir.isEmpty() ? QCoreApplication::applicationDirPath() : log_dir);
+			s_startup_recovery = new playtape::frontend::StartupRecoveryWindow(detail);
+			QObject::connect(s_startup_recovery, &playtape::frontend::StartupRecoveryWindow::retry_requested,
+					 s_startup_recovery, [main_win]() {
+				if (!s_startup_recovery) return;
+				playtape::frontend::PlayTapeWorkspace::teardown();
+				if (playtape::frontend::PlayTapeWorkspace::initialize(main_win)) {
+					qApp->setProperty("playtapeUiReady", true);
+					s_startup_recovery->accept();
+					auto &tray = playtape::frontend::TrayManager::instance();
+					const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
+					const bool start_hidden = playtape::frontend::PlayTapeWorkspace::should_start_hidden(
+						true, QSystemTrayIcon::isSystemTrayAvailable(), tray_icon_visible,
+						playtape::Config::instance().data().start_minimized_to_tray,
+						QCoreApplication::arguments().contains(
+							QStringLiteral("--minimize-to-tray")),
+						qApp->property("playtapeLegacyHideOnStart").toBool());
+					if (start_hidden) {
+						tray.hide_to_tray();
+					} else {
+						main_win->show();
+						main_win->raise();
+						main_win->activateWindow();
+					}
+				} else {
+					const QString retry_log_dir = QString::fromStdString(
+						playtape::core::DiagnosticsService::instance().log_directory());
+					s_startup_recovery->set_detail(playtape::frontend::tr_text(
+						"PlayTape.Startup.InitDetail",
+						"Nie udało się zainicjalizować interfejsu PlayTape. Logi: %1")
+						.arg(retry_log_dir.isEmpty() ? QCoreApplication::applicationDirPath()
+									    : retry_log_dir));
+				}
+			});
+			QObject::connect(s_startup_recovery, &playtape::frontend::StartupRecoveryWindow::open_logs_requested,
+					 s_startup_recovery, []() {
+				QString dir = QString::fromStdString(
+					playtape::core::DiagnosticsService::instance().log_directory());
+				if (dir.isEmpty()) dir = QCoreApplication::applicationDirPath();
+				QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+			});
+			QObject::connect(s_startup_recovery, &QDialog::rejected, s_startup_recovery,
+					 []() { QCoreApplication::quit(); });
+			s_startup_recovery->show();
+			s_ui_initialized = true;
+			return;
+		}
 		auto &tray = playtape::frontend::TrayManager::instance();
 		const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
 		const bool start_hidden = playtape::frontend::PlayTapeWorkspace::should_start_hidden(
@@ -135,6 +195,11 @@ void cleanup_playtape_ui()
 	}
 
 	playtape::Logger::info("Cleaning up PlayTape Foundation UI...");
+	if (s_startup_recovery) {
+		s_startup_recovery->disconnect();
+		s_startup_recovery->close();
+		s_startup_recovery = nullptr;
+	}
 	playtape::frontend::PlayTapeWorkspace::teardown();
 	s_foundation_widget = nullptr;
 	s_ui_initialized = false;

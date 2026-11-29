@@ -129,6 +129,8 @@ target_sources(
     frontend/hotkey_recorder_widget.cpp
     frontend/about_dialog.hpp
     frontend/about_dialog.cpp
+    frontend/startup_recovery_window.hpp
+    frontend/startup_recovery_window.cpp
     frontend/tray_manager.hpp
     frontend/tray_manager.cpp
     frontend/diagnostic_export_dialog.hpp
