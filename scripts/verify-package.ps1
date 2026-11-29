@@ -120,7 +120,8 @@ if ($NoInstall) {
                             "bin\64bit\tls\qschannelbackend.dll",
                             "core\playtape-core\playtape-core.dll",
                             "core\win-capture\win-capture.dll",
-                            "LICENSE", "AUTHORS")) {
+                            "LICENSE", "AUTHORS", "THIRD_PARTY_NOTICES.md",
+                            "licenses\obs-deps", "licenses\qt6", "licenses\cef\LICENSE.txt")) {
         if (-not (Test-Path -LiteralPath (Join-Path $stage $required))) {
             throw "Staging is missing a required file: $required"
         }
@@ -207,6 +208,13 @@ if (-not $InstallerOnly) {
             }
         }
         Write-Host "[PASS] Qt Multimedia modules required by playtape-core present" -ForegroundColor Green
+        if (-not (Test-Path -LiteralPath (Join-Path $testPortable "THIRD_PARTY_NOTICES.md")) -or
+            -not (Test-Path -LiteralPath (Join-Path $testPortable "licenses\obs-deps")) -or
+            -not (Test-Path -LiteralPath (Join-Path $testPortable "licenses\qt6")) -or
+            -not (Test-Path -LiteralPath (Join-Path $testPortable "licenses\cef\LICENSE.txt"))) {
+            throw "Portable package is missing third-party notices or dependency license texts."
+        }
+        Write-Host "[PASS] Third-party notices and dependency license texts present" -ForegroundColor Green
 
         # C-06: win-capture hooks must be the signed official OBS binaries.
         $pHookRoot = Join-Path $testPortable "core\win-capture\data"
@@ -292,6 +300,12 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $testInstall "bin\64bit\$qtModule"))) {
             throw "The installed package is missing the Qt module $qtModule required by playtape-core."
         }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $testInstall "THIRD_PARTY_NOTICES.md")) -or
+        -not (Test-Path -LiteralPath (Join-Path $testInstall "licenses\obs-deps")) -or
+        -not (Test-Path -LiteralPath (Join-Path $testInstall "licenses\qt6")) -or
+        -not (Test-Path -LiteralPath (Join-Path $testInstall "licenses\cef\LICENSE.txt"))) {
+        throw "The installed package is missing third-party notices or dependency license texts."
     }
     $exeInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($instExe)
     if ($exeInfo.ProductName -ne "PlayTape" -or $exeInfo.ProductVersion -ne $Version) {

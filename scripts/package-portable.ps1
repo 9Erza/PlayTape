@@ -197,6 +197,29 @@ if (Test-Path $authorsFile) {
     Copy-Item -Path $authorsFile -Destination (Join-Path $stagingDir "AUTHORS") -Force
 }
 
+# REL-01: dependency license texts and a third-party notice must ship with the installer.
+$depsRoot = Join-Path $repoRoot ".deps"
+$obsDeps = Get-ChildItem -LiteralPath $depsRoot -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "obs-deps-*x64" -and $_.Name -notlike "obs-deps-qt6-*" } |
+    Select-Object -First 1
+$qtDeps = Get-ChildItem -LiteralPath $depsRoot -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "obs-deps-qt6-*x64" } |
+    Select-Object -First 1
+$cefDeps = Get-ChildItem -LiteralPath $depsRoot -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "cef_binary_*windows_x64" } |
+    Select-Object -First 1
+if (-not $obsDeps -or -not $qtDeps -or -not $cefDeps) {
+    throw "Dependency license sources are missing from .deps; run cmake --preset windows-x64 first."
+}
+$licenseDir = Join-Path $stagingDir "licenses"
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "obs-deps") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "qt6") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "cef") | Out-Null
+Copy-Item -Path (Join-Path $obsDeps.FullName "licenses\*") -Destination (Join-Path $licenseDir "obs-deps") -Recurse -Force
+Copy-Item -Path (Join-Path $qtDeps.FullName "licenses\qt6\*") -Destination (Join-Path $licenseDir "qt6") -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $cefDeps.FullName "LICENSE.txt") -Destination (Join-Path $licenseDir "cef\LICENSE.txt") -Force
+Copy-Item -LiteralPath (Join-Path $repoRoot "docs\playtape\release\THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stagingDir "THIRD_PARTY_NOTICES.md") -Force
+
 # 6. Create clean PlayTape distribution README.md
 $readmeContent = @"
 # PlayTape v$Version
