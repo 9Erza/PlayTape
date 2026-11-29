@@ -192,7 +192,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | 🧪 | I-01 | Pozostałe teksty UI w lokalizacji + `check-locale.py --strict` (PR #52–#59, #69–#71; 0 twardych polskich tekstów, CI z `--strict`; przełączenie OBS na English u właściciela NOT TESTED) | P1 | L | T-05 |
 | ✅ | UX-06 | „Klasyczny OBS” tylko w trybie zaawansowanym (nawigacja) i w Ustawienia → Aplikacja (PR #37) | P2 | S | A-04 |
 | 🧪 | UX-03 | Zapis szkicu ustawień nagrywania ([PR #107](https://github.com/9Erza/PlayTape/pull/107)) | P2 | M | A-01, I-01 |
-| ⬜ | UX-04..05 | Dopracowanie układu (ucięte napisy, CTA) | P2 | M | A-01, I-01 |
+| ✅ | UX-04..05 | Dopracowanie układu (ucięte napisy, CTA); naprawione ucinanie i „duch” stopki w Ustawieniach, etykieta Diagnostyka ([PR #116](https://github.com/9Erza/PlayTape/pull/116)) | P2 | M | A-01, I-01 |
 | ✅ | SC-04 | Polling LoL tylko podczas meczu (PR #11; provider startuje na sesji `League of Legends.exe`, stop po wyjściu) | P2 | S | R-04 |
 | 🧪 | AU-02 | Ostrzeżenie o podwójnym dźwięku gry przy włączonym dźwięku systemu (PR #15; opcja przechwytywania Discorda do weryfikacji) | P2 | S | AU-01 |
 | 🧪 | A-04 | Studio jako tryb zaawansowany (ukryte domyślnie, przełącznik w Ustawieniach) (PR #21) | P2 | M | DEC-8, A-01d3 |
