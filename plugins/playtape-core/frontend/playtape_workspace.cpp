@@ -473,7 +473,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavStudio", "PlayTape: Go to Studio Tab", on_hk_studio, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavSettings", "PlayTape: Go to Settings Tab", on_hk_settings, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.TogglePreview", "PlayTape: Toggle Video Preview", on_hk_preview, nullptr));
+#ifdef PLAYTAPE_DEV_TOOLS
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleClassicMode", "PlayTape: Toggle Classic Mode", on_hk_classic, nullptr));
+#endif
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleMixer", "PlayTape: Toggle Audio Mixer", on_hk_toggle_mixer, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.SelectNextSource", "PlayTape: Select Next Source", on_hk_select_source, nullptr));
 		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenEditor", "PlayTape: Open Clip Editor", on_hk_open_editor, nullptr));
@@ -487,9 +489,13 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 #endif
 	}
 
-	// Determine starting mode
+	// Determine starting mode. Classic is a developer-only fallback now; the
+	// production entry point is always the PlayTape workspace.
 	const auto args = QCoreApplication::arguments();
-	bool force_classic = args.contains("--classic-ui") || args.contains("--obs-ui");
+	bool force_classic = false;
+#ifdef PLAYTAPE_DEV_TOOLS
+	force_classic = args.contains("--classic-ui") || args.contains("--obs-ui");
+#endif
 
 #ifdef _WIN32
 	SetCurrentProcessExplicitAppUserModelID(L"PlayTape.Studio.Desktop.2026");
@@ -497,7 +503,12 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 
 	mainWindow->setWindowIcon(qApp->windowIcon());
 
-	if (!force_classic && !Config::instance().data().classic_ui) {
+#ifdef PLAYTAPE_DEV_TOOLS
+	const bool saved_classic = Config::instance().data().classic_ui;
+#else
+	const bool saved_classic = false;
+#endif
+	if (!force_classic && !saved_classic) {
 		set_playtape_mode(true);
 	} else {
 		Logger::info("PlayTape starting in Classic OBS UI mode.");
@@ -1300,8 +1311,12 @@ void PlayTapeWorkspace::apply_studio_visibility()
 		m_nav_studio_btn->setVisible(true);
 	}
 	if (m_nav_classic_btn) {
-		// UX-06: the shortcut back to classic OBS stays an optional advanced tool.
+		// Classic is a developer-only fallback; normal users never see it.
+#ifdef PLAYTAPE_DEV_TOOLS
 		m_nav_classic_btn->setVisible(Config::instance().data().studio_advanced_visible);
+#else
+		m_nav_classic_btn->setVisible(false);
+#endif
 	}
 	if (m_games_view_page) {
 		m_games_view_page->set_studio_available(true);

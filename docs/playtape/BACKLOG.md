@@ -910,6 +910,16 @@ P1 · start Windows, Classic i zasobnik
   Rzeczywista ścieżka awarii i start okna: **NOT TESTED** (zakaz uruchamiania).
 - **Następny krok:** WIN-03b — PlayTape-owned host window dla normalnego startu, bez OBSBasic jako UI.
 
+### WIN-03b · Classic OBS tylko w buildzie deweloperskim
+`P1` · `S` · zależności: WIN-02, WIN-03a
+- Produkcyjne UI nie może oferować powrotu do klasycznego OBS. `--classic-ui`, hotkey, przycisk
+  „Klasyczny OBS”, wybór trybu w Ustawieniach i zapisany `classic_ui` są ignorowane poza
+  `PLAYTAPE_DEV_TOOLS`.
+- **Zrobione (PR #126):** bramki w `initialize`, rejestracji hotkeya, widoczności przycisku
+  i stronie Ustawień. Build release kompiluje się, `--studio-layout-only` 0 failures 100/125.
+- **NOT TESTED:** rzeczywisty start, brak okna OBS i ścieżka Classic (zakaz uruchamiania).
+- **Następny krok:** WIN-03c — PlayTape-owned host window dla normalnego startu.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

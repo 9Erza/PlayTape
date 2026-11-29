@@ -44,6 +44,9 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	ui_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
 	ui_layout->addWidget(ui_hdr);
 
+#ifdef PLAYTAPE_DEV_TOOLS
+	// Classic OBS is not part of the production product. Keep it behind the
+	// developer-tools build so normal users cannot switch to an OBS window.
 	auto *mode_row = new QHBoxLayout();
 	auto *mode_lbl = new QLabel(tr_text("PlayTape.Settings.UiMode", "Domyślny tryb interfejsu:"), ui_card);
 	mode_row->addWidget(mode_lbl);
@@ -57,7 +60,6 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	mode_row->addWidget(m_ui_mode_combo, 1);
 	ui_layout->addLayout(mode_row);
 
-	// A-04: Studio is an advanced mode, hidden by default.
 	m_studio_visible_check = new QCheckBox(
 		tr_text("PlayTape.Settings.StudioVisible",
 			"Pokaż skrót do klasycznego OBS (tryb zaawansowany)"),
@@ -65,6 +67,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	m_studio_visible_check->setChecked(Config::instance().data().studio_advanced_visible);
 	connect(m_studio_visible_check, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_studio_visible_toggled);
 	ui_layout->addWidget(m_studio_visible_check);
+#endif
 
 	// --- Application & background runtime card (M3-E) ---
 	auto *bg_card = new QFrame(this);
