@@ -67,4 +67,15 @@ const QString &get_source_dialog_stylesheet()
 	return stylesheet;
 }
 
+const QString &get_playtape_source_dialog_stylesheet()
+{
+	static const QString stylesheet = [] {
+		QString result = get_source_dialog_stylesheet();
+		result.replace(QStringLiteral("OBSBasicProperties"), QStringLiteral("PlayTapeSourceProperties"));
+		result.replace(QStringLiteral("OBSBasicFilters"), QStringLiteral("PlayTapeSourceFilters"));
+		return result;
+	}();
+	return stylesheet;
+}
+
 } // namespace playtape::frontend

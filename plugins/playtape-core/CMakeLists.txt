@@ -133,6 +133,8 @@ target_sources(
     frontend/startup_recovery_window.cpp
     frontend/playtape_main_window.hpp
     frontend/playtape_main_window.cpp
+    frontend/source_properties_dialog.hpp
+    frontend/source_properties_dialog.cpp
     frontend/tray_manager.hpp
     frontend/tray_manager.cpp
     frontend/diagnostic_export_dialog.hpp
@@ -249,6 +251,11 @@ if(OS_WINDOWS)
       comctl32
   )
 endif()
+
+# WIN-04: PlayTape-owned source Properties dialog hosts the OBS properties widgets.
+# PRIVATE keeps the interface sources (shared/properties-view) out of the plugin module
+# and the test executable, which would otherwise compile and link them twice.
+target_link_libraries(playtape-core-static PRIVATE OBS::properties-view)
 
 set_target_properties(
   playtape-core-static

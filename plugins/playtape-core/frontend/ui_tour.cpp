@@ -12,6 +12,7 @@
 #include "frontend/overlay_toast.hpp"
 #include "frontend/first_run_wizard.hpp"
 #include "frontend/playtape_workspace.hpp"
+#include "frontend/source_properties_dialog.hpp"
 #include "frontend/tray_manager.hpp"
 #include "frontend/views/project_links_footer.hpp"
 #include "frontend/views/studio_scene_dialog.hpp"
@@ -23,6 +24,7 @@
 #include <obs-frontend-api.h>
 
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QPushButton>
 #include <QDir>
@@ -108,6 +110,18 @@ void capture_source_dialogs(const std::shared_ptr<TourState> &state)
 
 	// Dialogs own the source now. Let Qt populate the property widgets before drawing them.
 	QTimer::singleShot(180, state->workspace, [state]() {
+		// WIN-04: also capture the PlayTape-owned properties dialog with the
+		// same private fixture source, so the tour shows the normal product path.
+		if (auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr)) {
+			SourcePropertiesDialog dialog(source, nullptr);
+			dialog.setAttribute(Qt::WA_DontShowOnScreen);
+			dialog.show();
+			QCoreApplication::processEvents();
+			state->saved += grab_dialog(dialog, state->out_dir, "source_properties_playtape");
+			dialog.close();
+			obs_source_release(source);
+		}
+
 		const auto capture = [&state](const char *object_name, const char *file_name) {
 			auto *dialog = state->window->findChild<QDialog *>(QString::fromLatin1(object_name),
 									 Qt::FindDirectChildrenOnly);

@@ -6,6 +6,7 @@
 #include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -39,6 +40,7 @@
 #include "../frontend/playtape_main_window.hpp"
 #include "../frontend/playtape_workspace.hpp"
 #include "../frontend/startup_recovery_window.hpp"
+#include "../frontend/source_properties_dialog.hpp"
 #include "../frontend/first_run_wizard.hpp"
 #include "../frontend/no_sources_dialog.hpp"
 #include "../frontend/output_error_text.hpp"
@@ -134,6 +136,22 @@ static void run_theme_checks()
 	PT_CHECK(source_theme.contains("QSpinBox"));
 	PT_CHECK(source_theme.contains("checkmark.svg"));
 	PT_CHECK(!source_theme.contains('@'));
+
+	// WIN-04: the PlayTape-owned dialogs reuse the same theme, retargeted to
+	// their own object names so no OBS dialog is shown in the normal path.
+	const auto &pt_source_theme = playtape::frontend::get_playtape_source_dialog_stylesheet();
+	PT_CHECK(pt_source_theme.contains("QDialog#PlayTapeSourceProperties"));
+	PT_CHECK(pt_source_theme.contains("QDialog#PlayTapeSourceFilters"));
+	PT_CHECK(!pt_source_theme.contains("OBSBasic"));
+	PT_CHECK(!pt_source_theme.contains('@'));
+
+	{
+		playtape::frontend::SourcePropertiesDialog dialog(nullptr);
+		PT_CHECK(dialog.objectName() == QStringLiteral("PlayTapeSourceProperties"));
+		PT_CHECK(!dialog.windowTitle().isEmpty());
+		PT_CHECK(dialog.findChild<QDialogButtonBox *>() != nullptr);
+		PT_CHECK(dialog.findChild<QLabel *>() != nullptr);
+	}
 
 	// The OBS properties view is a scroll area; its viewport used to paint
 	// the stock OBS background inside otherwise PlayTape-looking dialogs.

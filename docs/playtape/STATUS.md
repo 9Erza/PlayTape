@@ -77,6 +77,12 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
 
+- 2026-11-29  WIN-04  [PR #130](https://github.com/9Erza/PlayTape/pull/130)  Właściwości źródła
+  otwierają się w oknie PlayTape (`PlayTapeSourceProperties`) zamiast w `OBSBasicProperties`:
+  motyw PlayTape, tytuł z nazwą źródła, Domyślne/OK/Anuluj i `OBSPropertiesView` dla wtyczek.
+  Testy motywu i pustego dialogu PASS (100%/125%), locale OK. Rzeczywisty dialog na źródle:
+  **NOT TESTED** (zakaz uruchamiania). Filtry źródła nadal otwierają `OBSBasicFilters` (WIN-05).
+
 - 2026-11-29  WIN-03d  [PR #129](https://github.com/9Erza/PlayTape/pull/129)  awaria wtyczki nie
   pokazuje już okna OBS: po 5 s pojawia się komunikat PlayTape o nieudanej inicjalizacji i aplikacja
   kończy pracę. Kompilacja frontendu PASS. Rzeczywista awaria i okno komunikatu: **NOT TESTED**
