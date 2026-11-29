@@ -10,7 +10,8 @@
 
 ## 1. Co jest w paczce
 
-Staging instalatora (`dist/staging`) zawiera wyłącznie pliki potrzebne do uruchomienia PlayTape:
+Staging instalatora (dla tego kandydata `dist/alpha-candidate/staging`) zawiera wyłącznie pliki
+potrzebne do uruchomienia PlayTape:
 
 - `bin/64bit/PlayTape.exe` - aplikacja (pełna wersja `0.20.0-alpha.1`),
 - silnik OBS/libobs, `obs.dll`, `obs-frontend-api.dll`, moduły `core/*` i wymagane DLL,
