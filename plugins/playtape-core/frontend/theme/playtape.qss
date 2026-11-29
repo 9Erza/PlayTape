@@ -1034,9 +1034,8 @@ QPushButton#PlayTapeLibraryReset:disabled {
 }
 
 QFrame#PlayTapeLibraryEmpty {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
-    border-radius: 10px;
+    background: transparent;
+    border: none;
 }
 
 QLabel#PlayTapeLibraryEmptyTitle {

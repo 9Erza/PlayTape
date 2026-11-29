@@ -1265,9 +1265,10 @@ void PlayTapeWorkspace::setup_header()
 	m_toggle_replay_btn->setVisible(false);
 	connect(m_toggle_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 
-#ifndef _WIN32
 	m_header_frame->installEventFilter(this);
-#endif
+	for (auto *label : m_header_frame->findChildren<QLabel *>(QString(), Qt::FindDirectChildrenOnly)) {
+		label->installEventFilter(this);
+	}
 }
 
 void PlayTapeWorkspace::setup_nav_rail()
@@ -3205,34 +3206,31 @@ void PlayTapeWorkspace::on_crash_open_folder_clicked()
 
 bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
 {
-	if (watched == m_header_frame) {
-		QMainWindow *window = s_host_window ? s_host_window.data() : s_main_window.data();
-		if (event->type() == QEvent::MouseButtonPress) {
-			auto *me = static_cast<QMouseEvent *>(event);
-			if (me->button() == Qt::LeftButton) {
-				if (is_workspace_caption_point(m_header_frame, me->pos())) {
-					if (window && window->windowHandle()) {
-						return window->windowHandle()->startSystemMove();
-					}
-				}
-			}
-		} else if (event->type() == QEvent::MouseButtonDblClick) {
-			auto *me = static_cast<QMouseEvent *>(event);
-			if (me->button() == Qt::LeftButton) {
-				if (is_workspace_caption_point(m_header_frame, me->pos())) {
-					if (window) {
-						if (window->isMaximized()) {
-							window->showNormal();
-						} else {
-							window->showMaximized();
-						}
-						return true;
-					}
-				}
-			}
-		}
+	if (watched == m_header_frame && event->type() == QEvent::WinIdChange) {
+		sync_workspace_caption_window(m_header_frame);
 	}
-	return QWidget::eventFilter(watched, event);
+	if (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseButtonDblClick) {
+		return QWidget::eventFilter(watched, event);
+	}
+	const auto *mouse = static_cast<QMouseEvent *>(event);
+	const auto *widget = qobject_cast<QWidget *>(watched);
+	if (!widget || !m_header_frame || mouse->button() != Qt::LeftButton ||
+	    (widget != m_header_frame && widget->parentWidget() != m_header_frame) ||
+	    !is_workspace_caption_point(m_header_frame, widget->mapTo(m_header_frame, mouse->position().toPoint()))) {
+		return QWidget::eventFilter(watched, event);
+	}
+	QWidget *host = m_header_frame->window();
+#ifdef _WIN32
+	if (!host->property("playtapeCustomFrame").toBool()) {
+		return QWidget::eventFilter(watched, event);
+	}
+#endif
+	if (event->type() == QEvent::MouseButtonDblClick) {
+		if (host->isMaximized()) host->showNormal();
+		else host->showMaximized();
+		return true;
+	}
+	return host->windowHandle() && host->windowHandle()->startSystemMove();
 }
 
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)

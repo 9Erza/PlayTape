@@ -49,7 +49,7 @@ void PlayTapeMainWindow::paintEvent(QPaintEvent *event)
 	if (contentsMargins().left() == 0) return;
 
 	QPainter painter(this);
-	painter.setPen(QColor(79, 70, 99));
+	painter.setPen(QColor(53, 54, 64));
 	painter.drawRect(rect().adjusted(0, 0, -1, -1));
 }
 
