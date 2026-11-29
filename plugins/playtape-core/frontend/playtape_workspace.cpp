@@ -812,6 +812,13 @@ void PlayTapeWorkspace::teardown()
 	s_context_container = nullptr;
 }
 
+bool PlayTapeWorkspace::should_start_hidden(bool initialized, bool tray_available, bool tray_icon_visible,
+					    bool start_minimized_setting, bool minimize_argument, bool legacy_hide)
+{
+	return initialized && tray_available && tray_icon_visible &&
+	       (start_minimized_setting || minimize_argument || legacy_hide);
+}
+
 void PlayTapeWorkspace::set_playtape_mode(bool enable)
 {
 	if (enable) {
@@ -869,6 +876,9 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		}
 
 		s_instance->setVisible(true);
+		// PlayTape owns the visible canvas. Do not leave the Classic preview
+		// rendering hidden behind the workspace when entering Gaming mode.
+		s_instance->set_preview_display_enabled(false);
 		set_workspace_window_frame(s_main_window, s_instance->m_header_frame, true);
 
 		if (s_view_menu_action) {

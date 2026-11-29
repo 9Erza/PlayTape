@@ -35,6 +35,7 @@
 #include "../core/main_thread.hpp"
 #include "../frontend/native_video_player.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
+#include "../frontend/playtape_workspace.hpp"
 #include "../frontend/first_run_wizard.hpp"
 #include "../frontend/no_sources_dialog.hpp"
 #include "../frontend/output_error_text.hpp"
@@ -155,6 +156,22 @@ static void run_theme_checks()
 	probe.hide();
 }
 
+static void run_startup_visibility_checks()
+{
+	using playtape::frontend::PlayTapeWorkspace;
+	// No initialization means no hidden start, even with a tray requested.
+	PT_CHECK(!PlayTapeWorkspace::should_start_hidden(false, true, true, true, true, true));
+	// Tray unavailable or its icon not visible means the window must show.
+	PT_CHECK(!PlayTapeWorkspace::should_start_hidden(true, false, true, true, false, false));
+	PT_CHECK(!PlayTapeWorkspace::should_start_hidden(true, true, false, true, false, false));
+	// Ordinary start with a ready tray stays visible.
+	PT_CHECK(!PlayTapeWorkspace::should_start_hidden(true, true, true, false, false, false));
+	// Every explicit minimize source hides only with an initialized, visible tray.
+	PT_CHECK(PlayTapeWorkspace::should_start_hidden(true, true, true, true, false, false));
+	PT_CHECK(PlayTapeWorkspace::should_start_hidden(true, true, true, false, true, false));
+	PT_CHECK(PlayTapeWorkspace::should_start_hidden(true, true, true, false, false, true));
+}
+
 static void run_video_player_checks()
 {
 	// Runtime check for the player clock/render path. It decodes a generated
@@ -228,6 +245,7 @@ static void run_video_player_checks()
 static void run_studio_empty_layout_checks()
 {
 	run_theme_checks();
+	run_startup_visibility_checks();
 	run_video_player_checks();
 
 	struct QuickAction {

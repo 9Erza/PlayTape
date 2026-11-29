@@ -90,11 +90,12 @@ void setup_playtape_ui()
 		const bool initialized = playtape::frontend::PlayTapeWorkspace::initialize(main_win);
 		qApp->setProperty("playtapeUiReady", initialized);
 		auto &tray = playtape::frontend::TrayManager::instance();
-		const bool start_hidden = initialized && QSystemTrayIcon::isSystemTrayAvailable() &&
-			tray.tray_icon() && tray.tray_icon()->isVisible() &&
-			(playtape::Config::instance().data().start_minimized_to_tray ||
-			 QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray")) ||
-			 qApp->property("playtapeLegacyHideOnStart").toBool());
+		const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
+		const bool start_hidden = playtape::frontend::PlayTapeWorkspace::should_start_hidden(
+			initialized, QSystemTrayIcon::isSystemTrayAvailable(), tray_icon_visible,
+			playtape::Config::instance().data().start_minimized_to_tray,
+			QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray")),
+			qApp->property("playtapeLegacyHideOnStart").toBool());
 		if (start_hidden) {
 			tray.hide_to_tray();
 		} else {
