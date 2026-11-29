@@ -127,6 +127,18 @@ bool ClipLibraryWidget::grab_preview_for_tour(const QString &path)
 	return false;
 }
 
+void ClipLibraryWidget::suspend_previews()
+{
+	if (m_preview_cache) {
+		m_preview_cache->cancel();
+	}
+}
+
+void ClipLibraryWidget::resume_previews()
+{
+	prepare_previews();
+}
+
 void ClipLibraryWidget::setup_ui()
 {
 	auto *main_layout = new QVBoxLayout(this);

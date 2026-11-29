@@ -5,8 +5,11 @@
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QFormLayout>
 #include <QLabel>
 #include <QLayout>
 #include <QKeyEvent>
@@ -15,15 +18,21 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QProcess>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSlider>
-#include <QUrl>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
+#include <QUrl>
+#include <QVBoxLayout>
 #include <obs-module.h>
+#include "../core/clip_export_service.hpp"
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
 #include "../core/main_thread.hpp"
+#include "../frontend/native_video_player.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../frontend/first_run_wizard.hpp"
 #include "../frontend/no_sources_dialog.hpp"
@@ -99,8 +108,112 @@ static void configure_headless_qt()
 #endif
 }
 
+static void run_theme_checks()
+{
+	// A-01e: load the same embedded and token-resolved stylesheet as the plugin.
+	const auto &theme = playtape::frontend::get_workspace_stylesheet();
+	PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
+	PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
+	PT_CHECK(theme.contains("background-color: #101016;"));
+	PT_CHECK(!theme.contains('@'));
+	const auto &source_theme = playtape::frontend::get_source_dialog_stylesheet();
+	PT_CHECK(source_theme.contains("QDialog#OBSBasicProperties"));
+	PT_CHECK(source_theme.contains("QDialog#OBSBasicFilters"));
+	// The OBS properties view is a QScrollArea with its own viewport
+	// background; styling only the dialog frame left it looking like OBS.
+	PT_CHECK(source_theme.contains("QAbstractScrollArea"));
+	PT_CHECK(source_theme.contains("QComboBox"));
+	PT_CHECK(source_theme.contains("QSpinBox"));
+	PT_CHECK(!source_theme.contains('@'));
+
+	// The OBS properties view is a scroll area; its viewport used to paint
+	// the stock OBS background inside otherwise PlayTape-looking dialogs.
+	QDialog probe;
+	probe.setObjectName("OBSBasicProperties");
+	probe.resize(360, 240);
+	auto *scroll = new QScrollArea(&probe);
+	scroll->setWidgetResizable(true);
+	auto *content = new QWidget;
+	auto *form = new QFormLayout(content);
+	form->addRow(QStringLiteral("Label"), new QLineEdit(content));
+	scroll->setWidget(content);
+	auto *probe_layout = new QVBoxLayout(&probe);
+	probe_layout->addWidget(scroll);
+	probe.setStyleSheet(source_theme);
+	probe.show();
+	QCoreApplication::processEvents();
+	const QImage shot = probe.grab().toImage();
+	const QPoint viewport_center = scroll->mapTo(&probe, scroll->viewport()->rect().center());
+	const QColor sample = shot.pixelColor(viewport_center);
+	std::cout << "source dialog viewport rgb=" << sample.red() << "," << sample.green() << ","
+		  << sample.blue() << std::endl;
+	PT_CHECK(sample == QColor(16, 16, 22));
+	probe.hide();
+}
+
+static void run_video_player_checks()
+{
+	// Runtime check for the player clock/render path. It decodes a generated
+	// 240 fps clip, which used to play in slow motion (one frame per UI tick)
+	// and did a full-resolution sws + 33 MB copy for every displayed frame.
+	const QString ffmpeg = playtape::core::ClipExportService::find_ffmpeg_executable();
+	if (ffmpeg.isEmpty()) {
+		std::cout << "video player test skipped: ffmpeg not found" << std::endl;
+		return;
+	}
+
+	QTemporaryDir dir;
+	if (!dir.isValid()) {
+		std::cout << "video player test skipped: no temporary directory" << std::endl;
+		return;
+	}
+	const QString clip = dir.filePath(QStringLiteral("player-240fps.mp4"));
+	QProcess generator;
+	generator.start(ffmpeg, QStringList{QStringLiteral("-y"), QStringLiteral("-v"), QStringLiteral("error"),
+					    QStringLiteral("-f"), QStringLiteral("lavfi"), QStringLiteral("-i"),
+					    QStringLiteral("testsrc2=size=320x180:rate=240:duration=2"),
+					    QStringLiteral("-c:v"), QStringLiteral("mpeg4"), QStringLiteral("-q:v"),
+					    QStringLiteral("6"), QDir::toNativeSeparators(clip)});
+	if (!generator.waitForFinished(30000) || generator.exitCode() != 0) {
+		std::cout << "video player test skipped: clip generation failed" << std::endl;
+		return;
+	}
+
+	playtape::frontend::NativeVideoPlayer player;
+	player.resize(480, 270);
+	PT_CHECK(player.load(clip));
+	PT_CHECK(player.has_video());
+	PT_CHECK(player.video_width() == 320);
+	PT_CHECK(player.video_height() == 180);
+	PT_CHECK(player.duration() >= 1800 && player.duration() <= 2200);
+
+	player.play();
+	PT_CHECK(player.is_playing());
+	QEventLoop loop;
+	QTimer::singleShot(900, &loop, &QEventLoop::quit);
+	loop.exec();
+
+	const qint64 position = player.position();
+	std::cout << "video player position after 900 ms: " << position << " ms" << std::endl;
+	// Slow motion (one decoded frame per 10 ms tick) would stop around 375 ms;
+	// fast double-rate playback would pass 1500 ms.
+	PT_CHECK(position >= 650 && position <= 1300);
+
+	player.pause();
+	PT_CHECK(!player.is_playing());
+	player.seek(1500);
+	std::cout << "video player position after seek: " << player.position() << " ms" << std::endl;
+	PT_CHECK(player.position() >= 1350 && player.position() <= 1650);
+
+	player.unload();
+	PT_CHECK(!player.has_video());
+}
+
 static void run_studio_empty_layout_checks()
 {
+	run_theme_checks();
+	run_video_player_checks();
+
 	struct QuickAction {
 		const char *object_name;
 		const char *english_text;
@@ -212,8 +325,9 @@ int main(int argc, char *argv[])
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
 
-	// STUDIO-04: safe layout-only mode. It creates one StudioView and never initializes
-	// ServiceManager, discovery, capture, audio devices or game windows.
+	// STUDIO-04: safe layout/widget mode. It creates one StudioView, renders the source
+	// dialog theme and decodes a generated clip. It never initializes ServiceManager,
+	// discovery, capture, audio devices or game windows.
 	if (app.arguments().contains("--studio-layout-only")) {
 		run_studio_empty_layout_checks();
 		const int failures = playtape::tests::pt_failures();
@@ -267,18 +381,7 @@ int main(int argc, char *argv[])
 			 output_error_text(false, false, OBS_OUTPUT_ENCODE_ERROR));
 	}
 
-	// A-01e: load the same embedded and token-resolved stylesheet as the plugin.
-	{
-		const auto &theme = playtape::frontend::get_workspace_stylesheet();
-		PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
-		PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
-		PT_CHECK(theme.contains("background-color: #101016;"));
-		PT_CHECK(!theme.contains('@'));
-		const auto &source_theme = playtape::frontend::get_source_dialog_stylesheet();
-		PT_CHECK(source_theme.contains("QDialog#OBSBasicProperties"));
-		PT_CHECK(source_theme.contains("QDialog#OBSBasicFilters"));
-		PT_CHECK(!source_theme.contains('@'));
-	}
+	run_theme_checks();
 
 	// WIN-01: restored geometry fits the usable area on either side of the virtual desktop.
 	{

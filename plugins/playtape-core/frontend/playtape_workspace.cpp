@@ -2435,11 +2435,18 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 void PlayTapeWorkspace::open_clip_player(const QString &file_path)
 {
 	if (file_path.isEmpty()) return;
+	auto *library = clip_library();
+	if (library) {
+		library->suspend_previews();
+	}
 	ClipPlayerDialog dlg(file_path, this);
 	connect(&dlg, &ClipPlayerDialog::edit_requested, this, [this](const QString &path) {
 		open_clip_editor(path);
 	});
 	dlg.exec();
+	if (library) {
+		library->resume_previews();
+	}
 }
 
 void PlayTapeWorkspace::on_settings_category_changed(int index)
