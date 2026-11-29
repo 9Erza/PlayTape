@@ -77,6 +77,12 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   PASS, `--studio-layout-only` 0 failures, test obecności zasobu i QSS PASS. Zrzuty i odbiór
   wizualny aplikacji: **NOT TESTED** (zakaz uruchamiania PlayTape).
 
+- 2026-11-29  WIN-03c  [PR #127](https://github.com/9Erza/PlayTape/pull/127)  PlayTape-owned host window:
+  nowy `PlayTapeMainWindow` zawiera workspace, a `OBSBasic` zostaje ukrytym hostem silnika. Tray,
+  tytuł, geometria i header drag trafiają na host; zamknięcie hosta przekazuje close do silnika.
+  Test izolowanego okna i `--studio-layout-only` 0 failures 100/125, locale OK. Rzeczywisty start
+  bez okna OBS, tray/close, DPI/Snap i podgląd: **NOT TESTED** (zakaz uruchamiania). Następny krok:
+  własny pasek tytułu, dialogi źródeł i odbiór Windows.
 - 2026-11-29  BRAND-02  [PR #128](https://github.com/9Erza/PlayTape/pull/128)  dialog awarii na Windows
   nie mówi już „OBS has crashed!”; treść i tytuł `MessageBoxA` używają „PlayTape has stopped
   unexpectedly”. Ścieżka logu i atrybucja OBS bez zmian. Kompilacja frontendu PASS; rzeczywiste

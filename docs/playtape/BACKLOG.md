@@ -920,6 +920,16 @@ P1 · start Windows, Classic i zasobnik
 - **NOT TESTED:** rzeczywisty start, brak okna OBS i ścieżka Classic (zakaz uruchamiania).
 - **Następny krok:** WIN-03c — PlayTape-owned host window dla normalnego startu.
 
+### WIN-03c · PlayTape-owned host window
+`P1` · `M` · zależności: WIN-03b
+- `PlayTapeMainWindow` jest top-levelem produktu: zawiera workspace, tytuł, ikonę, geometrię,
+  minimalizację/maksymalizację, tray i zamknięcie. `OBSBasic` pozostaje ukrytym hostem silnika.
+- **Zrobione (PR #127):** nowe okno w pluginie, reparent workspace, tray na host, plugin pokazuje
+  host zamiast OBS, close przekazuje zamknięcie do silnika, tytuł/geometria/header drag na host.
+  Test izolowanego `PlayTapeMainWindow` i `--studio-layout-only` 0 failures 100/125.
+- **NOT TESTED:** rzeczywisty start bez okna OBS, tray/close, DPI/Snap/multi-monitor, podgląd
+  i zamknięcie przy aktywnym nagraniu (zakaz uruchamiania).
+- **Następny krok:** własny pasek tytułu, przeniesienie źródłowych dialogów do PlayTape i odbiór Windows.
 ### BRAND-02 · Komunikat awarii bez marki OBS
 `P2` · `S` · zależności: BRAND-01
 - Dialog wymuszonej awarii na Windows nadal mówił „OBS has crashed!” i pokazywał nazwę OBS

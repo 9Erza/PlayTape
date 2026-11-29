@@ -10,6 +10,7 @@
 #include "playtape/logic/bookmarks.hpp"
 #include "frontend/short_clip_trimmer.hpp"
 #include "frontend/game_icon_cache.hpp"
+#include "playtape_main_window.hpp"
 #include "workspace_window_frame.hpp"
 #include "workspace_theme.hpp"
 #include "tr_text.hpp"
@@ -546,8 +547,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	bool allow_multi = args.contains("--multi");
 	platform::SingleInstanceManager::instance().check_and_claim_instance(allow_multi);
 
-	// M3-E: Initialize System Tray Manager & Notifications
-	frontend::TrayManager::instance().initialize(mainWindow);
+	// M3-E: Initialize System Tray Manager & Notifications. The tray must own
+	// the PlayTape host window, never the hidden OBS engine window.
+	frontend::TrayManager::instance().initialize(s_host_window ? s_host_window.data() : mainWindow);
 	core::NotificationManager::instance().set_tray_icon(frontend::TrayManager::instance().tray_icon());
 
 	// Connect Tray and Single Instance signals
@@ -642,8 +644,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 						? args.at(idx + 1)
 						: QDir::currentPath() + "/ui-tour";
 		QTimer::singleShot(1500, [out_dir]() {
-			if (s_instance && s_main_window) {
-				run_ui_tour(s_instance, s_main_window, out_dir);
+			if (s_instance) {
+				QMainWindow *window = s_host_window ? s_host_window.data() : s_main_window.data();
+				if (window) run_ui_tour(s_instance, window, out_dir);
 			}
 		});
 	}
@@ -797,7 +800,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 
 void PlayTapeWorkspace::teardown()
 {
-	set_workspace_window_frame(s_main_window, nullptr, false);
+	set_workspace_window_frame(s_host_window ? s_host_window.data() : s_main_window.data(), nullptr, false);
 	frontend::TrayManager::instance().teardown();
 	platform::SingleInstanceManager::instance().shutdown();
 
@@ -806,6 +809,13 @@ void PlayTapeWorkspace::teardown()
 	}
 	s_nav_hotkeys.clear();
 
+	if (s_host_window) {
+		s_host_window->disconnect();
+		s_host_window->takeCentralWidget();
+		s_host_window->hide();
+		s_host_window->deleteLater();
+		s_host_window = nullptr;
+	}
 	if (s_instance) {
 		if (s_instance->clip_editor()) {
 			s_instance->clip_editor()->unload_clip();
@@ -890,7 +900,25 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		// PlayTape owns the visible canvas. Do not leave the Classic preview
 		// rendering hidden behind the workspace when entering Gaming mode.
 		s_instance->set_preview_display_enabled(false);
-		set_workspace_window_frame(s_main_window, s_instance->m_header_frame, true);
+
+		if (!s_host_window) {
+			auto *host = new PlayTapeMainWindow(s_instance);
+			s_host_window = host;
+			QObject::connect(host, &PlayTapeMainWindow::close_requested, host, []() {
+				if (s_main_window) s_main_window->close();
+			});
+		} else if (s_host_window->centralWidget() != s_instance) {
+			s_host_window->setCentralWidget(s_instance);
+		}
+		s_host_window->setWindowTitle(QStringLiteral("PlayTape"));
+		s_host_window->setWindowIcon(qApp->windowIcon());
+		set_workspace_window_frame(s_host_window, s_instance->m_header_frame, true);
+		if (s_main_window && s_main_window->isVisible()) {
+			s_main_window->hide();
+			s_host_window->show();
+			s_host_window->raise();
+			s_host_window->activateWindow();
+		}
 
 		if (s_view_menu_action) {
 			s_view_menu_action->setChecked(true);
@@ -911,8 +939,16 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		if (s_instance) {
 			s_instance->set_preview_display_enabled(false);
 		}
+		if (s_host_window) {
+			s_host_window->hide();
+		}
+		if (s_main_window) {
+			s_main_window->show();
+			s_main_window->raise();
+			s_main_window->activateWindow();
+		}
 		if (s_instance) {
-			set_workspace_window_frame(s_main_window, nullptr, false);
+			set_workspace_window_frame(s_host_window ? s_host_window.data() : s_main_window.data(), nullptr, false);
 		}
 
 		if (s_instance && s_instance->clip_editor()) {
@@ -961,6 +997,11 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 bool PlayTapeWorkspace::is_playtape_mode()
 {
 	return s_instance && s_instance->isVisible();
+}
+
+QMainWindow *PlayTapeWorkspace::host_window()
+{
+	return s_host_window.data();
 }
 
 void PlayTapeWorkspace::setup_ui()
@@ -1694,8 +1735,9 @@ void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
 
 void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 {
-	const bool in_studio = isVisible() && s_main_window && !s_main_window->isMinimized() && m_view_stack &&
-			       m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio);
+	QMainWindow *surface = s_host_window ? s_host_window.data() : s_main_window.data();
+	const bool in_studio = isVisible() && surface && surface->isVisible() && !surface->isMinimized() &&
+			       m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio);
 	// Preview is a Studio-only, session-only mode. It must never run from another tab.
 	if (enable && !in_studio) {
 		enable = false;
@@ -2744,8 +2786,9 @@ void PlayTapeWorkspace::update_hotkey_labels()
 
 void PlayTapeWorkspace::update_window_title()
 {
-	if (!s_main_window) return;
-	s_main_window->setWindowTitle("PlayTape");
+	QMainWindow *window = s_host_window ? s_host_window.data() : s_main_window.data();
+	if (!window) return;
+	window->setWindowTitle("PlayTape");
 }
 
 void PlayTapeWorkspace::update_recent_clip_display()
@@ -3145,13 +3188,14 @@ void PlayTapeWorkspace::on_crash_open_folder_clicked()
 bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
 {
 	if (watched == m_header_frame) {
+		QMainWindow *window = s_host_window ? s_host_window.data() : s_main_window.data();
 		if (event->type() == QEvent::MouseButtonPress) {
 			auto *me = static_cast<QMouseEvent *>(event);
 			if (me->button() == Qt::LeftButton) {
 				QWidget *child = m_header_frame->childAt(me->pos());
 				if (!child || qobject_cast<QLabel *>(child) || child == m_header_frame) {
-					if (s_main_window && s_main_window->windowHandle()) {
-						s_main_window->windowHandle()->startSystemMove();
+					if (window && window->windowHandle()) {
+						window->windowHandle()->startSystemMove();
 						return true;
 					}
 				}
@@ -3161,11 +3205,11 @@ bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
 			if (me->button() == Qt::LeftButton) {
 				QWidget *child = m_header_frame->childAt(me->pos());
 				if (!child || qobject_cast<QLabel *>(child) || child == m_header_frame) {
-					if (s_main_window) {
-						if (s_main_window->isMaximized()) {
-							s_main_window->showNormal();
+					if (window) {
+						if (window->isMaximized()) {
+							window->showNormal();
 						} else {
-							s_main_window->showMaximized();
+							window->showMaximized();
 						}
 						return true;
 					}
@@ -3188,14 +3232,15 @@ void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
 
 void PlayTapeWorkspace::validate_window_geometry()
 {
-	if (!s_main_window || (s_main_window->windowState() & (Qt::WindowMinimized | Qt::WindowMaximized | Qt::WindowFullScreen))) {
+	QMainWindow *window = s_host_window ? s_host_window.data() : s_main_window.data();
+	if (!window || (window->windowState() & (Qt::WindowMinimized | Qt::WindowMaximized | Qt::WindowFullScreen))) {
 		return;
 	}
-	const QRect frame = s_main_window->frameGeometry();
-	const QRect client = s_main_window->geometry();
+	const QRect frame = window->frameGeometry();
+	const QRect client = window->geometry();
 	QScreen *screen = QGuiApplication::screenAt(QPoint(frame.center().x(), frame.top() + 16));
 	if (!screen) {
-		screen = s_main_window->screen();
+		screen = window->screen();
 	}
 	if (!screen) {
 		return;
@@ -3206,7 +3251,7 @@ void PlayTapeWorkspace::validate_window_geometry()
 	if (fitted != frame) {
 		const QMargins borders(client.left() - frame.left(), client.top() - frame.top(),
 				       frame.right() - client.right(), frame.bottom() - client.bottom());
-		s_main_window->setGeometry(fitted.marginsRemoved(borders));
+		window->setGeometry(fitted.marginsRemoved(borders));
 		Logger::info("PlayTape: fitted the restored window to the display work area.");
 	}
 }

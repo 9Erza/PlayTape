@@ -121,6 +121,10 @@ void setup_playtape_ui()
 						qApp->property("playtapeLegacyHideOnStart").toBool());
 					if (start_hidden) {
 						tray.hide_to_tray();
+					} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {
+						host->show();
+						host->raise();
+						host->activateWindow();
 					} else {
 						main_win->show();
 						main_win->raise();
@@ -158,6 +162,10 @@ void setup_playtape_ui()
 			qApp->property("playtapeLegacyHideOnStart").toBool());
 		if (start_hidden) {
 			tray.hide_to_tray();
+		} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {
+			host->show();
+			host->raise();
+			host->activateWindow();
 		} else {
 			main_win->show();
 			main_win->raise();

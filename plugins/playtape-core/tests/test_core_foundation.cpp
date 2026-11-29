@@ -36,6 +36,7 @@
 #include "../core/main_thread.hpp"
 #include "../frontend/native_video_player.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
+#include "../frontend/playtape_main_window.hpp"
 #include "../frontend/playtape_workspace.hpp"
 #include "../frontend/startup_recovery_window.hpp"
 #include "../frontend/first_run_wizard.hpp"
@@ -496,6 +497,18 @@ static void run_video_benchmark()
 	}
 }
 
+static void run_host_window_checks()
+{
+	playtape::frontend::PlayTapeMainWindow window(new QLabel(QStringLiteral("content")));
+	PT_CHECK(window.windowTitle() == QStringLiteral("PlayTape"));
+	PT_CHECK(window.centralWidget() != nullptr);
+	bool close_requested = false;
+	QObject::connect(&window, &playtape::frontend::PlayTapeMainWindow::close_requested,
+			 &window, [&close_requested]() { close_requested = true; });
+	window.close();
+	PT_CHECK(close_requested);
+}
+
 static void run_startup_recovery_checks()
 {
 	playtape::frontend::StartupRecoveryWindow recovery(QStringLiteral("test detail"));
@@ -520,6 +533,7 @@ static void run_studio_empty_layout_checks()
 {
 	run_theme_checks();
 	run_startup_visibility_checks();
+	run_host_window_checks();
 	run_startup_recovery_checks();
 	run_video_player_checks();
 

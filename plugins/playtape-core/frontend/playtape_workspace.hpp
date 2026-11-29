@@ -63,6 +63,7 @@ public:
 
 	static void set_playtape_mode(bool enable);
 	static bool is_playtape_mode();
+	static QMainWindow *host_window();
 	static bool should_start_hidden(bool initialized, bool tray_available, bool tray_icon_visible,
 					bool start_minimized_setting, bool minimize_argument, bool legacy_hide);
 
@@ -221,6 +222,7 @@ private:
 
 	static inline PlayTapeWorkspace *s_instance = nullptr;
 	static inline QPointer<QMainWindow> s_main_window;
+	static inline QPointer<QMainWindow> s_host_window;
 	static inline QPointer<QWidget> s_original_centralwidget;
 	static inline QPointer<QWidget> s_canvas_editor;
 	static inline QPointer<QWidget> s_context_container;
