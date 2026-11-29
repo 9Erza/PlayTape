@@ -221,25 +221,30 @@ New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "cef") | Out-Nu
 Copy-Item -Path (Join-Path $obsDeps.FullName "licenses\*") -Destination (Join-Path $licenseDir "obs-deps") -Recurse -Force
 Copy-Item -Path (Join-Path $qtDeps.FullName "licenses\qt6\*") -Destination (Join-Path $licenseDir "qt6") -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $cefDeps.FullName "LICENSE.txt") -Destination (Join-Path $licenseDir "cef\LICENSE.txt") -Force
+Copy-Item -LiteralPath (Join-Path $cefDeps.FullName "CREDITS.html") -Destination (Join-Path $licenseDir "cef\CREDITS.html") -Force
+$licenseTexts = Join-Path $repoRoot "docs\playtape\release\licenses"
+Copy-Item -LiteralPath (Join-Path $licenseTexts "COPYING.GPLv3") -Destination (Join-Path $licenseDir "obs-deps\FFmpeg\COPYING.GPLv3") -Force
+Copy-Item -LiteralPath (Join-Path $licenseTexts "LGPL-3.0-only.txt") -Destination (Join-Path $licenseDir "qt6\LGPL-3.0-only.txt") -Force
+Copy-Item -LiteralPath (Join-Path $licenseTexts "COPYING.GPLv3") -Destination (Join-Path $licenseDir "qt6\GPL-3.0.txt") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "docs\playtape\release\THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stagingDir "THIRD_PARTY_NOTICES.md") -Force
 
 # 6. Create clean PlayTape distribution README.md
 $readmeContent = @"
 # PlayTape v$Version
 
-PlayTape is a native high-performance Windows game clip & replay studio built upon OBS Studio 33.0.1 and libobs.
+PlayTape records games and saves instant replays on Windows 11.
 
 ## Quick start
 Open PlayTape from the Windows Start menu. Complete the first-run setup and choose
-a folder for your recordings.
+a folder for your recordings. Choose Light for up to 720p at 30 FPS or select
+a higher preset. The wizard recommends AV1, HEVC or H.264 based on your GPU.
 
 ## System Requirements
 - Windows 11 x64.
-- Hardware encoding options depend on the GPU and its driver.
+- Recording and replay need a supported NVIDIA NVENC, AMD AMF or Intel Quick Sync encoder.
 
-## Default Hotkeys
-- **F2**: Open Clips Library
-- **F4**: Open Settings. The Hotkeys page shows the current global shortcuts and lets you change them.
+## Shortcuts
+Capture shows the current save shortcut. Settings lets you change it.
 
 ## License
 PlayTape is licensed under the GNU General Public License v2.0 or later (GPLv2+).

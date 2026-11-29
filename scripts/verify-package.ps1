@@ -57,6 +57,9 @@ Write-Host "Distribution Directory: $DistDir"
 $distPath = if ([IO.Path]::IsPathRooted($DistDir)) { $DistDir } else { Join-Path $repoRoot $DistDir }
 $zipPath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
 $installerPath = Join-Path $distPath "PlayTape-Setup-$Version-win-x64.exe"
+$requiredNotices = @("licenses\obs-deps\FFmpeg\COPYING.GPLv3",
+    "licenses\qt6\LGPL-3.0-only.txt", "licenses\qt6\GPL-3.0.txt",
+    "licenses\cef\LICENSE.txt", "licenses\cef\CREDITS.html")
 
 # 1. Check artifact existence
 if (-not $InstallerOnly -and -not (Test-Path $zipPath)) {
@@ -120,7 +123,7 @@ if ($NoInstall) {
                             "core\playtape-core\playtape-core.dll",
                             "core\win-capture\win-capture.dll",
                             "LICENSE", "AUTHORS", "THIRD_PARTY_NOTICES.md",
-                            "licenses\obs-deps", "licenses\qt6", "licenses\cef\LICENSE.txt")) {
+                            "licenses\obs-deps", "licenses\qt6") + $requiredNotices) {
         if (-not (Test-Path -LiteralPath (Join-Path $stage $required))) {
             throw "Staging is missing a required file: $required"
         }
@@ -249,6 +252,11 @@ if (-not $InstallerOnly) {
         Write-Host "[PASS] Zero .pdb debug symbols present in package" -ForegroundColor Green
 
         Assert-EncoderRuntime $testPortable
+        foreach ($notice in $requiredNotices) {
+            if (-not (Test-Path -LiteralPath (Join-Path $testPortable $notice) -PathType Leaf)) {
+                throw "Portable package is missing a required third-party notice: $notice"
+            }
+        }
         $testBins = @(Get-PackagedTestExecutables $testPortable)
         if ($testBins.Count -gt 0) {
             throw "Found test executables in portable package: $($testBins.Name -join ', ')"
@@ -358,6 +366,11 @@ try {
     Write-Host "[PASS] Zero .pdb debug symbols in installed files" -ForegroundColor Green
 
     Assert-EncoderRuntime $testInstall
+    foreach ($notice in $requiredNotices) {
+        if (-not (Test-Path -LiteralPath (Join-Path $testInstall $notice) -PathType Leaf)) {
+            throw "Installed package is missing a required third-party notice: $notice"
+        }
+    }
     $instTestBins = @(Get-PackagedTestExecutables $testInstall)
     if ($instTestBins.Count -gt 0) {
         throw "Found test executables in installed files: $($instTestBins.Name -join ', ')"

@@ -36,9 +36,9 @@ potrzebne do uruchomienia PlayTape:
 |---|---|---|
 | PlayTape + OBS/libobs/frontend | GPL-2.0-or-later | Udostępnić odpowiadające źródła dokładnie tego builda; zachować `COPYING`, `AUTHORS`, nagłówki. |
 | Qt 6 (DLL) | LGPL-3.0 / GPL-3.0 | Dołączyć tekst LGPL; zapewnić możliwość podmiany DLL (dynamiczne linkowanie) i wskazać źródła Qt. |
-| FFmpeg (DLL + CLI) | LGPL-2.1-or-later; build z x264 jest GPL-2.0-or-later | Dołączyć licencję i wskazać źródła/konfigurację; nie dodawać zamkniętych modułów. |
+| FFmpeg (DLL + CLI) | GPL-3.0-or-later dla dołączonego buildu | FFmpeg n8.1.2, opcje --enable-gpl i --enable-version3. Tekst GPLv3 w paczce. Źródła i konfiguracja dokładnego buildu do potwierdzenia. [Dokumentacja FFmpeg](https://ffmpeg.org/doxygen/8.1/md_LICENSE.html) |
 | x264 (`libx264-164.dll`) | GPL-2.0-or-later | Część buildu GPL; źródła i tekst licencji. |
-| CEF / `obs-browser` | BSD-3-Clause | Dołączyć notice copyright i tekst BSD. |
+| CEF | BSD-3-Clause i licencje komponentów | Pliki LICENSE.txt i CREDITS.html w paczce. |
 | curl | curl license (MIT-like) | Dołączyć tekst licencji. |
 | zlib | zlib license | Dołączyć tekst licencji. |
 | Lua 5.1 | MIT | Dołączyć tekst licencji. |
