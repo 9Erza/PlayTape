@@ -45,7 +45,7 @@ QString empty_library_hint()
 			       "Uruchom grę i kliknij „Zapisz powtórkę” w nagłówku, aby zapisać pierwszy klip.");
 	}
 	return tr_text("PlayTape.Clips.EmptyHintKey",
-		       "Uruchom grę i zapisz pierwszą powtórkę skrótem %1\nlub kliknij „Zapisz powtórkę” w nagłówku.")
+		       "Włącz bufor powtórek, a potem zapisz klip skrótem %1.")
 		.arg(key);
 }
 
@@ -354,7 +354,7 @@ void ClipLibraryWidget::setup_ui()
 	m_scroll_area = new QScrollArea(this);
 	m_scroll_area->setWidgetResizable(true);
 	m_scroll_area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	m_scroll_area->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+	m_scroll_area->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	m_scroll_area->setFrameShape(QFrame::NoFrame);
 	m_scroll_area->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
 
@@ -373,11 +373,14 @@ void ClipLibraryWidget::setup_ui()
 	// Empty State Frame
 	m_empty_state_frame = new QFrame(m_grid_container);
 	m_empty_state_frame->setObjectName("PlayTapeLibraryEmpty");
-	m_empty_state_frame->setMinimumHeight(275);
 	auto *empty_layout = new QVBoxLayout(m_empty_state_frame);
 	empty_layout->setSpacing(10);
-	empty_layout->setContentsMargins(28, 22, 28, 22);
+	empty_layout->setContentsMargins(24, 36, 24, 28);
 	empty_layout->setAlignment(Qt::AlignCenter);
+
+	auto *empty_icon = new QLabel(m_empty_state_frame);
+	empty_icon->setPixmap(IconHelper::film_icon(24, QColor("#AAA0C1")).pixmap(24, 24));
+	empty_layout->addWidget(empty_icon, 0, Qt::AlignHCenter);
 
 	m_empty_state_title = new QLabel(tr_text("PlayTape.Clips.NoneYetTitle", "Nie masz jeszcze nagrań"), m_empty_state_frame);
 	m_empty_state_title->setObjectName("PlayTapeLibraryEmptyTitle");
@@ -388,11 +391,13 @@ void ClipLibraryWidget::setup_ui()
 	m_empty_state_desc->setObjectName("PlayTapeLibraryEmptyDescription");
 	m_empty_state_desc->setWordWrap(true);
 	m_empty_state_desc->setAlignment(Qt::AlignCenter);
-	empty_layout->addWidget(m_empty_state_desc);
+	m_empty_state_desc->setMaximumWidth(420);
+	empty_layout->addWidget(m_empty_state_desc, 0, Qt::AlignHCenter);
 
 	m_empty_state_reset_btn = new QPushButton(tr_text("PlayTape.Clips.ResetAndShowAll", "Wyczyść filtry i pokaż wszystkie nagrania"), m_empty_state_frame);
 	m_empty_state_reset_btn->setIcon(IconHelper::refresh_icon(14, QColor("#FFFFFF")));
 	m_empty_state_reset_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_empty_state_reset_btn->setMinimumHeight(38);
 	m_empty_state_reset_btn->setVisible(false);
 	connect(m_empty_state_reset_btn, &QPushButton::clicked, this, &ClipLibraryWidget::reset_filters);
 	empty_layout->addWidget(m_empty_state_reset_btn, 0, Qt::AlignCenter);
@@ -400,6 +405,7 @@ void ClipLibraryWidget::setup_ui()
 	m_empty_state_capture_btn = new QPushButton(tr_text("PlayTape.Clips.OpenCapture", "Przejdź do przechwytywania"), m_empty_state_frame);
 	m_empty_state_capture_btn->setObjectName("PlayTapeLibraryOpenCapture");
 	m_empty_state_capture_btn->setProperty("class", "PlayTapePrimaryBtn");
+	m_empty_state_capture_btn->setMinimumHeight(38);
 	connect(m_empty_state_capture_btn, &QPushButton::clicked, this, &ClipLibraryWidget::capture_requested);
 	empty_layout->addWidget(m_empty_state_capture_btn, 0, Qt::AlignCenter);
 
@@ -533,6 +539,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	clear_grid_layout(true);
 	m_card_widgets.clear();
 
+	m_scroll_area->setVerticalScrollBarPolicy(m_matching_clips.empty() ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAlwaysOn);
 	if (m_matching_clips.empty()) {
 		m_preview_cache->cancel();
 		m_empty_state_frame->setVisible(true);
@@ -544,7 +551,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 			if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
 		} else {
 			m_empty_state_title->setText(tr_text("PlayTape.Clips.NoMatchTitle", "Nie znaleziono nagrań"));
-			m_empty_state_desc->setText(tr_text("PlayTape.Clips.NoMatchText", "Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry."));
+			m_empty_state_desc->setText(tr_text("PlayTape.Clips.NoMatchText", "Zmień wyszukiwanie lub wyczyść filtry."));
 			if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(true);
 		}
 		return;

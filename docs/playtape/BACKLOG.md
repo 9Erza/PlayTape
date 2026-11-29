@@ -1050,6 +1050,13 @@ Zwracaj natywne trafienie w pasek tytułu dla etykiet i pustej części nagłów
 Przyciski pozostają klikalne. Zachowaj zmianę rozmiaru przy krawędziach, widoczny
 obrys po przywróceniu i maksymalizację w obszarze roboczym monitora.
 
+### WIN-08 · Obsługa kliknięć w nagłówku i wygląd okna
+
+Podgląd Studio zachowuje natywną powierzchnię. Sprawdź, czy rzeczywisty
+odbiorca kliknięcia zwraca trafienie w pasek tytułu dla etykiety i pustego
+miejsca, a kliknięcie przycisku zapisu trafia do kontrolki. Przyciemnij obrys
+okna i uprość pusty stan biblioteki klipów.
+
 ## M11 — Premium (później, po M10)
 
 Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych

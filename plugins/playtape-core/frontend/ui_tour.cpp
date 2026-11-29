@@ -257,21 +257,43 @@ void check_window_geometry(const std::shared_ptr<TourState> &state)
 			const QRect normal_client = client_screen_rect(state->window);
 			const bool returned = !state->window->isMaximized() && normal_client == restored;
 			QString hit_test = QStringLiteral("native frame");
+			QString hit_routes;
 #ifdef _WIN32
 			if (state->window->property("playtapeCustomFrame").toBool()) {
 				auto *host = state->window.data();
 				const auto hwnd = reinterpret_cast<HWND>(host->winId());
-				const auto hit = [host, hwnd](const char *name) {
-					const auto *widget = host->findChild<QWidget *>(QString::fromLatin1(name));
-					if (!widget) return static_cast<LRESULT>(HTNOWHERE);
-					const QPoint local = widget->mapTo(host, widget->rect().center());
+				const auto hit = [host, hwnd, &hit_routes](const QPoint &local) {
 					const qreal scale = host->devicePixelRatioF();
 					POINT point{qRound(local.x() * scale), qRound(local.y() * scale)};
 					if (!ClientToScreen(hwnd, &point)) return static_cast<LRESULT>(HTNOWHERE);
-					return SendMessageW(hwnd, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y));
+					// Follow the native child windows that can receive the click ahead of the host.
+					HWND receiver = hwnd;
+					for (;;) {
+						POINT childPoint = point;
+						if (!ScreenToClient(receiver, &childPoint)) return static_cast<LRESULT>(HTNOWHERE);
+						HWND child = ChildWindowFromPointEx(receiver, childPoint,
+									  CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT);
+						if (!child || child == receiver) break;
+						receiver = child;
+					}
+					const auto result = SendMessageW(receiver, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y));
+					const QWidget *widget = QWidget::find(reinterpret_cast<WId>(receiver));
+					hit_routes += QStringLiteral(" [%1=%2]").arg(widget ? widget->objectName() : QStringLiteral("?"))
+							 .arg(static_cast<qint64>(result));
+					return result;
 				};
-				hit_test = hit("PlayTapeViewTitle") == HTCAPTION && hit("PlayTapeHeaderSave") == HTCLIENT
-					   ? QStringLiteral("PASS") : QStringLiteral("FAIL");
+				const auto *header = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeader"));
+				const auto *title = host->findChild<QWidget *>(QStringLiteral("PlayTapeViewTitle"));
+				const auto *save = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeaderSave"));
+				if (header && title && save) {
+					const auto title_hit = hit(title->mapTo(host, title->rect().center()));
+					const auto gap_hit = hit(header->mapTo(host, QPoint(header->width() / 3, header->height() / 2)));
+					const auto save_hit = hit(save->mapTo(host, save->rect().center()));
+					hit_test = title_hit == HTCAPTION && gap_hit == HTCAPTION && save_hit == HTCLIENT
+						   ? QStringLiteral("PASS") : QStringLiteral("FAIL");
+				} else {
+					hit_test = QStringLiteral("FAIL");
+				}
 			}
 #endif
 			QFile report(QDir(state->out_dir).filePath("window_geometry.txt"));
@@ -285,6 +307,7 @@ void check_window_geometry(const std::shared_ptr<TourState> &state)
 						     describe(maximized), returned ? "yes" : "no", hit_test,
 						     describe(restored), describe(normal_client));
 				report.write(result.toUtf8());
+				report.write(("caption_routes=" + hit_routes + "\n").toUtf8());
 			}
 			capture_source_dialogs(state);
 		});

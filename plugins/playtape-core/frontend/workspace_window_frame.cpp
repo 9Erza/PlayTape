@@ -46,10 +46,47 @@ namespace {
 
 constexpr UINT_PTR frame_subclass_id = 1;
 
+bool caption_at_screen_point(const QWidget *header, HWND host, POINT point)
+{
+	if (!header->isVisible() || !ScreenToClient(host, &point)) return false;
+
+	// Win32 coordinates are physical pixels; QWidget uses logical pixels.
+	const QWidget *window = header->window();
+	const qreal scale = window->devicePixelRatioF();
+	const QPoint local = header->mapFrom(window, QPoint(qFloor(point.x / scale), qFloor(point.y / scale)));
+	return is_workspace_caption_point(header, local);
+}
+
+bool is_caption_click(UINT message, WPARAM hit)
+{
+	return hit == HTCAPTION && (message == WM_NCLBUTTONDOWN || message == WM_NCLBUTTONDBLCLK);
+}
+
+LRESULT CALLBACK workspace_caption_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR id, DWORD_PTR data)
+{
+	if (message == WM_NCDESTROY) {
+		RemoveWindowSubclass(hwnd, workspace_caption_proc, id);
+	} else if (message == WM_NCHITTEST || is_caption_click(message, wparam)) {
+		const auto *header = reinterpret_cast<const QWidget *>(data);
+		const QWidget *window = header->window();
+		const auto host = reinterpret_cast<HWND>(window->internalWinId());
+		if (host != hwnd && window->property("playtapeCustomFrame").toBool() &&
+		    caption_at_screen_point(header, host, POINT{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)})) {
+			if (message == WM_NCHITTEST) return HTCAPTION;
+			return DefWindowProcW(host, message, wparam, lparam);
+		}
+	}
+	return DefSubclassProc(hwnd, message, wparam, lparam);
+}
+
 LRESULT CALLBACK workspace_frame_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR id, DWORD_PTR data)
 {
 	if (message == WM_NCDESTROY) {
 		RemoveWindowSubclass(hwnd, workspace_frame_proc, id);
+	}
+
+	if (is_caption_click(message, wparam)) {
+		return DefWindowProcW(hwnd, message, wparam, lparam);
 	}
 
 	// WIN-06: the client area covers the whole window. The PlayTape header is
@@ -95,23 +132,29 @@ LRESULT CALLBACK workspace_frame_proc(HWND hwnd, UINT message, WPARAM wparam, LP
 		}
 	}
 
-	const auto *header = reinterpret_cast<const QWidget *>(data);
-	// ScreenToClient works in native pixels, QWidget hit testing in logical pixels.
-	if (header->isVisible() && ScreenToClient(hwnd, &point)) {
-		const QWidget *window = header->window();
-		const qreal scale = window->devicePixelRatioF();
-		const QPoint local = header->mapFrom(window, QPoint(qFloor(point.x / scale), qFloor(point.y / scale)));
-		if (header->rect().contains(local)) {
-			return is_workspace_caption_point(header, local) ? HTCAPTION : HTCLIENT;
-		}
-	}
-	// The entire remaining client belongs to Qt. The old native caption can
-	// still be reported by the default proc after WM_NCCALCSIZE removed it.
-	return HTCLIENT;
+	return caption_at_screen_point(reinterpret_cast<const QWidget *>(data), hwnd, point) ? HTCAPTION : HTCLIENT;
 }
 
 } // namespace
 #endif
+
+void sync_workspace_caption_window(QWidget *header)
+{
+#ifdef _WIN32
+	if (!header) return;
+	// Qt can give the header its own child HWND when a sibling needs a native surface.
+	// Use the existing handle to avoid making an alien widget native ourselves.
+	if (const auto hwnd = reinterpret_cast<HWND>(header->internalWinId())) {
+		if (header->window()->property("playtapeCustomFrame").toBool()) {
+			SetWindowSubclass(hwnd, workspace_caption_proc, frame_subclass_id, reinterpret_cast<DWORD_PTR>(header));
+		} else {
+			RemoveWindowSubclass(hwnd, workspace_caption_proc, frame_subclass_id);
+		}
+	}
+#else
+	Q_UNUSED(header);
+#endif
+}
 
 void set_workspace_window_frame(QWidget *window, QWidget *header, bool enabled)
 {
@@ -138,6 +181,7 @@ void set_workspace_window_frame(QWidget *window, QWidget *header, bool enabled)
 	if (auto *host = qobject_cast<PlayTapeMainWindow *>(window)) {
 		host->set_custom_frame(custom);
 	}
+	sync_workspace_caption_window(header);
 	constexpr COLORREF system_color = DWMWA_COLOR_DEFAULT;
 	const COLORREF background = custom ? RGB(16, 16, 22) : system_color;
 	const COLORREF foreground = custom ? RGB(245, 241, 250) : system_color;

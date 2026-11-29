@@ -10,6 +10,11 @@
 
 ## W skrócie (stan na 2026-11-28)
 
+**2026-11-29 · WIN-08.** Natywne okno potomne nagłówka Qt przekazuje
+przeciąganie do głównego okna. Test uwzględnia rzeczywistego odbiorcę kliknięcia.
+Obrys ma neutralny kolor, a pusta biblioteka krótszy komunikat i układ
+bez dodatkowego panelu.
+
 **2026-11-29 · WIN-07.** Własny nagłówek rozpoznaje przeciąganie przez
 natywny hit test, a przywrócone okno ma widoczną krawędź. Izolowany tour
 potwierdził maksymalizację w obszarze roboczym i powrót do tej samej geometrii
