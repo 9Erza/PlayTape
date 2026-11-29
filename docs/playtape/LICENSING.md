@@ -18,9 +18,10 @@ Oryginalny kod źródłowy OBS Studio jest objęty licencją:
 
 Wszelki nowy kod tworzony bezpośrednio w ramach projektu PlayTape (w tym moduły detekcji gier, menedżer biblioteki klipów, kontroler bufora powtórek oraz komponenty interfejsu Qt 6) podlega następującym wytycznym:
 
-- **Docelowa licencja autorska**: **GPL-3.0-or-later** (lub **GPL-2.0-or-later** w zależności od ostatecznego audytu linkowania dystrybucji).
-- Ponieważ OBS Studio jest udostępniane na warunkach `GPL-2.0-or-later`, a komponenty Qt 6 są dostępne na licencji `LGPLv3` / `GPLv3`, dystrybucja połączonego programu wykonywalnego (binary distribution) jest w pełni zgodna z warunkami licencji **GPL-3.0**.
-- Cały kod PlayTape jest transparentny, publiczny i udostępniany na zasadach wolnego oprogramowania (FLOSS).
+- **Licencja projektu**: **GPL-2.0-or-later** (zgodnie z `COPYING` i licencją OBS Studio).
+- Qt 6 jest linkowane dynamicznie (LGPLv3/GPLv3), dlatego użytkownik może podmienić biblioteki DLL. FFmpeg z x264 jest częścią buildu GPL.
+- Cały kod PlayTape jest udostępniany na zasadach wolnego oprogramowania. Publiczny punkt dostępu do odpowiadających źródeł jest przygotowywany w ramach REL-01; do czasu jego udostępnienia repozytorium pozostaje prywatne i nie publikujemy binariów.
+- Dokładne teksty licencji wszystkich DLL z paczki muszą znaleźć się w `THIRD_PARTY_NOTICES.md`; to blokada publikacji alfy.
 
 ---
 
