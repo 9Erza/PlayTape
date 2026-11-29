@@ -68,6 +68,14 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   `QT_SCALE_FACTOR=1.25` i `1.5`. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI,
   gra i anti-cheat: **NOT TESTED** zgodnie z zakazem tej sesji.
 
+- 2026-11-29  U-04  [PR #117](https://github.com/9Erza/PlayTape/pull/117)  weryfikacja crash handlerów:
+  za flagą `PLAYTAPE_DEV_TOOLS` dodano `--playtape-test-crash`, które po 2,5 s wymusza
+  `EXCEPTION_ACCESS_VIOLATION`. Test na buildzie dev: powstał log OBS
+  `Crash 2026-11-29 11-22-22.txt` (`Unhandled exception: c0000005`) oraz minidump PlayTape
+  `playtape_crash_19824.dmp` (`MDMP`, 380 840 B); proces zakończył się przez crash path.
+  Łańcuchowanie filtra PlayTape do handlera OBS jest poprawne, bez zmian w kodzie crash path.
+  Flaga jest nieobecna w buildzie release. Kompilacja normalna `PLAYTAPE_DEV_TOOLS=OFF` PASS.
+
 - 2026-11-29  UX-04..05  [PR #116](https://github.com/9Erza/PlayTape/pull/116)  dopracowanie układu:
   strony Ustawień mają opaque tło `#0D1017` (koniec „ducha” stopki Nagrywania widocznego po przejściu
   na krótszą stronę Diagnostics przy 1280×720), 16 px dolnego marginesu przewijania oraz krótszą

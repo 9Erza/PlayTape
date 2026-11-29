@@ -206,7 +206,7 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 | ⬜ | B-01 | Wariant „slim” (DEC-3: CEF zostaje, bez usług streamingowych) + pomiar RAM/dysku | P2 | M | DEC-3 |
 | 🧪 | P-02 | Zero wybudzeń w zasobniku (timer UI zatrzymany; czeka na pomiar właściciela) (PR #16) | P3 | S | C-04 |
 | ⬜ | C-06 | Podpisane binaria hooka z oficjalnego OBS (anti-cheat; po PR obowiązkowy test właściciela) | P1 | M | — |
-| ⬜ | U-04 | Weryfikacja filtra wyjątków vs crash handler OBS | P2 | S | U-03 |
+| ✅ | U-04 | Weryfikacja filtra wyjątków vs crash handler OBS: `--playtape-test-crash` w dev buildzie tworzy log OBS i minidump PlayTape ([PR #117](https://github.com/9Erza/PlayTape/pull/117)) | P2 | S | U-03 |
 
 ## M10 — Wydanie publiczne
 

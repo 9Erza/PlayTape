@@ -544,6 +544,10 @@ frametime p99) do `STATUS.md`. Agent może przygotować skrypt `scripts/measure-
 ### U-04 · Filtr wyjątków a crash handler OBS (U-4)
 `P2` · `S` · `[WERYFIKACJA]` — wymuszony crash (`--playtape-test-crash` za `PLAYTAPE_DEV_TOOLS`) →
 sprawdzić, że powstaje crash log OBS i minidump; poprawić łańcuchowanie filtrów, jeśli nie.
+**Zrobione (PR #117):** dodana flaga `--playtape-test-crash` (tylko Windows + dev tools), wymusza
+`EXCEPTION_ACCESS_VIOLATION` po 2,5 s. Test 2026-11-29: powstał log OBS
+`Crash 2026-11-29 11-22-22.txt` (`c0000005`) i minidump `playtape_crash_19824.dmp` (`MDMP`, 380 840 B);
+proces zakończył się przez crash path, bez zawieszenia. Łańcuchowanie nie wymagało poprawki.
 
 ---
 

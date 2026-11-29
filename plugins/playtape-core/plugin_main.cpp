@@ -5,6 +5,7 @@
 #include <QDockWidget>
 #include <QMainWindow>
 #include <QSystemTrayIcon>
+#include <QTimer>
 
 #include "core/logger.hpp"
 #include "core/config.hpp"
@@ -14,6 +15,10 @@
 #include "frontend/obs_frontend_gateway.hpp"
 #include "frontend/foundation_dock.hpp"
 #include "frontend/playtape_workspace.hpp"
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("playtape-core", "en-US")
@@ -83,6 +88,21 @@ void setup_playtape_ui()
 	}
 
 	s_ui_initialized = true;
+
+#ifdef PLAYTAPE_DEV_TOOLS
+#ifdef _WIN32
+	// U-04: exercise the PlayTape filter and the OBS crash handler from a
+	// developer build. The OBS handler is chained through the previous
+	// unhandled-exception filter, so both the OBS crash log and the PlayTape
+	// minidump must appear.
+	if (QCoreApplication::arguments().contains(QStringLiteral("--playtape-test-crash"))) {
+		playtape::Logger::info("U-04: forcing an access violation in 2.5 s");
+		QTimer::singleShot(2500, []() {
+			RaiseException(EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, nullptr);
+		});
+	}
+#endif
+#endif
 }
 
 void cleanup_playtape_ui()
