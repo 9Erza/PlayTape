@@ -27,6 +27,24 @@
 
 namespace playtape::frontend {
 
+namespace {
+
+QPushButton *make_quick_source_button(QWidget *parent, const char *object_name, const char *text_key,
+				      const char *fallback, const char *tooltip_key, const char *tooltip)
+{
+	auto *button = new QPushButton(tr_text(text_key, fallback), parent);
+	button->setObjectName(QString::fromLatin1(object_name));
+	button->setProperty("class", "PlayTapeSecondaryBtn");
+	button->setProperty("quickSource", true);
+	button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	button->setMinimumHeight(30);
+	button->setToolTip(tr_text(tooltip_key, tooltip));
+	button->setAccessibleName(tr_text(tooltip_key, tooltip));
+	return button;
+}
+
+} // namespace
+
 StudioView::StudioView(QWidget *parent) : QWidget(parent)
 {
 	setObjectName("PlayTapeStudioView");
@@ -140,7 +158,8 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	m_preview_placeholder->setObjectName("PlayTapeStudioPreviewPlaceholder");
 	auto *ph_layout = new QVBoxLayout(m_preview_placeholder);
 	ph_layout->setAlignment(Qt::AlignCenter);
-	ph_layout->setSpacing(12);
+	ph_layout->setContentsMargins(20, 20, 20, 20);
+	ph_layout->setSpacing(10);
 
 	auto *ph_icon = new QLabel(m_preview_placeholder);
 	ph_icon->setPixmap(IconHelper::eye_icon(false, 36, QColor("#8390A5")).pixmap(36, 36));
@@ -151,18 +170,27 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	ph_title->setObjectName("PlayTapeStudioPreviewTitle");
 	ph_title->setAlignment(Qt::AlignCenter);
 	ph_title->setWordWrap(true);
+	ph_title->setMaximumWidth(560);
 	ph_layout->addWidget(ph_title);
 
 	auto *ph_desc = new QLabel(tr_text("PlayTape.Studio.PreviewPausedDesc", "Przechwytywanie gry, bufor powtórek i sprzętowy enkoder działają w tle z pełną wydajnością."), m_preview_placeholder);
 	ph_desc->setObjectName("PlayTapeStudioPreviewDescription");
 	ph_desc->setAlignment(Qt::AlignCenter);
 	ph_desc->setWordWrap(true);
+	ph_desc->setMaximumWidth(620);
 	ph_layout->addWidget(ph_desc);
 
-	auto *preview_enable_btn = new QPushButton(tr_text("PlayTape.Studio.PreviewEnable", "Włącz podgląd w Studio"), m_preview_placeholder);
+	auto *preview_enable_btn = new QPushButton(tr_text("PlayTape.Studio.PreviewEnable", "Włącz podgląd"), m_preview_placeholder);
+	preview_enable_btn->setObjectName("PlayTapeStudioPreviewEnable");
 	preview_enable_btn->setIcon(IconHelper::eye_icon(true, 14, QColor("#FFFFFF")));
 	preview_enable_btn->setProperty("class", "PlayTapePrimaryBtn");
-	preview_enable_btn->setFixedWidth(200);
+	preview_enable_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+	preview_enable_btn->setMinimumHeight(34);
+	preview_enable_btn->setMaximumWidth(420);
+	preview_enable_btn->setToolTip(
+		tr_text("PlayTape.Studio.PreviewEnableTip", "Włącz podgląd sceny w Studio"));
+	preview_enable_btn->setAccessibleName(
+		tr_text("PlayTape.Studio.PreviewEnableTip", "Włącz podgląd sceny w Studio"));
 	connect(preview_enable_btn, &QPushButton::clicked, this, [this]() {
 		emit preview_requested(true);
 	});
@@ -345,55 +373,65 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	m_sources_empty_card->setObjectName("PlayTapeScoped_sources_empty_card");
 	auto *empty_layout = new QVBoxLayout(m_sources_empty_card);
-	empty_layout->setSpacing(8);
+	empty_layout->setContentsMargins(10, 10, 10, 10);
+	empty_layout->setSpacing(6);
 
 	auto *empty_title = new QLabel(tr_text("PlayTape.Studio.NoSourcesTitle", "Brak źródeł w kompozycji"), m_sources_empty_card);
 	empty_title->setObjectName("PlayTapeStudioEmptyTitle");
+	empty_title->setWordWrap(true);
 	empty_layout->addWidget(empty_title);
 
 	auto *empty_desc = new QLabel(tr_text("PlayTape.Studio.NoSourcesDesc", "Dodaj źródła, aby przechwytywać gry lub ekran:"), m_sources_empty_card);
 	empty_desc->setObjectName("PlayTapeStudioEmptyDescription");
+	empty_desc->setWordWrap(true);
 	empty_layout->addWidget(empty_desc);
 
 	auto *quick_grid = new QGridLayout();
-	quick_grid->setSpacing(6);
+	quick_grid->setContentsMargins(0, 0, 0, 0);
+	quick_grid->setHorizontalSpacing(8);
+	quick_grid->setVerticalSpacing(6);
+	quick_grid->setColumnStretch(0, 1);
+	quick_grid->setColumnStretch(1, 1);
 
-	auto *btn_q_game = new QPushButton(tr_text("PlayTape.Studio.AddGame", "+ Przechwytywanie gry"), m_sources_empty_card);
-	btn_q_game->setProperty("class", "PlayTapeSecondaryBtn");
+	auto *btn_q_game = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddGame", "PlayTape.Studio.AddGame", "+ Gra",
+		"PlayTape.Studio.AddGameTip", "Przechwytywanie gry");
 	connect(btn_q_game, &QPushButton::clicked, this, [this]() { add_quick_source("game_capture", "Przechwytywanie gry"); });
 	quick_grid->addWidget(btn_q_game, 0, 0);
 
-	auto *btn_q_win = new QPushButton(tr_text("PlayTape.Studio.AddWindow", "+ Okno aplikacji"), m_sources_empty_card);
-	btn_q_win->setProperty("class", "PlayTapeSecondaryBtn");
+	auto *btn_q_win = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddWindow", "PlayTape.Studio.AddWindow", "+ Okno",
+		"PlayTape.Studio.AddWindowTip", "Przechwytywanie okna aplikacji");
 	connect(btn_q_win, &QPushButton::clicked, this, [this]() { add_quick_source("window_capture", "Przechwytywanie okna"); });
 	quick_grid->addWidget(btn_q_win, 0, 1);
 
-	auto *btn_q_mon = new QPushButton(tr_text("PlayTape.Studio.AddDisplay", "+ Cały ekran"), m_sources_empty_card);
-	btn_q_mon->setProperty("class", "PlayTapeSecondaryBtn");
+	auto *btn_q_mon = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddDisplay", "PlayTape.Studio.AddDisplay", "+ Ekran",
+		"PlayTape.Studio.AddDisplayTip", "Przechwytywanie całego ekranu");
 	connect(btn_q_mon, &QPushButton::clicked, this, [this]() { add_quick_source("monitor_capture", "Przechwytywanie ekranu"); });
 	quick_grid->addWidget(btn_q_mon, 1, 0);
 
-	auto *btn_q_cam = new QPushButton(tr_text("PlayTape.Studio.AddCamera", "+ Kamera"), m_sources_empty_card);
-	btn_q_cam->setProperty("class", "PlayTapeSecondaryBtn");
-	btn_q_cam->setObjectName("PlayTapeStudioAddCamera");
+	auto *btn_q_cam = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddCamera", "PlayTape.Studio.AddCamera", "+ Kamera",
+		"PlayTape.Studio.AddCameraTip", "Dodaj kamerę internetową");
 	connect(btn_q_cam, &QPushButton::clicked, this, [this]() { add_camera_or_overlay(false); });
 	quick_grid->addWidget(btn_q_cam, 1, 1);
 
-	auto *btn_q_img = new QPushButton(tr_text("PlayTape.Studio.AddImage", "+ Obraz"), m_sources_empty_card);
-	btn_q_img->setProperty("class", "PlayTapeSecondaryBtn");
+	auto *btn_q_img = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddImage", "PlayTape.Studio.AddImage", "+ Obraz",
+		"PlayTape.Studio.AddImageTip", "Dodaj obraz lub logo");
 	connect(btn_q_img, &QPushButton::clicked, this, [this]() { add_quick_source("image_source", "Obraz"); });
 	quick_grid->addWidget(btn_q_img, 2, 0);
 
-	auto *btn_q_txt = new QPushButton(tr_text("PlayTape.Studio.AddText", "+ Tekst"), m_sources_empty_card);
-	btn_q_txt->setProperty("class", "PlayTapeSecondaryBtn");
+	auto *btn_q_txt = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddText", "PlayTape.Studio.AddText", "+ Tekst",
+		"PlayTape.Studio.AddTextTip", "Dodaj napis na scenie");
 	connect(btn_q_txt, &QPushButton::clicked, this, [this]() { add_quick_source("text_gdiplus_v2", "Tekst"); });
 	quick_grid->addWidget(btn_q_txt, 2, 1);
 
-	auto *btn_q_overlay = new QPushButton(tr_text("PlayTape.Studio.AddOverlay", "+ Nakładka"), m_sources_empty_card);
-	btn_q_overlay->setProperty("class", "PlayTapeSecondaryBtn");
-	btn_q_overlay->setToolTip(
-		tr_text("PlayTape.Studio.AddOverlayTip", "Dodaj nakładkę z adresu URL (Browser Source)"));
-	btn_q_overlay->setObjectName("PlayTapeStudioAddOverlay");
+	auto *btn_q_overlay = make_quick_source_button(
+		m_sources_empty_card, "PlayTapeStudioAddOverlay", "PlayTape.Studio.AddOverlay", "+ Nakładka",
+		"PlayTape.Studio.AddOverlayTip", "Dodaj nakładkę z adresu URL (Browser Source)");
 	connect(btn_q_overlay, &QPushButton::clicked, this, [this]() { add_camera_or_overlay(true); });
 	quick_grid->addWidget(btn_q_overlay, 3, 0, 1, 2);
 

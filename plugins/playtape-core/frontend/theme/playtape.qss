@@ -1018,6 +1018,10 @@ QLabel#PlayTapeClipMissing {
     padding: 3px 6px;
 }
 
+QPushButton[quickSource="true"] {
+    padding: 4px 6px;
+}
+
 QFrame#PlayTapeClipCard {
     background-color: @surface@;
     border: 1px solid @stroke@;

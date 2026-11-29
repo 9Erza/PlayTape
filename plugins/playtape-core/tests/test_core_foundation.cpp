@@ -8,6 +8,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QLabel>
+#include <QLayout>
 #include <QKeyEvent>
 #include <QStackedWidget>
 #include <QSet>
@@ -98,6 +99,87 @@ static void configure_headless_qt()
 #endif
 }
 
+static void run_studio_empty_layout_checks()
+{
+	struct QuickAction {
+		const char *object_name;
+		const char *english_text;
+	};
+	const QuickAction quick_actions[] = {
+		{"PlayTapeStudioAddGame", "+ Game"},
+		{"PlayTapeStudioAddWindow", "+ Window"},
+		{"PlayTapeStudioAddDisplay", "+ Screen"},
+		{"PlayTapeStudioAddCamera", "+ Camera"},
+		{"PlayTapeStudioAddImage", "+ Image"},
+		{"PlayTapeStudioAddText", "+ Text"},
+		{"PlayTapeStudioAddOverlay", "+ Overlay"},
+	};
+
+	playtape::frontend::StudioView studio;
+	// Set the English labels before the first layout pass, as a real en-US profile does.
+	for (const auto &action : quick_actions) {
+		auto *button = studio.findChild<QPushButton *>(action.object_name);
+		PT_CHECK(button != nullptr);
+		if (button) {
+			button->setText(QString::fromLatin1(action.english_text));
+		}
+	}
+	auto *preview = studio.findChild<QPushButton *>("PlayTapeStudioPreviewEnable");
+	PT_CHECK(preview != nullptr);
+	if (preview) {
+		preview->setText(QStringLiteral("Enable preview"));
+	}
+
+	studio.setStyleSheet(playtape::frontend::get_workspace_stylesheet());
+	studio.resize(1280, 720);
+	studio.set_sources_available(false);
+	studio.set_preview_enabled(false);
+	studio.show();
+	QCoreApplication::processEvents();
+	if (studio.layout()) {
+		studio.layout()->activate();
+	}
+
+	for (const auto &action : quick_actions) {
+		auto *button = studio.findChild<QPushButton *>(action.object_name);
+		PT_CHECK(button != nullptr);
+		if (!button) {
+			continue;
+		}
+		PT_CHECK(button->isVisible());
+		PT_CHECK(!button->text().isEmpty());
+		PT_CHECK(button->focusPolicy() != Qt::NoFocus);
+		PT_CHECK(button->width() >= button->sizeHint().width());
+		PT_CHECK(button->height() >= button->sizeHint().height());
+		const QRect button_rect(button->mapTo(&studio, QPoint(0, 0)), button->size());
+		PT_CHECK(studio.rect().contains(button_rect.topLeft()));
+		PT_CHECK(studio.rect().contains(button_rect.bottomRight()));
+	}
+
+	if (preview) {
+		PT_CHECK(preview->isVisible());
+		PT_CHECK(preview->width() >= preview->sizeHint().width());
+		PT_CHECK(preview->height() >= preview->sizeHint().height());
+		PT_CHECK(preview->focusPolicy() != Qt::NoFocus);
+
+		int preview_requests = 0;
+		QObject::connect(&studio, &playtape::frontend::StudioView::preview_requested, &studio,
+				 [&preview_requests](bool enabled) {
+					 if (enabled) ++preview_requests;
+				 });
+		preview->click();
+		PT_CHECK(preview_requests == 1);
+	}
+
+	auto *actions = studio.findChild<QWidget *>("PlayTapeStudioSourceActions");
+	PT_CHECK(actions != nullptr);
+	if (actions) {
+		PT_CHECK(actions->isHidden());
+	}
+
+	studio.hide();
+}
+
 int main(int argc, char *argv[])
 {
 	configure_headless_qt();
@@ -105,6 +187,16 @@ int main(int argc, char *argv[])
 	// R-04: tests run without an event loop; core posts execute inline (see test_game_discovery
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
+
+	// STUDIO-04: safe layout-only mode. It creates one StudioView and never initializes
+	// ServiceManager, discovery, capture, audio devices or game windows.
+	if (app.arguments().contains("--studio-layout-only")) {
+		run_studio_empty_layout_checks();
+		const int failures = playtape::tests::pt_failures();
+		std::cout << "Studio layout tests: " << failures << " failures" << std::endl;
+		return failures == 0 ? 0 : 1;
+	}
+
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;
 
 	{
