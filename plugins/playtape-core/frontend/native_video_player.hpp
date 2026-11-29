@@ -82,6 +82,8 @@ private:
 	void queue_audio(const AVFrame *frame);
 	void write_pending_audio();
 	void reset_audio();
+	qint64 playback_clock_ms() const;
+	bool audio_output_alive();
 	bool scale_frame_to_image(AVFrame *frame, QImage &image, bool fit_to_widget);
 	QSize render_target_size(bool fit_to_widget) const;
 	void free_ffmpeg_resources();
@@ -139,6 +141,7 @@ private:
 	QByteArray m_audio_pending;
 	qsizetype m_audio_offset = 0;
 	qint64 m_audio_start_ms = 0;
+	qint64 m_audio_pending_start_ms = 0;
 	QAudioSink *m_audio_sink = nullptr;
 	QIODevice *m_audio_io = nullptr;
 

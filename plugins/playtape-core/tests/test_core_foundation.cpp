@@ -259,11 +259,14 @@ public:
 	int resets = 0;
 	int short_writes = 0;
 	int blocked_writes = 0;
+	QElapsedTimer *clock = nullptr;
+	qint64 first_write_ms = -1;
 
 protected:
 	qint64 readData(char *, qint64) override { return -1; }
 	qint64 writeData(const char *data, qint64 length) override
 	{
+		if (first_write_ms < 0 && clock) first_write_ms = clock->elapsed();
 		if (++m_calls % 4 == 0) {
 			++blocked_writes;
 			return 0;
@@ -321,6 +324,15 @@ static void run_player_audio_checks()
 		if (audio.bytes.size() > 4096) {
 			PT_CHECK(qFromLittleEndian<qint16>(audio.bytes.constData() + 2048) > 4000);
 		}
+		const int before_seeks = audio.resets;
+		player.seek(700);
+		PT_CHECK(audio.resets == before_seeks + 1);
+		PT_CHECK(player.position() >= 650 && player.position() <= 780);
+		wait_ms(100);
+		player.seek(450);
+		PT_CHECK(audio.resets == before_seeks + 2);
+		PT_CHECK(player.position() >= 400 && player.position() <= 530);
+		wait_ms(100);
 		const int old_resets = audio.resets;
 		player.seek(1300);
 		PT_CHECK(audio.resets == old_resets + 1 && audio.bytes.isEmpty());
@@ -342,8 +354,44 @@ static void run_player_audio_checks()
 		PT_CHECK(audio.short_writes > 0 && audio.blocked_writes > 0);
 		// ~700 ms after seeking. Samples before the seek must not remain queued.
 		PT_CHECK(audio.bytes.size() >= 125000 && audio.bytes.size() <= 138000);
-		std::cout << fps << " fps AV: last frame " << last_frame_ms << " ms, "
-			  << audio.bytes.size() << " PCM bytes after seek" << std::endl;
+		const qsizetype bytes_after_seek = audio.bytes.size();
+		const qint64 last_frame_after_eof = last_frame_ms;
+		// Reopening the same path must not keep the previous clock or PCM queue.
+		PT_CHECK(player.load(clip));
+		PT_CHECK(!player.is_playing());
+		PT_CHECK(player.position() <= 100);
+		PT_CHECK(player.audio_track_count() == 1);
+		std::cout << fps << " fps AV: last frame " << last_frame_after_eof << " ms, "
+			  << bytes_after_seek << " PCM bytes after seek" << std::endl;
+	}
+
+	// Audio track starting after the video: it must not be played from t=0.
+	const auto delayed_clip = dir.filePath(QStringLiteral("player-delayed-audio.mkv"));
+	QProcess delayed_generator;
+	delayed_generator.start(ffmpeg, {"-y", "-v", "error", "-f", "lavfi", "-i",
+		"testsrc2=size=160x90:rate=30:duration=2.4", "-itsoffset", "0.6",
+		"-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1.4",
+		"-map", "0:v:0", "-map", "1:a:0", "-c:v", "mpeg4", "-bf", "2", "-g", "15",
+		"-c:a", "pcm_s16le", QDir::toNativeSeparators(delayed_clip)});
+	const bool delayed_generated = delayed_generator.waitForFinished(30000) &&
+		delayed_generator.exitStatus() == QProcess::NormalExit && delayed_generator.exitCode() == 0;
+	PT_CHECK(delayed_generated);
+	if (delayed_generated) {
+		PlaybackTestSink audio;
+		QElapsedTimer clock;
+		audio.clock = &clock;
+		playtape::frontend::NativeVideoPlayer player(audio);
+		PT_CHECK(player.load(delayed_clip));
+		PT_CHECK(player.has_audio());
+		clock.start();
+		player.play();
+		QEventLoop loop;
+		QTimer::singleShot(1000, &loop, &QEventLoop::quit);
+		loop.exec();
+		std::cout << "delayed audio first write: " << audio.first_write_ms << " ms" << std::endl;
+		PT_CHECK(audio.first_write_ms >= 500 && audio.first_write_ms <= 950);
+		PT_CHECK(audio.bytes.size() > 4096);
+		player.pause();
 	}
 }
 

@@ -156,12 +156,31 @@ void NativeVideoPlayer::cleanup_audio_sink()
 	m_audio_io = nullptr;
 	m_audio_pending.clear();
 	m_audio_offset = 0;
+	m_audio_pending_start_ms = 0;
+}
+
+qint64 NativeVideoPlayer::playback_clock_ms() const
+{
+	return m_playing ? m_play_start_ms + m_play_clock.elapsed() : m_current_pos_ms;
+}
+
+bool NativeVideoPlayer::audio_output_alive()
+{
+	if (!m_audio_sink && m_audio_io && m_external_audio.isNull()) {
+		// The caller-owned sink disappeared while the player was open.
+		m_audio_io = nullptr;
+		m_audio_pending.clear();
+		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
+	}
+	return m_audio_io != nullptr || m_audio_sink != nullptr;
 }
 
 void NativeVideoPlayer::reset_audio()
 {
 	m_audio_pending.clear();
 	m_audio_offset = 0;
+	m_audio_pending_start_ms = 0;
 	if (m_swr_ctx) {
 		swr_close(m_swr_ctx);
 		if (swr_init(m_swr_ctx) < 0) {
@@ -471,7 +490,7 @@ qint64 NativeVideoPlayer::frame_time_ms(const AVFrame *frame, int stream_index, 
 
 void NativeVideoPlayer::queue_audio(const AVFrame *frame)
 {
-	if (!m_swr_ctx || (!m_audio_io && !m_audio_sink) || (!m_audio_sink && !m_external_audio)) return;
+	if (!m_swr_ctx || !audio_output_alive()) return;
 
 	const int capacity = swr_get_out_samples(m_swr_ctx, frame ? frame->nb_samples : 0);
 	if (capacity <= 0) return;
@@ -488,6 +507,10 @@ void NativeVideoPlayer::queue_audio(const AVFrame *frame)
 	if (m_audio_offset > 0) {
 		m_audio_pending.remove(0, m_audio_offset);
 		m_audio_offset = 0;
+	}
+	if (m_audio_pending.isEmpty()) {
+		m_audio_pending_start_ms =
+			frame_ms + skip_samples * 1000 / audio_sample_rate;
 	}
 	m_audio_pending.append(pcm.constData() + skip_samples * audio_frame_bytes,
 		(samples - skip_samples) * audio_frame_bytes);
@@ -509,23 +532,34 @@ void NativeVideoPlayer::decode_audio_packet(const AVPacket *packet)
 
 void NativeVideoPlayer::write_pending_audio()
 {
-	if (!m_audio_io || (!m_audio_sink && !m_external_audio)) {
+	if (!audio_output_alive() || !m_audio_io) {
 		m_audio_pending.clear();
 		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
 		return;
 	}
 	const auto remaining = m_audio_pending.size() - m_audio_offset;
 	if (remaining <= 0) return;
+	// A track whose first PTS is later than the video must not be played early.
+	// Keep it queued until the presentation clock reaches its first sample.
+	if (m_audio_pending_start_ms > playback_clock_ms() + 5) return;
+
 	const qint64 written = m_audio_io->write(m_audio_pending.constData() + m_audio_offset, remaining);
 	if (written < 0) {
 		m_audio_pending.clear();
 		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
 		return;
 	}
+	if (written == 0) return;
 	m_audio_offset += written;
 	if (m_audio_offset == m_audio_pending.size()) {
 		m_audio_pending.clear();
 		m_audio_offset = 0;
+		m_audio_pending_start_ms = 0;
+	} else {
+		m_audio_pending_start_ms +=
+			written * 1000 / (audio_sample_rate * audio_frame_bytes);
 	}
 }
 
@@ -553,6 +587,7 @@ bool NativeVideoPlayer::read_video_frame(int &packet_budget)
 				}
 				av_packet_unref(m_packet);
 				if (sent < 0 && sent != AVERROR_INVALIDDATA) m_video_finished = true;
+				if (m_audio_pending.size() - m_audio_offset >= audio_queue_limit) break;
 				continue;
 			}
 			m_demux_finished = true;
