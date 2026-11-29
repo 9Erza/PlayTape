@@ -732,6 +732,21 @@ QIcon IconHelper::trash_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::plus_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	const qreal s = size;
+	p.setPen(QPen(color, s * 0.12, Qt::SolidLine, Qt::RoundCap));
+	p.drawLine(QPointF(s * 0.22, s * 0.50), QPointF(s * 0.78, s * 0.50));
+	p.drawLine(QPointF(s * 0.50, s * 0.22), QPointF(s * 0.50, s * 0.78));
+
+	p.end();
+	return QIcon(pm);
+}
+
 QIcon IconHelper::more_vert_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);

@@ -6,6 +6,7 @@
 struct obs_scene_item;
 using obs_sceneitem_t = obs_scene_item;
 
+class QAction;
 class QComboBox;
 class QFrame;
 class QLabel;
@@ -90,7 +91,9 @@ private:
 
 	QComboBox *m_profile_combo = nullptr;
 	QComboBox *m_scene_combo = nullptr;
-	QPushButton *m_scene_new_btn = nullptr;
+	QToolButton *m_scene_actions_btn = nullptr;
+	QAction *m_scene_rename = nullptr;
+	QAction *m_scene_remove = nullptr;
 	QPushButton *m_profile_pin_btn = nullptr;
 	QLabel *m_profile_saved_indicator = nullptr;
 	QFrame *m_canvas_holder = nullptr;

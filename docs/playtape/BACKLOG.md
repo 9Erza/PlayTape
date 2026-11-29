@@ -786,6 +786,13 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 - **Akceptacja:** akcje mieszczą się bez obcinania przy 1280×720 i skalowaniu 125%, można je
   uruchomić klawiaturą, a menu nadal chroni ostatnią scenę.
 
+### STUDIO-03 · Czytelny stan wybranego źródła
+`P2` · `S` · zależności: STUDIO-02
+- Przy 125% Qt karta wybranego źródła ucina stan blokady na końcu wiersza z metadanymi.
+- Rozmieść typ, widoczność i blokadę tak, aby wszystkie wartości były czytelne przy 1280×720
+  oraz 125% Qt w PL/EN, a przyciski dopasowania, właściwości i filtrów pozostały dostępne.
+- **Akceptacja:** zrzuty w obu rozmiarach, ze źródłem zablokowanym i odblokowanym.
+
 ### UX-14e · Właściwości i filtry źródeł w stylu PlayTape
 `P1` · `S` · część UX-14
 - Okna otwierane w nowoczesnym interfejsie używają ikony PlayTape, wspólnej palety,

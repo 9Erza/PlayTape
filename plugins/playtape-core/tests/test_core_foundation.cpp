@@ -17,6 +17,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QUrl>
+#include <QTimer>
 #include <QToolButton>
 #include <obs-module.h>
 #include "../core/config.hpp"
@@ -203,9 +204,8 @@ int main(int argc, char *argv[])
 		if (studio.scene_combo()) {
 			PT_CHECK(studio.scene_combo()->count() == 2);
 			PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
+			PT_CHECK(studio.scene_combo()->toolTip() == QStringLiteral("Gaming"));
 		}
-		auto *new_scene = studio.findChild<QPushButton *>("PlayTapeStudioSceneNew");
-		PT_CHECK(new_scene != nullptr);
 		int source_actions = 0;
 		const auto record_action = [&source_actions]() { ++source_actions; };
 		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
@@ -219,6 +219,63 @@ int main(int argc, char *argv[])
 		studio.stretch_source(nullptr);
 		studio.reset_source(nullptr);
 		PT_CHECK(source_actions == 0);
+	}
+
+	// STUDIO-02: compact scene actions are keyboard reachable and protect the last scene.
+	{
+		using playtape::frontend::StudioView;
+		StudioView studio;
+		studio.setStyleSheet(playtape::frontend::get_workspace_stylesheet());
+		auto *new_scene = studio.findChild<QToolButton *>("PlayTapeStudioSceneNew");
+		auto *options = studio.findChild<QToolButton *>("PlayTapeStudioSceneActions");
+		auto *combo = studio.scene_combo();
+		PT_CHECK(new_scene && options && combo && options->menu());
+		if (new_scene && options && combo && options->menu()) {
+			auto *menu = options->menu();
+			const auto actions = menu->actions();
+			PT_CHECK(actions.size() == 2);
+			PT_CHECK(!new_scene->icon().isNull() && !options->icon().isNull());
+			PT_CHECK(!new_scene->accessibleName().isEmpty() && !options->accessibleName().isEmpty());
+			PT_CHECK(new_scene->size() == options->size());
+			PT_CHECK(new_scene->isEnabled() && !options->isEnabled());
+			studio.set_scenes({QStringLiteral("Main")}, QStringLiteral("Main"));
+			PT_CHECK(options->isEnabled());
+			if (actions.size() == 2) {
+				PT_CHECK(actions.at(0)->isEnabled() && !actions.at(1)->isEnabled());
+				studio.set_scenes({QStringLiteral("Main"), QStringLiteral("Gaming")}, QStringLiteral("Gaming"));
+				PT_CHECK(actions.at(1)->isEnabled());
+				studio.set_scenes({QStringLiteral("Main")}, QStringLiteral("Main"));
+				PT_CHECK(!actions.at(1)->isEnabled());
+			}
+
+			int requests = 0;
+			QObject::connect(&studio, &StudioView::scene_new_requested, &studio, [&requests]() { ++requests; });
+			studio.show();
+			combo->setFocus();
+			const auto key = [](QWidget *widget, QEvent::Type event_type, Qt::Key value) {
+				QKeyEvent event(event_type, value, Qt::NoModifier);
+				QApplication::sendEvent(widget, &event);
+			};
+			key(combo, QEvent::KeyPress, Qt::Key_Tab);
+			PT_CHECK(studio.focusWidget() == new_scene);
+			key(new_scene, QEvent::KeyPress, Qt::Key_Space);
+			key(new_scene, QEvent::KeyRelease, Qt::Key_Space);
+			PT_CHECK(requests == 1);
+			key(new_scene, QEvent::KeyPress, Qt::Key_Tab);
+			PT_CHECK(studio.focusWidget() == options);
+			bool opened = false;
+			QObject::connect(menu, &QMenu::aboutToShow, &studio, [&opened]() { opened = true; });
+			QTimer dismiss;
+			dismiss.setSingleShot(true);
+			QObject::connect(&dismiss, &QTimer::timeout, menu, [menu, &key]() {
+				key(menu, QEvent::KeyPress, Qt::Key_Escape);
+				menu->hide();
+			});
+			dismiss.start(0);
+			key(options, QEvent::KeyPress, Qt::Key_Space);
+			key(options, QEvent::KeyRelease, Qt::Key_Space);
+			PT_CHECK(opened);
+		}
 	}
 
 	// Without a frontend scene neither quick action should create or announce a source.

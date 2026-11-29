@@ -230,44 +230,65 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	// Scene selection: the user picks, creates, renames or removes a scene here.
 	auto *scene_row = new QHBoxLayout();
 	scene_row->setSpacing(6);
-	auto *scene_lbl = new QLabel(tr_text("PlayTape.Studio.SceneLabel", "Scena:"), studio_sidebar);
-	scene_lbl->setStyleSheet("color: #cbd5e1; font-weight: 600; font-size: 12px;");
-	scene_row->addWidget(scene_lbl);
-
 	m_scene_combo = new QComboBox(studio_sidebar);
 	m_scene_combo->setObjectName("PlayTapeStudioSceneCombo");
-	m_scene_combo->setMinimumWidth(130);
+	m_scene_combo->setEnabled(false);
+	m_scene_combo->setMinimumWidth(108);
 	m_scene_combo->setMaximumWidth(300);
 	m_scene_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-	m_scene_combo->setToolTip(
-		tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę (PPM: zmień nazwę lub usuń)"));
-	m_scene_combo->setContextMenuPolicy(Qt::CustomContextMenu);
+	m_scene_combo->setToolTip(tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę"));
+	m_scene_combo->setAccessibleName(tr_text("PlayTape.Studio.SceneLabel", "Scena"));
 	connect(m_scene_combo, &QComboBox::currentTextChanged, this, [this](const QString &name) {
 		if (!name.isEmpty()) {
+			m_scene_combo->setToolTip(name);
 			emit scene_name_selected(name);
 		}
 	});
-	connect(m_scene_combo, &QComboBox::customContextMenuRequested, this, [this](const QPoint &pos) {
-		QMenu menu(m_scene_combo);
-		auto *rename_scene =
-			menu.addAction(tr_text("PlayTape.Studio.SceneRename", "Zmień nazwę sceny..."));
-		connect(rename_scene, &QAction::triggered, this, &StudioView::scene_rename_requested);
-		auto *delete_scene =
-			menu.addAction(tr_text("PlayTape.Studio.SceneDelete", "Usuń scenę..."));
-		rename_scene->setEnabled(m_scene_combo->count() > 0);
-		delete_scene->setEnabled(m_scene_combo->count() > 1);
-		connect(delete_scene, &QAction::triggered, this, &StudioView::scene_delete_requested);
-		menu.exec(m_scene_combo->mapToGlobal(pos));
-	});
 	scene_row->addWidget(m_scene_combo, 1);
 
-	m_scene_new_btn = new QPushButton("+", studio_sidebar);
-	m_scene_new_btn->setObjectName("PlayTapeStudioSceneNew");
-	m_scene_new_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_scene_new_btn->setFixedWidth(32);
-	m_scene_new_btn->setToolTip(tr_text("PlayTape.Studio.SceneNewTip", "Utwórz nową scenę"));
-	connect(m_scene_new_btn, &QPushButton::clicked, this, &StudioView::scene_new_requested);
-	scene_row->addWidget(m_scene_new_btn);
+	auto *new_scene = new QToolButton(studio_sidebar);
+	new_scene->setObjectName("PlayTapeStudioSceneNew");
+	new_scene->setFixedSize(38, 38);
+	new_scene->setFocusPolicy(Qt::StrongFocus);
+	new_scene->setIcon(IconHelper::plus_icon(18));
+	new_scene->setIconSize(QSize(18, 18));
+	const auto new_scene_label = tr_text("PlayTape.Studio.SceneNewTip", "Utwórz nową scenę");
+	new_scene->setToolTip(new_scene_label);
+	new_scene->setAccessibleName(new_scene_label);
+	connect(new_scene, &QToolButton::clicked, this, &StudioView::scene_new_requested);
+	scene_row->addWidget(new_scene);
+
+	m_scene_actions_btn = new QToolButton(studio_sidebar);
+	m_scene_actions_btn->setObjectName("PlayTapeStudioSceneActions");
+	m_scene_actions_btn->setFixedSize(new_scene->size());
+	m_scene_actions_btn->setFocusPolicy(Qt::StrongFocus);
+	m_scene_actions_btn->setIcon(IconHelper::more_vert_icon(18));
+	m_scene_actions_btn->setIconSize(new_scene->iconSize());
+	const auto scene_actions_label = tr_text("PlayTape.Studio.SceneActions", "Opcje sceny");
+	m_scene_actions_btn->setToolTip(scene_actions_label);
+	m_scene_actions_btn->setAccessibleName(scene_actions_label);
+	m_scene_actions_btn->setEnabled(false);
+
+	auto *scene_menu = new QMenu(m_scene_actions_btn);
+	scene_menu->setObjectName("PlayTapeStudioSceneMenu");
+	m_scene_rename = scene_menu->addAction(tr_text("PlayTape.Studio.SceneRename", "Zmień nazwę sceny..."));
+	m_scene_remove = scene_menu->addAction(tr_text("PlayTape.Studio.SceneDelete", "Usuń scenę..."));
+	m_scene_rename->setEnabled(false);
+	m_scene_remove->setEnabled(false);
+	connect(m_scene_rename, &QAction::triggered, this, &StudioView::scene_rename_requested);
+	connect(m_scene_remove, &QAction::triggered, this, &StudioView::scene_delete_requested);
+	m_scene_actions_btn->setMenu(scene_menu);
+	m_scene_actions_btn->setPopupMode(QToolButton::InstantPopup);
+	scene_row->addWidget(m_scene_actions_btn);
+
+	m_scene_combo->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(m_scene_combo, &QComboBox::customContextMenuRequested, scene_menu, [this, scene_menu](const QPoint &pos) {
+		if (m_scene_actions_btn->isEnabled()) {
+			scene_menu->popup(m_scene_combo->mapToGlobal(pos));
+		}
+	});
+	setTabOrder(m_scene_combo, new_scene);
+	setTabOrder(new_scene, m_scene_actions_btn);
 	side_layout->addLayout(scene_row);
 
 	// Sidebar Title & Layer Quick Controls
@@ -461,7 +482,12 @@ void StudioView::set_scenes(const QStringList &names, const QString &current)
 	if (index >= 0) {
 		m_scene_combo->setCurrentIndex(index);
 	}
-	m_scene_combo->setEnabled(m_scene_combo->count() > 0);
+	const bool has_scene = m_scene_combo->currentIndex() >= 0;
+	m_scene_combo->setEnabled(has_scene);
+	m_scene_combo->setToolTip(has_scene ? m_scene_combo->currentText() : tr_text("PlayTape.Studio.SceneComboTip", "Przełącz scenę"));
+	m_scene_actions_btn->setEnabled(has_scene);
+	m_scene_rename->setEnabled(has_scene);
+	m_scene_remove->setEnabled(m_scene_combo->count() > 1);
 }
 
 void StudioView::refresh_profile_tooltip()

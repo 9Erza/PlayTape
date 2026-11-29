@@ -24,6 +24,35 @@ QLabel#PlayTapeStudioSceneError {
     color: @danger@;
 }
 
+QToolButton#PlayTapeStudioSceneNew,
+QToolButton#PlayTapeStudioSceneActions {
+    background: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    padding: 0;
+}
+
+QToolButton#PlayTapeStudioSceneNew:hover,
+QToolButton#PlayTapeStudioSceneActions:hover,
+QToolButton#PlayTapeStudioSceneActions:pressed {
+    background: @hover@;
+    border-color: @strokeHover@;
+}
+
+QToolButton#PlayTapeStudioSceneNew:focus,
+QToolButton#PlayTapeStudioSceneActions:focus {
+    border-color: @accent@;
+}
+
+QToolButton#PlayTapeStudioSceneActions::menu-indicator {
+    image: none;
+    width: 0;
+}
+
+QMenu#PlayTapeStudioSceneMenu::item:disabled {
+    color: @textMuted@;
+}
+
 QPushButton#PlayTapeNotificationDismiss {
     background: transparent;
     border: 1px solid transparent;

@@ -54,6 +54,7 @@ public:
 	static QIcon filters_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon chevron_down_icon(int size = 14, const QColor &color = QColor("#94a3b8"));
 	static QIcon chevron_up_icon(int size = 14, const QColor &color = QColor("#94a3b8"));
+	static QIcon plus_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon more_vert_icon(int size = 16, const QColor &color = QColor("#cbd5e1"));
 	static QIcon star_icon(bool filled, int size = 16, const QColor &color = QColor("#facc15"));
 	static QIcon close_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
