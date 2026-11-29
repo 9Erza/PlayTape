@@ -269,6 +269,11 @@ void OBSBasic::EnablePreviewDisplay(bool enable)
 	ui->previewDisabledWidget->setVisible(!enable);
 }
 
+void OBSBasic::RestoreClassicPreviewDisplay()
+{
+	EnablePreviewDisplay(previewEnabled || IsPreviewProgramMode());
+}
+
 void OBSBasic::TogglePreview()
 {
 	previewEnabled = !previewEnabled;

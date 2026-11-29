@@ -849,6 +849,16 @@ nakładka na OBS. Każde zadanie kończy się zrzutami ekranu w PR (T-06 to umo�
 - **Akceptacja:** po komunikacie o zapisanym klipie kliknięcie błędu nie otwiera edytora klipu,
   tylko przywraca okno PlayTape. Wyłączenie powiadomień o błędach nie zmienia poprzedniego celu.
 
+### WIN-02 · Start okna i podgląd tylko w sesji Studio
+P1 · start Windows, Classic i zasobnik
+- Po inicjalizacji używaj jednej decyzji o pokazaniu okna. Start do zasobnika wymaga dostępnej ikony. Przy awarii inicjalizacji pokaż okno awaryjne.
+- Podgląd w PlayTape jest opcją bieżącej wizyty w Studio. Skróty i menu używają tej samej ścieżki. Zapisane wartości starszych wersji są ignorowane. Classic korzysta ze swojego stanu podglądu.
+- **Dopisane w audycie:** `PlayTapeWorkspace::should_start_hidden(...)` jest czystą funkcją i ma testy
+  dla zwykłego startu, Classic, zasobnika, braku ikony i nieudanej inicjalizacji. Wejście do PlayTape
+  wyłącza podgląd Classic, żeby nie renderował się ukryty pod workspace. Testy izolowanego widgetu
+  przechodzą; faktyczna widoczność okna, tray i przejście Classic: **NOT TESTED** (zakaz uruchamiania aplikacji).
+- Akceptacja obejmuje zwykły start, Classic, start do zasobnika, brak ikony, zmianę karty i powrót z zasobnika.
+
 ### UX-15 · Skalowanie DPI i klawiatura
 `P2` · `M` · zależności: A-01e
 - Sprawdzić 100/125/150/200 % (`QT_SCALE_FACTOR` w `--ui-tour`), brak ucinania; kolejność Tab, widoczny

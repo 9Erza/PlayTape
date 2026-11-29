@@ -63,6 +63,8 @@ public:
 
 	static void set_playtape_mode(bool enable);
 	static bool is_playtape_mode();
+	static bool should_start_hidden(bool initialized, bool tray_available, bool tray_icon_visible,
+					bool start_minimized_setting, bool minimize_argument, bool legacy_hide);
 
 	void switch_tab(WorkspaceTab tab);
 	Q_INVOKABLE void switch_to_tab(int tab_index);

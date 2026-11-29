@@ -17,6 +17,7 @@
 #include "frontend/obs_frontend_gateway.hpp"
 #include "frontend/foundation_dock.hpp"
 #include "frontend/playtape_workspace.hpp"
+#include "frontend/tray_manager.hpp"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -86,13 +87,18 @@ void setup_playtape_ui()
 
 	auto *main_win = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 	if (main_win) {
-		playtape::frontend::PlayTapeWorkspace::initialize(main_win);
-		qApp->setProperty("playtapeUiReady", true);
-		const bool start_hidden =
-			(playtape::Config::instance().data().start_minimized_to_tray ||
-			 QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray"))) &&
-			QSystemTrayIcon::isSystemTrayAvailable();
-		if (!start_hidden) {
+		const bool initialized = playtape::frontend::PlayTapeWorkspace::initialize(main_win);
+		qApp->setProperty("playtapeUiReady", initialized);
+		auto &tray = playtape::frontend::TrayManager::instance();
+		const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
+		const bool start_hidden = playtape::frontend::PlayTapeWorkspace::should_start_hidden(
+			initialized, QSystemTrayIcon::isSystemTrayAvailable(), tray_icon_visible,
+			playtape::Config::instance().data().start_minimized_to_tray,
+			QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray")),
+			qApp->property("playtapeLegacyHideOnStart").toBool());
+		if (start_hidden) {
+			tray.hide_to_tray();
+		} else {
 			main_win->show();
 			main_win->raise();
 			main_win->activateWindow();

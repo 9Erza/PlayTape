@@ -57,12 +57,6 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	mode_row->addWidget(m_ui_mode_combo, 1);
 	ui_layout->addLayout(mode_row);
 
-	m_preview_startup_check = new QCheckBox(
-		tr_text("PlayTape.Settings.PreviewDefault", "Podgląd sceny włączony przy starcie"), ui_card);
-	m_preview_startup_check->setChecked(Config::instance().data().preview_enabled);
-	connect(m_preview_startup_check, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_preview_startup_toggled);
-	ui_layout->addWidget(m_preview_startup_check);
-
 	// A-04: Studio is an advanced mode, hidden by default.
 	m_studio_visible_check = new QCheckBox(
 		tr_text("PlayTape.Settings.StudioVisible",
@@ -250,11 +244,6 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 void ApplicationSettingsPage::on_ui_mode_changed(int index)
 {
 	emit ui_mode_changed(index);
-}
-
-void ApplicationSettingsPage::on_preview_startup_toggled(bool checked)
-{
-	Config::instance().update([&](ConfigData &d) { d.preview_enabled = checked; });
 }
 
 void ApplicationSettingsPage::on_autostart_toggled(bool checked)

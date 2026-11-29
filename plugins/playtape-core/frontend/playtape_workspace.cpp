@@ -571,13 +571,6 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		}
 	});
 
-	// Check if starting minimized to tray
-	if (args.contains("--minimize-to-tray") || Config::instance().data().start_minimized_to_tray) {
-		QTimer::singleShot(100, []() {
-			frontend::TrayManager::instance().hide_to_tray();
-		});
-	}
-
 	// Automation & Testing Helpers
 	if (args.contains("--tab-settings") || args.contains("--settings")) {
 		QTimer::singleShot(150, []() {
@@ -819,6 +812,13 @@ void PlayTapeWorkspace::teardown()
 	s_context_container = nullptr;
 }
 
+bool PlayTapeWorkspace::should_start_hidden(bool initialized, bool tray_available, bool tray_icon_visible,
+					    bool start_minimized_setting, bool minimize_argument, bool legacy_hide)
+{
+	return initialized && tray_available && tray_icon_visible &&
+	       (start_minimized_setting || minimize_argument || legacy_hide);
+}
+
 void PlayTapeWorkspace::set_playtape_mode(bool enable)
 {
 	if (enable) {
@@ -876,6 +876,9 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 		}
 
 		s_instance->setVisible(true);
+		// PlayTape owns the visible canvas. Do not leave the Classic preview
+		// rendering hidden behind the workspace when entering Gaming mode.
+		s_instance->set_preview_display_enabled(false);
 		set_workspace_window_frame(s_main_window, s_instance->m_header_frame, true);
 
 		if (s_view_menu_action) {
@@ -895,6 +898,9 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 	} else {
 		Logger::info("Switching to Classic OBS Studio mode.");
 		if (s_instance) {
+			s_instance->set_preview_display_enabled(false);
+		}
+		if (s_instance) {
 			set_workspace_window_frame(s_main_window, nullptr, false);
 		}
 
@@ -911,6 +917,7 @@ void PlayTapeWorkspace::set_playtape_mode(bool enable)
 			}
 			s_canvas_editor->setVisible(true);
 			s_instance->setVisible(false);
+			QMetaObject::invokeMethod(s_main_window, "RestoreClassicPreviewDisplay");
 		}
 
 		if (s_context_container) {
@@ -1345,7 +1352,7 @@ void PlayTapeWorkspace::setup_studio_view()
 {
 	m_studio_view = new StudioView(this);
 	// Preview is an explicit, temporary Studio action; never restore it from a previous session.
-	Config::instance().update([](ConfigData &d) { d.preview_enabled = false; });
+	Config::instance().data().preview_enabled = false;
 	m_studio_view->set_preview_enabled(false);
 	connect(m_studio_view, &StudioView::profile_index_changed, this, &PlayTapeWorkspace::on_profile_combo_changed);
 	connect(m_studio_view, &StudioView::profile_save_requested, this, &PlayTapeWorkspace::on_profile_save_clicked);
@@ -1672,7 +1679,8 @@ void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
 
 void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 {
-	bool in_studio = (m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
+	const bool in_studio = isVisible() && s_main_window && !s_main_window->isMinimized() && m_view_stack &&
+			       m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio);
 	// Preview is a Studio-only, session-only mode. It must never run from another tab.
 	if (enable && !in_studio) {
 		enable = false;
@@ -1690,7 +1698,7 @@ void PlayTapeWorkspace::set_preview_display_enabled(bool enable)
 			s_canvas_editor->update();
 		}
 	}
-	Config::instance().update([&](ConfigData &d) { d.preview_enabled = enable; });
+	Config::instance().data().preview_enabled = enable;
 	if (m_preview_toggle_btn) {
 		m_preview_toggle_btn->setChecked(enable);
 		m_preview_toggle_btn->setText(enable ? tr_text("PlayTape.Header.PreviewEnabled", "Podgląd wideo: Wł")
@@ -3002,8 +3010,8 @@ void PlayTapeWorkspace::show_and_activate_window()
 void PlayTapeWorkspace::on_window_hidden_to_tray()
 {
 	Logger::info("PlayTapeWorkspace: Window hidden to tray, enabling resource throttling.");
-	if (s_main_window) {
-		QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, false));
+	if (!isHidden()) {
+		set_preview_display_enabled(false);
 	}
 	if (auto *mixer = audio_mixer()) {
 		mixer->set_meter_updates_enabled(false);
@@ -3019,17 +3027,9 @@ void PlayTapeWorkspace::on_window_hidden_to_tray()
 void PlayTapeWorkspace::on_window_restored_from_tray()
 {
 	Logger::info("PlayTapeWorkspace: Window restored from tray, restoring standard UI timers.");
-	if (m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
-		bool prev_enabled = Config::instance().data().preview_enabled;
-		if (s_main_window) {
-			QMetaObject::invokeMethod(s_main_window, "EnablePreviewDisplay", Q_ARG(bool, prev_enabled));
-			if (prev_enabled) {
-				QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
-			}
-		}
-	}
 	if (auto *mixer = audio_mixer()) {
-		mixer->set_meter_updates_enabled(true);
+		mixer->set_meter_updates_enabled(!isHidden() && m_view_stack &&
+			m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
 	}
 	if (m_refresh_timer) {
 		m_refresh_timer->setInterval(1000); // Restore normal 1 Hz refresh
