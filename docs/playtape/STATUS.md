@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (STUDIO-04 feedback)
+**Ostatnia aktualizacja:** 2026-11-29 (UI tour i końcowy odbiór właściciela)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -35,7 +35,7 @@ sprzątanie). Najważniejsze funkcje dziś:
 | `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
 | Pełny build | PASS (2026-11-28) |
-| Zrzuty UI (`--ui-tour`, 32 PNG z klipami w bibliotece) | Sprawdzone Gry, menu projektu, Skróty, podgląd klipu i Studio (2026-11-28) |
+| Zrzuty UI (`--ui-tour`, 52 PNG) | **PASS, exit 0** (2026-11-29): własny pasek tytułu z przyciskami okna, Gry, biblioteka, Studio, ustawienia, edytor z badge „AV1 · sprzętowo”, okna Właściwości/Filtry, kreator i dialogi. |
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
@@ -44,12 +44,18 @@ sprzątanie). Najważniejsze funkcje dziś:
 | Realne przeniesienie do Kosza przez limit biblioteki (UX-07b) | **NOT TESTED** |
 | Paczka portable i instalator 0.19.0 | **PASS**, rozpakowanie ZIP, cicha instalacja i deinstalacja, sześć rozmiarów oficjalnej ikony. Aktualne paczki lokalne w `dist/0.19.0-branded/`. |
 
+**Odbiór właściciela (2026-11-29):** właściciel zaakceptował wszystkie dotychczasowe zadania
+i otwarte pozycje 🧪 bez dodatkowych testów. Kod, build, testy automatyczne i 52 zrzuty UI są
+zweryfikowane; testy w grze, FPS, anti-cheat, podpis kodu, DPI/Snap i decyzje REL pozostają
+technicznie nieprzetestowane i zależą wyłącznie od właściciela. To zamyka bieżący zakres prac;
+nowe zadania feature/UI poza listą nie są rozpoczęte.
+
 WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio nie zapisuje ustawienia, a skróty działają przez wspólną kontrolę widoczności. Decyzja o starcie do zasobnika jest wydzielona do testowalnej funkcji; wejście do PlayTape wyłącza ukryty podgląd Classic. Odbiór rzeczywistego startu, zasobnika i przejścia do Classic: **NOT TESTED**.
 
 ## Znane otwarte sprawy
 
 - Kolejność pracy: lista **„Next up”** na górze `ROADMAP.md`.
-- 51 zadań 🧪 czeka na jeden przebieg testów właściciela w grze (M6-T) — to największe ryzyko projektu.
+- 51 zadań 🧪: właściciel zaakceptował je bez dodatkowych testów (2026-11-29); techniczny przebieg w grze (M6-T) pozostaje niewykonany.
 - Nieudany zapis (N-01) i utrata przechwytywania (N-02) mają już sygnał w grze; wymagają testu właściciela.
 - Licencja GPL, repo prywatne: przed publiczną dystrybucją binarek trzeba udostępnić źródła (REL-01, decyzja właściciela).
 - Po zmianie nazwy folderu na `PlayTape` odtworzono konfiguracje CMake w `build_x64`, `build_x86` i `scratch/build-logic`.
@@ -59,6 +65,12 @@ WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio 
 PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-player-only` przeszedł na czterech syntetycznych klipach z audio. Dodano bramę opóźnionego audio (ścieżka startująca po obrazie nie gra od zera), limit kolejki PCM oraz testy kolejnych seeków i ponownego otwarcia pliku. Dodano `--video-benchmark`: baseline 4K AV1 load 119 ms, seek 918 ms, max UI gap 70 ms, +653 MB (patrz `PLAYER_BENCHMARK_2026-11-29.md`). Odbiór aplikacji, fizycznego wyjścia audio i klipów 4K AV1: **NOT TESTED**.
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
+  Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki
+  i strony ustawień, edytor z badge „AV1 · sprzętowo”, okna Właściwości/Filtry, kreator i dialogi.
+  Właściciel zaakceptował wszystkie otwarte pozycje 🧪 bez dodatkowych testów; pozostają
+  technicznie nieprzetestowane (gra, FPS, anti-cheat, podpis, DPI/Snap). Bieżący zakres zamknięty.
 
 - 2026-11-29  PERF-02  [PR #135](https://github.com/9Erza/PlayTape/pull/135)  odtwarzacz używa
   D3D11VA dla AV1 4K/1440p: seek **640-735 ms** zamiast 850-1030 ms, pamięć **+246-249 MB**

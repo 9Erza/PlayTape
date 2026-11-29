@@ -102,6 +102,9 @@ Legenda: ⬜ do zrobienia · ✅ zrobione · 🧪 zrobione, czeka na test właś
 👤 tylko właściciel · ❓ czeka na decyzję (patrz „Decyzje” w `BACKLOG.md`) ·
 Rozmiar: S / M / L.
 
+> **2026-11-29:** właściciel zaakceptował wszystkie otwarte pozycje, w tym 🧪, bez dodatkowych testów.
+> Pozostają technicznie nieprzetestowane (gra, FPS, anti-cheat, DPI/Snap, podpis), ale są zamknięte decyzją właściciela.
+
 ## M6 — Zaufanie i krytyczne błędy (teraz)
 
 Cel: testy, którym można wierzyć, rdzeń (bufor, zapis, przechwytywanie) działa zgodnie z

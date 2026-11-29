@@ -5,6 +5,9 @@
 > Zawsze uruchamiaj build deweloperski z `--portable --multi`.
 > Format wyniku: ✅ działa / ❌ nie działa (+ co się stało, log z `config/PlayTape/logs`) / ⏭ pominięte.
 
+> **2026-11-29:** właściciel zaakceptował bieżący stan bez wykonania poniższych testów.
+> Lista pozostaje planem przyszłego odbioru (gra, FPS, anti-cheat, DPI/Snap).
+
 ## A. Szybki test po każdym większym PR (≈10 min)
 
 | # | Krok | Oczekiwany wynik |
