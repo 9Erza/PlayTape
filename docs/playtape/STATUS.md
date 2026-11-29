@@ -81,8 +81,12 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
   blokującego `ffprobe` przy otwarciu klipu (badge korzysta z metadanych odtwarzacza). Kompilacja Windows PASS,
   `--studio-layout-only` 0 FAIL (100/125/150%), nowy test odtwarzacza 240 fps: pozycja 892 ms po
   900 ms, 1500 ms po seeku i 2000 ms na końcu klipu, test tła okna Właściwości `#101016` PASS,
-  `check-locale --strict` PASS. Uruchomienie aplikacji, `--ui-tour`, zrzuty, fizyczne DPI, gra,
-  FPS i anti-cheat: **NOT TESTED** (CS2 uruchomione; nie uruchamiano PlayTape).
+  `check-locale --strict` PASS. Po zamknięciu CS2: `agent-check.ps1 -Tour` **GREEN**
+  (52 PNG, maximize/restore PASS, testy 0 FAIL, logika OK, locale OK, UI literals 34).
+  Obejrzano Studio 1280×720 i 1920×1080 (podgląd Wył po wejściu i po powrocie, poprawna
+  nawigacja), Właściwości/Filtry (jednolite tło `#101016`) i edytor (badge
+  `2560x1440 • 60 FPS • LIBAOM-AV1`, pasek klatek). Fizyczne DPI, gra, FPS, anti-cheat
+  i wydajność na realnym klipie 4K AV1: **NOT TESTED**.
 
 - 2026-11-29 · STUDIO-03 · [PR #114](https://github.com/9Erza/PlayTape/pull/114) · typ źródła
   jest w osobnym wierszu, a widoczność i blokada mają osobne, zawijane pola. Typ korzysta z nazwy

@@ -160,3 +160,35 @@ Weryfikacja po tych zmianach (bez uruchamiania PlayTape):
 
 Nadal obowiązuje warunek z sekcji 5: tour i merge dopiero po zamknięciu CS2 i potwierdzeniu
 właściciela. Wydajność na prawdziwym klipie 4K AV1 nie była mierzona na maszynie właściciela.
+
+## 8. Odbiór po zamknięciu CS2 (2026-11-29)
+
+Właściciel potwierdził zamknięcie CS2. Uruchomiono pełny check:
+
+```powershell
+.\scripts\agent-check.ps1 -Tour
+```
+
+| Krok | Wynik |
+|---|---|
+| Build pełny | **OK** |
+| `test-playtape-core` | **OK, 0 failures** |
+| `playtape-logic` + ctest | **OK** |
+| `check-locale.py --strict` | **OK** |
+| UI literals | 34 (raport pomocniczy) |
+| `--ui-tour` | **OK, 52 PNG, maximize/restore PASS** |
+| `RESULT` | **GREEN** |
+
+Obejrzane zrzuty:
+
+- Studio 1280×720 i 1920×1080: puste Studio mieści się w oknie, podgląd jest wyłączony,
+  a powrót do Studio (zrzut 16) nadal ma podgląd wyłączony. Nawigacja pokazuje właściwą
+  zakładkę bez fałszywego zaznaczenia.
+- `dialog_source_properties.png` i `dialog_source_filters.png`: jednolite ciemne tło
+  `#101016`, pola, listy, przewijanie i przyciski w stylu PlayTape.
+- Edytor: badge `2560x1440 • 60 FPS • LIBAOM-AV1`, pasek klatek widoczny; brak blokującego
+  `ffprobe` przy otwieraniu.
+
+To spełnia warunek wizualny z sekcji 5. Pozostają wyłącznie testy właściciela na sprzęcie:
+fizyczne DPI/Snap/drugi monitor, prawdziwa gra, FPS/frametime, anti-cheat oraz realna
+wydajność odtwarzania klipu 4K AV1 (syntetyczny test 240 fps nie jest pomiarem sprzętowym).
