@@ -43,6 +43,7 @@ Najpierw dopracuj działanie aplikacji w Windows i podstawowy przepływ klipów.
 | 5 | UX-14d | 🧪 Komunikaty PlayTape dla błędów nagrywania i bufora z akcją naprawczą ([PR #110](https://github.com/9Erza/PlayTape/pull/110)). |
 | 6 | UX-14e | 🧪 Właściwości i filtry źródeł stosują wygląd PlayTape oraz zachowują możliwości wtyczek ([PR #111](https://github.com/9Erza/PlayTape/pull/111)). |
 | 7 | STUDIO-02 | 🧪 Czytelne przyciski nowej sceny i opcji sceny, test klawiatury i zrzuty przy 1280×720 oraz 125% Qt ([PR #113](https://github.com/9Erza/PlayTape/pull/113)). |
+| 8 | STUDIO-03 | Pokaż pełny stan wybranego źródła przy 1280×720 i skalowaniu 125%. |
 | 👤 | UX-23 | Nagrywanie i pomiary w prawdziwym środowisku. Pozostałe prace mogą iść niezależnie. |
 |  | UX-24 | Paczki i strona po UX-23. |
 
@@ -256,6 +257,7 @@ Cel: dopracowany produkt (poziom Medal/ShadowPlay), który nie przypomina OBS. K
 | 🧪 | UX-14f | Kliknięcie błędu w zasobniku przywraca PlayTape ([PR #112](https://github.com/9Erza/PlayTape/pull/112)) | P1 | S | UX-14d |
 | 🧪 | UX-14 | Tożsamość aplikacji w normalnym użyciu (sceny, źródła, błędy wyjść, właściwości i filtry) | P1 | M | UX-14e |
 | 🧪 | STUDIO-02 | Czytelne akcje zarządzania scenami przy małej szerokości ([PR #113](https://github.com/9Erza/PlayTape/pull/113)) | P1 | S | STUDIO-01, UX-14e |
+| ⬜ | STUDIO-03 | Czytelny stan wybranego źródła przy małej szerokości i 125% Qt | P2 | S | STUDIO-02 |
 | 🧪 | S-01 | Podsumowanie sesji po wyjściu z gry (PR #39; testy liczenia i formatowania PASS; powiadomienie w grze NOT TESTED) | P2 | S | — |
 | 🧪 | UX-13 | Znacznik momentu: skrót Ctrl+F8 „Oznacz moment” (toast w grze), najnowszy znacznik z okna klipu trafia na oś edytora; także w krótkim klipie (PR #73; w grze NOT TESTED) | P2 | M | L-02 |
 | ✅ | L-09 | Podgląd po najechaniu na kartę klipu ([PR #85](https://github.com/9Erza/PlayTape/pull/85)) | P2 | M | L-07 |
