@@ -1246,3 +1246,93 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 ## Przebudowa produktu
 
 Karty WIN-01, QA-01 i UX-19–UX-27 z kryteriami odbioru zawiera [plan przebudowy PlayTape](PREMIUM_REDESIGN.md).
+
+## Karty z audytu 2026-12-10
+
+Źródło: [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md). Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
+Zasada nadrzędna: właściciel może grać na tym samym PC. Nie uruchamiaj aplikacji z oknem, nie rób `-Tour`
+i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost na to nie pozwoli.
+
+### GIT-01 · Scalić wydanie 0.20.0-alpha.1 do `main`
+`P0` · `S` · zależności: — · tylko Windows
+- Zweryfikować gałąź #151 (`agent/rel-17-initial-release`) przez `agent-check.ps1` (bez `-Tour`, jeśli właściciel gra).
+- Scalić #151 do `main` (zawiera #142–#150), zamknąć #142–#150 z komentarzem „zastąpione przez #151”.
+- Nie tworzyć tagu ani GitHub Release (REL-01/REL-02 i publikacja to decyzje właściciela).
+- Rozwiązać konflikty z PR audytu 2026-12-10 (ROADMAP/STATUS/BACKLOG: zachować obie sekcje).
+- **Akceptacja:** [ ] `main` zawiera REL-09…REL-17; [ ] brak otwartych szkiców alpha; [ ] `agent-check` GREEN.
+
+### DEV-03 · `agent-check.ps1` bezpieczny przy grającym właścicielu
+`P0` · `S` · zależności: —
+- Zatrzymywać tylko procesy `PlayTape.exe` uruchomione z `build_x64\rundir` (nie zainstalowaną/portable wersję właściciela).
+- Build i testy z priorytetem `BelowNormal` (procesy potomne dziedziczą klasę), `-Jobs` (domyślnie połowa rdzeni).
+- `-Tour` wymaga dodatkowo `-AllowWindows`; bez niego wypisać `TOUR: SKIPPED`.
+- **Akceptacja:** [ ] uruchomiona zainstalowana PlayTape przeżywa `agent-check`; [ ] build działa z `-Jobs 4`;
+  [ ] `-Tour` bez `-AllowWindows` niczego nie otwiera; [ ] AGENTS.md opisuje nowe przełączniki.
+
+### DEV-04 · Tour bez okien na pulpicie
+`P1` · `M` · zależności: DEV-03
+- Sprawdzić `--ui-tour` z `QT_QPA_PLATFORM=offscreen` (Qt 6 renderuje widgety do bufora; `grab()` działa).
+  Podgląd OBS (D3D) i test geometrii okna natywnego będą niedostępne: oznaczyć je w raporcie jako `SKIPPED`.
+- `agent-check.ps1 -TourOffscreen`: zrzuty stron i dialogów bez fokusu i bez okien; pełny `-Tour` tylko z `-AllowWindows`.
+- **Akceptacja:** [ ] tour offscreen kończy się kodem 0 i daje PNG stron; [ ] na pulpicie nic się nie pojawia;
+  [ ] AGENTS.md: domyślnie `-TourOffscreen`.
+
+### L-12 · Pozostałe ścieżki UTF-8 bez `to_path`
+`P1` · `S` · zależności: L-05b
+- `replay_controller.cpp` (`fs::exists`/`fs::file_size` na `last_saved_clip_.path`), `game_catalog.cpp`
+  (biblioteki Steam z VDF, `InstallLocation` Epic), `encoder_manager.cpp` (`write_profile_ini`).
+- Test: katalog tymczasowy z `ąćęłńóśźż` — biblioteka Steam z VDF i manifest Epic wskazujące na ten katalog.
+- **Akceptacja:** [ ] brak `fs::path(<std::string>)` w `core/`, `frontend/`, `platform/` (grep w PR); [ ] test PASS na Windows.
+
+### PERF-03 · Zapis klipu bez blokowania wątku UI
+`P1` · `M` · zależności: GIT-01
+- `register_new_replay`/`register_smart_clip`/`register_exported_clip`: zarejestrować klip od razu z
+  `basic_file_info`, a `ffprobe` uruchomić asynchronicznie (jak skan z L-01) i uzupełnić metadane po `finished`.
+- `SmartClipScheduler`: jeden `ffprobe` zamiast dwóch; offset znacznika liczyć po uzupełnieniu czasu trwania.
+- `enforce_size_limit` (Kosz) poza wątkiem UI albo odroczony do końca sesji gry.
+- Pomiar: test z fałszywym `ffprobe` (opóźnienie 2 s) — czas wywołania rejestracji < 50 ms.
+- **Akceptacja:** [ ] test czasu PASS; [ ] metadane (czas, rozdzielczość) uzupełniają się w bibliotece; [ ] Smart Clip ma znacznik.
+
+### PERF-04 · Brak wybudzeń przy zminimalizowanym oknie
+`P2` · `S` · zależności: —
+- Ten sam tryb oszczędny co w zasobniku (`on_window_hidden_to_tray`) przy `WindowMinimized`: timer statusu,
+  mierniki i podgląd OBS wyłączone, przywrócone po `WindowNoState`.
+- **Akceptacja:** [ ] test widgetu: minimalizacja zatrzymuje timer; [ ] `measure-idle.ps1` przy zminimalizowanym oknie (pomiar właściciela, opcjonalny).
+
+### T-08 · CI: ostrzeżenia jako błędy i sanitizery dla logiki
+`P1` · `S` · zależności: — · ✅ PR audytu 2026-12-10
+- Drugi job w `playtape-logic.yml`: `-Wall -Wextra -Werror`, ASan + UBSan.
+- **Akceptacja:** [x] job zielony; [x] naprawione ostrzeżenie `%lld` w `game_session.hpp`.
+
+### T-09 · Parsery danych z zewnątrz w `playtape-logic`
+`P1` · `M` · zależności: T-08
+- Przenieść czyste części: parser żądania HTTP GSI (nagłówki, `Content-Length`, limit), wyciąganie pól z JSON
+  `ffprobe`, porównanie wersji/tagów z GitHub Releases (jeśli jeszcze nie w logice). Qt zostaje w `core/`.
+- Testy brzegowe (ucięte nagłówki, ogromny `Content-Length`, brak ciała) i krótki fuzz (libFuzzer, tylko lokalnie/CI).
+- **Akceptacja:** [ ] testy w `logic/tests`; [ ] `core/` używa funkcji z logiki; [ ] CI zielone z sanitizerami.
+
+### A-02b · Potok „po zapisie klipu” poza workspace
+`P2` · `M` · zależności: PERF-03
+- Wydzielić z `PlayTapeWorkspace` (zmiana nazwy L-02, ikona gry, rejestracja, limit biblioteki, sprawdzenie dysku)
+  do `core/clip_save_pipeline.{hpp,cpp}` bez widgetów; workspace tylko wyświetla wynik (toast, notatka).
+- **Akceptacja:** [ ] workspace < 3 000 linii; [ ] test potoku w trybie testowym; [ ] identyczne komunikaty.
+
+### DOC-01 · Lżejsze dokumenty dla agentów
+`P2` · `S` · zależności: GIT-01
+- Dziennik `STATUS.md` starszy niż bieżący miesiąc → `archive/STATUS_2026-11.md`; w `STATUS.md` zostaje stan i ostatnie wpisy.
+- `ROADMAP.md`: usunąć zrobioną listę „Next up”, poprawić numerację „Po przebudowie”; zakończone etapy zwinąć do odnośnika.
+- `ARCHITECTURE.md`: aktualna mapa katalogów `plugins/playtape-core` (audyt A-5).
+- **Akceptacja:** [ ] `STATUS.md` < 250 linii; [ ] `ROADMAP.md` bez zrobionej listy; [ ] linki działają.
+
+### SC-08 · Smart Clips dla Dota 2 (propozycja funkcji)
+`P3` · `M` · zależności: T-09
+- Dota 2 ma Game State Integration w tym samym formacie co CS2. Użyć wspólnego serwera GSI i parsera z T-09,
+  osobny plik `gamestate_integration_playtape.cfg` w `game/dota/cfg/gamestate_integration/`.
+- Zdarzenia: zabójstwo, multi-kill, śmierć (opcjonalnie). Reguły w `highlight_rules`.
+- **Akceptacja:** [ ] testy parsera na nagranych JSON; [ ] instalacja/usunięcie cfg jak SC-07; test w grze 👤 NOT TESTED.
+
+### R-08 · Ostrzeżenie o miejscu na dysku przed startem bufora (propozycja funkcji)
+`P3` · `S` · zależności: —
+- Dziś `check_disk_space` działa dopiero po zapisie klipu. Sprawdzić wolne miejsce przy starcie sesji gry
+  (szacunek: bitrate × długość bufora × 3) i ostrzec toastem przed pierwszym zapisem.
+- **Akceptacja:** [ ] funkcja szacunku w `playtape-logic` z testem; [ ] jeden toast na sesję.

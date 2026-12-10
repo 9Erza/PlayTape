@@ -34,3 +34,21 @@ jobs:
 
       - name: Locale consistency
         run: python3 scripts/check-locale.py --strict
+
+  # T-08: the same tests with strict warnings and ASan/UBSan, so memory errors and
+  # undefined behaviour in the pure logic fail CI instead of reaching the owner's PC.
+  logic-sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (warnings as errors, ASan + UBSan)
+        run: >
+          cmake -S plugins/playtape-core/logic -B build-logic-san -DCMAKE_BUILD_TYPE=Debug
+          "-DCMAKE_CXX_FLAGS=-Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+
+      - name: Build
+        run: cmake --build build-logic-san --parallel 4
+
+      - name: Test
+        run: ctest --test-dir build-logic-san --output-on-failure

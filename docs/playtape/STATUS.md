@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (kandydat alpha `0.20.0-alpha.1`)
+**Ostatnia aktualizacja:** 2026-12-10 (GIT-01 w toku: konflikt z `main` rozwiązany, brak builda)
 **Wersja:** `0.20.0-alpha.1` (kandydat; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -38,6 +38,17 @@ SHA-256 `656936c0...`. Lokalnie PASS: pełny build, `test-playtape-core`, `--stu
 o publicznym dostępie do źródeł (REL-01). Szczegóły i checklista:
 [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
 [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
+
+**2026-12-10 · GIT-01 (w toku).** Konflikt [PR #151](https://github.com/9Erza/PlayTape/pull/151) z `main`
+rozwiązany. Scalenie czeka na build: na tym PC jest tylko VS 2022 (MSVC 14.44), a preset
+`windows-x64` wymaga Visual Studio 2026. Pełny build i `test-playtape-core`: **NOT RUN**.
+
+**2026-12-10 · Audyt po przerwie.** [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md): logika PASS
+(g++, clang++, ASan/UBSan), locale PASS. Najważniejsze: 10 szkiców PR alpha (#142–#151) poza `main`
+(GIT-01), `agent-check.ps1` zabijał każdą PlayTape, także właściciela w trakcie gry (DEV-03), ścieżki
+UTF-8 bez `to_path` przy zapisie klipu i w katalogu Steam/Epic (L-12), synchroniczny `ffprobe` na wątku
+UI po zapisie klipu (PERF-03). CI ma drugi job z `-Werror` i sanitizerami (T-08). Plan: `ROADMAP.md` →
+„Plan 2026-12”. Pełny build Windows w tym audycie: **NOT RUN**.
 
 **2026-11-29 · WIN-08.** Natywne okno potomne nagłówka Qt przekazuje
 przeciąganie do głównego okna. Test uwzględnia rzeczywistego odbiorcę kliknięcia.
