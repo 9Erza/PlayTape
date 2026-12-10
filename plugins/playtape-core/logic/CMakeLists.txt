@@ -77,6 +77,12 @@ if(PLAYTAPE_LOGIC_TESTS)
   target_link_libraries(test-playtape-logic PRIVATE playtape-logic)
   target_include_directories(test-playtape-logic PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../tests")
   set_target_properties(test-playtape-logic PROPERTIES FOLDER test)
+  if(MSVC)
+    # DEV-07: PT_CHECK stringizes its condition (#cond). MSVC's traditional preprocessor turns raw
+    # strings with backslashes into a broken literal there (C4129, or C2017 in DEV-06). The
+    # conforming preprocessor handles them; C4129 becomes an error so it cannot come back silently.
+    target_compile_options(test-playtape-logic PRIVATE /Zc:preprocessor /we4129)
+  endif()
   if(PLAYTAPE_LOGIC_STANDALONE)
     add_test(NAME playtape-logic COMMAND test-playtape-logic)
   endif()

@@ -1299,7 +1299,10 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - `logic/tests/test_logic.cpp:472-478` (`battle_net_product_id(R"("C:\...)")`): MSVC daje C4129 „nierozpoznana sekwencja ucieczki”,
   czyli preprocesor czyta surowy literał w argumencie makra jak zwykły. Test przechodzi, ale może sprawdzać inny tekst niż na GCC.
 - Wyciągnąć literały przed `PT_CHECK` (jak w DEV-06) i dodać `/we4129` dla testów logiki, żeby to wracało jako błąd.
-- **Akceptacja:** [ ] build logiki na MSVC bez C4129; [ ] te same asercje przechodzą na MSVC i w CI.
+- **Akceptacja:** [x] build logiki na MSVC bez C4129; [x] te same asercje przechodzą na MSVC i w CI.
+- **Zrobione inaczej niż w karcie:** warunek był liczony poprawnie, psuł się tylko tekst `#cond` w komunikacie `PT_CHECK`
+  (stary preprocesor MSVC). Osobny build logiki dostał `/Zc:preprocessor /we4129` (pełny build OBS ma `/Zc:preprocessor`
+  od zawsze), więc literałów nie trzeba było przepisywać.
 
 ### L-12 · Pozostałe ścieżki UTF-8 bez `to_path`
 `P1` · `S` · zależności: L-05b
