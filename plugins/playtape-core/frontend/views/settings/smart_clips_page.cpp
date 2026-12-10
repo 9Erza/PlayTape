@@ -2,6 +2,7 @@
 
 #include "core/config.hpp"
 #include "core/cs2_gsi_provider.hpp"
+#include "core/dota2_gsi_provider.hpp"
 #include "core/service_manager.hpp"
 #include "core/smart_clip_manager.hpp"
 #include "frontend/tr_text.hpp"
@@ -53,6 +54,11 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	m_lol_check->setChecked(Config::instance().data().smart_lol_enabled);
 	connect(m_lol_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_lol_toggled);
 	games_toggles_layout->addWidget(m_lol_check);
+
+	m_dota2_check = new QCheckBox("Dota 2 (Valve GSI)", this);
+	m_dota2_check->setChecked(Config::instance().data().smart_dota2_enabled);
+	connect(m_dota2_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_dota2_toggled);
+	games_toggles_layout->addWidget(m_dota2_check);
 	games_toggles_layout->addStretch(1);
 	layout->addLayout(games_toggles_layout);
 
@@ -137,6 +143,11 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	connect(m_cs2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_cs2_gsi_clicked);
 	footer_row->addWidget(m_cs2_install_btn);
 
+	m_dota2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallDota2", "Instaluj cfg Dota 2 GSI"), this);
+	m_dota2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_dota2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_dota2_gsi_clicked);
+	footer_row->addWidget(m_dota2_install_btn);
+
 	layout->addLayout(footer_row);
 }
 
@@ -151,6 +162,7 @@ void SmartClipsSettingsPage::refresh_state()
 
 	m_cs2_check->setEnabled(master_enabled);
 	m_lol_check->setEnabled(master_enabled);
+	m_dota2_check->setEnabled(master_enabled);
 	m_pre_slider->setEnabled(master_enabled);
 	m_pre_spin->setEnabled(master_enabled);
 	m_post_slider->setEnabled(master_enabled);
@@ -169,6 +181,19 @@ void SmartClipsSettingsPage::refresh_state()
 							"Usuwa tylko plik gamestate_integration_playtape.cfg z folderu CS2.")
 					      : tr_text("PlayTape.Smart.InstallCs2Tip",
 							"Tworzy tylko plik gamestate_integration_playtape.cfg w folderze CS2."));
+
+	// SC-08: same explicit Install/Remove pair for Dota 2.
+	const bool dota2_cfg_installed = core::Dota2GameEventProvider::is_gsi_config_installed();
+	m_dota2_install_btn->setText(dota2_cfg_installed
+					     ? tr_text("PlayTape.Smart.RemoveDota2", "Usuń cfg Dota 2 GSI")
+					     : tr_text("PlayTape.Smart.InstallDota2", "Instaluj cfg Dota 2 GSI"));
+	m_dota2_install_btn->setEnabled(master_enabled || dota2_cfg_installed);
+	m_dota2_install_btn->setToolTip(
+		dota2_cfg_installed
+			? tr_text("PlayTape.Smart.RemoveDota2Tip",
+				  "Usuwa tylko plik gamestate_integration_playtape.cfg z folderu Dota 2.")
+			: tr_text("PlayTape.Smart.InstallDota2Tip",
+				  "Tworzy tylko plik gamestate_integration_playtape.cfg w folderze Dota 2."));
 
 	auto &mgr = ServiceManager::instance().smart_clip_manager();
 	QString status_qstr = master_enabled ? QString::fromStdString(mgr.combined_telemetry_status())
@@ -204,6 +229,13 @@ void SmartClipsSettingsPage::on_cs2_toggled(bool checked)
 void SmartClipsSettingsPage::on_lol_toggled(bool checked)
 {
 	Config::instance().update([&](ConfigData &d) { d.smart_lol_enabled = checked; });
+	ServiceManager::instance().smart_clip_manager().refresh_configuration();
+	refresh_state();
+}
+
+void SmartClipsSettingsPage::on_dota2_toggled(bool checked)
+{
+	Config::instance().update([&](ConfigData &d) { d.smart_dota2_enabled = checked; });
 	ServiceManager::instance().smart_clip_manager().refresh_configuration();
 	refresh_state();
 }
@@ -280,6 +312,60 @@ void SmartClipsSettingsPage::on_install_cs2_gsi_clicked()
 			tr_text("PlayTape.Smart.Cs2NotFound",
 				"Nie znaleziono folderu Counter-Strike 2.\n"
 				"Uruchom CS2 raz przez Steam albo utwórz plik 'gamestate_integration_playtape.cfg' ręcznie w folderze 'game/csgo/cfg'."));
+	}
+	refresh_state();
+}
+
+
+void SmartClipsSettingsPage::on_install_dota2_gsi_clicked()
+{
+	const QString title = "PlayTape - Dota 2 GSI"; // PT_NO_LOC: product names
+	if (core::Dota2GameEventProvider::is_gsi_config_installed()) {
+		const auto answer = QMessageBox::question(
+			this, title,
+			tr_text("PlayTape.Smart.ConfirmRemoveDota2",
+				"Usunąć plik 'gamestate_integration_playtape.cfg' z folderu Dota 2?\n\n"
+				"Spowoduje to zatrzymanie zdarzeń Smart Clips dla Dota 2."),
+			QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+		if (answer != QMessageBox::Yes) {
+			return;
+		}
+		if (core::Dota2GameEventProvider::uninstall_gsi_config()) {
+			QMessageBox::information(this, title,
+						 tr_text("PlayTape.Smart.Dota2Removed",
+							 "Plik 'gamestate_integration_playtape.cfg' został usunięty z folderu Dota 2."));
+		} else {
+			QMessageBox::warning(this, title,
+					     tr_text("PlayTape.Smart.Dota2RemoveFailed", "Nie udało się usunąć pliku z folderu Dota 2."));
+		}
+		refresh_state();
+		return;
+	}
+
+	const auto answer = QMessageBox::question(
+		this, title,
+		tr_text("PlayTape.Smart.ConfirmInstallDota2",
+			"PlayTape utworzy plik 'gamestate_integration_playtape.cfg' w folderze Dota 2 "
+			"(game/dota/cfg/gamestate_integration).\n\nKontynuować?"),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+	if (answer != QMessageBox::Yes) {
+		return;
+	}
+	const bool ok = core::Dota2GameEventProvider::install_gsi_config(core::SmartClipManager::effective_cs2_gsi_port(),
+									  core::SmartClipManager::ensure_cs2_gsi_token());
+	if (ok) {
+		QMessageBox::information(
+			this, title,
+			tr_text("PlayTape.Smart.Dota2Installed",
+				"Plik 'gamestate_integration_playtape.cfg' został utworzony w folderze Dota 2.\n\n"
+				"Dota 2 wysyła zdarzenia tylko z opcją uruchamiania -gamestateintegration: "
+				"Steam → Dota 2 → Właściwości → Opcje uruchamiania."));
+	} else {
+		QMessageBox::warning(this, title,
+				     tr_text("PlayTape.Smart.Dota2NotFound",
+					     "Nie znaleziono folderu Dota 2.\n"
+					     "Uruchom Dota 2 raz przez Steam albo utwórz plik 'gamestate_integration_playtape.cfg' "
+					     "ręcznie w folderze 'game/dota/cfg/gamestate_integration'."));
 	}
 	refresh_state();
 }

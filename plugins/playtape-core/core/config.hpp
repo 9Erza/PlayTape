@@ -71,6 +71,7 @@ struct ConfigData {
 	bool smart_clips_enabled = false;            // Default false (strictly opt-in)
 	bool smart_cs2_enabled = true;                // CS2 GSI enabled when Smart Clips active
 	bool smart_lol_enabled = true;                // LoL API enabled when Smart Clips active
+	bool smart_dota2_enabled = true;              // SC-08: Dota 2 GSI (same local server/token as CS2)
 	uint32_t smart_clip_pre_roll_seconds = 15;    // Pre-event buffer (default 15s)
 	uint32_t smart_clip_post_roll_seconds = 8;    // Post-event buffer (default 8s)
 	uint32_t smart_clip_cooldown_seconds = 30;    // Cooldown between triggers of same rule (default 30s)

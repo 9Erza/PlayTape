@@ -207,7 +207,7 @@ static void test_game_identity_and_session()
 static void test_highlight_rules()
 {
 	HighlightRulesEngine engine;
-	PT_CHECK(engine.get_all_rules().size() == 8);
+	PT_CHECK(engine.get_all_rules().size() == 11); // 4 CS2 + 4 LoL + 3 Dota 2 (SC-08)
 
 	GameEvent cs2;
 	cs2.game_name = "Counter-Strike 2";

@@ -45,7 +45,7 @@ Zasady:
 | `core/hotkey_manager.*` | Skróty (wywołania z wątku hotkeyów OBS → `post_to_main`) |
 | `core/clip_index_manager.*`, `clip_metadata.*` | Indeks biblioteki (`QSaveFile`), `ffprobe` w tle, Kosz (`recycle_bin_accepts()`) |
 | `core/clip_export_service.*` | Eksport/przycięcie przez ffmpeg, presety 10/50 MB |
-| `core/smart_clip_manager.*`, `smart_clip_scheduler.*`, `highlight_rules.*`, `cs2_gsi_provider.*`, `lol_api_provider.*` | Smart Clips: CS2 GSI (lokalny serwer z tokenem), LoL Live Client API |
+| `core/smart_clip_manager.*`, `smart_clip_scheduler.*`, `highlight_rules.*`, `cs2_gsi_provider.*`, `dota2_gsi_provider.*`, `lol_api_provider.*` | Smart Clips: CS2 i Dota 2 GSI (jeden lokalny serwer z tokenem w `cs2_gsi_provider`, appid 570 → Dota 2), LoL Live Client API |
 | `core/notification_manager.*` | Toasty, dźwięki, zasobnik |
 | `core/clip_save_pipeline.*` | Potok po zapisie klipu (A-02b): nazwa/folder, rejestracja, znacznik, krótki klip, limit, powiadomienie |
 | `core/diagnostics_service.*`, `recording_diagnostics.*`, `diagnostic_bundle_service.*`, `crash_recovery_manager.*`, `logger.*` | Diagnostyka, paczka diagnostyczna, wykrycie awarii |

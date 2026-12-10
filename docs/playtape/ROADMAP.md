@@ -27,11 +27,12 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 9 | 🧪 | PERF-04 | Tryb oszczędny także przy minimalizacji (zostaje pomiar idle, [PR #163](https://github.com/9Erza/PlayTape/pull/163)) | P2 | S | Windows | — |
 | 10 | ✅ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów ([PR #157](https://github.com/9Erza/PlayTape/pull/157)) | P2 | S | Linux | GIT-01 |
 | 11 | 🧪 | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (zostaje toast w grze, [PR #158](https://github.com/9Erza/PlayTape/pull/158)) | P3 | S | Linux+Windows | — |
-| 12 | ⬜ | SC-08 | Smart Clips dla Dota 2 przez GSI (funkcja) | P3 | M | Linux+Windows | T-09 |
+| 12 | 🧪 | SC-08 | Smart Clips dla Dota 2 przez GSI (zostaje test w grze, [PR #165](https://github.com/9Erza/PlayTape/pull/165)) | P3 | M | Linux+Windows | T-09 |
 | 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
 | 14 | 🧪 | L-13 | Ostrzeżenie o dysku po zapisie klipu: ścieżka UTF-8 i klik w powiadomienie (zostaje dymek na żywo, [PR #164](https://github.com/9Erza/PlayTape/pull/164)) | P2 | S | Windows | — |
 | 15 | ⬜ | DEV-05 | Tour nie zapisuje okien Właściwości/Filtry z OBS (martwy kod) | P3 | S | Windows | DEV-04 |
 | 16 | ✅ | DEV-06 | `agent-check.ps1` sam znajduje `cmake`, bez niego jest RED; testy logiki T-09 kompilują się na MSVC ([PR #161](https://github.com/9Erza/PlayTape/pull/161)) | P0 | S | Windows | DEV-03 |
+| 17 | ⬜ | DEV-07 | Surowe literały w `PT_CHECK` w `logic/tests/test_logic.cpp`: MSVC ostrzega C4129 (asercje mogą sprawdzać inny tekst) | P2 | S | Windows | DEV-06 |
 
 🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
 

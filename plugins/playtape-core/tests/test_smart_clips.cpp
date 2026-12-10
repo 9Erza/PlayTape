@@ -13,6 +13,9 @@
 #include "../core/game_event.hpp"
 #include "../core/highlight_rules.hpp"
 #include "../core/cs2_gsi_provider.hpp"
+#include "../core/dota2_gsi_provider.hpp"
+#include <QFile>
+#include <QFileInfo>
 #include "../core/lol_api_provider.hpp"
 #include "../core/smart_clip_scheduler.hpp"
 #include "../core/smart_clip_manager.hpp"
@@ -653,6 +656,92 @@ void test_smart_clips_manager_end_to_end()
 	std::cout << "[PASS] SmartClipManager End-to-End Simulation" << std::endl;
 }
 
+// SC-08: Dota 2 GSI through the shared CS2 server, rules and cfg install.
+std::string dota2_body(const std::string &token, int appid, const std::string &match, int kills, int deaths)
+{
+	return "{\"provider\":{\"name\":\"Dota 2\",\"appid\":" + std::to_string(appid) + "},\"auth\":{\"token\":\"" +
+	       token + "\"},\"map\":{\"matchid\":\"" + match +
+	       "\",\"game_state\":\"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS\"},\"player\":{\"kills\":" +
+	       std::to_string(kills) + ",\"deaths\":" + std::to_string(deaths) + "}}";
+}
+
+void test_dota2_gsi()
+{
+	std::cout << "Testing Dota 2 Game State Integration (SC-08)..." << std::endl;
+	core::Dota2GameEventProvider dota("DOTA_TOKEN");
+	std::vector<core::GameEvent> events;
+	dota.set_event_callback([&events](const core::GameEvent &ev) { events.push_back(ev); });
+
+	// Not started, wrong token, wrong appid, empty token: rejected.
+	PT_CHECK(!dota.process_body(dota2_body("DOTA_TOKEN", 570, "m1", 0, 0), 1000));
+	PT_CHECK(dota.start());
+	PT_CHECK(!dota.process_body(dota2_body("WRONG", 570, "m1", 0, 0), 1000));
+	PT_CHECK(!dota.process_body(dota2_body("DOTA_TOKEN", 730, "m1", 0, 0), 1000));
+	PT_CHECK(!dota.process_body("not json", 1000));
+	PT_CHECK(!dota.is_connected());
+
+	PT_CHECK(dota.process_body(dota2_body("DOTA_TOKEN", 570, "m1", 2, 1), 1000)); // baseline
+	PT_CHECK(events.empty());
+	PT_CHECK(dota.process_body(dota2_body("DOTA_TOKEN", 570, "m1", 3, 1), 5000));
+	PT_CHECK(dota.process_body(dota2_body("DOTA_TOKEN", 570, "m1", 4, 2), 9000));
+	PT_CHECK(events.size() == 3);
+	if (events.size() == 3) {
+		PT_CHECK(events[0].game_name == "Dota 2" && events[0].type == core::GameEventType::Kill);
+		PT_CHECK(events[1].type == core::GameEventType::MultiKill && events[1].streak_count == 2 &&
+			 events[1].subtype == "DoubleKill" && events[1].provider_name == "dota2_gsi");
+		PT_CHECK(events[2].type == core::GameEventType::Death);
+
+		// Default rules: the double kill is clipped, a single kill and a death are not.
+		core::HighlightRulesEngine engine;
+		engine.load_defaults();
+		PT_CHECK(!engine.evaluate_event(events[0], 10000).has_value());
+		const auto rule = engine.evaluate_event(events[1], 10000);
+		PT_CHECK(rule.has_value() && rule->id == "dota2_multikill");
+		PT_CHECK(!engine.evaluate_event(events[2], 10000).has_value());
+	}
+	dota.stop();
+	PT_CHECK(!dota.process_body(dota2_body("DOTA_TOKEN", 570, "m1", 9, 2), 20000));
+
+	// The CS2 server forwards appid 570 and keeps it out of the CS2 state.
+	core::CS2GameEventProvider cs2(31337, "DOTA_TOKEN");
+	std::vector<core::GameEvent> cs2_events;
+	cs2.set_event_callback([&cs2_events](const core::GameEvent &ev) { cs2_events.push_back(ev); });
+	int forwarded = 0;
+	cs2.set_dota2_forwarder([&forwarded](std::string_view) {
+		++forwarded;
+		return true;
+	});
+	PT_CHECK(cs2.dispatch_gsi_body(dota2_body("DOTA_TOKEN", 570, "m1", 5, 0)));
+	PT_CHECK(forwarded == 1 && !cs2.is_connected() && cs2_events.empty());
+	const std::string cs2_kill = "{\"provider\":{\"appid\":730},\"auth\":{\"token\":\"DOTA_TOKEN\"},"
+				     "\"map\":{\"round\":1},\"round\":{\"phase\":\"live\"},"
+				     "\"player\":{\"state\":{\"round_kills\":1}}}";
+	PT_CHECK(cs2.dispatch_gsi_body(cs2_kill));
+	PT_CHECK(forwarded == 1 && cs2.is_connected() && cs2_events.size() == 1);
+	PT_CHECK(!cs2.dispatch_gsi_body("not json"));
+	cs2.set_dota2_forwarder(nullptr);
+	PT_CHECK(cs2.dispatch_gsi_body(dota2_body("DOTA_TOKEN", 570, "m1", 6, 0))); // ignored, still 200
+
+	// cfg install/remove in a folder with Polish letters; never with an empty token.
+	const QString dir = QDir::tempPath() + "/playtape_sc08_ąćęłńóśźż_" + QString::number(QDateTime::currentMSecsSinceEpoch()) +
+			    "/gamestate_integration";
+	const std::string dir_utf8 = dir.toStdString();
+	PT_CHECK(!core::Dota2GameEventProvider::install_gsi_config(31337, "", dir_utf8));
+	PT_CHECK(!core::Dota2GameEventProvider::is_gsi_config_installed(dir_utf8));
+	PT_CHECK(core::Dota2GameEventProvider::install_gsi_config(31338, "TOKEN_SC08", dir_utf8));
+	PT_CHECK(core::Dota2GameEventProvider::is_gsi_config_installed(dir_utf8));
+	QFile cfg(dir + "/gamestate_integration_playtape.cfg");
+	PT_CHECK(cfg.open(QIODevice::ReadOnly));
+	const QString content = QString::fromUtf8(cfg.readAll());
+	cfg.close();
+	PT_CHECK(content.contains("http://127.0.0.1:31338/") && content.contains("TOKEN_SC08") &&
+		 content.contains("\"player\""));
+	PT_CHECK(core::Dota2GameEventProvider::uninstall_gsi_config(dir_utf8));
+	PT_CHECK(!core::Dota2GameEventProvider::is_gsi_config_installed(dir_utf8));
+	QDir(QFileInfo(dir).absolutePath()).removeRecursively();
+	std::cout << "  [PASS] Dota 2 GSI: auth, events, rules, shared server, cfg (SC-08)" << std::endl;
+}
+
 void run_smart_clips_tests()
 {
 	std::cout << "\n========================================" << std::endl;
@@ -661,6 +750,7 @@ void run_smart_clips_tests()
 
 	test_cs2_gsi_parsing();
 	test_lol_api_parsing();
+	test_dota2_gsi();
 	test_highlight_rules_engine();
 	test_smart_clip_scheduler();
 	test_clip_metadata_and_library_smart_integration();
