@@ -16,7 +16,7 @@ Almost everything in this tree is upstream OBS; PlayTape's own code is small (ma
 | # | Document | Why | Size |
 |---|---|---|---|
 | 1 | `docs/playtape/STATUS.md` | Current state, what is verified, this month's log | short |
-| 2 | `docs/playtape/ROADMAP.md` → "Plan 2026-12" | Ordered task list; pick the next task here | short |
+| 2 | `docs/playtape/ROADMAP.md` → current "Plan …" table | Ordered task list; pick the next task here | short |
 | 3 | `docs/playtape/BACKLOG.md` → `### <task-id>` | The card for your task: files, steps, acceptance criteria. **Search for the ID, don't read the whole file** | long |
 | 4 | `docs/playtape/ARCHITECTURE.md` | Code map, threads, config files, game → clip flow | short |
 | 5 | `docs/playtape/DEVELOPMENT.md` | Build / test / run details (PL) | as needed |
@@ -43,7 +43,7 @@ Prefer code, features and performance work.
 1. `git pull`, then **`.\scripts\agent-check.ps1`** (never `-Tour` while the owner plays). It builds everything,
    runs `test-playtape-core`, the logic ctest and `check-locale.py --strict`, and prints `RESULT: GREEN`.
    Not GREEN before you start → fixing that is your first task.
-2. **Pick a task:** the one the owner named; otherwise the first ⬜ row in ROADMAP "Plan 2026-12" whose
+2. **Pick a task:** the one the owner named; otherwise the first ⬜ row in the current ROADMAP "Plan …" table whose
    dependencies are done and whose "Gdzie" column fits your machine (Linux → logic and Python only).
    Skip 👤 (owner only) and ❓ (waits for a `DEC-*` decision — never decide those yourself; mention it in your report).
 3. Open the task's card in `BACKLOG.md`; its acceptance criteria are the definition of done. If the code no longer

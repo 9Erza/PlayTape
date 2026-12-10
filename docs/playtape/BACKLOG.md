@@ -1139,6 +1139,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 | DEC-6 | Sprawdzanie aktualizacji (sieć) | Opt-in, tylko powiadomienie |
 | DEC-7 | Model Premium | Usługi sieciowe/osobny proces, po M10 |
 | DEC-8 | Studio ukryte domyślnie (tryb zaawansowany) | Tak |
+| DEC-9 | Smart Clips schowane domyślnie (właściciel ich nie używa) | Tak: opcja w Ustawieniach → Aplikacja, kod zostaje |
 
 ### Podjęte decyzje
 
@@ -1249,7 +1250,7 @@ Karty WIN-01, QA-01 i UX-19–UX-27 z kryteriami odbioru zawiera [plan przebudow
 
 ## Karty z audytu 2026-12-10
 
-Źródło: [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md). Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
+Źródło: [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md). Kolejność: [`archive/ROADMAP_2026-12.md`](archive/ROADMAP_2026-12.md) (plan zamknięty 2026-12-10).
 Zasada nadrzędna: właściciel może grać na tym samym PC. Nie uruchamiaj aplikacji z oknem, nie rób `-Tour`
 i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost na to nie pozwoli.
 
@@ -1398,3 +1399,140 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - **Akceptacja:** [x] świeży build z samego presetu przechodzi; [x] kod PlayTape nadal buduje się bez nowych ostrzeżeń.
 - **Zrobione:** `/wd4244` tylko dla `libobs/obs-properties.c`, ustawiane w głównym `CMakeLists.txt`.
   Usunąć po poprawce w upstream OBS.
+
+## Plan UI 2026-12
+
+Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrzutów `--ui-tour` z 2026-12-10 (1280×720, 1920×1080).
+
+**Zasady projektu (obowiązują każdą kartę UI):**
+- Kolory, rozmiary pisma, odstępy i promienie tylko z tokenów `archive/M4F_DESIGN_SPEC.md` (tło `#0D1017`, karty `#171C27`,
+  akcent `#8178FF`; pismo 26/18/15/13/12 px; odstępy 4–32 px). Dziś w `frontend/` jest **260** wywołań `setStyleSheet`
+  i **154** różne kolory hex, a 57 miejsc ma pismo 10 px: każdy PR UI zmniejsza te liczby, nigdy nie zwiększa.
+- Polskie nagłówki zdaniem („Ustawienia nagrywania”), nie Title Case. Krótko: jedno zdanie opisu pod nagłówkiem, nie trzy.
+- Jedna główna (fioletowa) akcja na ekran. Reszta przyciski drugorzędne lub tekstowe.
+- Puste stany mówią, co zrobić, i mają jeden przycisk. Żadnych pustych prostokątów bez treści.
+- 1920×1080 to też układ docelowy: treść ma wypełniać ekran sensownie, nie wisieć w górnej połowie.
+- Wydajność wygrywa z efektem: żadnych animacji ani timerów, gdy okno jest ukryte lub zminimalizowane (PERF-04).
+- Każda karta UI: przed i po w `scratch\ui-tour` (oba rozmiary), opis zmian w PR, nowe teksty EN+PL.
+
+### UI-02 · Tour z przykładowymi danymi i galerią
+`P0` · `M` · zależności: — · tylko Windows
+- Dziś tour pokazuje tylko puste stany: biblioteka „Nie masz jeszcze nagrań”, edytor „Wybierz klip”, strona główna
+  „Czeka na grę”. Najważniejszych ekranów nie da się ocenić bez okien.
+- Fixture dla `--ui-tour` (`PT_DEV_ONLY`): tymczasowy folder z 8–12 krótkimi klipami generowanymi przez ffmpeg
+  (`testsrc2`, różne długości, 2–3 „gry”, jeden ulubiony, jeden Smart Clip), indeks klipów tylko w portable/temp.
+  Nigdy nie dotyka `%USERPROFILE%\Videos\PlayTape`.
+- Dodatkowe kroki touru: biblioteka z klipami, zaznaczanie, edytor z klipem, strona główna w stanie „bufor działa” i „gra wykryta”
+  (stan wstrzyknięty w test mode, bez prawdziwej gry), toast po zapisie.
+- `scratch\ui-tour\index.html`: galeria wszystkich PNG (oba rozmiary obok siebie), do przeglądu jednym kliknięciem.
+- **Akceptacja:** [ ] nowe zrzuty z danymi; [ ] folder fixture usuwany po tourze; [ ] `-TourOffscreen` GREEN.
+
+### UX-28 · Ustawienia pokazują inny enkoder niż używany
+`P1` · `S` · zależności: — · tylko Windows
+- Strona główna: `recording_encoder_label()` (enkoder z profilu OBS, w tourze „Software (x264)”). Ustawienia → Nagrywanie:
+  plakietka „Enkoder: AMD AMF H.264” z `find_best_for_codec` (najlepszy **dostępny**), `recording_page.cpp:~792`.
+- Użytkownik widzi dwa różne enkodery. Plakietka ma pokazywać używany enkoder; gdy lepszy sprzętowy jest dostępny,
+  osobna podpowiedź „Dostępny AMD AMF H.264 — użyj” (zmiana tylko po kliknięciu, AGENTS: nie nadpisywać ustawień).
+- **Akceptacja:** [ ] obie strony pokazują ten sam enkoder; [ ] test na etykiecie; [ ] zrzut ustawień.
+
+### UI-03a · Tokeny projektu i zapadka na style inline
+`P0` · `M` · zależności: UI-02 · tylko Windows
+- Tokeny z M4F jako klasy w `theme/playtape.qss` (np. `[class~="ptTextMuted"]`, `ptCaption`, `ptCard`, `ptChip`, `ptPrimary`)
+  i mała funkcja `set_pt_class(widget, "…")`. Kolory statusu (sukces/ostrzeżenie/błąd) też jako klasy.
+- `scripts/check-ui-styles.py`: liczy `setStyleSheet(` z literałem, kolory hex i `font-size` < 12 px w `frontend/`; drukuje liczby
+  i porównuje z progiem w pliku (zapadka w dół), `agent-check.ps1` raportuje jak UI LITERALS.
+- W tej karcie przenieść style ze wspólnych miejsc (nagłówek, pasek boczny, karty, chipy statusu). Ekrany robią UI-05…UI-09.
+- **Akceptacja:** [ ] skrypt + próg w repo; [ ] liczba `setStyleSheet` niższa niż 260; [ ] zrzuty bez regresji.
+
+### UI-04 · Smart Clips schowane domyślnie (DEC-9)
+`P1` · `S` · zależności: DEC-9 · tylko Windows
+- Właściciel nie używa Smart Clips. Dziś są w filtrze biblioteki („Smart Clips”), na stronie głównej („Smart Clips: Wyłączone”)
+  i jako strona ustawień. Propozycja: przełącznik „Pokaż Smart Clips” w Ustawienia → Aplikacja, domyślnie wyłączony;
+  bez niego żadnej wzmianki w UI i żaden serwer GSI nie startuje. Kod i testy zostają.
+- **Akceptacja:** [ ] domyślnie brak Smart Clips w UI; [ ] włączenie przywraca wszystko; [ ] test konfiguracji.
+
+### UI-05 · Strona główna (Przechwytywanie)
+`P1` · `M` · zależności: UI-03a · tylko Windows
+- Status jako bohater ekranu: duże „Nagrywam ostatnie 60 s” z pulsującą kropką, gdy bufor działa; nazwa i ikona gry, gdy wykryta.
+- Oś „Długość powtórki” pokazuje, ile bufora jest już zapełnione (wypełnia się od startu do 60 s), zamiast samej podziałki.
+- „Ostatni klip”: miniatura, długość, gra, przyciski „Odtwórz” i „Przytnij”; pusty stan z klawiszem F8 narysowanym jak klawisz.
+- Dolna karta: zamiast zdań chipy „AMD AMF • 1080p60 • 60 s • 120 GB wolne”; klik prowadzi do ustawień.
+- Plakietka stanu w nagłówku powtarza stan z ekranu: chować ją na tej stronie.
+- 1920×1080: siatka wypełnia wysokość (dziś dolna połowa ekranu jest pusta).
+- **Akceptacja:** [ ] zrzuty: czeka na grę / bufor działa / gra wykryta / z klipem i bez; [ ] brak timera, gdy okno ukryte.
+
+### UI-06 · Biblioteka klipów
+`P1` · `L` · zależności: UI-02, UI-03a · tylko Windows (podziel: UI-06a karty i siatka, UI-06b filtry i zaznaczanie)
+- Karty: duża miniatura 16:9, długość w rogu, gra i „2 godz. temu” pod spodem; gwiazdka i menu „…” przy najechaniu.
+- Grupy „Dziś”, „Wczoraj”, „Ten tydzień”, potem miesiące.
+- Filtry: pole szukania + chipy (Wszystkie / Ulubione / gra), reszta (daty, sortowanie) w jednym menu „Filtry”.
+  „Wyczyść filtry” tylko, gdy jakiś filtr działa.
+- Zaznaczanie: pasek akcji (Ulubione, Kopiuj, Do Kosza) pojawia się na dole dopiero po zaznaczeniu ≥1 klipu;
+  „Zaznacz” to przycisk drugorzędny. Dziś pasek z wyszarzonymi przyciskami jest zawsze widoczny.
+- Nagłówek: „Biblioteka” + „12 klipów • 1,4 GB”; „Odśwież” niepotrzebne, jeśli biblioteka sama się odświeża (sprawdzić).
+- **Akceptacja:** [ ] zrzuty z danymi UI-02 w obu rozmiarach; [ ] 500 klipów przewija się płynnie (test syntetyczny jak M3C).
+
+### UI-07 · Odtwarzacz i edytor klipu
+`P1` · `L` · zależności: UI-06 · tylko Windows (podziel: UI-07a odtwarzanie i skróty, UI-07b eksport)
+- Klik w klip otwiera od razu odtwarzacz z osią przycinania (bez osobnego kroku).
+- Skróty: Spacja, J/K/L, ←/→ (klatka/5 s), I/O (początek/koniec), Ctrl+E eksport; ściąga skrótów pod „?”.
+- Oś: pasek miniatur z klipu (ffmpeg w tle, cache jak `clip_preview_cache`), uchwyty przycinania z czasem.
+- Eksport: presety „Oryginał”, „Discord (≤10 MB)”, „720p, mniejszy plik”; po eksporcie „Pokaż w folderze” i „Kopiuj plik”.
+- Pusty stan („Wybierz klip z biblioteki”) zastąpić listą 6 ostatnich klipów.
+- **Akceptacja:** [ ] zrzuty z klipem; [ ] testy skrótów i presetów (logika presetów w `logic/`).
+
+### UI-08 · Ustawienia
+`P2` · `M` · zależności: UI-03a · tylko Windows
+- Nagłówki zdaniem i krócej: „Nagrywanie” zamiast „Ustawienia Nagrywania i Akceleracji GPU”, „Folder klipów”
+  zamiast „Katalog Zapisu Nagrań i Klipów”.
+- Na każdej stronie najpierw 3–4 najważniejsze opcje, reszta w zwijanej sekcji „Zaawansowane”.
+- Pasek „Cofnij / Zastosuj” pojawia się tylko przy niezapisanych zmianach, z tekstem „Masz niezapisane zmiany”.
+- Wspólny wygląd wierszy: etykieta + krótki opis po lewej, kontrolka po prawej, równe wysokości.
+- **Akceptacja:** [ ] zrzuty wszystkich stron; [ ] testy zapisu ustawień bez zmian.
+
+### UI-09 · Studio
+`P2` · `M` · zależności: UI-03a · tylko Windows
+- Podgląd wyłączony pokazuje dziś dwa placeholdery naraz („Podgląd sceny wstrzymany” i „Podgląd sceny…”): zostawić jeden.
+- Mikser: wysokość dopasowana do kanałów (dziś połowa karty jest pusta); kanał „Wył.” szary, nie wyglądający jak przycisk.
+- Pasek profilu: profil, scena i „Nowy/Zapisz/Przypnij” w jednym menu profilu; zostaje przełącznik podglądu.
+- Panel źródeł: przyciski „+ Gra / Okno / Ekran…” jako siatka z ikonami.
+- **Akceptacja:** [ ] zrzuty Studio (3 stany z touru); [ ] testy Studio bez zmian.
+
+### UI-10 · Jeden zestaw ikon
+`P2` · `M` · zależności: UI-03a · tylko Windows
+- Dziś mieszanka glifów Unicode i emoji (✂, ⋮, ★, ⚡, ⚙) o różnej grubości i rozmiarze. Jeden zestaw SVG
+  (np. Lucide, licencja ISC, zgodna z GPL; wpis w `LICENSING.md`), w `theme/icons/`, kolorowany z motywu przez `icon_helper`.
+- **Akceptacja:** [ ] żadnych glifów-ikon w przyciskach i pasku bocznym; [ ] licencja opisana; [ ] zrzuty.
+
+### UI-11 · Ruch i reakcje
+`P2` · `M` · zależności: UI-05 · tylko Windows
+- Przejście stron (przenikanie 120 ms), hover i wciśnięcie przycisków, płynne wypełnianie osi bufora, licznik
+  „+1 klip” w pasku bocznym po zapisie.
+- Szanuje ustawienie Windows „Efekty animacji” (`SPI_GETCLIENTAREAANIMATION`); żadnej animacji, gdy okno ukryte.
+- **Akceptacja:** [ ] test, że animacje są wyłączone przy ukrytym oknie; [ ] `measure-idle.ps1` bez wzrostu (właściciel lub agent bez okien).
+
+### UI-12 · Kreator pierwszego uruchomienia
+`P3` · `S` · zależności: UI-10 · tylko Windows
+- Dziś krok to tekst i pole skrótu na dużym pustym tle. Dodać ilustrację kroku (klawisz, folder, jakość), kropki postępu,
+  w ostatnim kroku „Naciśnij teraz F8, aby sprawdzić skrót” z potwierdzeniem.
+- **Akceptacja:** [ ] zrzuty wszystkich kroków; [ ] testy kreatora bez zmian.
+
+### UI-13 · Skala i dostępność
+`P2` · `M` · zależności: UI-03a · tylko Windows
+- Tour w 125% i 150% DPI (`QT_SCALE_FACTOR` w procesie touru); poprawić ucięte teksty.
+- Minimalne pismo 12 px (dziś 57 miejsc ma 10 px), kontrast tekstu ≥ 4,5:1 (sprawdzenie w `check-ui-styles.py` dla par tokenów).
+- Widoczny pierścień fokusu i sensowna kolejność Tab na każdej stronie.
+- **Akceptacja:** [ ] zrzuty w 3 skalach bez uciętych tekstów; [ ] zero pisma < 12 px.
+
+### UI-14 · Powiadomienie po zapisie klipu
+`P3` · `S` · zależności: UI-10 · tylko Windows
+- Toast PlayTape (`overlay_toast`): miniatura, „Zapisano 60 s • Counter-Strike 2”, przyciski „Otwórz” i „Przytnij”;
+  ten sam styl dla błędów zapisu. Nie kradnie fokusu grze.
+- **Akceptacja:** [ ] zrzut toastu z touru; [ ] test, że toast nie aktywuje okna. W grze: **NOT TESTED** do testu właściciela.
+
+### UI-15 · Tło Mica na Windows 11
+`P3` · `S` · zależności: UI-03a · tylko Windows
+- `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE)` dla okna głównego i dialogów, pasek boczny półprzezroczysty.
+  Wyłączone, gdy przezroczystość w Windows jest wyłączona albo w trybie oszczędzania baterii. Tour offscreen nie pokaże efektu:
+  PR z **UI NOT VERIFIED** do obejrzenia przez właściciela.
+- **Akceptacja:** [ ] fallback na jednolite tło; [ ] brak wpływu na idle CPU.

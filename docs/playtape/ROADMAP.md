@@ -1,6 +1,6 @@
 # PlayTape — Roadmapa
 
-> Aktualizacja: 2026-12-10 (audyt i plan 2026-12, DOC-01). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
+> Aktualizacja: 2026-12-10 (plan UI; plan 2026-12 w archiwum). Pierwotnie po audycie [`AUDIT_2026-11-27.md`](AUDIT_2026-11-27.md).
 > Szczegóły każdego zadania (pliki, kroki, kryteria akceptacji): [`BACKLOG.md`](BACKLOG.md).
 >
 > **Cel produktu:** lekka alternatywa dla ShadowPlay/Medal na Windows 11 — replay buffer
@@ -8,35 +8,34 @@
 > bez kont, chmury i telemetrii, z zerowym narzutem w idle. Darmowy rdzeń, ewentualne Premium
 > później jako usługi (patrz M11).
 
-## Plan 2026-12 (priorytet, agenci: kod, funkcje, wydajność)
+## Plan UI 2026-12 (priorytet: przyjemny, dopracowany interfejs)
 
-Z audytu [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md); karty w `BACKLOG.md` → „Karty z audytu 2026-12-10”.
-UI tylko przy okazji. **Właściciel może grać na tym PC:** bez okien aplikacji, bez `-Tour`, bez zabijania jego
-PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; reszta da się zrobić i sprawdzić na Linuksie.
+Kierunek właściciela (2026-12-10): teraz dopracowanie interfejsu; Smart Clips nie są używane ani testowane.
+Karty i zasady projektu: [`BACKLOG.md`](BACKLOG.md) → „Plan UI 2026-12”. Poprzedni plan (wszystko ✅/🧪):
+[`archive/ROADMAP_2026-12.md`](archive/ROADMAP_2026-12.md).
+**Sprawdzanie:** każda zmiana UI przez `agent-check.ps1 -TourOffscreen` i obejrzenie `scratch\ui-tour\*.png` (1280×720 i
+1920×1080). Właściciel może grać: bez okien, bez `-Tour`. Czego tour nie pokazuje → PR z **UI NOT VERIFIED**, bez scalania.
 
 | # | Stan | ID | Zadanie | Prio | Rozm. | Gdzie | Zależy od |
 |---|---|---|---|---|---|---|---|
-| 1 | ✅ | GIT-01 | Scalić wydanie 0.20.0-alpha.1 (#151) do `main`, zamknąć #142–#150 (bez tagu/Release), [PR #151](https://github.com/9Erza/PlayTape/pull/151) | P0 | S | Windows | — |
-| 2 | ✅ | DEV-03 | `agent-check.ps1`: nie zabija PlayTape właściciela, niski priorytet, `-Jobs`, `-Tour` tylko z `-AllowWindows` ([PR #153](https://github.com/9Erza/PlayTape/pull/153)) | P0 | S | Windows | — |
-| 3 | ✅ | L-12 | Pozostałe ścieżki UTF-8 bez `to_path` (zapis klipu, Steam VDF, Epic) ([PR #153](https://github.com/9Erza/PlayTape/pull/153)) | P1 | S | Windows | — |
-| 4 | ✅ | T-08 | CI: `-Werror` + ASan/UBSan dla logiki | P1 | S | Linux | — |
-| 5 | 🧪 | PERF-03 | Zapis klipu bez `ffprobe`/Kosza na wątku UI (zostaje próba w grze) | P1 | M | Windows | GIT-01 |
-| 6 | ✅ | T-09 | Parsery GSI/ffprobe/Releases w `playtape-logic` + testy brzegowe ([PR #159](https://github.com/9Erza/PlayTape/pull/159)) | P1 | M | Linux | T-08 |
-| 7 | ✅ | DEV-04 | Tour `offscreen` bez okien na pulpicie (`-TourOffscreen`, [PR #160](https://github.com/9Erza/PlayTape/pull/160)) | P1 | M | Windows | DEV-03 |
-| 8 | 🧪 | A-02b | Potok „po zapisie klipu” z workspace do `core/` (zostaje zapis w grze, [PR #162](https://github.com/9Erza/PlayTape/pull/162)) | P2 | M | Windows | PERF-03 |
-| 9 | 🧪 | PERF-04 | Tryb oszczędny także przy minimalizacji (zostaje pomiar idle, [PR #163](https://github.com/9Erza/PlayTape/pull/163)) | P2 | S | Windows | — |
-| 10 | ✅ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów ([PR #157](https://github.com/9Erza/PlayTape/pull/157)) | P2 | S | Linux | GIT-01 |
-| 11 | 🧪 | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (zostaje toast w grze, [PR #158](https://github.com/9Erza/PlayTape/pull/158)) | P3 | S | Linux+Windows | — |
-| 12 | 🧪 | SC-08 | Smart Clips dla Dota 2 przez GSI (zostaje test w grze, [PR #165](https://github.com/9Erza/PlayTape/pull/165)) | P3 | M | Linux+Windows | T-09 |
-| 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
-| 14 | 🧪 | L-13 | Ostrzeżenie o dysku po zapisie klipu: ścieżka UTF-8 i klik w powiadomienie (zostaje dymek na żywo, [PR #164](https://github.com/9Erza/PlayTape/pull/164)) | P2 | S | Windows | — |
-| 15 | ✅ | DEV-05 | Tour nie otwiera okien Właściwości/Filtry z OBS (martwy kod usunięty, [PR #167](https://github.com/9Erza/PlayTape/pull/167)) | P3 | S | Windows | DEV-04 |
-| 16 | ✅ | DEV-06 | `agent-check.ps1` sam znajduje `cmake`, bez niego jest RED; testy logiki T-09 kompilują się na MSVC ([PR #161](https://github.com/9Erza/PlayTape/pull/161)) | P0 | S | Windows | DEV-03 |
-| 17 | ✅ | DEV-07 | Testy logiki na MSVC ze zgodnym preprocesorem (`/Zc:preprocessor`, C4129 jako błąd), [PR #166](https://github.com/9Erza/PlayTape/pull/166) | P2 | S | Windows | DEV-06 |
+| 1 | ⬜ | UI-02 | Tour z przykładowymi danymi (klipy z miniaturami, działający bufor, wykryta gra) + galeria `index.html` | P0 | M | Windows | — |
+| 2 | ⬜ | UX-28 | Ustawienia pokazują „najlepszy dostępny” enkoder zamiast używanego (strona główna: x264, ustawienia: AMF) | P1 | S | Windows | — |
+| 3 | ⬜ | UI-03a | Tokeny projektu w `playtape.qss` + skrypt liczący style inline i kolory (zapadka jak `check-ui-literals`) | P0 | M | Windows | UI-02 |
+| 4 | ⬜ ❓ | UI-04 | Smart Clips schowane domyślnie (filtr, linia na stronie głównej, strona ustawień) | P1 | S | Windows | DEC-9 |
+| 5 | ⬜ | UI-05 | Strona główna: żywy stan bufora, ostatni klip z miniaturą, chipy zamiast tekstu, układ na 1920×1080 | P1 | M | Windows | UI-03a |
+| 6 | ⬜ | UI-06 | Biblioteka: duże miniatury, grupy „Dziś/Wczoraj”, pasek akcji tylko przy zaznaczaniu, prostsze filtry | P1 | L | Windows | UI-02, UI-03a |
+| 7 | ⬜ | UI-07 | Odtwarzacz i edytor: skróty klawiszowe, pasek miniatur na osi, gotowe presety eksportu, pusty stan z ostatnimi klipami | P1 | L | Windows | UI-06 |
+| 8 | ⬜ | UI-08 | Ustawienia: polskie nagłówki (bez Title Case), sekcje „Zaawansowane”, pasek Zastosuj tylko przy zmianach | P2 | M | Windows | UI-03a |
+| 9 | ⬜ | UI-09 | Studio: jeden placeholder podglądu, mikser bez pustej przestrzeni, uporządkowany pasek profilu | P2 | M | Windows | UI-03a |
+| 10 | ⬜ | UI-10 | Jeden zestaw ikon SVG (zamiast glifów Unicode), kolor z motywu | P2 | M | Windows | UI-03a |
+| 11 | ⬜ | UI-11 | Ruch: przejścia stron, stany hover/pressed, licznik bufora; „ogranicz animacje” z Windows; zero animacji w tle | P2 | M | Windows | UI-05 |
+| 12 | ⬜ | UI-12 | Kreator pierwszego uruchomienia: ilustracje kroków, kropki postępu, krok „sprawdź skrót teraz” | P3 | S | Windows | UI-10 |
+| 13 | ⬜ | UI-13 | Skala i dostępność: tour w 125/150% DPI, min. 12 px, kontrast AA, widoczny fokus i kolejność Tab | P2 | M | Windows | UI-03a |
+| 14 | ⬜ | UI-14 | Powiadomienie po zapisie klipu: miniatura + „Otwórz / Przytnij”, spójne z resztą UI | P3 | S | Windows | UI-10 |
+| 15 | ⬜ | UI-15 | Windows 11: tło Mica w pasku bocznym i oknach dialogowych (z wyłączeniem przy przezroczystości off) | P3 | S | Windows | UI-03a |
 
-🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
-
-Bez zmian czekają na właściciela: M6-T, P-01 (FPS), REL-01 (repo publiczne), REL-02 (podpis), B-01 (DEC-3).
+Kolejność ma sens: najpierw **widzieć** (UI-02) i **mieć jeden styl** (UI-03a), potem ekrany od najczęściej
+używanych (strona główna, biblioteka, edytor), na końcu szlif (ikony, ruch, kreator).
 
 ## Otwarte z wcześniejszych etapów
 
@@ -62,7 +61,7 @@ Wydanie `0.20.0-alpha.1`: [plan i bramy](INITIAL_RELEASE_PLAN.md), [materiały](
 ## Jak agent wybiera zadanie
 
 1. Jeśli właściciel wskazał zadanie, rób to wskazane.
-2. Inaczej: pierwszy wiersz ⬜ z tabeli „Plan 2026-12”, którego zależności są ✅/🧪 i którego kolumna
+2. Inaczej: pierwszy wiersz ⬜ z bieżącej tabeli „Plan …” (dziś „Plan UI 2026-12”), którego zależności są ✅/🧪 i którego kolumna
    „Gdzie” pasuje do twojej maszyny (Linux → tylko logika i Python; Windows → wszystko).
 3. Gdy plan jest zrobiony: „Otwarte z wcześniejszych etapów” bez 👤 i ❓.
 4. Karta w [`BACKLOG.md`](BACKLOG.md) (szukaj `### <ID>`) to definicja ukończenia. Rozmiar `L` dziel na
