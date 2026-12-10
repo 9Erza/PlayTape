@@ -1139,7 +1139,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 | DEC-6 | Sprawdzanie aktualizacji (sieć) | Opt-in, tylko powiadomienie |
 | DEC-7 | Model Premium | Usługi sieciowe/osobny proces, po M10 |
 | DEC-8 | Studio ukryte domyślnie (tryb zaawansowany) | Tak |
-| DEC-9 | Smart Clips schowane domyślnie (właściciel ich nie używa) | Tak: opcja w Ustawieniach → Aplikacja, kod zostaje |
+| DEC-9 | Smart Clips schowane domyślnie (właściciel ich nie używa) | Podjęta: widoczne, ale wyszarzone jako eksperymentalne |
 
 ### Podjęte decyzje
 
@@ -1153,6 +1153,9 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 - **DEC-6 (2026-11-27):** aktualizacje tylko opt-in i tylko powiadomienie, bez auto-instalacji.
 - **DEC-7 (2026-11-27):** model Premium — **dużo później**, po M10; bez zmian w kodzie teraz.
 - **DEC-8 (2026-11-27):** Studio ukryte domyślnie, włączane w Ustawieniach → Zaawansowane.
+- **DEC-9 (2026-12-10):** Smart Clips **zostają widoczne, ale wyszarzone** jako funkcja eksperymentalna. Użytkownik musi
+  ją świadomie włączyć w ustawieniach, po ostrzeżeniu, że nie była odpowiednio przetestowana ani zabezpieczona i nie wiadomo,
+  jak zareagują na nią gry. Nie chowamy jej.
 
 
 ## Karty dodane 2026-11-28 (przekazanie pracy)
@@ -1444,12 +1447,21 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
 - W tej karcie przenieść style ze wspólnych miejsc (nagłówek, pasek boczny, karty, chipy statusu). Ekrany robią UI-05…UI-09.
 - **Akceptacja:** [ ] skrypt + próg w repo; [ ] liczba `setStyleSheet` niższa niż 260; [ ] zrzuty bez regresji.
 
-### UI-04 · Smart Clips schowane domyślnie (DEC-9)
-`P1` · `S` · zależności: DEC-9 · tylko Windows
-- Właściciel nie używa Smart Clips. Dziś są w filtrze biblioteki („Smart Clips”), na stronie głównej („Smart Clips: Wyłączone”)
-  i jako strona ustawień. Propozycja: przełącznik „Pokaż Smart Clips” w Ustawienia → Aplikacja, domyślnie wyłączony;
-  bez niego żadnej wzmianki w UI i żaden serwer GSI nie startuje. Kod i testy zostają.
-- **Akceptacja:** [ ] domyślnie brak Smart Clips w UI; [ ] włączenie przywraca wszystko; [ ] test konfiguracji.
+### UI-04 · Smart Clips jako funkcja eksperymentalna (DEC-9)
+`P1` · `S` · zależności: — (DEC-9 podjęta) · tylko Windows
+- Smart Clips są dziś w filtrze biblioteki, na stronie głównej („Smart Clips: Wyłączone”) i na stronie ustawień.
+  Zostają **widoczne, ale wyszarzone**, z plakietką „Eksperymentalne” (EN „Experimental”).
+- Strona Smart Clips: na górze ramka ostrzeżenia (kolor ostrzeżenia z tokenów): funkcja nie była odpowiednio przetestowana
+  ani zabezpieczona; nie wiadomo, jak zareagują na nią gry (także systemy anti-cheat); używasz na własne ryzyko.
+  Pod spodem przełącznik „Włącz funkcje eksperymentalne Smart Clips”. Dopiero po nim aktywne są: główny przełącznik,
+  gry, suwaki i przyciski cfg. Przy włączaniu okno potwierdzenia z tym samym ostrzeżeniem (domyślny przycisk: „Anuluj”).
+- Nowy klucz `Config::smart_clips_experimental_ack` (domyślnie false). Bez niego: `smart_clips_enabled` jest traktowane jako
+  false, żaden serwer GSI ani LoL API nie startuje, wpisy cfg nie są proponowane. Istniejący użytkownik z włączonymi
+  Smart Clips też musi potwierdzić (migracja: ack=false, funkcja wyłączona, komunikat jednorazowy).
+- Filtr „Smart Clips” w bibliotece i linia na stronie głównej: wyszarzone z plakietką i podpowiedzią
+  „Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips”.
+- **Akceptacja:** [ ] domyślnie wszystko wyszarzone, nic nie nasłuchuje; [ ] potwierdzenie odblokowuje stronę;
+  [ ] test konfiguracji i migracji; [ ] teksty EN+PL; [ ] zrzuty strony Smart Clips przed i po potwierdzeniu.
 
 ### UI-05 · Strona główna (Przechwytywanie)
 `P1` · `M` · zależności: UI-03a · tylko Windows
