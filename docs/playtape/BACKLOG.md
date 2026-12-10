@@ -1369,7 +1369,9 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - `NotificationManager::check_disk_space` zamienia ścieżkę UTF-8 na `wstring` bajt po bajcie, więc dla folderu
   z polskimi znakami sprawdzenie nie działa. Użyć `to_path`.
 - `notify_low_disk` nie ustawia `m_last_saved_clip_path`, więc klik w powiadomienie nie otwiera folderu nagrań.
-- **Akceptacja:** [ ] test z folderem `ąćęłńóśźż`; [ ] klik otwiera folder nagrań.
+- **Akceptacja:** [x] test z folderem `ąćęłńóśźż`; [x] klik otwiera folder nagrań.
+- **Zrobione:** `NotificationManager::free_disk_bytes` (przez `to_path`), `notify_low_disk` zapisuje folder jako cel kliknięcia.
+  Test w `test_background_runtime.cpp`. Dymek w zasobniku na żywo: **NOT TESTED**.
 
 ### BUILD-01 · Build na MSVC 19.52 bez ręcznej flagi
 `P1` · `S` · zależności: — · tylko Windows

@@ -333,6 +333,7 @@ void NotificationManager::notify_low_disk(uint64_t free_mb, const std::string &f
 	}
 	m_last_disk_warn_time = now;
 	m_last_notification_type = "low_disk";
+	m_last_saved_clip_path = folder_path; // L-13: click opens the recordings folder
 
 	if (m_tray_icon && m_tray_icon->isVisible()) {
 		QString title = tr_text("PlayTape.Notif.LowDiskTitle", "PlayTape — Mało miejsca na dysku");
@@ -388,27 +389,28 @@ void NotificationManager::notify_capture_fallback(const std::string &game_title)
 	}
 }
 
+std::optional<uint64_t> NotificationManager::free_disk_bytes(const std::string &utf8_path)
+{
+	// L-13: the path is UTF-8; to_path keeps "ąćęłńóśźż" intact (a byte-by-byte wstring did not).
+	const std::filesystem::path path =
+		utf8_path.empty() ? std::filesystem::temp_directory_path() : to_path(utf8_path);
+	ULARGE_INTEGER free_bytes_available;
+	if (!GetDiskFreeSpaceExW(path.wstring().c_str(), &free_bytes_available, nullptr, nullptr)) {
+		Logger::warning("NotificationManager: could not read free disk space for " + utf8_path);
+		return std::nullopt;
+	}
+	return static_cast<uint64_t>(free_bytes_available.QuadPart);
+}
+
 void NotificationManager::check_disk_space(const std::string &recordings_path)
 {
-	std::wstring wpath;
-	if (recordings_path.empty()) {
-		std::filesystem::path p = std::filesystem::temp_directory_path();
-		wpath = p.wstring();
-	} else {
-		wpath = std::wstring(recordings_path.begin(), recordings_path.end());
+	const auto free_bytes = free_disk_bytes(recordings_path);
+	if (!free_bytes) {
+		return;
 	}
-
-	ULARGE_INTEGER free_bytes_available;
-	ULARGE_INTEGER total_number_of_bytes;
-	ULARGE_INTEGER total_number_of_free_bytes;
-
-	if (GetDiskFreeSpaceExW(wpath.c_str(), &free_bytes_available, &total_number_of_bytes, &total_number_of_free_bytes)) {
-		uint64_t free_mb = free_bytes_available.QuadPart / (1024 * 1024);
-		uint32_t threshold_mb = Config::instance().data().low_disk_warning_mb;
-
-		if (free_mb < threshold_mb) {
-			notify_low_disk(free_mb, recordings_path);
-		}
+	const uint64_t free_mb = *free_bytes / (1024 * 1024);
+	if (free_mb < Config::instance().data().low_disk_warning_mb) {
+		notify_low_disk(free_mb, recordings_path);
 	}
 }
 

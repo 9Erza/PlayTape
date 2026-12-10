@@ -6,6 +6,7 @@
 #include <string>
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -50,6 +51,10 @@ public:
 
 	// Periodic check for recording drive capacity
 	void check_disk_space(const std::string &recordings_path);
+	// L-13: free bytes for the caller on the volume of a UTF-8 path ("" = temp folder); empty on error.
+	static std::optional<uint64_t> free_disk_bytes(const std::string &utf8_path);
+	// Tests: the post-save low-disk balloon is debounced to once per 10 minutes.
+	void reset_low_disk_debounce_for_test() { m_last_disk_warn_time = {}; }
 
 	// R-08: warns before the first save when the recordings drive cannot hold a few replays.
 	// Checked once per game process; later calls for the same session do nothing.

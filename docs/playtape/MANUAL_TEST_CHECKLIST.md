@@ -297,3 +297,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Przywróć okno: podgląd i mierniki wracają, status (gra, bufor) odświeża się co sekundę.
 - [ ] Z włączonym zasobnikiem: minimalizacja chowa do zasobnika jak dotąd, po przywróceniu podgląd jest wyłączony (bez zmian).
 - [ ] Opcjonalnie: `scripts\measure-idle.ps1` przy zminimalizowanym oknie → wynik do `STATUS.md`.
+
+## L-13 - ostrzeżenie o dysku po zapisie klipu (2026-12-10)
+
+- [ ] Folder nagrań z polskimi znakami (np. `D:\Nagrania ąćęłńóśźż`) na dysku z małą ilością miejsca (albo próg ostrzeżenia wyższy niż wolne miejsce): zapisz klip → dymek „PlayTape — Mało miejsca na dysku”.
+- [ ] Klik w dymek otwiera folder nagrań (z folderami per gra: folder tej gry), a nie poprzedni klip.

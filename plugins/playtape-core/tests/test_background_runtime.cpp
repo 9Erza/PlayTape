@@ -15,6 +15,8 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QTimer>
+#include <QDateTime>
+#include <QDir>
 #include <QWidget>
 
 using namespace playtape;
@@ -168,6 +170,42 @@ void run_background_runtime_tests()
 
 		// Test disk space check without crash
 		nm.check_disk_space("C:\\");
+
+		// L-13: the post-save check works for a folder with Polish letters, and a click on the
+		// low-disk balloon opens that folder (not the previous notification's target).
+		{
+			const QString pl_dir = QDir::tempPath() + "/playtape_l13_ąćęłńóśźż_" +
+					       QString::number(QDateTime::currentMSecsSinceEpoch());
+			PT_CHECK(QDir().mkpath(pl_dir));
+			const std::string pl = QDir::toNativeSeparators(pl_dir).toStdString();
+			const auto free_pl = NotificationManager::free_disk_bytes(pl);
+			PT_CHECK(free_pl.has_value() && *free_pl > 0);
+			PT_CHECK(!NotificationManager::free_disk_bytes(pl + "\\missing\\deeper").has_value());
+
+			auto &cfg = Config::instance().data();
+			const uint32_t old_threshold = cfg.low_disk_warning_mb;
+			cfg.low_disk_warning_mb = 0xFFFFFFFFu; // every disk is "low"
+			cfg.notifications_enabled = true;
+			cfg.notify_on_low_disk = true;
+			QString low_action;
+			QString low_target;
+			const auto low_connection = QObject::connect(&nm, &NotificationManager::notification_clicked, &nm,
+				[&low_action, &low_target](const QString &type, const QString &path) {
+					low_action = type;
+					low_target = path;
+				});
+			nm.notify_replay_saved("CS2", 60, "C:\\test\\previous.mp4");
+			nm.reset_low_disk_debounce_for_test();
+			nm.check_disk_space(pl);
+			PT_CHECK(QMetaObject::invokeMethod(&nm, "on_tray_message_clicked"));
+			PT_CHECK(low_action == "low_disk");
+			PT_CHECK(low_target == QString::fromStdString(pl));
+			QObject::disconnect(low_connection);
+
+			cfg.low_disk_warning_mb = old_threshold;
+			nm.reset_low_disk_debounce_for_test();
+			QDir(pl_dir).removeRecursively();
+		}
 
 		// R-08: one low-disk warning per game session (process).
 		Config::instance().data().notify_on_low_disk = true;
