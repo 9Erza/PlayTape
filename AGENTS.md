@@ -14,7 +14,7 @@ clip library, simple trim/export) built as a **fork of OBS Studio**
 - Current state and what is verified: `docs/playtape/STATUS.md`  ← start here
 - What to do next: `docs/playtape/ROADMAP.md` (ordered task list) and
   `docs/playtape/BACKLOG.md` (one card per task: files, steps, acceptance criteria)
-- Why those tasks exist: `docs/playtape/AUDIT_2026-11-27.md` (findings with IDs like `R-1`)
+- Why those tasks exist: `docs/playtape/AUDIT_2026-12-10.md` (current, findings `AU2-*`) and `docs/playtape/AUDIT_2026-11-27.md` (findings with IDs like `R-1`)
 - What only the owner can test (games, FPS, anti-cheat): `docs/playtape/MANUAL_TEST_CHECKLIST.md`
 - Architecture (PL, partly outdated — describes M1; see audit A-5): `docs/playtape/ARCHITECTURE.md`
 - Build / test / run (PL): `docs/playtape/DEVELOPMENT.md`
@@ -25,17 +25,25 @@ clip library, simple trim/export) built as a **fork of OBS Studio**
 Almost everything in this tree is upstream OBS. PlayTape's own code is small and
 lives in a few places — see the map below.
 
-## Quick start for a new agent (handoff, 2026-11-28)
+## Quick start for a new agent (updated 2026-12-10)
 
 Check the current branch and open pull requests. The latest work and next milestones are in STATUS.md and ROADMAP.md.
 
-1. `git pull`, then run **`.\scripts\agent-check.ps1 -Tour`**. It builds everything, runs
-   `test-playtape-core`, the logic ctest, `check-locale.py --strict`, takes screenshots of every
-   view and dialog into `scratch\ui-tour\` and prints `RESULT: GREEN`. Expect GREEN before you
-   start; if not, fixing that is your first task. The tour checks maximize and restore in
-   window_geometry.txt.
-2. Read `docs/playtape/STATUS.md` (top section = current state, "NOT TESTED" list) and the
-   **"Przebudowa produktu"** priority table in `docs/playtape/ROADMAP.md`. Take the first unfinished, unblocked item. Check **"Next up"** after the redesign milestones.
+> **The owner may be gaming on the same PC (2026-12).** Unless the owner explicitly allows it in this
+> session: never start PlayTape with a visible window, never run `-Tour`, never take screenshots of the
+> desktop, never stop a `PlayTape.exe` that was not started from `build_x64`, and build with low
+> priority. If you cannot verify a UI change without windows, ship it as a PR marked
+> **UI NOT VERIFIED** and leave it unmerged. Work on code, features and performance first.
+
+1. `git pull`, then run **`.\scripts\agent-check.ps1`** (no `-Tour` while the owner plays). It builds
+   everything, runs `test-playtape-core`, the logic ctest, `check-locale.py --strict` and prints
+   `RESULT: GREEN`. Expect GREEN before you start; if not, fixing that is your first task. With the
+   owner's permission, `-Tour` also takes screenshots of every view and dialog into `scratch\ui-tour\`
+   and checks maximize/restore in window_geometry.txt (it opens windows on the desktop).
+2. Read the **"Plan 2026-12"** table at the top of `docs/playtape/ROADMAP.md` (from
+   `docs/playtape/AUDIT_2026-12-10.md`) and take the first unfinished, unblocked row. "Gdzie = Linux"
+   rows can be done and verified by cloud agents; "Windows" rows need an MSVC build.
+   **GIT-01 first:** the 0.20.0-alpha.1 work (#142–#151) is still in draft PRs, not on `main`.
 3. Per task: branch `agent/<id>-<slug>` → change + test → `agent-check.ps1` GREEN → look at the
    relevant `scratch\ui-tour\*.png` if UI changed → PR (template below) → **merge it yourself**
    (`gh pr merge <n> --repo 9Erza/PlayTape --merge`). The owner allows self-merge when the

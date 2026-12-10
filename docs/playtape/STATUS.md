@@ -3,12 +3,19 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-11-29 (UI tour i końcowy odbiór właściciela)
+**Ostatnia aktualizacja:** 2026-12-10 (audyt po przerwie i plan 2026-12)
 **Wersja:** `0.19.0-m12` (paczki lokalne)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
 
 ## W skrócie (stan na 2026-11-28)
+
+**2026-12-10 · Audyt po przerwie.** [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md): logika PASS
+(g++, clang++, ASan/UBSan), locale PASS. Najważniejsze: 10 szkiców PR alpha (#142–#151) poza `main`
+(GIT-01), `agent-check.ps1` zabijał każdą PlayTape, także właściciela w trakcie gry (DEV-03), ścieżki
+UTF-8 bez `to_path` przy zapisie klipu i w katalogu Steam/Epic (L-12), synchroniczny `ffprobe` na wątku
+UI po zapisie klipu (PERF-03). CI ma drugi job z `-Werror` i sanitizerami (T-08). Plan: `ROADMAP.md` →
+„Plan 2026-12”. Pełny build Windows w tym audycie: **NOT RUN**.
 
 **2026-11-29 · WIN-08.** Natywne okno potomne nagłówka Qt przekazuje
 przeciąganie do głównego okna. Test uwzględnia rzeczywistego odbiorcę kliknięcia.

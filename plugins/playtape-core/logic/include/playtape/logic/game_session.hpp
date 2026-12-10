@@ -89,7 +89,8 @@ struct GameSessionInfo {
 		int64_t seconds = total % 60;
 
 		char buf[32];
-		std::snprintf(buf, sizeof(buf), "%02lld:%02lld:%02lld", hours, minutes, seconds);
+		std::snprintf(buf, sizeof(buf), "%02lld:%02lld:%02lld", static_cast<long long>(hours),
+			      static_cast<long long>(minutes), static_cast<long long>(seconds));
 		return std::string(buf);
 	}
 
