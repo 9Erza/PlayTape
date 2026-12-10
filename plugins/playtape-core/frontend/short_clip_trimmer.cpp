@@ -55,15 +55,20 @@ bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_s
 					 return;
 				 }
 				 auto &index = core::ClipIndexManager::instance();
-				 auto short_meta = index.register_new_replay(QDir::toNativeSeparators(target).toStdString(), identity);
+				 const std::string short_path = QDir::toNativeSeparators(target).toStdString();
+				 index.register_new_replay(short_path, identity);
 				 // UX-13: a mark inside the kept seconds stays on the short clip's timeline.
-				 const double mark = logic::marker_offset_in_clip(
-					 mark_seconds_before_end,
-					 short_meta.duration_seconds > 0.0 ? short_meta.duration_seconds : keep_seconds);
-				 if (mark >= 0.0 && short_meta.highlight_marker_sec < 0.0) {
-					 short_meta.highlight_marker_sec = mark;
-					 index.add_or_update_clip(short_meta);
-				 }
+				 index.when_probed(short_path, [mark_seconds_before_end,
+								keep_seconds](const core::ClipMetadata &probed) {
+					 const double mark = logic::marker_offset_in_clip(
+						 mark_seconds_before_end,
+						 probed.duration_seconds > 0.0 ? probed.duration_seconds : keep_seconds);
+					 if (mark >= 0.0 && probed.highlight_marker_sec < 0.0) {
+						 core::ClipMetadata marked = probed;
+						 marked.highlight_marker_sec = mark;
+						 core::ClipIndexManager::instance().add_or_update_clip(marked);
+					 }
+				 });
 				 // The short clip exists: the full-length original goes to the Recycle Bin (never deleted).
 				 if (auto original = index.get_clip_by_path(clip_path.toStdString())) {
 					 index.delete_clip(original->id, true);

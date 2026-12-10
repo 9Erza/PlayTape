@@ -268,3 +268,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Odtwarzacz: klip 4K 120/240 fps odtwarza sie w czasie rzeczywistym (nie w slow motion), seek nie blokuje UI, CPU/GPU bez dlugich skokow.
 - [ ] Edytor: generowanie paska klatek nie zamraza odtwarzania; otwarcie odtwarzacza nie uruchamia miniatur biblioteki w tle.
 - [ ] Edytor: otwarcie klipu nie zamraza UI na 1-2 s; badge szerokosci/FPS/kodeka/audio jest poprawny.
+
+## PERF-03 - Zapis klipu w tle (2026-12-10)
+
+- [ ] W grze zapisz powtórkę: interfejs i kolejny skrót reagują od razu; po chwili klip ma czas, rozdzielczość i miniaturę.
+- [ ] Smart Clip (CS2) i „znacznik chwili” pokazują się na osi czasu edytora.
+- [ ] Skrót „krótki klip” zostawia ostatnie N sekund.
+- [ ] Z limitem biblioteki: najstarsze klipy trafiają do Kosza i pojawia się komunikat.

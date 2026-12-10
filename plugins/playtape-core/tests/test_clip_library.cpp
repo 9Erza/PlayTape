@@ -924,6 +924,54 @@ void run_clip_library_tests()
 		}
 	}
 
+	// Test 14b (PERF-03): registering a clip does not wait for ffprobe; metadata and the Smart Clip
+	// marker arrive from the background probe. The fake ffprobe answers after about 2 seconds.
+	{
+		auto &mgr = ClipIndexManager::instance();
+		const QString dir = QDir::tempPath() + "/playtape_perf03_" + QString::number(QDateTime::currentMSecsSinceEpoch());
+		QDir().mkpath(dir);
+		const auto write = [](const QString &path, const QByteArray &data) {
+			QFile f(path);
+			PT_CHECK(f.open(QIODevice::WriteOnly));
+			f.write(data);
+		};
+		write(dir + "/probe.json", R"({"format":{"duration":"30.0","size":"1"},"streams":[
+			{"codec_type":"video","width":1920,"height":1080,"codec_name":"h264","r_frame_rate":"60/1"}]})");
+		write(dir + "/ffprobe.cmd", "@echo off\r\nping -n 3 127.0.0.1 >nul\r\ntype \"%~dp0probe.json\"\r\n");
+		const QString clip = QDir::toNativeSeparators(dir + "/saved.mp4");
+		write(clip, "x");
+
+		mgr.set_ffprobe_path_for_test(QDir::toNativeSeparators(dir + "/ffprobe.cmd"));
+		const auto t0 = std::chrono::steady_clock::now();
+		const auto meta = mgr.register_smart_clip(clip.toStdString(), GameIdentity{}, "Ace", "Ace", "", "", 0);
+		const double register_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		std::cout << "  register with a 2 s ffprobe: " << register_ms << " ms" << std::endl;
+		PT_CHECK(register_ms < 50.0);
+		PT_CHECK(meta.duration_seconds <= 0.0);
+
+		double seen_duration = 0.0;
+		mgr.when_probed(clip.toStdString(), [&](const ClipMetadata &probed) {
+			seen_duration = probed.duration_seconds;
+			ClipMetadata marked = probed;
+			marked.highlight_marker_sec = probed.duration_seconds - 5.0;
+			mgr.add_or_update_clip(marked);
+		});
+		PT_CHECK(seen_duration == 0.0); // still running
+		const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+		while (seen_duration <= 0.0 && std::chrono::steady_clock::now() < deadline) {
+			QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+		}
+		PT_CHECK(seen_duration > 29.0 && seen_duration < 31.0);
+		const auto stored = mgr.get_clip_by_id(meta.id);
+		PT_CHECK(stored && stored->width == 1920 && stored->is_smart_clip);
+		PT_CHECK(stored && stored->highlight_marker_sec > 24.0);
+
+		mgr.set_ffprobe_path_for_test(QString());
+		mgr.remove_from_index(meta.id);
+		QDir(dir).removeRecursively();
+		std::cout << "[PASS] Test 14b: saving a clip does not wait for ffprobe (PERF-03)" << std::endl;
+	}
+
 	// Test 15 (L-02b): full metadata survives a restart, legacy "Inne nagrania" migrates to an empty game,
 	// per-game sub-folders are scanned, the index is written atomically.
 	{
