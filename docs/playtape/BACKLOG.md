@@ -1286,6 +1286,14 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Produkt używa `SourcePropertiesDialog`/`SourceFiltersDialog` (już zrzucane): usunąć martwe zrzuty albo je naprawić.
 - **Akceptacja:** [ ] log touru bez ostrzeżeń o oknach źródeł; [ ] żadne okno OBS nie zostaje otwarte.
 
+### DEV-06 · `agent-check.ps1` bez `cmake` w PATH nie może być zielony
+`P0` · `S` · zależności: DEV-03 · tylko Windows
+- W zwykłym PowerShellu (nie „Developer Prompt”) `cmake`/`ctest` nie są w PATH. Skrypt nic nie budował, uruchamiał
+  stare `test-playtape-core.exe` i stare `test-playtape-logic.exe` i pisał `TESTS: OK` / `LOGIC: OK`.
+- Tak ukrył błąd kompilacji MSVC w `logic/tests/test_parsers.cpp` z T-09 (surowy literał w argumencie makra `PT_CHECK`).
+- **Akceptacja:** [x] `cmake` z Visual Studio (vswhere) lub `Program Files`, brak → RED; [x] błąd budowania testów
+  lub logiki → FAIL; [x] `test_parsers.cpp` kompiluje się na MSVC.
+
 ### L-12 · Pozostałe ścieżki UTF-8 bez `to_path`
 `P1` · `S` · zależności: L-05b
 - `replay_controller.cpp` (`fs::exists`/`fs::file_size` na `last_saved_clip_.path`), `game_catalog.cpp`

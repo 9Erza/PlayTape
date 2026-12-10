@@ -33,7 +33,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 |---|---|
 | Pełny build Windows (VS 2026, MSVC 19.52) z samego presetu | **PASS** 2026-12-10 (BUILD-01), 0 ostrzeżeń |
 | `test-playtape-core` | **PASS, 0 porażek** 2026-12-10 (T-09, MSVC RelWithDebInfo) |
-| `playtape-logic` + ctest | PASS na Windows (MSVC) i w CI na Linuksie (g++, clang++, ASan/UBSan) |
+| `playtape-logic` + ctest | PASS na Windows (MSVC, od DEV-06 naprawdę przebudowane) i w CI na Linuksie (g++, clang++, ASan/UBSan) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
 | Zrzuty UI (`--ui-tour`, 52 PNG) | Bez okien (`-TourOffscreen`): PASS 2026-12-10, 50 PNG (DEV-04). Pełny z oknami: ostatnio PASS 2026-11-29 |
 | Idle (`measure-idle.ps1`) | 2026-11-28: okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU |
@@ -61,6 +61,10 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · DEV-06.** [PR #161](https://github.com/9Erza/PlayTape/pull/161): bez `cmake` w PATH `agent-check.ps1` nic nie budował,
+uruchamiał stare testy i pisał GREEN. Teraz bierze `cmake` z Visual Studio (vswhere), bez niego jest RED, a każdy krok
+budowania testów i logiki musi się udać. Ujawniony błąd MSVC w `logic/tests/test_parsers.cpp` (T-09) poprawiony; GREEN.
 
 **2026-12-10 · DEV-04.** [PR #160](https://github.com/9Erza/PlayTape/pull/160): `agent-check.ps1 -TourOffscreen`: tour bez okien (Qt `minimal:enable_fonts`), bez wykrywania gier
 i bez natywnego okna błędu. GREEN, 50 PNG, 0 widocznych okien (EnumWindows). Podgląd OBS i geometria: `SKIPPED`;
