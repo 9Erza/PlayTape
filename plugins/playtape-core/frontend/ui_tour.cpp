@@ -1,6 +1,8 @@
 #include "frontend/ui_tour.hpp"
 
+#include "core/clip_export_service.hpp"
 #include "core/clip_index_manager.hpp"
+#include "core/ui_tour_fixture.hpp"
 #include "core/logger.hpp"
 #include "frontend/about_dialog.hpp"
 #include "frontend/clip_editor_widget.hpp"
@@ -17,6 +19,7 @@
 #include "frontend/tray_manager.hpp"
 #include "frontend/views/project_links_footer.hpp"
 #include "frontend/views/studio_scene_dialog.hpp"
+#include "frontend/views/games_view.hpp"
 #include "frontend/views/studio_view.hpp"
 #include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
@@ -40,8 +43,10 @@
 #include <QSize>
 #include <QSignalBlocker>
 #include <QScreen>
+#include <QSaveFile>
 #include <QTimer>
 
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -71,6 +76,7 @@ struct TourState {
 	size_t size_index = 0;
 	size_t step_index = 0;
 	int saved = 0;
+	QString editor_clip; // UI-02: the favorite sample clip
 };
 
 constexpr int kSettleMs = 900; // layout, thumbnails and timers settle before the grab
@@ -88,6 +94,59 @@ int grab_dialog(QDialog &dlg, const QString &out_dir, const QString &name)
 }
 
 void finish(const std::shared_ptr<TourState> &state);
+
+// UI-02: scratch\ui-tour\index.html, every PNG with both sizes side by side.
+void write_gallery(const QString &out_dir)
+{
+	std::vector<std::string> names;
+	for (const QString &name : QDir(out_dir).entryList({QStringLiteral("*.png")}, QDir::Files, QDir::Name)) {
+		names.push_back(name.toStdString());
+	}
+	QSaveFile file(QDir(out_dir).filePath(QStringLiteral("index.html")));
+	if (file.open(QIODevice::WriteOnly)) {
+		file.write(QByteArray::fromStdString(logic::tour_gallery_html(names)));
+		file.commit();
+	}
+}
+
+// UI-02: injected home page states (no game, no OBS output is started).
+void show_home_snapshot(PlayTapeWorkspace *ws, bool game_detected)
+{
+	ws->switch_tab(WorkspaceTab::Games);
+	ws->set_fixture_mode(true);
+	if (game_detected) {
+		const QString capture = tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny") + " [1920x1080]";
+		ws->apply_ui_state_snapshot(true, QStringLiteral("Counter-Strike 2"), QStringLiteral("cs2.exe"), 4242, // PT_DEV_ONLY
+					    QStringLiteral("00:42:17"), QStringLiteral("Counter-Strike 2"), // PT_DEV_ONLY
+					    core::CaptureState::Capturing, capture, ReplayState::Buffering);
+	} else {
+		ws->apply_ui_state_snapshot(false, QString(), QString(), 0, QString(), QString(),
+					    core::CaptureState::NotDetected, QString(), ReplayState::Buffering);
+	}
+	if (auto *games = ws->findChild<GamesView *>()) {
+		games->refresh_recent_clip();
+	}
+}
+
+// UI-02: wait (at most ~20 s) until the sample clips are probed and have thumbnails.
+void wait_for_samples(const std::shared_ptr<TourState> &state, int attempts_left, std::function<void()> done)
+{
+	auto &index = core::ClipIndexManager::instance();
+	bool ready = index.pending_probe_count() == 0;
+	for (const auto &clip : index.get_all_clips()) {
+		ready = ready && !clip.thumbnail_path.empty() && QFile::exists(QString::fromStdString(clip.thumbnail_path));
+	}
+	if (ready || attempts_left <= 0) {
+		if (!ready) {
+			Logger::warning("UI tour: some sample thumbnails were not ready in time.");
+		}
+		done();
+		return;
+	}
+	QTimer::singleShot(250, state->window, [state, attempts_left, done]() {
+		wait_for_samples(state, attempts_left - 1, done);
+	});
+}
 
 void capture_source_dialogs(const std::shared_ptr<TourState> &state)
 {
@@ -183,6 +242,7 @@ void finish(const std::shared_ptr<TourState> &state)
 			++state->saved;
 		}
 	}
+	write_gallery(state->out_dir);
 	Logger::info("UI tour: saved " + std::to_string(state->saved) + " screenshots to " +
 			   state->out_dir.toStdString() + ", exiting.");
 	TrayManager::instance().request_exit();
@@ -387,6 +447,12 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 
 	QPointer<PlayTapeWorkspace> ws = workspace;
 	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
+	// UI-02: the home page with a running buffer, then with a detected game (injected state).
+	for (const bool game : {false, true}) {
+		state->steps.push_back({game ? "games-detected" : "games-buffering",
+					[ws, game]() { if (ws) show_home_snapshot(ws, game); }, 700,
+					[ws]() { if (ws) ws->set_fixture_mode(false); }});
+	}
 	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }, 2200});
 	// UX-27: selection bar and card checkboxes; the exit callback restores the normal library.
 	state->steps.push_back({"clips-selected", [ws]() {
@@ -466,8 +532,14 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 				}, 400, [ws]() {
 					if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
 				}});
-	state->steps.push_back({"editor", [ws]() {
+	std::weak_ptr<TourState> weak_state = state; // the steps live in the state: no shared_ptr cycle
+	state->steps.push_back({"editor", [ws, weak_state]() {
 					if (!ws) return;
+					const auto tour = weak_state.lock();
+					if (tour && !tour->editor_clip.isEmpty() && QFile::exists(tour->editor_clip)) {
+						ws->open_clip_editor(tour->editor_clip);
+						return;
+					}
 					auto clips = core::ClipIndexManager::instance().get_all_clips();
 					for (const auto &clip : clips) {
 						const QString path = QString::fromStdString(clip.file_path);
@@ -480,8 +552,28 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
 	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }});
 
+	// UI-02: sample clips in the tour's own temp folder (core/ui_tour_fixture.hpp).
+	const QString fixture_root = core::UiTourFixture::active_root();
+	if (!fixture_root.isEmpty()) {
+		const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+					 std::chrono::system_clock::now().time_since_epoch()).count();
+		core::UiTourFixture::create_sample_clips(fixture_root, core::ClipExportService::find_ffmpeg_executable(),
+							 logic::tour_sample_clips(), now, true);
+		for (const auto &clip : core::ClipIndexManager::instance().get_all_clips()) {
+			if (clip.is_favorite) {
+				state->editor_clip = QString::fromStdString(clip.file_path);
+			}
+		}
+		workspace->refresh_clips_library();
+	}
+
 	Logger::info("UI tour: starting, output " + state->out_dir.toStdString());
-	next_step(state);
+	wait_for_samples(state, 80, [state]() {
+		if (state->workspace) {
+			state->workspace->refresh_clips_library();
+		}
+		next_step(state);
+	});
 }
 
 } // namespace playtape::frontend

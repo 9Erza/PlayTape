@@ -46,6 +46,7 @@ add_library(
   include/playtape/logic/share_export.hpp
   include/playtape/logic/short_clip.hpp
   include/playtape/logic/studio_source.hpp
+  include/playtape/logic/ui_tour_fixture.hpp
   include/playtape/logic/user_games.hpp
   include/playtape/logic/vdf_parser.hpp
   include/playtape/logic/version_compare.hpp
@@ -64,6 +65,7 @@ add_library(
   src/obs_video_settings.cpp
   src/recording_math.cpp
   src/release_info.cpp
+  src/ui_tour_fixture.cpp
   src/vdf_parser.cpp
   src/version_compare.cpp
 )

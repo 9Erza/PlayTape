@@ -104,6 +104,8 @@ public:
 		const QString &capture_details,
 		playtape::ReplayState replay_state);
 	void set_preview_dynamic_overlay_visible(bool visible);
+	// UI-02: while on, the status timer leaves the state from apply_ui_state_snapshot() alone (--ui-tour).
+	void set_fixture_mode(bool on);
 
 public slots:
 	void refresh_status();
@@ -196,6 +198,7 @@ private:
 	void update_game_status_ui();
 	void update_capture_status_ui();
 	void update_replay_status_ui();
+	void apply_replay_state_ui(playtape::ReplayState state);
 	void update_window_title();
 	void update_hotkey_labels();
 	void run_first_run_wizard(); // UX-02

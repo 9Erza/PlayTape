@@ -4,6 +4,7 @@
 #include "../core/config.hpp"
 #include "../core/logger.hpp"
 #include "../core/replay_controller.hpp"
+#include "../core/ui_tour_fixture.hpp"
 #include "../frontend/clip_card_widget.hpp"
 #include "../frontend/clip_library_widget.hpp"
 #include "../frontend/clip_preview_cache.hpp"
@@ -1077,6 +1078,57 @@ void run_clip_library_tests()
 		for (const auto &id : ids) mgr.remove_from_index(id);
 		mgr.set_test_mode(false);
 		std::cout << "[PASS] Test 16: library size limit plan (UX-07b)" << std::endl;
+	}
+
+	// Test 17: UI-02 tour sample data folder: guarded removal, ffmpeg samples, Polish names.
+	{
+		const QString root = QDir(QDir::tempPath())
+					     .filePath(QString::fromLatin1(UiTourFixture::kFolderPrefix) + "test-" +
+						       QString::number(QCoreApplication::applicationPid()));
+		QDir(root).removeRecursively();
+		PT_CHECK(!UiTourFixture::is_fixture_folder(root)); // missing
+		PT_CHECK(QDir().mkpath(root));
+		PT_CHECK(!UiTourFixture::is_fixture_folder(root)); // no marker
+		PT_CHECK(!UiTourFixture::remove_folder(root));
+		PT_CHECK(QDir(root).exists());
+		PT_CHECK(!UiTourFixture::remove_folder(QDir::tempPath())); // never the temp folder itself
+
+		PT_CHECK(UiTourFixture::active_root().isEmpty());
+		PT_CHECK(UiTourFixture::activate(root));
+		PT_CHECK(UiTourFixture::active_root() == QFileInfo(root).absoluteFilePath());
+		PT_CHECK(UiTourFixture::is_fixture_folder(root));
+		PT_CHECK(UiTourFixture::active_clips_folder() == UiTourFixture::clips_folder(UiTourFixture::active_root()));
+
+		// A marked folder that is not a direct child of %TEMP% is refused.
+		const QString nested = QDir(root).filePath(QString::fromLatin1(UiTourFixture::kFolderPrefix) + "nested");
+		PT_CHECK(QDir().mkpath(nested));
+		QFile nested_marker(QDir(nested).filePath(QString::fromLatin1(UiTourFixture::kMarkerFile)));
+		PT_CHECK(nested_marker.open(QIODevice::WriteOnly));
+		nested_marker.close();
+		PT_CHECK(!UiTourFixture::is_fixture_folder(nested));
+
+		logic::TourSampleClip sample;
+		sample.game_name = "Gra \u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c"; // PT_DEV_ONLY
+		sample.game_exe = "gra.exe";
+		sample.duration_sec = 1;
+		PT_CHECK(UiTourFixture::create_sample_clips(root, QString(), {sample}, 1765400000, false) == 0);
+		const QString ffmpeg = ClipExportService::find_ffmpeg_executable();
+		if (!ffmpeg.isEmpty()) {
+			PT_CHECK(UiTourFixture::create_sample_clips(root, ffmpeg, {sample}, 1765400000, false) == 1);
+			const auto files = QDir(UiTourFixture::clips_folder(root)).entryInfoList({"*.mp4"}, QDir::Files);
+			PT_CHECK(files.size() == 1);
+			if (!files.isEmpty()) {
+				PT_CHECK(files.first().fileName().startsWith(QString::fromStdString(sample.game_name)));
+				PT_CHECK(files.first().size() > 0);
+			}
+		} else {
+			std::cout << "  [SKIP] ffmpeg not found: no sample clip encoded" << std::endl;
+		}
+
+		UiTourFixture::deactivate_and_remove();
+		PT_CHECK(UiTourFixture::active_root().isEmpty());
+		PT_CHECK(!QDir(root).exists());
+		std::cout << "[PASS] Test 17: UI tour sample data folder (UI-02)" << std::endl;
 	}
 
 	std::cout << "All M3-C Clip Library tests PASSED successfully!\n" << std::endl;
