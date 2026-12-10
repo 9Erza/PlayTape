@@ -39,6 +39,11 @@ o publicznym dostępie do źródeł (REL-01). Szczegóły i checklista:
 [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
 [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
 
+**2026-12-10 · DEV-03 / L-12.** [PR #153](https://github.com/9Erza/PlayTape/pull/153): `agent-check.ps1`
+działa w niskim priorytecie, zatrzymuje tylko PlayTape z `build_x64`, a `-Tour` wymaga `-AllowWindows`.
+Ścieżki z polskimi znakami przy zapisie klipu i w katalogu Steam/Epic idą przez `to_path` (test w
+`test_game_discovery.cpp`). Windows: build i testy PASS; aplikacja **NOT RUN**.
+
 **2026-12-10 · GIT-01.** Wydanie `0.20.0-alpha.1` ([PR #151](https://github.com/9Erza/PlayTape/pull/151),
 zawiera #142–#150) scalone do `main`, bez tagu i GitHub Release. Windows, VS 2026 (MSVC 19.52):
 pełny build, `test-playtape-core` (0 błędów), logika i locale PASS. Build wymagał lokalnie

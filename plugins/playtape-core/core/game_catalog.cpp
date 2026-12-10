@@ -274,11 +274,14 @@ void GameCatalog::clear_custom_exclusions()
 	custom_exclusions_.clear();
 }
 
-bool GameCatalog::refresh_steam_games()
+bool GameCatalog::refresh_steam_games(const std::wstring &steam_root)
 {
 	steam_games_.clear();
 
-	std::wstring steam_path = query_registry_string(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath");
+	std::wstring steam_path = steam_root;
+	if (steam_path.empty()) {
+		steam_path = query_registry_string(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath");
+	}
 	if (steam_path.empty()) {
 		steam_path = query_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Valve\\Steam", L"InstallPath");
 	}
