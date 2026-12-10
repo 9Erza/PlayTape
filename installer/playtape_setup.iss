@@ -2,7 +2,7 @@
 ; M5-F: Per-Game Capture Profiles, 4:3 Stretched Fix & Responsive Game UI
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.19.0"
+#define MyAppVersion "0.20.0-alpha.1"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://erza.studio/"
 #define MyAppExeName "PlayTape.exe"
@@ -55,21 +55,3 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\bin\64bit\{#MyAppExeName}";
 
 [Run]
 Filename: "{app}\bin\64bit\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-
-[Code]
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-var
-  SteamPath: String;
-begin
-  if CurUninstallStep = usPostUninstall then
-  begin
-    // A package verification uninstall must preserve the integration used by the real app.
-    if ExpandConstant('{param:KEEPPLAYTAPEGSI|0}') = '1' then
-      Exit;
-
-    // SC-07: remove only PlayTape's own CS2 Game State Integration file.
-    if RegQueryStringValue(HKCU, 'Software\Valve\Steam', 'SteamPath', SteamPath) then
-      DeleteFile(AddBackslash(SteamPath) + 'steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\gamestate_integration_playtape.cfg');
-    DeleteFile(ExpandConstant('{commonpf32}') + '\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\gamestate_integration_playtape.cfg');
-  end;
-end;

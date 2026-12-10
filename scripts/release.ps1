@@ -4,15 +4,15 @@
 
 .DESCRIPTION
   Verifies that the version was bumped in plugins/playtape-core/playtape-version.cmake,
-  builds the portable ZIP + installer, verifies the packages, writes SHA-256 checksums
+  packages an existing PlayTape build as a Windows installer, verifies it, writes its SHA-256 checksum
   and release notes (from the newest STATUS.md journal entry unless -NotesFile is given).
 
-  Nothing is sent to the network unless -Publish is set. With -Publish the release is
+  Uploads to GitHub Releases require -Publish. With -Publish the release is
   created as a draft by default; add -PublishNow to publish it immediately.
 
 .EXAMPLE
-  .\scripts\release.ps1 -Version 0.19.0
-  .\scripts\release.ps1 -Version 0.19.0 -Publish
+  .\scripts\release.ps1 -Version 0.20.0-alpha.1
+  .\scripts\release.ps1 -Version 0.20.0-alpha.1 -Publish
 #>
 [CmdletBinding()]
 param(
@@ -20,6 +20,7 @@ param(
     [string]$Version,
 
     [string]$DistDir = "dist",
+    [string]$BuildDir = "build_x64",
     [string]$NotesFile = "",
     [switch]$SkipBuild,
     [switch]$Publish,
@@ -38,7 +39,11 @@ $versionText = Get-Content -LiteralPath $versionFile -Raw
 $major = [regex]::Match($versionText, 'PLAYTAPE_VERSION_MAJOR\s+(\d+)').Groups[1].Value
 $minor = [regex]::Match($versionText, 'PLAYTAPE_VERSION_MINOR\s+(\d+)').Groups[1].Value
 $patch = [regex]::Match($versionText, 'PLAYTAPE_VERSION_PATCH\s+(\d+)').Groups[1].Value
+$suffix = [regex]::Match($versionText, 'PLAYTAPE_VERSION_SUFFIX\s+"([^"]*)"').Groups[1].Value
 $cmakeVersion = "$major.$minor.$patch"
+if ($suffix) {
+    $cmakeVersion += "-$suffix"
+}
 if ($cmakeVersion -ne $Version) {
     throw "Version mismatch: -Version $Version but playtape-version.cmake has $cmakeVersion. Run scripts/bump-version.ps1 first."
 }
@@ -48,26 +53,49 @@ New-Item -ItemType Directory -Force -Path $distPath | Out-Null
 
 # 2. Build and verify packages (unless the caller already did it).
 if (-not $SkipBuild) {
-    & (Join-Path $PSScriptRoot "package-portable.ps1") -Version $Version -OutDir $DistDir
+    & (Join-Path $PSScriptRoot "package-portable.ps1") -StageOnly -Version $Version -BuildDir $BuildDir -OutDir $DistDir
+    if ($LASTEXITCODE -ne 0) { throw "Installer staging failed." }
     & (Join-Path $PSScriptRoot "build-installer.ps1") -Version $Version -OutDir $DistDir
-    & (Join-Path $PSScriptRoot "verify-package.ps1") -Version $Version -DistDir $DistDir
+    if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
+    & (Join-Path $PSScriptRoot "verify-package.ps1") -InstallerOnly -NoInstall -Version $Version -DistDir $DistDir
+    if ($LASTEXITCODE -ne 0) { throw "Installer verification failed." }
 }
 
-$zipPath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
 $setupPath = Join-Path $distPath "PlayTape-Setup-$Version-win-x64.exe"
-foreach ($asset in @($zipPath, $setupPath)) {
-    if (-not (Test-Path -LiteralPath $asset)) {
-        throw "Missing release asset: $asset (run without -SkipBuild or check the packaging scripts)."
-    }
+if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) {
+    throw "Missing release installer: $setupPath"
+}
+$setupInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($setupPath)
+if (([string]$setupInfo.ProductName).Trim() -ne "PlayTape" -or
+    ([string]$setupInfo.ProductVersion).Trim() -ne $Version) {
+    throw "Unexpected installer metadata: $($setupInfo.ProductName) $($setupInfo.ProductVersion)"
 }
 
 # 3. SHA-256 checksums for this release.
 $checksumsPath = Join-Path $distPath "SHA256SUMS-$Version.txt"
-$lines = foreach ($asset in @($zipPath, $setupPath)) {
-    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $asset).Hash.ToLowerInvariant()
-    "$hash  $(Split-Path -Leaf $asset)"
+$sourceArchive = Join-Path $distPath "PlayTape-$Version-sources.zip"
+$sourceManifest = Join-Path $distPath "PlayTape-$Version-SOURCE_MANIFEST.md"
+$hasArchive = Test-Path -LiteralPath $sourceArchive -PathType Leaf
+$hasManifest = Test-Path -LiteralPath $sourceManifest -PathType Leaf
+if ($hasArchive -ne $hasManifest -or ($Publish -and -not $hasArchive)) {
+    throw "Corresponding source archive and manifest must be present together. Run package-sources.ps1 for this candidate."
 }
-$lines | Set-Content -LiteralPath $checksumsPath -Encoding ASCII
+$files = @($setupPath)
+if ($hasArchive) {
+    $archiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceArchive).Hash.ToLowerInvariant()
+    $manifest = Get-Content -LiteralPath $sourceManifest -Raw
+    $candidate = (git rev-parse --verify HEAD).Trim()
+    $manifestCommit = [regex]::Match($manifest, '(?m)^- PlayTape commit: .([0-9a-f]{40}).').Groups[1].Value
+    $manifestHash = [regex]::Match($manifest, '(?m)^- SHA-256: .([0-9a-f]{64}).').Groups[1].Value
+    if ($manifestCommit -ne $candidate -or $manifestHash -ne $archiveHash) {
+        throw "Source manifest does not match the candidate commit or archive hash."
+    }
+    $files += $sourceArchive, $sourceManifest
+}
+$files | ForEach-Object {
+    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLowerInvariant()
+    "$hash  $(Split-Path -Leaf $_)"
+} | Set-Content -LiteralPath $checksumsPath -Encoding ASCII
 Write-Host "Checksums: $checksumsPath" -ForegroundColor Green
 
 # 4. Release notes: explicit file or the newest STATUS.md journal entry.
@@ -116,12 +144,21 @@ if (-not $gh) {
     throw "GitHub CLI (gh) is required for -Publish."
 }
 
+$tagCommit = git rev-parse --verify "refs/tags/v$Version^{commit}" 2>$null
+if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $manifestCommit) {
+    throw "The local release tag must point to the commit recorded in the source manifest."
+}
 $releaseArgs = @(
     "release", "create", "v$Version",
-    $zipPath, $setupPath, $checksumsPath,
+    $setupPath, $sourceArchive, $sourceManifest, $checksumsPath,
+    "--repo", "9Erza/PlayTape",
+    "--verify-tag",
     "--title", "PlayTape $Version",
     "--notes-file", $notesPath
 )
+if ($suffix) {
+    $releaseArgs += "--prerelease"
+}
 if (-not $PublishNow) {
     $releaseArgs += "--draft"
 }

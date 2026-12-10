@@ -50,20 +50,20 @@ void EncoderManager::detect_encoders()
 	std::vector<HardwareEncoder> candidates = {
 		// AV1 Hardware
 		{"amd_av1", "av1_texture_amf", "AMD AMF AV1", GpuVendor::AMD, true, false, true, false, false},
-		{"nvenc_av1", "jim_av1_nvenc", "NVIDIA NVENC AV1", GpuVendor::NVIDIA, true, false, true, false, false},
-		{"nvenc_av1", "ffmpeg_av1_nvenc", "NVIDIA NVENC AV1 (FFmpeg)", GpuVendor::NVIDIA, true, false, true, false, false},
+		{"nvenc_av1", "obs_nvenc_av1_tex", "NVIDIA NVENC AV1", GpuVendor::NVIDIA, true, false, true, false, false},
 		{"qsv_av1", "obs_qsv11_av1", "Intel QuickSync AV1", GpuVendor::Intel, true, false, true, false, false},
 
 		// HEVC Hardware
 		{"amd_hevc", "h265_texture_amf", "AMD AMF HEVC", GpuVendor::AMD, false, true, true, false, false},
-		{"nvenc_hevc", "jim_hevc_nvenc", "NVIDIA NVENC HEVC", GpuVendor::NVIDIA, false, true, true, false, false},
+		{"nvenc_hevc", "obs_nvenc_hevc_tex", "NVIDIA NVENC HEVC", GpuVendor::NVIDIA, false, true, true, false, false},
 		{"nvenc_hevc", "ffmpeg_hevc_nvenc", "NVIDIA NVENC HEVC (FFmpeg)", GpuVendor::NVIDIA, false, true, true, false, false},
 		{"qsv_hevc", "obs_qsv11_hevc", "Intel QuickSync HEVC", GpuVendor::Intel, false, true, true, false, false},
 
 		// H.264 Hardware
 		{"amd", "h264_texture_amf", "AMD AMF H.264", GpuVendor::AMD, false, false, true, false, false},
+		{"nvenc", "obs_nvenc_h264_tex", "NVIDIA NVENC H.264", GpuVendor::NVIDIA, false, false, true, false, false},
 		{"nvenc", "ffmpeg_nvenc", "NVIDIA NVENC H.264", GpuVendor::NVIDIA, false, false, true, false, false},
-		{"qsv", "obs_qsv11", "Intel QuickSync H.264", GpuVendor::Intel, false, false, true, false, false},
+		{"qsv", "obs_qsv11_v2", "Intel QuickSync H.264", GpuVendor::Intel, false, false, true, false, false},
 
 		// Fallback Software
 		{"x264", "obs_x264", "Software (x264)", GpuVendor::Unknown, false, false, false, false, false}
@@ -109,19 +109,6 @@ void EncoderManager::detect_encoders()
 		return;
 	}
 
-	// Always ensure x264 fallback exists if registered
-	if (encoders_.empty()) {
-		for (const auto &cand : candidates) {
-			if (cand.simple_name == "x264") {
-				auto fallback = cand;
-				fallback.is_registered = true;
-				fallback.is_functional = true;
-				encoders_.push_back(fallback);
-				break;
-			}
-		}
-	}
-
 	detected_ = true;
 }
 
@@ -162,14 +149,15 @@ std::optional<HardwareEncoder> EncoderManager::best_recommended_encoder() const
 			return enc;
 		}
 	}
-	// 4. Fallback
-	for (const auto &enc : encoders_) {
-		if (enc.is_functional) {
-			return enc;
+	return std::nullopt;
+}
+
+std::optional<HardwareEncoder> EncoderManager::highest_quality_hardware_encoder() const
+{
+	for (const char *codec : {"av1", "hevc", "h264"}) {
+		if (auto encoder = find_best_for_codec(codec)) {
+			return encoder;
 		}
-	}
-	if (!encoders_.empty()) {
-		return encoders_.front();
 	}
 	return std::nullopt;
 }
@@ -191,13 +179,7 @@ std::optional<HardwareEncoder> EncoderManager::find_best_for_codec(const std::st
 		}
 	}
 
-	// If requested hardware codec is not available, check for exact match by simple_name
-	for (const auto &enc : encoders_) {
-		if (enc.simple_name == codec && enc.is_functional) return enc;
-	}
-
-	// Fallback to best recommended
-	return best_recommended_encoder();
+	return std::nullopt;
 }
 
 std::optional<HardwareEncoder> EncoderManager::find_by_any_id(const std::string &id) const
@@ -242,6 +224,12 @@ std::optional<HardwareEncoder> EncoderManager::current_recording_encoder(std::st
 		*recorded_id = id;
 	}
 	return find_by_any_id(id);
+}
+
+bool EncoderManager::hardware_recording_configured() const
+{
+	const auto encoder = current_recording_encoder();
+	return encoder && encoder->is_hardware && encoder->is_functional;
 }
 
 EncoderProfileOptions EncoderManager::get_recommended_production_defaults()
@@ -290,7 +278,7 @@ EncoderProfileOptions EncoderManager::get_recommended_production_defaults()
 	if (best) {
 		options.encoder_simple_id = best->simple_name;
 	} else {
-		options.encoder_simple_id = "x264";
+		options.encoder_simple_id.clear();
 	}
 
 	return options;

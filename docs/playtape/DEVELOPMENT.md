@@ -140,13 +140,30 @@ Testy główne: `build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-co
 
 ## 4c. Wydanie
 
+`release.ps1` przygotowuje wyłącznie instalator Windows, jego SHA-256 i notatki.
+Poniższą weryfikację instalacji uruchom na fizycznym Windows 11 x64 w odrębnym
+katalogu testowym, po sprawdzeniu, czy nie istnieje wpis instalacji PlayTape.
+[Plan pierwszego wydania](INITIAL_RELEASE_PLAN.md)
+
 ```powershell
-.\scripts\bump-version.ps1 -Version 0.19.0 -Suffix ""
-.\scripts\release.ps1 -Version 0.19.0                 # build + checksumy + notatki lokalnie
-.\scripts\release.ps1 -Version 0.19.0 -SkipBuild -Publish   # draft GitHub Release
+.\scripts\bump-version.ps1 -Version 0.20.0 -Suffix alpha.1
+cmake --preset windows-x64 -B build_alpha
+# Full build: the installer also needs libobs-d3d11/libobs-winrt and every OBS module.
+# A build limited to --target obs-studio is not a runnable package.
+cmake --build build_alpha --config RelWithDebInfo --parallel 8
+.\scripts\package-portable.ps1 -StageOnly -Version 0.20.0-alpha.1 -BuildDir build_alpha -OutDir dist/alpha
+.\scripts\build-installer.ps1 -Version 0.20.0-alpha.1 -StagingDir dist/alpha/staging -OutDir dist/alpha
+.\scripts\verify-package.ps1 -InstallerOnly -NoInstall -Version 0.20.0-alpha.1 -DistDir dist/alpha
+.\scripts\test-release-guards.ps1
+.\scripts\package-sources.ps1 -Version 0.20.0-alpha.1 -Commit HEAD
 ```
 
-`release.ps1` używa `gh` tylko z `-Publish`; bez tej flagi nic nie idzie do sieci.
+`-NoInstall` sprawdza staging, metadane, skróty i granice instalatora bez uruchamiania
+instalatora. Pełny odbiór (`-InstallerOnly` bez `-NoInstall`) wykonaj na czystym Windows 11 x64
+na fizycznym Windowsie. Używaj tymczasowego katalogu instalacji i oddzielnych
+danych testowych, także na bieżącym koncie Windows.
+`package-sources.ps1` tworzy archiwum odpowiadających źródeł i manifest; nie publikuje go.
+
 Dźwięki powiadomień można wygenerować ponownie: `python scripts/generate-sounds.py`.
 
 ## 5. Standardy Kodu i Narzędzia

@@ -632,6 +632,64 @@ i `release.ps1` w `DEVELOPMENT.md`; zrzuty — do uzupełnienia.
 ### REL-07 · Propozycja trybu awaryjnego po 2 kolejnych awariach (U-5)
 **Zrobione (PR #18):** `docs/playtape/archive/SAFE_MODE_PROPOSAL.md` (bez implementacji, decyzja właściciela).
 
+### REL-09 · Instalator i spójne wersjonowanie prerelease
+
+Wydanie ma jeden instalator aplikacji, jego sumę SHA-256 i notatki. Sufiks
+prerelease jest zgodny w EXE, instalatorze i tagu. Weryfikacja sprawdza
+oba narzędzia FFmpeg, metadane EXE i brak plików trybu portable.
+
+### REL-10 · Instalacja na czystym Windowsie
+
+Zainstaluj jako zwykły użytkownik, przejdź kreator w PL i EN, sprawdź menu
+Start, zasobnik, aktualizację i deinstalację. Zachowaj nagrania i ustawienia.
+Obsłuż nieudane tworzenie katalogu i zapis profilu w kreatorze. Po błędzie
+zachowaj poprzednią lokalizację i daj użytkownikowi zmienić wybór.
+
+### REL-11 · Pierwszy klip z zainstalowanej wersji
+
+Potwierdź nagranie z dźwiękiem, zapis powtórki, edycję i działający eksport MP4
+oraz rzeczywiste limity 10/50 MB. Wykonaj kontrolowany test błędów źródła i zapisu.
+Po enkodowaniu porównaj rozmiar z limitem przed zgłoszeniem sukcesu eksportu.
+
+### REL-12 · Integracja z grami poza instalatorem
+
+Usuń dostęp deinstalatora do Steam i folderu CS2. Działania integracyjne
+pozostaw za osobną zgodą użytkownika w aplikacji i sprawdź je na fikcyjnym
+katalogu. Nie wykonuj testu na uruchomionym CS2.
+
+### REL-14 · Detekcja Intel Quick Sync w instalatorze
+
+Staging pomijał obs-qsv-test.exe przez filtr nazw testów. Dołącz próbnik obok
+PlayTape.exe i zweryfikuj obecność modułu obs-qsv11 oraz start po instalacji.
+
+### REL-15 · Eksport przy braku działającego enkodera sprzętowego
+
+Presety 10 i 50 MB wybrały h264_nvenc bez działającej biblioteki CUDA. FFmpeg
+zakończył pracę bez pliku. Ponów eksport programowo po błędzie inicjalizacji
+enkodera. Potwierdź oba presety, rozmiar, ścieżki audio/wideo i brak tymczasowych
+plików po zakończeniu.
+
+### REL-16 · Sprzętowe nagrywanie w instalatorze i kreatorze
+
+Instalator dołącza próbniki AMD AMF, NVIDIA NVENC i Intel Quick Sync. Kreator
+pokazuje sprzętowe H.264 jako wybór dla zgodności, a rekomendacja to AV1, HEVC
+lub H.264 według dostępności. Preset Lekka ogranicza wysokość do 720p przy
+30 FPS i zachowuje proporcje. Sprawdź faktycznie używany kodek nagrania i
+powtórki, obsługę wyboru H.264 i komunikat przy braku sprzętowego enkodera.
+
+### REL-17 · Zintegrowany kandydat pierwszej alfy
+
+Złożyć instalator, archiwum źródeł i sumy z jednego przebiegu. Skrypt wydania
+ma weryfikować staging z bieżącą instalacją i odrzucać próbę publikacji bez
+pasującego archiwum i manifestu. README i notatki muszą odzwierciedlać faktyczny
+stan pobrania. Odbiór w grze, podpis i publiczny dostęp do źródeł są osobnymi bramkami.
+
+### REL-13 · Kanał alpha i materiały wydania
+
+Rozwiąż komunikaty aktualizacji dla prerelease. Udostępnij bezpośredni link do
+podpisanego EXE, kod źródłowy, sumę SHA-256, przewodnik PL/EN i formularz zgłoszeń.
+Szczegóły odbioru w [planie pierwszego wydania](INITIAL_RELEASE_PLAN.md).
+
 ---
 
 ## M6b — Błędy z przeglądu 2026-11-27 (Claude, po PR #1–#21)
@@ -1278,3 +1336,10 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Dziś `check_disk_space` działa dopiero po zapisie klipu. Sprawdzić wolne miejsce przy starcie sesji gry
   (szacunek: bitrate × długość bufora × 3) i ostrzec toastem przed pierwszym zapisem.
 - **Akceptacja:** [ ] funkcja szacunku w `playtape-logic` z testem; [ ] jeden toast na sesję.
+
+### BUILD-01 · Build na MSVC 19.52 bez ręcznej flagi
+`P1` · `S` · zależności: — · tylko Windows
+- Świeży `cmake --preset windows-x64` z VS 2026 18.13 (MSVC 19.52) kończy się błędem C2220: ostrzeżenie C4244
+  w niezmienionym `libobs/obs-properties.c:1252`. Obejście: `-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF`.
+- Naprawić bez edycji `libobs`: np. wyłączyć tylko C4244 dla celu `libobs` albo poczekać na poprawkę upstream.
+- **Akceptacja:** [ ] świeży build z samego presetu przechodzi; [ ] kod PlayTape nadal buduje się bez nowych ostrzeżeń.

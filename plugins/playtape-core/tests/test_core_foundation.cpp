@@ -11,6 +11,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QLabel>
 #include <QLayout>
@@ -578,6 +579,60 @@ static void run_video_benchmark()
 	}
 }
 
+static void run_output_folder_checks()
+{
+	using playtape::frontend::RecordingSettingsPage;
+	QTemporaryDir root;
+	PT_CHECK(root.isValid());
+	if (!root.isValid()) return;
+
+	QString error;
+	const QString valid = root.filePath(QStringLiteral("nagrania_ąćęłńóśźż"));
+	PT_CHECK(RecordingSettingsPage::prepare_output_folder(valid, &error));
+	PT_CHECK(error.isEmpty());
+	PT_CHECK(QFileInfo(valid).isDir());
+	// An existing folder is valid too.
+	PT_CHECK(RecordingSettingsPage::prepare_output_folder(valid, &error));
+
+	const QString file_path = root.filePath(QStringLiteral("plik.txt"));
+	QFile file(file_path);
+	PT_CHECK(file.open(QIODevice::WriteOnly));
+	PT_CHECK(file.write("x", 1) == 1);
+	file.close();
+
+	error.clear();
+	PT_CHECK(!RecordingSettingsPage::prepare_output_folder(file_path, &error));
+	PT_CHECK(!error.isEmpty());
+	error.clear();
+	PT_CHECK(!RecordingSettingsPage::prepare_output_folder(file_path + QStringLiteral("/podkatalog"), &error));
+	PT_CHECK(!error.isEmpty());
+	error.clear();
+	PT_CHECK(!RecordingSettingsPage::prepare_output_folder(QString(), &error));
+	PT_CHECK(!error.isEmpty());
+
+	// REL-10: a failed update must not replace the working folder.
+	const auto old_path = playtape::Config::instance().data().recordings_path;
+	{
+		RecordingSettingsPage page;
+		QString set_error;
+		PT_CHECK(page.set_output_folder(valid, &set_error));
+		auto *label = page.findChild<QLabel *>(QStringLiteral("PlayTapeRecordingFolder"));
+		PT_CHECK(label != nullptr);
+		PT_CHECK(playtape::Config::instance().data().recordings_path == valid.toStdString());
+		const QString previous_label = label ? label->text() : QString();
+
+		set_error.clear();
+		PT_CHECK(!page.set_output_folder(file_path, &set_error));
+		PT_CHECK(!set_error.isEmpty());
+		if (label) {
+			PT_CHECK(label->text() == previous_label);
+		}
+		PT_CHECK(playtape::Config::instance().data().recordings_path == valid.toStdString());
+	}
+	playtape::Config::instance().update([&](playtape::ConfigData &d) { d.recordings_path = old_path; });
+	std::cout << "[PASS] output folder validation (REL-10)" << std::endl;
+}
+
 static void run_host_window_checks()
 {
 	playtape::frontend::PlayTapeMainWindow window(new QLabel(QStringLiteral("content")));
@@ -659,6 +714,7 @@ static void run_studio_empty_layout_checks()
 	run_theme_checks();
 	run_startup_visibility_checks();
 	run_host_window_checks();
+	run_output_folder_checks();
 	run_startup_recovery_checks();
 	run_video_player_checks();
 

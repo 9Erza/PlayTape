@@ -3,12 +3,46 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-12-10 (audyt po przerwie i plan 2026-12)
-**Wersja:** `0.19.0-m12` (paczki lokalne)
+**Ostatnia aktualizacja:** 2026-12-10 (GIT-01: alpha `0.20.0-alpha.1` scalona do `main`)
+**Wersja:** `0.20.0-alpha.1` (kandydat; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
 
-## W skrócie (stan na 2026-11-28)
+## W skrócie (stan na 2026-11-29)
+
+**2026-11-29 · REL-17.** README i notatki PL/EN opisują pierwszą alfę, a
+[plan wydania](INITIAL_RELEASE_PLAN.md) zawiera scenariusz odbioru na
+komputerze właściciela. Przygotowanie lokalnego wydania weryfikuje staging bez
+zmiany istniejącej instalacji. Skrypt publikacji wymaga archiwum źródeł z
+manifestem, zgodnego z kandydatem i tagiem. Publikacja pozostaje wstrzymana.
+
+**2026-11-29 · REL-16.** Filtr dystrybucji pomijał próbniki AMD i NVIDIA.
+Pakiet sprawdza komplet trzech próbników, a kreator zapisuje wybrany
+sprzętowy kodek i rekomenduje AV1 → HEVC → H.264. Lekka ogranicza wysokość
+do 720p przy 30 FPS. Na RX 9070 XT potwierdzono rekomendację AMD AMF AV1 w
+kreatorze oraz dekodowalne nagranie i 16-sekundową powtórkę z enkodera AMD.
+Test pakietu był statyczny, a nagrania powstały z jego kopii na syntetycznym
+źródle. NVIDIA, Intel i zapis w grze pozostają bez testu sprzętowego.
+
+**2026-11-29 · REL-14/15.** Izolowana instalacja zapisała nagranie i powtórkę
+z syntetycznego źródła. Uzupełniono próbnik Intel Quick Sync w pakiecie.
+Po błędzie inicjalizacji NVENC edytor ponawia eksport programowo. Oba
+presety zapisały pliki z dekodowalnym obrazem i dźwiękiem. Wyniki w
+[checkliście odbioru](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
+
+**2026-11-29 · REL-09/10/11/12/13.** Kandydat `0.20.0-alpha.1` z commita `d72b094ca`
+(gałąź `agent/alpha-candidate`): instalator **148,65 MB**, SHA-256 `1f8df189...`, źródła
+SHA-256 `656936c0...`. Lokalnie PASS: pełny build, `test-playtape-core`, `--studio-layout-only`,
+`playtape-logic`, locale, 9 guardów, statyczna weryfikacja instalatora i `--ui-tour` (52 PNG).
+**Publikacja: NO-GO** do odbioru na czystym Windows 11 x64, podpisu (REL-02) i decyzji
+o publicznym dostępie do źródeł (REL-01). Szczegóły i checklista:
+[ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
+[release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
+
+**2026-12-10 · GIT-01.** Wydanie `0.20.0-alpha.1` ([PR #151](https://github.com/9Erza/PlayTape/pull/151),
+zawiera #142–#150) scalone do `main`, bez tagu i GitHub Release. Windows, VS 2026 (MSVC 19.52):
+pełny build, `test-playtape-core` (0 błędów), logika i locale PASS. Build wymagał lokalnie
+`-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF` (BUILD-01). Aplikacja i `-Tour`: **NOT RUN**.
 
 **2026-12-10 · Audyt po przerwie.** [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md): logika PASS
 (g++, clang++, ASan/UBSan), locale PASS. Najważniejsze: 10 szkiców PR alpha (#142–#151) poza `main`
@@ -55,11 +89,11 @@ sesji z katalogu tymczasowego.
 
 | Obszar | Stan |
 |---|---|
-| `test-playtape-core` | **PASS, 0 porażek** (2026-11-28, Eryk-PC, MSVC RelWithDebInfo, `scripts\agent-check.ps1`) |
+| `test-playtape-core` | **PASS, 0 porażek** (2026-11-29, kandydat `0.20.0-alpha.1`, MSVC RelWithDebInfo) |
 | `playtape-logic` + ctest | PASS na Windows (MSVC Debug) i w CI na Linuksie (g++) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
-| Pełny build | PASS (2026-11-28) |
-| Zrzuty UI (`--ui-tour`, 52 PNG) | **PASS, exit 0** (2026-11-29): własny pasek tytułu z przyciskami okna, Gry, biblioteka, Studio, ustawienia, edytor z badge „AV1 · sprzętowo”, okna Właściwości/Filtry, kreator i dialogi. |
+| Pełny build | PASS (2026-11-29, `build_alpha`, RelWithDebInfo) |
+| Zrzuty UI (`--ui-tour`, 52 PNG) | **PASS, exit 0** (2026-11-29, kandydat `0.20.0-alpha.1`): własny pasek tytułu z przyciskami okna, Gry, biblioteka, Studio, ustawienia, edytor z badge "AV1 · sprzętowo", okna Właściwości/Filtry, kreator i dialogi. |
 | Idle (P-03, `measure-idle.ps1`) | Okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU (2026-11-28) |
 | Nagrywanie / zapis w prawdziwej grze po zmianach M6–M12 | **NOT TESTED** — wszystkie wiersze 🧪 w ROADMAP czekają na test właściciela wg `MANUAL_TEST_CHECKLIST.md` |
 | Wpływ na FPS w grze (P-01) | **NOT TESTED** |
@@ -89,6 +123,49 @@ WIN-02 (2026-11-29) · Windows x64 kompiluje frontend i moduł. Podgląd Studio 
 PLAY-01 (2026-11-29) · Windows x64 kompiluje moduł i testy. Tryb `--video-player-only` przeszedł na czterech syntetycznych klipach z audio. Dodano bramę opóźnionego audio (ścieżka startująca po obrazie nie gra od zera), limit kolejki PCM oraz testy kolejnych seeków i ponownego otwarcia pliku. Dodano `--video-benchmark`: baseline 4K AV1 load 119 ms, seek 918 ms, max UI gap 70 ms, +653 MB (patrz `PLAYER_BENCHMARK_2026-11-29.md`). Odbiór aplikacji, fizycznego wyjścia audio i klipów 4K AV1: **NOT TESTED**.
 
 Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompilowane tak/nie · test właściciela`.
+
+- 2026-11-29  REL-13  [PR #146](https://github.com/9Erza/PlayTape/pull/146)  komunikat aktualizacji
+  na wersji testowej nie twierdzi już „masz najnowszą wersję”. Dodano `is_prerelease_version()`
+  (sufiks semver po numerze, bez `+metadata`) i testy; Ustawienia → Diagnostyka pokazują
+  „wersja testowa… sprawdź stronę wydań” oraz przycisk `github.com/9Erza/PlayTape/releases`.
+  Wersje stabilne zachowują stary komunikat; aplikacja nadal tylko powiadamia i linkuje.
+  Testy logiczne **1/1 PASS**, pełny `test-playtape-core` i `--studio-layout-only` **PASS**
+  na kandydacie `5a6ff8848`, locale OK. Komunikat na zainstalowanej aplikacji: **NOT TESTED**.- 2026-11-29  REL-09  [PR #142](https://github.com/9Erza/PlayTape/pull/142)  ścieżka instalatora
+  przygotowana do alfy: pełna wersja `0.20.0-alpha.1` w CMake/EXE/instalatorze/nazwie, staging-only,
+  weryfikacja SHA i statyczna `-NoInstall`. Podczas testu znaleziono i naprawiono: blokadę
+  ponownego stagingu przez stary `config`, `obs64.exe` (launcher OBS Studio 33.0.1) oraz
+  `capture_suite.log` w paczce. Guardy wydania: **9/9 PASS** (wersja, brak EXE, dev config,
+  portable marker, OBS launcher, prywatny log, wersja release, pusty dystrybucja, brak modułu
+  grafiki). Instalator 0.19.0-m12 smoke: 148,62 MB, metadane OK. Kandydat `0.20.0-alpha.1`
+  z commita `d72b094ca`: instalator **148,65 MB**, SHA-256 `1f8df189...`, staging i statyczna
+  weryfikacja PASS, w paczce `THIRD_PARTY_NOTICES.md`, teksty licencji obs-deps/Qt6/CEF oraz
+  `libobs-d3d11.dll`/`libobs-winrt.dll`. Po drodze wykryto brak `Qt6Multimedia.dll` w świeżym
+  buildzie (plugin go wymaga; CMake kopiuje Qt Multimedia/MultimediaWidgets) oraz brak modułów
+  grafiki, bo build objął tylko cel `obs-studio`; pełny build je uzupełnił, a
+  `build-installer`/`verify-package` teraz tego pilnują. `--ui-tour`: **52 PNG, exit 0**. Pełna
+  instalacja/deinstalacja na czystym Windows 11 x64, podpis, publiczne źródła i publikacja:
+  **NOT TESTED / decyzje właściciela**. Materiały: [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
+  checklista odbioru: [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
+- 2026-11-29  REL-10  [PR #143](https://github.com/9Erza/PlayTape/pull/143)  kreator pierwszego
+  startu stosuje folder nagrań przed oznaczeniem zakończenia. prepare_output_folder tworzy
+  katalog, sprawdza zapis i zwraca czytelny błąd; set_output_folder zapisuje profil transakcyjnie
+  i zachowuje poprzedni katalog przy błędzie. Kreator ponawia wybór zamiast kończyć z wadliwą
+  konfiguracją. Testy: istniejący/nowy folder, Unicode, plik jako katalog, ścieżka z plikiem
+  w rodzicu, pusty wybór, zachowanie poprzedniej wartości; --studio-layout-only PASS, locale OK.
+  Błąd zapisu profilu i pełny odbiór na czystym Windows: **NOT TESTED**.
+- 2026-11-29  REL-11  [PR #144](https://github.com/9Erza/PlayTape/pull/144)  preset 10/50 MB sprawdza
+  rzeczywisty rozmiar gotowego pliku tymczasowego przed podmianą wyniku. Przekroczenie limitu kończy
+  eksport błędem z liczbami (MB wyniku, limitu i nadwyżki), czyści własny plik tymczasowy i zostawia
+  poprzedni wynik oraz oryginał. Testy logiczne (równy limit, +1 bajt, pusty plik) i realny eksport
+  syntetycznego klipu (limit 1 KB odrzucony, 10 MB przyjęty); pełny test PASS, locale OK.
+  Odbiór na zainstalowanej aplikacji i fizyczne 10/50 MB: **NOT TESTED**.
+- 2026-11-29  REL-12  [PR #145](https://github.com/9Erza/PlayTape/pull/145)  instalator i deinstalator
+  nie dotykają katalogów Steam/CS2 ani plików GSI; usunięty cały blok `[Code]` i parametr
+  `KEEPPLAYTAPEGSI`. Smart Clips nie instaluje już cfg CS2 automatycznie przy starcie, wykryciu gry
+  ani wyłączeniu opcji; użytkownik ma jawny przycisk „Instaluj/Usuń cfg CS2 GSI” z potwierdzeniem
+  i komunikatami. Istniejące pliki GSI pozostają nietknięte, dopóki użytkownik sam ich nie usunie.
+  Testy: fixture GSI w katalogu tymczasowym, pełny `test-playtape-core`, kompilacja instalatora,
+  locale OK. Instalacja/deinstalacja na czystym Windows, współistnienie z OBS i anti-cheat: **NOT TESTED**.
 
 - 2026-11-29  Odbiór końcowy  (właściciel)  `--ui-tour --portable --multi`: **52 PNG, exit 0**.
   Sprawdzone: własny pasek tytułu z minimalizuj/maksymalizuj/przywróć/zamknij, wszystkie widoki
@@ -968,6 +1045,7 @@ Najnowsze na górze. Format: `data · ID zadania · PR · co zrobiono · skompil
 
 | Wersja | Data | Etap | Raport |
 |---|---|---|---|
+| 0.20.0-alpha.1 | 2026-11-29 | REL-09..13: kandydat alfy, instalator i archiwum źródeł zweryfikowane statycznie; publikacja NO-GO do fizycznego odbioru Windows, podpisu i domknięcia źródeł zależności | [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md) |
 | 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator, weryfikacja PASS | [PR #83](https://github.com/9Erza/PlayTape/pull/83) |
 | 0.18.2 | 2026-11-14 | M5-F: profile przechwytywania per gra, 4:3 stretched, responsywny UI Gier | `M5F_CAPTURE_AND_LAYOUT_FIXES.md` |
 | 0.18.1 | 2026-11-14 | M5-E: start bez safe mode, auto-fit Studio, domyślne ustawienia ekranu | `M5E_CRITICAL_RUNTIME_FIXES.md` |
