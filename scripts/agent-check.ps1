@@ -2,7 +2,8 @@
 # Prints a short summary and exits 0 only when everything is green. Use before every merge.
 #
 #   .\scripts\agent-check.ps1               # build + all checks
-#   .\scripts\agent-check.ps1 -Tour -AllowWindows   # + --ui-tour screenshots into scratch\ui-tour
+#   .\scripts\agent-check.ps1 -TourOffscreen        # + --ui-tour screenshots, no windows (default for UI work)
+#   .\scripts\agent-check.ps1 -Tour -AllowWindows   # + the full tour with real windows
 #   .\scripts\agent-check.ps1 -Jobs 4       # fewer parallel compiler jobs
 #
 # DEV-03: the owner may be gaming on this PC. The check runs at BelowNormal priority (child
@@ -10,7 +11,7 @@
 # from build_x64, and the tour (which opens windows on the desktop) needs -AllowWindows.
 #
 # Logs: scratch\agent-check\*.log (scratch/ is git-ignored).
-param([switch]$Tour, [switch]$AllowWindows, [int]$Jobs = 0)
+param([switch]$Tour, [switch]$AllowWindows, [switch]$TourOffscreen, [int]$Jobs = 0)
 
 $ErrorActionPreference = "Continue"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
@@ -67,22 +68,35 @@ $ui = (python scripts/check-ui-literals.py | Select-Object -Last 1)
 "UI LITERALS (report only, was 36): $ui"
 
 # 5. Optional screenshots of every view and dialog, then a clean exit (T-06, UX-14a).
-if ($Tour -and -not $AllowWindows) {
-    "TOUR: SKIPPED (opens windows on the desktop; add -AllowWindows only when the owner is not playing)"
-}
-elseif ($Tour) {
+#    -TourOffscreen (DEV-04): Qt "minimal" platform with real fonts, so nothing appears on the
+#    desktop; window geometry and the OBS preview are reported as SKIPPED.
+function Invoke-UiTour([bool]$Windowless) {
     $out = Join-Path $root "scratch\ui-tour"
     Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
-    $p = Start-Process (Join-Path $bin "PlayTape.exe") -ArgumentList "--portable", "--multi", "--ui-tour", $out -WorkingDirectory $bin -PassThru
-    $windowReport = Join-Path $out 'window_geometry.txt'
-    if ($p.WaitForExit(180000) -and $p.ExitCode -eq 0) {
-        if ((Test-Path -LiteralPath $windowReport) -and (Select-String -LiteralPath $windowReport -Pattern '^result=PASS$' -Quiet)) {
-            "TOUR: OK -> $out (" + (Get-ChildItem $out -Filter *.png).Count + " png, maximize/restore PASS)"
-        }
-        else { $fail = $true; "TOUR: FAIL (window geometry, see $windowReport)" }
+    if ($Windowless) { $env:QT_QPA_PLATFORM = "minimal:enable_fonts" }
+    $p = Start-Process (Join-Path $bin "PlayTape.exe") -ArgumentList "--portable", "--multi", "--ui-tour", "`"$out`"" -WorkingDirectory $bin -PassThru
+    Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue
+    $null = $p.Handle   # without a cached handle ExitCode can come back empty
+    if (-not $p.WaitForExit(180000)) {
+        Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+        $script:fail = $true; return "TOUR: FAIL (timeout)"
     }
-    else { $fail = $true; "TOUR: FAIL (timeout or exit code)" }
+    if ($p.ExitCode -ne 0) { $script:fail = $true; return "TOUR: FAIL (exit code $($p.ExitCode))" }
+    $windowReport = Join-Path $out 'window_geometry.txt'
+    $expected = if ($Windowless) { '^result=SKIPPED$' } else { '^result=PASS$' }
+    $png = @(Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue).Count
+    if ($png -eq 0 -or -not (Test-Path -LiteralPath $windowReport) -or
+        -not (Select-String -LiteralPath $windowReport -Pattern $expected -Quiet)) {
+        $script:fail = $true; return "TOUR: FAIL ($png png, see $windowReport)"
+    }
+    $note = if ($Windowless) { "offscreen; window geometry and OBS preview SKIPPED" } else { "maximize/restore PASS" }
+    "TOUR: OK -> $out ($png png, $note)"
 }
+if ($Tour -and -not $AllowWindows) {
+    "TOUR: SKIPPED (opens windows on the desktop; use -TourOffscreen while the owner is playing)"
+}
+elseif ($Tour) { Invoke-UiTour $false }
+elseif ($TourOffscreen) { Invoke-UiTour $true }
 
 if ($fail) { "RESULT: RED - do not merge"; exit 1 }
 "RESULT: GREEN"

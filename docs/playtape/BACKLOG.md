@@ -1274,8 +1274,17 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Sprawdzić `--ui-tour` z `QT_QPA_PLATFORM=offscreen` (Qt 6 renderuje widgety do bufora; `grab()` działa).
   Podgląd OBS (D3D) i test geometrii okna natywnego będą niedostępne: oznaczyć je w raporcie jako `SKIPPED`.
 - `agent-check.ps1 -TourOffscreen`: zrzuty stron i dialogów bez fokusu i bez okien; pełny `-Tour` tylko z `-AllowWindows`.
-- **Akceptacja:** [ ] tour offscreen kończy się kodem 0 i daje PNG stron; [ ] na pulpicie nic się nie pojawia;
-  [ ] AGENTS.md: domyślnie `-TourOffscreen`.
+- **Akceptacja:** [x] tour offscreen kończy się kodem 0 i daje PNG stron; [x] na pulpicie nic się nie pojawia;
+  [x] AGENTS.md: domyślnie `-TourOffscreen`.
+- ✅ 2026-12-10. Wtyczki `offscreen` nie ma w obs-deps, więc użyta jest `minimal:enable_fonts`.
+
+### DEV-05 · Martwe zrzuty okien OBS w tourze
+`P3` · `S` · zależności: DEV-04 · tylko Windows
+- `capture_source_dialogs` (`ui_tour.cpp`) szuka `OBSBasicProperties`/`OBSBasicFilters` wśród dzieci okna PlayTape,
+  a ich rodzicem jest ukryte okno OBS; `ApplyPlayTapeSourceDialogStyle` też może nie znaleźć workspace. Log:
+  „could not open the off-screen dialog”. Sprawdzić, czy w pełnym `-Tour` te okna nie pojawiają się na pulpicie.
+- Produkt używa `SourcePropertiesDialog`/`SourceFiltersDialog` (już zrzucane): usunąć martwe zrzuty albo je naprawić.
+- **Akceptacja:** [ ] log touru bez ostrzeżeń o oknach źródeł; [ ] żadne okno OBS nie zostaje otwarte.
 
 ### L-12 · Pozostałe ścieżki UTF-8 bez `to_path`
 `P1` · `S` · zależności: L-05b

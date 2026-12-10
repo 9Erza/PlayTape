@@ -35,7 +35,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 | `test-playtape-core` | **PASS, 0 porażek** 2026-12-10 (T-09, MSVC RelWithDebInfo) |
 | `playtape-logic` + ctest | PASS na Windows (MSVC) i w CI na Linuksie (g++, clang++, ASan/UBSan) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
-| Zrzuty UI (`--ui-tour`, 52 PNG) | PASS 2026-11-29 na kandydacie alfy. Po zmianach z 2026-12: **NOT RUN** (właściciel gra na tym PC) |
+| Zrzuty UI (`--ui-tour`, 52 PNG) | Bez okien (`-TourOffscreen`): PASS 2026-12-10, 50 PNG (DEV-04). Pełny z oknami: ostatnio PASS 2026-11-29 |
 | Idle (`measure-idle.ps1`) | 2026-11-28: okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU |
 | Nagrywanie i zapis w prawdziwej grze po zmianach M6–2026-12 | **NOT TESTED** (`MANUAL_TEST_CHECKLIST.md`) |
 | Wpływ na FPS (P-01), anti-cheat (C-06), DPI/Snap, podpis kodu | **NOT TESTED** |
@@ -47,11 +47,11 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania: DEV-04,
+- **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
   A-02b, PERF-04, SC-08, L-13.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
-- **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour`, bez zabijania jego PlayTape
+- **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
   (szczegóły w `AGENTS.md`).
 - `playtape_workspace.cpp` ma 3 333 linie i nadal logikę po zapisie klipu (A-02b).
 - `/wd4244` dla `libobs/obs-properties.c` (BUILD-01) usunąć po poprawce w upstream OBS.
@@ -61,6 +61,10 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · DEV-04.** `agent-check.ps1 -TourOffscreen`: tour bez okien (Qt `minimal:enable_fonts`), bez wykrywania gier
+i bez natywnego okna błędu. GREEN, 50 PNG, 0 widocznych okien (EnumWindows). Podgląd OBS i geometria: `SKIPPED`;
+pełny `-Tour` po zmianie **NOT TESTED**. Nowa karta DEV-05.
 
 **2026-12-10 · T-09.** [PR #159](https://github.com/9Erza/PlayTape/pull/159): parsery żądania GSI, danych CS2, wyjścia `ffprobe` i GitHub Releases są
 w `playtape-logic` z testami brzegowymi; `core/` ich używa. `agent-check.ps1` i CI z sanitizerami PASS.
