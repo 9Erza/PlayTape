@@ -34,7 +34,8 @@ public:
 	void clear_custom_exclusions();
 
 	// Providers
-	bool refresh_steam_games();
+	// steam_root overrides the registry lookup (tests only).
+	bool refresh_steam_games(const std::wstring &steam_root = {});
 	bool refresh_epic_games();
 	bool refresh_registry_launchers();
 

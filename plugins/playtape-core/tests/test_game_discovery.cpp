@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 #include "../core/main_thread.hpp"
@@ -59,6 +60,52 @@ void run_game_discovery_tests()
 			PT_CHECK(catalog.is_excluded(L"C:\\EA\\EADesktop.exe", "EADesktop.exe"));
 			PT_CHECK(catalog.is_excluded(L"C:\\Xbox\\GamingApp.exe", "GamingApp.exe"));
 		}
+	}
+
+	// L-12: Steam libraries and Epic manifests are UTF-8; folders with Polish letters must match.
+	{
+		QTemporaryDir temp;
+		PT_CHECK(temp.isValid());
+		const QString root = temp.filePath(QStringLiteral(u"zażółć_gęślą"));
+		const QString steam = root + "/Steam";
+		const QString library = root + QStringLiteral(u"/Biblioteka_ąćęłńóśźż");
+		const QString epic_game = root + QStringLiteral(u"/Epic_łódź");
+		const QString manifests = root + "/Epic/EpicGamesLauncher/Data/Manifests";
+		PT_CHECK(QDir().mkpath(steam + "/steamapps"));
+		PT_CHECK(QDir().mkpath(library + "/steamapps"));
+		PT_CHECK(QDir().mkpath(manifests));
+		const auto write = [](const QString &path, const QString &text) {
+			QFile file(path);
+			PT_CHECK(file.open(QIODevice::WriteOnly));
+			file.write(text.toUtf8());
+		};
+		write(steam + "/steamapps/libraryfolders.vdf",
+		      QStringLiteral("\"libraryfolders\"\n{\n\"1\"\n{\n\"path\" \"%1\"\n}\n}\n").arg(library));
+		write(library + "/steamapps/appmanifest_42.acf",
+		      QString::fromUtf8("\"AppState\"\n{\n\"appid\" \"42\"\n\"name\" \"Źródło\"\n"
+					"\"installdir\" \"Gra źdźbło\"\n}\n"));
+		write(manifests + "/game.item",
+		      QStringLiteral(R"({"DisplayName": "Epic Test", "InstallLocation": "%1", )"
+				     R"("AppName": "epictest", "LaunchExecutable": "epic_l12.exe"})")
+			      .arg(epic_game));
+
+		GameCatalog catalog;
+		PT_CHECK(catalog.refresh_steam_games(steam.toStdWString()));
+		GameIdentity identity;
+		PT_CHECK(catalog.match_game((library + QStringLiteral(u"/steamapps/common/Gra źdźbło/gra.exe")).toStdWString(),
+					    "gra.exe", "", identity));
+		PT_CHECK(identity.source == GameSource::Steam && identity.extra_id == "42");
+
+		const wchar_t *program_data = _wgetenv(L"ProgramData");
+		const std::wstring original = program_data ? program_data : L"";
+		PT_CHECK(SetEnvironmentVariableW(L"ProgramData", root.toStdWString().c_str()));
+		const bool epic_ok = catalog.refresh_epic_games();
+		SetEnvironmentVariableW(L"ProgramData", original.c_str());
+		PT_CHECK(epic_ok);
+		GameIdentity epic_identity;
+		PT_CHECK(catalog.match_game((epic_game + "/other.exe").toStdWString(), "other.exe", "", epic_identity));
+		PT_CHECK(epic_identity.source == GameSource::EpicGames);
+		std::cout << "[PASS] L-12: Steam and Epic folders with Polish letters" << std::endl;
 	}
 
 	// 1. GameIdentity & PID reuse protection test
