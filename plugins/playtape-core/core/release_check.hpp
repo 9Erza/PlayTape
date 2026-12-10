@@ -4,6 +4,8 @@
 // release, compares versions and offers a link to the release page. Never downloads or
 // installs anything. Runs only when the user clicks "Check now" or opted in to a daily check.
 
+#include "playtape/logic/release_info.hpp"
+
 #include <QByteArray>
 #include <QObject>
 #include <QString>
@@ -17,15 +19,8 @@ namespace playtape::core {
 constexpr const char *kReleasesApiUrl = "https://api.github.com/repos/9Erza/PlayTape/releases/latest";
 constexpr const char *kReleasesPageUrl = "https://github.com/9Erza/PlayTape/releases";
 
-struct ReleaseInfo {
-	std::string version;      // "0.19.0-m6" (tag without a leading "v")
-	std::string url;          // release page (html_url)
-	std::string name;         // release title
-	std::string published_at; // ISO 8601
-};
-
-// "v0.19.0" -> "0.19.0"; surrounding spaces removed.
-std::string normalize_release_tag(const std::string &tag);
+using ReleaseInfo = logic::ReleaseInfo;
+using logic::normalize_release_tag;
 
 // Parses the JSON of GET /repos/{owner}/{repo}/releases/latest. Drafts and pre-releases are rejected.
 bool parse_github_release(const QByteArray &json, ReleaseInfo &out, std::string &error);

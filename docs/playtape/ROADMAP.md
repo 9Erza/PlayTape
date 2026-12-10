@@ -21,7 +21,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 3 | ✅ | L-12 | Pozostałe ścieżki UTF-8 bez `to_path` (zapis klipu, Steam VDF, Epic) ([PR #153](https://github.com/9Erza/PlayTape/pull/153)) | P1 | S | Windows | — |
 | 4 | ✅ | T-08 | CI: `-Werror` + ASan/UBSan dla logiki | P1 | S | Linux | — |
 | 5 | 🧪 | PERF-03 | Zapis klipu bez `ffprobe`/Kosza na wątku UI (zostaje próba w grze) | P1 | M | Windows | GIT-01 |
-| 6 | ⬜ | T-09 | Parsery GSI/ffprobe/Releases w `playtape-logic` + testy brzegowe | P1 | M | Linux | T-08 |
+| 6 | ✅ | T-09 | Parsery GSI/ffprobe/Releases w `playtape-logic` + testy brzegowe ([PR #159](https://github.com/9Erza/PlayTape/pull/159)) | P1 | M | Linux | T-08 |
 | 7 | ⬜ | DEV-04 | Tour `offscreen` bez okien na pulpicie | P1 | M | Windows | DEV-03 |
 | 8 | ⬜ | A-02b | Potok „po zapisie klipu” z workspace do `core/` | P2 | M | Windows | PERF-03 |
 | 9 | ⬜ | PERF-04 | Tryb oszczędny także przy minimalizacji | P2 | S | Windows | — |

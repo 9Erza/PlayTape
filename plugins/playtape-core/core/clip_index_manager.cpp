@@ -5,6 +5,7 @@
 #include "main_thread.hpp"
 #include "config.hpp"
 #include "playtape/logic/clip_naming.hpp"
+#include "playtape/logic/ffprobe_output.hpp"
 
 #include <obs-module.h>
 #include <util/platform.h>
@@ -22,6 +23,8 @@
 #include <QCoreApplication>
 #include <QSaveFile>
 #include <QTimer>
+
+#include <string_view>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -975,45 +978,27 @@ ClipMetadata ClipIndexManager::basic_file_info(const std::string &file_path)
 
 bool ClipIndexManager::apply_probe_json(ClipMetadata &meta, const QByteArray &json)
 {
-	QJsonDocument doc = QJsonDocument::fromJson(json);
-	if (!doc.isObject()) {
+	logic::ProbeInfo info;
+	if (!logic::parse_ffprobe_output(std::string_view(json.constData(), static_cast<size_t>(json.size())), info)) {
 		return false;
 	}
 
-	QJsonObject root = doc.object();
-	QJsonObject fmt = root["format"].toObject();
-	if (fmt.contains("duration")) {
-		meta.duration_seconds = fmt["duration"].toString().toDouble();
+	if (info.duration_seconds) {
+		meta.duration_seconds = *info.duration_seconds;
 	}
-	if (fmt.contains("size")) {
-		meta.file_size_bytes = fmt["size"].toString().toULongLong();
+	if (info.size_bytes) {
+		meta.file_size_bytes = *info.size_bytes;
 	}
-
-	int audio_tracks = 0;
-	QJsonArray streams = root["streams"].toArray();
-	for (const auto &s_val : streams) {
-		QJsonObject stream = s_val.toObject();
-		QString c_type = stream["codec_type"].toString();
-		if (c_type == "video") {
-			meta.width = stream["width"].toInt(0);
-			meta.height = stream["height"].toInt(0);
-			meta.video_codec = stream["codec_name"].toString().toStdString();
-			QString r_fps = stream["r_frame_rate"].toString();
-			if (!r_fps.isEmpty()) {
-				auto parts = r_fps.split('/');
-				if (parts.size() == 2 && parts[1].toInt() > 0) {
-					meta.fps = static_cast<int>(std::round(parts[0].toDouble() / parts[1].toDouble()));
-				} else {
-					meta.fps = r_fps.toInt();
-				}
-			}
-		} else if (c_type == "audio") {
-			audio_tracks++;
+	if (info.video) {
+		meta.width = info.video->width;
+		meta.height = info.video->height;
+		meta.video_codec = info.video->codec;
+		if (info.video->fps) {
+			meta.fps = *info.video->fps;
 		}
 	}
-
-	if (audio_tracks > 0) {
-		meta.audio_track_count = audio_tracks;
+	if (info.audio_tracks > 0) {
+		meta.audio_track_count = info.audio_tracks;
 	}
 
 	return true;

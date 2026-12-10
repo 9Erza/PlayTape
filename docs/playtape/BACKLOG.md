@@ -1309,7 +1309,9 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Przenieść czyste części: parser żądania HTTP GSI (nagłówki, `Content-Length`, limit), wyciąganie pól z JSON
   `ffprobe`, porównanie wersji/tagów z GitHub Releases (jeśli jeszcze nie w logice). Qt zostaje w `core/`.
 - Testy brzegowe (ucięte nagłówki, ogromny `Content-Length`, brak ciała) i krótki fuzz (libFuzzer, tylko lokalnie/CI).
-- **Akceptacja:** [ ] testy w `logic/tests`; [ ] `core/` używa funkcji z logiki; [ ] CI zielone z sanitizerami.
+- **Akceptacja:** [x] testy w `logic/tests`; [x] `core/` używa funkcji z logiki; [x] CI zielone z sanitizerami.
+- **Zrobione:** `logic/{json_value,http_request,cs2_gsi,ffprobe_output,release_info}`, testy w
+  `logic/tests/test_parsers.cpp`. Cel libFuzzer (`PLAYTAPE_LOGIC_FUZZ`) **nie był uruchomiony**.
 
 ### A-02b · Potok „po zapisie klipu” poza workspace
 `P2` · `M` · zależności: PERF-03

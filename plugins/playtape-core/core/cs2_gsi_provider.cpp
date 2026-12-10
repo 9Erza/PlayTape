@@ -2,7 +2,6 @@
 #include "core_text.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonValue>
 #include <QHostAddress>
 #include <QFile>
 #include <QDir>
@@ -10,7 +9,9 @@
 #include <QSettings>
 #include <QRandomGenerator>
 #include <QTimer>
+#include <algorithm>
 #include <chrono>
+#include <string_view>
 
 namespace playtape::core {
 
@@ -150,49 +151,14 @@ CS2GameEventProvider::HttpAssembleResult CS2GameEventProvider::try_extract_http_
 										      QByteArray &body_out,
 										      int max_bytes)
 {
-	if (buffer.size() > max_bytes) {
-		return HttpAssembleResult::TooLarge;
+	const logic::HttpFrame frame = logic::frame_http_request(
+		std::string_view(buffer.constData(), static_cast<size_t>(buffer.size())),
+		static_cast<size_t>(std::max(max_bytes, 0)));
+	if (frame.result == HttpAssembleResult::Complete) {
+		body_out = buffer.mid(static_cast<int>(frame.body_offset), static_cast<int>(frame.body_length));
+		buffer.remove(0, static_cast<int>(frame.consumed));
 	}
-
-	int header_end = buffer.indexOf("\r\n\r\n");
-	int sep_len = 4;
-	if (header_end == -1) {
-		header_end = buffer.indexOf("\n\n");
-		sep_len = 2;
-	}
-	if (header_end == -1) {
-		return HttpAssembleResult::Incomplete;
-	}
-
-	// Content-Length (case-insensitive); without it the body is whatever followed the headers.
-	const QByteArray headers = buffer.left(header_end);
-	qint64 content_length = -1;
-	for (const QByteArray &line : headers.split('\n')) {
-		const QByteArray trimmed = line.trimmed();
-		if (trimmed.toLower().startsWith("content-length:")) {
-			bool ok = false;
-			content_length = trimmed.mid(15).trimmed().toLongLong(&ok);
-			if (!ok || content_length < 0) {
-				return HttpAssembleResult::BadRequest;
-			}
-		}
-	}
-
-	const int body_start = header_end + sep_len;
-	if (content_length < 0) {
-		body_out = buffer.mid(body_start);
-		buffer.clear();
-		return HttpAssembleResult::Complete;
-	}
-	if (content_length > max_bytes) {
-		return HttpAssembleResult::TooLarge;
-	}
-	if (buffer.size() - body_start < content_length) {
-		return HttpAssembleResult::Incomplete;
-	}
-	body_out = buffer.mid(body_start, static_cast<int>(content_length));
-	buffer.remove(0, body_start + static_cast<int>(content_length));
-	return HttpAssembleResult::Complete;
+	return frame.result;
 }
 
 void CS2GameEventProvider::handle_http_body(QTcpSocket *socket, const QByteArray &body)
@@ -202,11 +168,9 @@ void CS2GameEventProvider::handle_http_body(QTcpSocket *socket, const QByteArray
 		return;
 	}
 
-	QJsonParseError err;
-	QJsonDocument doc = QJsonDocument::fromJson(body, &err);
-	if (err.error == QJsonParseError::NoError && doc.isObject()) {
-		QJsonObject root = doc.object();
-		process_json_payload(root);
+	logic::Cs2GsiPayload payload;
+	if (logic::parse_cs2_gsi(std::string_view(body.constData(), static_cast<size_t>(body.size())), payload)) {
+		process_payload(payload);
 		send_http_response(socket, 200, "OK");
 	} else {
 		send_http_response(socket, 400, "Bad Request");
@@ -233,34 +197,29 @@ void CS2GameEventProvider::send_http_response(QTcpSocket *socket, int status_cod
 
 bool CS2GameEventProvider::process_json_payload(const QJsonObject &root, int64_t now_ms)
 {
+	const QByteArray json = QJsonDocument(root).toJson(QJsonDocument::Compact);
+	logic::Cs2GsiPayload payload;
+	return logic::parse_cs2_gsi(std::string_view(json.constData(), static_cast<size_t>(json.size())), payload) &&
+	       process_payload(payload, now_ms);
+}
+
+bool CS2GameEventProvider::process_payload(const logic::Cs2GsiPayload &payload, int64_t now_ms)
+{
 	if (now_ms <= 0) {
 		now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
 			std::chrono::system_clock::now().time_since_epoch()).count();
 	}
 
 	// SC-01: always authenticate; an unset token rejects everything.
-	{
-		QJsonObject auth = root["auth"].toObject();
-		std::string incoming_token = auth["token"].toString().toStdString();
-		if (auth_token_.empty() || incoming_token != auth_token_) {
-			return false;
-		}
+	if (auth_token_.empty() || payload.auth_token != auth_token_) {
+		return false;
 	}
 
 	last_payload_timestamp_ms_ = now_ms;
 	is_connected_ = true;
 
-	QJsonObject map_obj = root["map"].toObject();
-	QJsonObject round_obj = root["round"].toObject();
-	QJsonObject player_obj = root["player"].toObject();
-	QJsonObject state_obj = player_obj["state"].toObject();
-	QJsonObject match_stats = player_obj["match_stats"].toObject();
-
-	int round_num = map_obj["round"].toInt(-1);
-	std::string round_phase = round_obj["phase"].toString().toStdString();
-	if (round_phase.empty()) {
-		round_phase = map_obj["phase"].toString().toStdString();
-	}
+	const int round_num = payload.map_round;
+	const std::string &round_phase = payload.round_phase;
 
 	// Detect round change or freezetime reset
 	if (round_num != current_round_num_ && round_num >= 0) {
@@ -273,8 +232,8 @@ bool CS2GameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 	current_round_phase_ = round_phase;
 
 	// Evaluate player kills in current round
-	int round_kills = state_obj["round_kills"].toInt(0);
-	int round_killhs = state_obj["round_killhs"].toInt(0);
+	const int round_kills = payload.round_kills;
+	const int round_killhs = payload.round_killhs;
 
 	if (round_kills > prev_round_kills_) {
 		int streak = round_kills;
@@ -331,7 +290,7 @@ bool CS2GameEventProvider::process_json_payload(const QJsonObject &root, int64_t
 	}
 
 	// Detect MVP / Round Win
-	int mvps = match_stats["mvps"].toInt(0);
+	const int mvps = payload.mvps;
 	if (round_phase == "over") {
 		if (mvps > prev_mvps_ && prev_mvps_ > 0) {
 			GameEvent ev;

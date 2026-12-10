@@ -1,6 +1,8 @@
 #pragma once
 
 #include "game_event.hpp"
+#include "playtape/logic/cs2_gsi.hpp"
+#include "playtape/logic/http_request.hpp"
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QByteArray>
@@ -34,11 +36,13 @@ public:
 	std::string auth_token() const { return auth_token_; }
 	void set_auth_token(const std::string &tok) { auth_token_ = tok; }
 
-	// Manual JSON parser for unit testing and network payloads
+	// Authenticates a parsed payload and emits the events it implies.
+	bool process_payload(const logic::Cs2GsiPayload &payload, int64_t now_ms = 0);
+	// Same for a QJsonObject (tests).
 	bool process_json_payload(const QJsonObject &root, int64_t now_ms = 0);
 
 	// SC-02: incremental HTTP request assembly (a POST may arrive in several TCP chunks).
-	enum class HttpAssembleResult { Incomplete, Complete, TooLarge, BadRequest };
+	using HttpAssembleResult = logic::HttpAssembleResult;
 	static constexpr int kMaxRequestBytes = 1024 * 1024;
 	static constexpr int kSocketTimeoutMs = 5000;
 	// Consumes one complete request from buffer into body_out when available.
