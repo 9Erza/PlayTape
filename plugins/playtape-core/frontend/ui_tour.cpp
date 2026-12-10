@@ -91,6 +91,9 @@ void finish(const std::shared_ptr<TourState> &state);
 
 void capture_source_dialogs(const std::shared_ptr<TourState> &state)
 {
+	// DEV-05: only the PlayTape-owned dialogs are captured. The stock OBSBasicProperties/OBSBasicFilters
+	// windows (obs_frontend_open_source_*) belong to the hidden OBS window, never got the off-screen
+	// attribute and were never found by the tour; the product does not use them.
 	// Private fixture: the real dialogs and plugin controls, without adding a scene item.
 	auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr);
 	if (!source || !obs_source_configurable(source)) {
@@ -100,68 +103,31 @@ void capture_source_dialogs(const std::shared_ptr<TourState> &state)
 		return;
 	}
 
-	const char *filter_id = "color_filter_v2";
-	if (const char *filter_name = obs_source_get_display_name(filter_id)) {
-		if (auto *filter = obs_source_create_private(filter_id, filter_name, nullptr)) {
-			obs_source_filter_add(source, filter);
-			obs_source_release(filter);
-		}
+	// WIN-04: the PlayTape-owned properties dialog.
+	{
+		SourcePropertiesDialog dialog(source, nullptr);
+		dialog.setAttribute(Qt::WA_DontShowOnScreen);
+		dialog.show();
+		QCoreApplication::processEvents();
+		state->saved += grab_dialog(dialog, state->out_dir, "source_properties_playtape");
+		dialog.close();
 	}
 
-	state->workspace->setProperty("playTapeGrabbingSourceDialogs", true);
-	obs_frontend_open_source_properties(source);
-	obs_frontend_open_source_filters(source);
-	state->workspace->setProperty("playTapeGrabbingSourceDialogs", false);
+	// WIN-05: the PlayTape-owned filters dialog, with one real filter.
+	if (auto *filter = obs_source_create_private("color_filter_v2", "Color Correction", nullptr)) {
+		obs_source_filter_add(source, filter);
+		obs_source_release(filter);
+	}
+	{
+		SourceFiltersDialog dialog(source, nullptr);
+		dialog.setAttribute(Qt::WA_DontShowOnScreen);
+		dialog.show();
+		QCoreApplication::processEvents();
+		state->saved += grab_dialog(dialog, state->out_dir, "source_filters_playtape");
+		dialog.close();
+	}
 	obs_source_release(source);
-
-	// Dialogs own the source now. Let Qt populate the property widgets before drawing them.
-	QTimer::singleShot(180, state->workspace, [state]() {
-		// WIN-04: also capture the PlayTape-owned properties dialog with the
-		// same private fixture source, so the tour shows the normal product path.
-		if (auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr)) {
-			SourcePropertiesDialog dialog(source, nullptr);
-			dialog.setAttribute(Qt::WA_DontShowOnScreen);
-			dialog.show();
-			QCoreApplication::processEvents();
-			state->saved += grab_dialog(dialog, state->out_dir, "source_properties_playtape");
-			dialog.close();
-			obs_source_release(source);
-		}
-
-		// WIN-05: the PlayTape-owned filters dialog, with one real filter.
-		if (auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr)) {
-			if (const char *filter_id = "color_filter_v2") {
-				if (auto *filter = obs_source_create_private(filter_id, "Color Correction", nullptr)) {
-					obs_source_filter_add(source, filter);
-					obs_source_release(filter);
-				}
-			}
-			SourceFiltersDialog dialog(source, nullptr);
-			dialog.setAttribute(Qt::WA_DontShowOnScreen);
-			dialog.show();
-			QCoreApplication::processEvents();
-			state->saved += grab_dialog(dialog, state->out_dir, "source_filters_playtape");
-			dialog.close();
-			obs_source_release(source);
-		}
-
-		const auto capture = [&state](const char *object_name, const char *file_name) {
-			auto *dialog = state->window->findChild<QDialog *>(QString::fromLatin1(object_name),
-									 Qt::FindDirectChildrenOnly);
-			if (!dialog || !dialog->testAttribute(Qt::WA_DontShowOnScreen)) {
-				Logger::warning(std::string("UI tour: could not open the off-screen dialog ") + object_name);
-				return;
-			}
-			if (auto *preview = dialog->findChild<QWidget *>("preview")) {
-				preview->hide(); // The GPU surface cannot be captured by QWidget::grab().
-			}
-			state->saved += grab_dialog(*dialog, state->out_dir, QString::fromLatin1(file_name));
-			dialog->close();
-		};
-		capture("OBSBasicProperties", "source_properties");
-		capture("OBSBasicFilters", "source_filters");
-		finish(state);
-	});
+	finish(state);
 }
 
 void finish(const std::shared_ptr<TourState> &state)

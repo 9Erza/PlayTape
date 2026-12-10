@@ -30,7 +30,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 12 | 🧪 | SC-08 | Smart Clips dla Dota 2 przez GSI (zostaje test w grze, [PR #165](https://github.com/9Erza/PlayTape/pull/165)) | P3 | M | Linux+Windows | T-09 |
 | 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
 | 14 | 🧪 | L-13 | Ostrzeżenie o dysku po zapisie klipu: ścieżka UTF-8 i klik w powiadomienie (zostaje dymek na żywo, [PR #164](https://github.com/9Erza/PlayTape/pull/164)) | P2 | S | Windows | — |
-| 15 | ⬜ | DEV-05 | Tour nie zapisuje okien Właściwości/Filtry z OBS (martwy kod) | P3 | S | Windows | DEV-04 |
+| 15 | ✅ | DEV-05 | Tour nie otwiera okien Właściwości/Filtry z OBS (martwy kod usunięty, [PR #167](https://github.com/9Erza/PlayTape/pull/167)) | P3 | S | Windows | DEV-04 |
 | 16 | ✅ | DEV-06 | `agent-check.ps1` sam znajduje `cmake`, bez niego jest RED; testy logiki T-09 kompilują się na MSVC ([PR #161](https://github.com/9Erza/PlayTape/pull/161)) | P0 | S | Windows | DEV-03 |
 | 17 | ✅ | DEV-07 | Testy logiki na MSVC ze zgodnym preprocesorem (`/Zc:preprocessor`, C4129 jako błąd), [PR #166](https://github.com/9Erza/PlayTape/pull/166) | P2 | S | Windows | DEV-06 |
 

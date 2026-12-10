@@ -1284,7 +1284,10 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
   a ich rodzicem jest ukryte okno OBS; `ApplyPlayTapeSourceDialogStyle` też może nie znaleźć workspace. Log:
   „could not open the off-screen dialog”. Sprawdzić, czy w pełnym `-Tour` te okna nie pojawiają się na pulpicie.
 - Produkt używa `SourcePropertiesDialog`/`SourceFiltersDialog` (już zrzucane): usunąć martwe zrzuty albo je naprawić.
-- **Akceptacja:** [ ] log touru bez ostrzeżeń o oknach źródeł; [ ] żadne okno OBS nie zostaje otwarte.
+- **Akceptacja:** [x] log touru bez ostrzeżeń o oknach źródeł; [x] żadne okno OBS nie zostaje otwarte.
+- **Zrobione:** z `capture_source_dialogs` usunięte `obs_frontend_open_source_properties/filters` i szukanie
+  `OBSBasicProperties`/`OBSBasicFilters`; zostały zrzuty `SourcePropertiesDialog`/`SourceFiltersDialog` na jednym źródle.
+  Martwa flaga `playTapeGrabbingSourceDialogs` usunięta z `style_source_dialog`. Pełny tour ma teraz 50 PNG.
 
 ### DEV-06 · `agent-check.ps1` bez `cmake` w PATH nie może być zielony
 `P0` · `S` · zależności: DEV-03 · tylko Windows
