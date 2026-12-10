@@ -1342,4 +1342,6 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Świeży `cmake --preset windows-x64` z VS 2026 18.13 (MSVC 19.52) kończy się błędem C2220: ostrzeżenie C4244
   w niezmienionym `libobs/obs-properties.c:1252`. Obejście: `-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF`.
 - Naprawić bez edycji `libobs`: np. wyłączyć tylko C4244 dla celu `libobs` albo poczekać na poprawkę upstream.
-- **Akceptacja:** [ ] świeży build z samego presetu przechodzi; [ ] kod PlayTape nadal buduje się bez nowych ostrzeżeń.
+- **Akceptacja:** [x] świeży build z samego presetu przechodzi; [x] kod PlayTape nadal buduje się bez nowych ostrzeżeń.
+- **Zrobione:** `/wd4244` tylko dla `libobs/obs-properties.c`, ustawiane w głównym `CMakeLists.txt`.
+  Usunąć po poprawce w upstream OBS.

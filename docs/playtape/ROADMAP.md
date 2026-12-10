@@ -28,7 +28,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 10 | ⬜ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów | P2 | S | Linux | GIT-01 |
 | 11 | ⬜ | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (funkcja) | P3 | S | Linux+Windows | — |
 | 12 | ⬜ | SC-08 | Smart Clips dla Dota 2 przez GSI (funkcja) | P3 | M | Linux+Windows | T-09 |
-| 13 | ⬜ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
+| 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
 
 🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
 
