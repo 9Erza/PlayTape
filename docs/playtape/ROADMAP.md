@@ -31,6 +31,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
 | 14 | ⬜ | L-13 | Ostrzeżenie o dysku po zapisie klipu: ścieżka UTF-8 i klik w powiadomienie | P2 | S | Windows | — |
 | 15 | ⬜ | DEV-05 | Tour nie zapisuje okien Właściwości/Filtry z OBS (martwy kod) | P3 | S | Windows | DEV-04 |
+| 16 | ✅ | DEV-06 | `agent-check.ps1` sam znajduje `cmake`, bez niego jest RED; testy logiki T-09 kompilują się na MSVC ([PR #161](https://github.com/9Erza/PlayTape/pull/161)) | P0 | S | Windows | DEV-03 |
 
 🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
 

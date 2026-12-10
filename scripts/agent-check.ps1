@@ -38,6 +38,23 @@ foreach ($p in @(Get-Process PlayTape -ErrorAction SilentlyContinue)) {
     else { "NOTE: PlayTape outside build_x64 is running (pid $($p.Id)); left alone" }
 }
 
+# DEV-06: a plain PowerShell (not a VS developer prompt) has no cmake on PATH. Use the one bundled
+# with Visual Studio / Build Tools. Without cmake nothing is rebuilt, so stop instead of testing
+# stale binaries (before DEV-06 the script printed TESTS: OK / LOGIC: OK in that case).
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    $candidates = @()
+    if (Test-Path $vswhere) {
+        $candidates += @(& $vswhere -latest -prerelease -products * -property installationPath) |
+            ForEach-Object { Join-Path $_ "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin" }
+    }
+    $candidates += Join-Path $env:ProgramFiles "CMake\bin"
+    $cmakeDir = $candidates | Where-Object { $_ -and (Test-Path (Join-Path $_ "cmake.exe")) } | Select-Object -First 1
+    if (-not $cmakeDir) { "CMAKE: not found (PATH, Visual Studio, Program Files)"; "RESULT: RED - do not merge"; exit 1 }
+    $env:PATH = "$cmakeDir;$env:PATH"
+    "NOTE: using $cmakeDir\cmake.exe"
+}
+
 # 1. Full build. MSB4018 under --parallel is a known flake: retry serially once.
 cmake --build --preset windows-x64 --parallel $Jobs *> "$logs\build.log"
 if ($LASTEXITCODE -ne 0) { cmake --build --preset windows-x64 *> "$logs\build.log" }
@@ -46,20 +63,25 @@ else { "BUILD: OK" }
 
 # 2. PlayTape tests (headless).
 cmake --build --preset windows-x64 --target test-playtape-core --parallel $Jobs *> "$logs\build-tests.log"
-$env:PATH = "$bin;$env:PATH"
-$env:QT_QPA_PLATFORM = "minimal"
-& (Join-Path $root "build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe") *> "$logs\tests.log"
-$code = $LASTEXITCODE
-Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue   # leaking it makes the app windowless
-if ($code -ne 0) { $fail = $true; "TESTS: FAIL"; Select-String -Path "$logs\tests.log" -Pattern "FAIL" | Select-Object -First 10 | ForEach-Object { $_.Line } }
-else { "TESTS: OK (" + (Select-String -Path "$logs\tests.log" -Pattern "failures" | Select-Object -Last 1).Line + ")" }
+if ($LASTEXITCODE -ne 0) { $fail = $true; "TESTS: FAIL (test build, see $logs\build-tests.log)" }
+else {
+    $env:PATH = "$bin;$env:PATH"
+    $env:QT_QPA_PLATFORM = "minimal"
+    & (Join-Path $root "build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe") *> "$logs\tests.log"
+    $code = $LASTEXITCODE
+    Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue   # leaking it makes the app windowless
+    if ($code -ne 0) { $fail = $true; "TESTS: FAIL"; Select-String -Path "$logs\tests.log" -Pattern "FAIL" | Select-Object -First 10 | ForEach-Object { $_.Line } }
+    else { "TESTS: OK (" + (Select-String -Path "$logs\tests.log" -Pattern "failures" | Select-Object -Last 1).Line + ")" }
+}
 
-# 3. Pure logic library (also runs on Linux CI).
+# 3. Pure logic library (also runs on Linux CI). Every step must succeed, not only ctest.
 $lb = Join-Path $root "scratch\build-logic"
+$logicOk = $true
 cmake -S plugins/playtape-core/logic -B $lb *> "$logs\logic.log"
-cmake --build $lb --config Debug *>> "$logs\logic.log"
-ctest --test-dir $lb -C Debug --output-on-failure *>> "$logs\logic.log"
-if ($LASTEXITCODE -ne 0) { $fail = $true; "LOGIC: FAIL (see $logs\logic.log)" } else { "LOGIC: OK" }
+if ($LASTEXITCODE -ne 0) { $logicOk = $false }
+if ($logicOk) { cmake --build $lb --config Debug *>> "$logs\logic.log"; if ($LASTEXITCODE -ne 0) { $logicOk = $false } }
+if ($logicOk) { ctest --test-dir $lb -C Debug --output-on-failure *>> "$logs\logic.log"; if ($LASTEXITCODE -ne 0) { $logicOk = $false } }
+if (-not $logicOk) { $fail = $true; "LOGIC: FAIL (see $logs\logic.log)" } else { "LOGIC: OK" }
 
 # 4. Locale: every key in EN+PL, no hardcoded Polish (I-01).
 python scripts/check-locale.py --strict *> "$logs\locale.log"

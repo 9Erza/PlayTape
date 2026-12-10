@@ -144,9 +144,10 @@ void test_ffprobe_output()
 	PT_CHECK(!info.duration_seconds && !info.size_bytes);
 	PT_CHECK(info.video && info.video->fps == 0);
 	for (const char *rate : {"30/0", "abc", "1e300/1", "99999999999999999999", "-5"}) {
-		PT_CHECK(parse_ffprobe_output(std::string(R"({"streams":[{"codec_type":"video","r_frame_rate":")") +
-						      rate + "\"}]}",
-					      info));
+		// DEV-06: built outside PT_CHECK; MSVC's preprocessor breaks on this raw string inside a macro argument.
+		const std::string json = std::string("{\"streams\":[{\"codec_type\":\"video\",\"r_frame_rate\":\"") +
+					 rate + "\"}]}";
+		PT_CHECK(parse_ffprobe_output(json, info));
 		PT_CHECK(info.video && info.video->fps == 0);
 	}
 	PT_CHECK(parse_ffprobe_output(R"({"streams":[{"codec_type":"video"}]})", info));
