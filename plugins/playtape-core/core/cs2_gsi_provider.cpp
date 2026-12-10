@@ -1,5 +1,6 @@
 #include "cs2_gsi_provider.hpp"
 #include "core_text.hpp"
+#include "playtape/logic/dota2_gsi.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QHostAddress>
@@ -168,13 +169,38 @@ void CS2GameEventProvider::handle_http_body(QTcpSocket *socket, const QByteArray
 		return;
 	}
 
-	logic::Cs2GsiPayload payload;
-	if (logic::parse_cs2_gsi(std::string_view(body.constData(), static_cast<size_t>(body.size())), payload)) {
-		process_payload(payload);
+	if (dispatch_gsi_body(std::string_view(body.constData(), static_cast<size_t>(body.size())))) {
 		send_http_response(socket, 200, "OK");
 	} else {
 		send_http_response(socket, 400, "Bad Request");
 	}
+}
+
+void CS2GameEventProvider::set_dota2_forwarder(GsiForwarder forwarder)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	dota2_forwarder_ = std::move(forwarder);
+}
+
+bool CS2GameEventProvider::dispatch_gsi_body(std::string_view body)
+{
+	if (logic::gsi_provider_appid(body) == logic::kDota2AppId) {
+		GsiForwarder forward;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			forward = dota2_forwarder_;
+		}
+		if (forward) {
+			forward(body); // a rejected token is not a transport error
+		}
+		return true;
+	}
+	logic::Cs2GsiPayload payload;
+	if (!logic::parse_cs2_gsi(body, payload)) {
+		return false;
+	}
+	process_payload(payload);
+	return true;
 }
 
 void CS2GameEventProvider::send_http_response(QTcpSocket *socket, int status_code, const QString &body)

@@ -1294,6 +1294,13 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - **Akceptacja:** [x] `cmake` z Visual Studio (vswhere) lub `Program Files`, brak → RED; [x] błąd budowania testów
   lub logiki → FAIL; [x] `test_parsers.cpp` kompiluje się na MSVC.
 
+### DEV-07 · Surowe literały w `PT_CHECK` w testach logiki na MSVC
+`P2` · `S` · zależności: DEV-06 · tylko Windows
+- `logic/tests/test_logic.cpp:472-478` (`battle_net_product_id(R"("C:\...)")`): MSVC daje C4129 „nierozpoznana sekwencja ucieczki”,
+  czyli preprocesor czyta surowy literał w argumencie makra jak zwykły. Test przechodzi, ale może sprawdzać inny tekst niż na GCC.
+- Wyciągnąć literały przed `PT_CHECK` (jak w DEV-06) i dodać `/we4129` dla testów logiki, żeby to wracało jako błąd.
+- **Akceptacja:** [ ] build logiki na MSVC bez C4129; [ ] te same asercje przechodzą na MSVC i w CI.
+
 ### L-12 · Pozostałe ścieżki UTF-8 bez `to_path`
 `P1` · `S` · zależności: L-05b
 - `replay_controller.cpp` (`fs::exists`/`fs::file_size` na `last_saved_clip_.path`), `game_catalog.cpp`
@@ -1355,7 +1362,11 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Dota 2 ma Game State Integration w tym samym formacie co CS2. Użyć wspólnego serwera GSI i parsera z T-09,
   osobny plik `gamestate_integration_playtape.cfg` w `game/dota/cfg/gamestate_integration/`.
 - Zdarzenia: zabójstwo, multi-kill, śmierć (opcjonalnie). Reguły w `highlight_rules`.
-- **Akceptacja:** [ ] testy parsera na nagranych JSON; [ ] instalacja/usunięcie cfg jak SC-07; test w grze 👤 NOT TESTED.
+- **Akceptacja:** [x] testy parsera na nagranych JSON; [x] instalacja/usunięcie cfg jak SC-07; test w grze 👤 NOT TESTED.
+- **Zrobione:** `logic/dota2_gsi` (parser + `Dota2EventTracker`: baza przy pierwszym payloadzie meczu, multi-kill w oknie 18 s,
+  śmierć), `core/dota2_gsi_provider` (token, appid 570, cfg w `game/dota/cfg/gamestate_integration/`), serwer CS2 przekazuje
+  appid 570, reguły `dota2_multikill` (wł.), `dota2_single_kill` i `dota2_death` (wył.), przełącznik i przycisk cfg w ustawieniach.
+  JSON-y w testach są złożone ręcznie wg dokumentacji GSI, nie nagrane z gry. Dota 2 wymaga opcji `-gamestateintegration`.
 
 ### R-08 · Ostrzeżenie o miejscu na dysku przed startem bufora (propozycja funkcji)
 `P3` · `S` · zależności: —

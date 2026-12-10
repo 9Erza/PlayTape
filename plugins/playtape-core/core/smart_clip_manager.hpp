@@ -3,6 +3,7 @@
 #include "game_event.hpp"
 #include "cs2_gsi_provider.hpp"
 #include "lol_api_provider.hpp"
+#include "dota2_gsi_provider.hpp"
 #include "highlight_rules.hpp"
 #include "smart_clip_scheduler.hpp"
 #include "game_session.hpp"
@@ -32,6 +33,7 @@ public:
 	// Provider management
 	CS2GameEventProvider *cs2_provider() const { return cs2_provider_.get(); }
 	LoLGameEventProvider *lol_provider() const { return lol_provider_.get(); }
+	Dota2GameEventProvider *dota2_provider() const { return dota2_provider_.get(); }
 
 	// Session handling
 	void handle_game_session_changed(const playtape::GameSessionInfo &session);
@@ -47,6 +49,10 @@ public:
 	bool is_lol_connected() const;
 	// SC-04: true only while a League of Legends match is in an active session.
 	bool has_lol_session() const;
+
+	// SC-08: Dota 2 events come through the shared GSI server (see CS2GameEventProvider).
+	bool is_dota2_running() const;
+	bool is_dota2_connected() const;
 
 	std::string combined_telemetry_status() const;
 
@@ -76,6 +82,7 @@ private:
 
 	std::unique_ptr<CS2GameEventProvider> cs2_provider_;
 	std::unique_ptr<LoLGameEventProvider> lol_provider_;
+	std::unique_ptr<Dota2GameEventProvider> dota2_provider_;
 
 	mutable std::mutex mutex_;
 	std::unordered_map<void *, SmartClipStatusListener> status_listeners_;

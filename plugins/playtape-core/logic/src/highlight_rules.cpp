@@ -161,6 +161,50 @@ void HighlightRulesEngine::load_defaults()
 		r.enabled = false;
 		rules_[r.id] = r;
 	}
+
+	// SC-08: Dota 2 rules (GSI)
+	{
+		HighlightRule r;
+		r.id = "dota2_multikill";
+		r.name = "Dota 2 — Seria zabójstw (Double / Triple / Ultra / Rampage)";
+		r.game_name = "Dota 2";
+		r.event_type = GameEventType::MultiKill;
+		r.min_streak = 2;
+		r.priority = 8;
+		r.pre_roll_sec = 18;
+		r.post_roll_sec = 8;
+		r.cooldown_sec = 20;
+		r.enabled = true;
+		rules_[r.id] = r;
+	}
+	{
+		HighlightRule r;
+		r.id = "dota2_single_kill";
+		r.name = "Dota 2 — Pojedyncze zabójstwo bohatera";
+		r.game_name = "Dota 2";
+		r.event_type = GameEventType::Kill;
+		r.min_streak = 1;
+		r.priority = 4;
+		r.pre_roll_sec = 12;
+		r.post_roll_sec = 6;
+		r.cooldown_sec = 30;
+		r.enabled = false;
+		rules_[r.id] = r;
+	}
+	{
+		HighlightRule r;
+		r.id = "dota2_death";
+		r.name = "Dota 2 — Śmierć bohatera";
+		r.game_name = "Dota 2";
+		r.event_type = GameEventType::Death;
+		r.min_streak = 1;
+		r.priority = 3;
+		r.pre_roll_sec = 12;
+		r.post_roll_sec = 4;
+		r.cooldown_sec = 30;
+		r.enabled = false; // optional: off by default
+		rules_[r.id] = r;
+	}
 }
 
 void HighlightRulesEngine::add_or_update_rule(const HighlightRule &rule)

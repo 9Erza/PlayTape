@@ -302,3 +302,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 - [ ] Folder nagrań z polskimi znakami (np. `D:\Nagrania ąćęłńóśźż`) na dysku z małą ilością miejsca (albo próg ostrzeżenia wyższy niż wolne miejsce): zapisz klip → dymek „PlayTape — Mało miejsca na dysku”.
 - [ ] Klik w dymek otwiera folder nagrań (z folderami per gra: folder tej gry), a nie poprzedni klip.
+
+## SC-08 - Smart Clips dla Dota 2 (2026-12-10)
+
+- [ ] Ustawienia → Smart Clips: włącz Smart Clips i „Dota 2 (Valve GSI)”, kliknij „Instaluj cfg Dota 2 GSI” → plik w `dota 2 beta/game/dota/cfg/gamestate_integration/`.
+- [ ] Steam → Dota 2 → Właściwości → Opcje uruchamiania: `-gamestateintegration`. Uruchom mecz (np. z botami): status „Połączono z Dota 2 GSI”.
+- [ ] Dwa zabójstwa w ciągu ~18 s → Smart Clip „Dota 2: Podwójne zabójstwo” w bibliotece, ze znacznikiem.
+- [ ] PlayTape włączony w trakcie meczu nie zapisuje klipów za wcześniejsze zabójstwa.
+- [ ] Z wyłączonym CS2 i włączoną Dota 2 nadal działa; „Usuń cfg Dota 2 GSI” usuwa tylko ten plik.

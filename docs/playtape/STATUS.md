@@ -4,7 +4,7 @@
 > tu jest **stan dziś** i dziennik bieżącego miesiąca. Starsze wpisy: [`archive/STATUS_2026-11.md`](archive/STATUS_2026-11.md)
 > (szukaj po ID zadania). Co robić dalej: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
 
-**Ostatnia aktualizacja:** 2026-12-10 (L-13: ostrzeżenie o dysku przy polskich znakach)
+**Ostatnia aktualizacja:** 2026-12-10 (SC-08: Smart Clips dla Dota 2)
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`. CI: `playtape-logic.yml`
@@ -22,7 +22,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 - **Edytor i odtwarzacz:** dekodowanie poza wątkiem UI (D3D11VA dla 4K AV1), J/K/L, zoom osi, pasek klatek,
   znaczniki, eksport „Do udostępnienia” 10/50 MB z kontrolą rozmiaru i awaryjnym eksportem programowym.
 - **Wykrywanie gier:** Steam, Epic, GOG, Ubisoft, EA app, Battle.net, Xbox, lista znanych gier, pytanie
-  „czy to gra?”, lista „nigdy nie nagrywaj”. Smart Clips: CS2 (GSI, cfg instalowany tylko jawnie), LoL.
+  „czy to gra?”, lista „nigdy nie nagrywaj”. Smart Clips: CS2 i Dota 2 (GSI, cfg instalowany tylko jawnie), LoL.
 - **Okno:** własne okno PlayTape (OBS ukryty jako silnik), własny pasek tytułu, Studio (sceny, źródła,
   Właściwości/Filtry w stylu PlayTape), kreator pierwszego uruchomienia, zasobnik.
 - **Bez sieci bez zgody:** aktualizacje opt-in, tylko powiadomienie (GitHub Releases). Pełna lokalizacja EN/PL.
@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  SC-08, DEV-05.
+  DEV-05, DEV-07.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,6 +61,11 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · SC-08.** [PR #165](https://github.com/9Erza/PlayTape/pull/165): Smart Clips dla Dota 2 przez GSI. Ten sam lokalny serwer, port i token
+co CS2 (payload z appid 570 trafia do Dota 2), zabójstwo / multi-kill (okno 18 s) / śmierć, reguła multi-kill domyślnie włączona,
+cfg tylko na żądanie z ustawień. Testy logiki i integracyjny (folder `ąćęłńóśźż`), `agent-check.ps1 -TourOffscreen` GREEN.
+Prawdziwa Dota 2 (wymaga `-gamestateintegration`): **NOT TESTED**. Nowa karta DEV-07.
 
 **2026-12-10 · L-13.** [PR #164](https://github.com/9Erza/PlayTape/pull/164): sprawdzenie miejsca po zapisie klipu bierze ścieżkę UTF-8 przez `to_path`
 (wcześniej folder z polskimi znakami po cichu pomijało), a klik w dymek „Mało miejsca na dysku” otwiera folder nagrań zamiast

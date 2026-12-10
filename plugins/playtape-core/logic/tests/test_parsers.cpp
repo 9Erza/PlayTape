@@ -1,6 +1,7 @@
 // T-09: parsers of data from outside the program (HTTP, JSON, ffprobe, GitHub).
 #include "pt_check.hpp"
 #include "playtape/logic/cs2_gsi.hpp"
+#include "playtape/logic/dota2_gsi.hpp"
 #include "playtape/logic/ffprobe_output.hpp"
 #include "playtape/logic/http_request.hpp"
 #include "playtape/logic/json_value.hpp"
@@ -124,6 +125,81 @@ void test_cs2_gsi()
 	std::cout << "[PASS] logic: CS2 GSI payload (T-09)" << std::endl;
 }
 
+void test_dota2_gsi()
+{
+	Dota2GsiPayload p;
+	const std::string full = "{\"provider\":{\"name\":\"Dota 2\",\"appid\":570},\"auth\":{\"token\":\"t\"},"
+				 "\"map\":{\"matchid\":\"7012345678\",\"game_state\":\"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS\","
+				 "\"clock_time\":-45},\"player\":{\"kills\":3,\"deaths\":1,\"kill_streak\":2}}";
+	PT_CHECK(parse_dota2_gsi(full, p));
+	PT_CHECK(p.auth_token == "t" && p.appid == kDota2AppId && p.match_id == "7012345678");
+	PT_CHECK(p.game_state == "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS" && p.clock_time == -45);
+	PT_CHECK(p.kills == 3 && p.deaths == 1 && p.kill_streak == 2);
+	PT_CHECK(gsi_provider_appid(full) == 570);
+	PT_CHECK(gsi_provider_appid("{\"provider\":{\"appid\":730}}") == 730);
+	PT_CHECK(gsi_provider_appid("{}") == 0 && gsi_provider_appid("[1]") == 0 && gsi_provider_appid("") == 0);
+
+	// No player block (menu, spectating) and wrong types behave like missing data.
+	PT_CHECK(parse_dota2_gsi("{\"map\":{\"matchid\":5}}", p));
+	PT_CHECK(p.kills == -1 && p.deaths == -1 && p.match_id.empty());
+	PT_CHECK(parse_dota2_gsi("{\"player\":{\"kills\":\"3\"}}", p));
+	PT_CHECK(p.kills == -1);
+	for (const char *bad : {"", "not json", "[]", "{\"player\":"}) {
+		PT_CHECK(!parse_dota2_gsi(bad, p));
+	}
+	std::cout << "[PASS] logic: Dota 2 GSI payload (SC-08)" << std::endl;
+}
+
+Dota2GsiPayload dota(const std::string &match, int kills, int deaths)
+{
+	Dota2GsiPayload p;
+	p.match_id = match;
+	p.kills = kills;
+	p.deaths = deaths;
+	return p;
+}
+
+void test_dota2_tracker()
+{
+	using Kind = Dota2Highlight::Kind;
+	Dota2EventTracker t;
+	// The first payload is the baseline: kills from before PlayTape started are not clipped.
+	PT_CHECK(t.update(dota("m1", 4, 2), 1000).empty());
+	PT_CHECK(t.update(dota("m1", 4, 2), 2000).empty());
+
+	auto ev = t.update(dota("m1", 5, 2), 10000);
+	PT_CHECK(ev.size() == 1 && ev[0].kind == Kind::Kill && ev[0].multi_kill == 1 && ev[0].subtype == "SingleKill");
+	ev = t.update(dota("m1", 6, 2), 20000); // 10 s later: double kill
+	PT_CHECK(ev.size() == 1 && ev[0].kind == Kind::MultiKill && ev[0].multi_kill == 2 && ev[0].subtype == "DoubleKill");
+	ev = t.update(dota("m1", 8, 2), 30000); // two kills in one throttled payload: ultra kill
+	PT_CHECK(ev.size() == 1 && ev[0].multi_kill == 4 && ev[0].subtype == "UltraKill" && ev[0].kills == 8);
+	ev = t.update(dota("m1", 9, 2), 30000 + Dota2EventTracker::kMultiKillWindowMs);
+	PT_CHECK(ev.size() == 1 && ev[0].multi_kill == 5 && ev[0].subtype == "Rampage");
+	ev = t.update(dota("m1", 10, 2), 30000 + 2 * Dota2EventTracker::kMultiKillWindowMs + 1); // window over
+	PT_CHECK(ev.size() == 1 && ev[0].kind == Kind::Kill && ev[0].multi_kill == 1);
+
+	ev = t.update(dota("m1", 11, 3), 200000); // kill and death in one payload
+	PT_CHECK(ev.size() == 2 && ev[0].kind == Kind::Kill && ev[1].kind == Kind::Death && ev[1].deaths == 3);
+
+	// A missing player block changes nothing.
+	PT_CHECK(t.update(dota("m1", -1, -1), 210000).empty());
+	PT_CHECK(t.update(dota("m1", 11, 3), 211000).empty());
+
+	// New match: new baseline, even with fewer kills.
+	PT_CHECK(t.update(dota("m2", 0, 0), 300000).empty());
+	ev = t.update(dota("m2", 1, 0), 301000);
+	PT_CHECK(ev.size() == 1 && ev[0].multi_kill == 1);
+	// Counters going down without a match id (reconnect, demo): baseline again.
+	PT_CHECK(t.update(dota("", 0, 0), 302000).empty());
+	PT_CHECK(t.update(dota("", 1, 0), 303000).size() == 1);
+
+	PT_CHECK(Dota2EventTracker::multi_kill_subtype(3) == "TripleKill");
+	PT_CHECK(Dota2EventTracker::multi_kill_subtype(9) == "Rampage");
+	t.reset();
+	PT_CHECK(t.update(dota("m3", 2, 0), 0).empty());
+	std::cout << "[PASS] logic: Dota 2 kill / multi-kill / death tracker (SC-08)" << std::endl;
+}
+
 void test_ffprobe_output()
 {
 	ProbeInfo info;
@@ -237,6 +313,8 @@ void run_parser_tests()
 	test_http_request();
 	test_json_value();
 	test_cs2_gsi();
+	test_dota2_gsi();
+	test_dota2_tracker();
 	test_ffprobe_output();
 	test_release_info();
 	test_parsers_mutated_input();

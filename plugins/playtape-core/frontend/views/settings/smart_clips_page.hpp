@@ -28,17 +28,20 @@ private slots:
 	void on_master_toggled(bool checked);
 	void on_cs2_toggled(bool checked);
 	void on_lol_toggled(bool checked);
+	void on_dota2_toggled(bool checked);
 	void on_pre_roll_changed(int value);
 	void on_post_roll_changed(int value);
 	void on_cooldown_changed(int value);
 	void on_max_session_changed(int value);
 	void on_notifications_toggled(bool checked);
 	void on_install_cs2_gsi_clicked();
+	void on_install_dota2_gsi_clicked();
 
 private:
 	QCheckBox *m_master_check = nullptr;
 	QCheckBox *m_cs2_check = nullptr;
 	QCheckBox *m_lol_check = nullptr;
+	QCheckBox *m_dota2_check = nullptr;
 	QSlider *m_pre_slider = nullptr;
 	QSpinBox *m_pre_spin = nullptr;
 	QSlider *m_post_slider = nullptr;
@@ -49,6 +52,7 @@ private:
 	QCheckBox *m_notifications_check = nullptr;
 	QLabel *m_status_lbl = nullptr;
 	QPushButton *m_cs2_install_btn = nullptr;
+	QPushButton *m_dota2_install_btn = nullptr;
 };
 
 } // namespace playtape::frontend

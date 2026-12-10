@@ -81,6 +81,8 @@ target_sources(
     core/highlight_rules.cpp
     core/cs2_gsi_provider.hpp
     core/cs2_gsi_provider.cpp
+    core/dota2_gsi_provider.hpp
+    core/dota2_gsi_provider.cpp
     core/lol_api_provider.hpp
     core/lol_api_provider.cpp
     core/smart_clip_scheduler.hpp

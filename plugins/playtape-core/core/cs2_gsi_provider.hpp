@@ -10,6 +10,8 @@
 #include <QString>
 #include <mutex>
 #include <atomic>
+#include <functional>
+#include <string_view>
 
 namespace playtape::core {
 
@@ -40,6 +42,13 @@ public:
 	bool process_payload(const logic::Cs2GsiPayload &payload, int64_t now_ms = 0);
 	// Same for a QJsonObject (tests).
 	bool process_json_payload(const QJsonObject &root, int64_t now_ms = 0);
+
+	// SC-08: the local server is shared by the Valve GSI games. A body with provider.appid 570
+	// (Dota 2) goes to this forwarder and never into the CS2 state. Main thread.
+	using GsiForwarder = std::function<bool(std::string_view body)>;
+	void set_dota2_forwarder(GsiForwarder forwarder);
+	// Routes one request body; false only for a body that is not valid JSON.
+	bool dispatch_gsi_body(std::string_view body);
 
 	// SC-02: incremental HTTP request assembly (a POST may arrive in several TCP chunks).
 	using HttpAssembleResult = logic::HttpAssembleResult;
@@ -81,6 +90,7 @@ private:
 
 	QTcpServer *server_ = nullptr;
 	GameEventListener listener_;
+	GsiForwarder dota2_forwarder_;
 	mutable std::mutex mutex_;
 
 	// Tracking game state

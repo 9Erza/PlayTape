@@ -24,6 +24,7 @@ add_library(
   include/playtape/logic/clip_naming.hpp
   include/playtape/logic/cs2_gsi.hpp
   include/playtape/logic/disk_space.hpp
+  include/playtape/logic/dota2_gsi.hpp
   include/playtape/logic/encoder_selection.hpp
   include/playtape/logic/export_estimate.hpp
   include/playtape/logic/export_recovery.hpp
@@ -52,6 +53,7 @@ add_library(
   src/aspect_fit.cpp
   src/capture_source_plan.cpp
   src/cs2_gsi.cpp
+  src/dota2_gsi.cpp
   src/encoder_selection.cpp
   src/ffprobe_output.cpp
   src/game_identity.cpp
