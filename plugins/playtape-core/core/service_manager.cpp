@@ -14,6 +14,7 @@
 #include "crash_recovery_manager.hpp"
 #include "update_manager.hpp"
 #include "smart_clip_manager.hpp"
+#include "main_thread.hpp"
 
 #include <cstdio>
 
@@ -120,6 +121,10 @@ bool ServiceManager::initialize()
 
 			if (session.has_active_game()) {
 				core::NotificationManager::instance().session_started(session.identity.game_name);
+				// R-08: queued, so a profile's buffer length is already written to the OBS config.
+				core::post_to_main([pid = session.identity.pid, created = session.identity.creation_time]() {
+					core::NotificationManager::instance().check_session_disk_space(pid, created);
+				});
 				core::DiagnosticsService::instance().info("GameDiscovery", "GameActive",
 									  session.identity.game_name + " (PID " + std::to_string(session.identity.pid) + ")");
 				auto prof = core::GameProfileManager::instance().find_profile_for_game(session.identity);
