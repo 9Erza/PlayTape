@@ -4,7 +4,7 @@
 > tu jest **stan dziś** i dziennik bieżącego miesiąca. Starsze wpisy: [`archive/STATUS_2026-11.md`](archive/STATUS_2026-11.md)
 > (szukaj po ID zadania). Co robić dalej: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
 
-**Ostatnia aktualizacja:** 2026-12-10 (PERF-04: oszczędzanie przy minimalizacji)
+**Ostatnia aktualizacja:** 2026-12-10 (L-13: ostrzeżenie o dysku przy polskich znakach)
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`. CI: `playtape-logic.yml`
@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  L-13, SC-08, DEV-05.
+  SC-08, DEV-05.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,6 +61,10 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · L-13.** [PR #164](https://github.com/9Erza/PlayTape/pull/164): sprawdzenie miejsca po zapisie klipu bierze ścieżkę UTF-8 przez `to_path`
+(wcześniej folder z polskimi znakami po cichu pomijało), a klik w dymek „Mało miejsca na dysku” otwiera folder nagrań zamiast
+celu poprzedniego powiadomienia. Test z folderem `ąćęłńóśźż`, `agent-check.ps1` GREEN. Dymek na żywo: **NOT TESTED**.
 
 **2026-12-10 · PERF-04.** [PR #163](https://github.com/9Erza/PlayTape/pull/163): zminimalizowane okno (bez chowania do zasobnika) zatrzymuje
 timer statusu 1 Hz, mierniki audio i podgląd OBS; po przywróceniu wracają (podgląd tylko, jeśli był włączony). Sterowane
