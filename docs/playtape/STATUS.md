@@ -4,7 +4,7 @@
 > tu jest **stan dziś** i dziennik bieżącego miesiąca. Starsze wpisy: [`archive/STATUS_2026-11.md`](archive/STATUS_2026-11.md)
 > (szukaj po ID zadania). Co robić dalej: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
 
-**Ostatnia aktualizacja:** 2026-12-10 (SC-08: Smart Clips dla Dota 2)
+**Ostatnia aktualizacja:** 2026-12-10 (DEV-07: testy logiki na MSVC)
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`. CI: `playtape-logic.yml`
@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  DEV-05, DEV-07.
+  DEV-05.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,6 +61,10 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · DEV-07.** [PR #166](https://github.com/9Erza/PlayTape/pull/166): ostrzeżenie C4129 w testach logiki pochodziło z `#cond` w `PT_CHECK`
+(stary preprocesor MSVC w osobnym buildzie logiki); asercje liczyły się dobrze. `test-playtape-logic` ma teraz `/Zc:preprocessor`
+i `/we4129`, jak pełny build OBS. Czysty build logiki bez ostrzeżeń, `agent-check.ps1` GREEN.
 
 **2026-12-10 · SC-08.** [PR #165](https://github.com/9Erza/PlayTape/pull/165): Smart Clips dla Dota 2 przez GSI. Ten sam lokalny serwer, port i token
 co CS2 (payload z appid 570 trafia do Dota 2), zabójstwo / multi-kill (okno 18 s) / śmierć, reguła multi-kill domyślnie włączona,
