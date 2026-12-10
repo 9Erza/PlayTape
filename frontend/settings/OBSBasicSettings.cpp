@@ -4918,6 +4918,9 @@ void OBSBasicSettings::FillSimpleRecordingValues()
 		ui->simpleOutRecEncoder->addItem(ENCODER_STR("Hardware.NVENC.AV1"), QString(SIMPLE_ENCODER_NVENC_AV1));
 	}
 #ifdef ENABLE_HEVC
+	if (EncoderAvailable("obs_qsv11_hevc")) {
+		ui->simpleOutRecEncoder->addItem(QT_UTF8(obs_encoder_get_display_name("obs_qsv11_hevc")), QString(SIMPLE_ENCODER_QSV_HEVC));
+	}
 	if (EncoderAvailable("h265_texture_amf")) {
 		ui->simpleOutRecEncoder->addItem(ENCODER_STR("Hardware.AMD.HEVC"), QString(SIMPLE_ENCODER_AMD_HEVC));
 	}

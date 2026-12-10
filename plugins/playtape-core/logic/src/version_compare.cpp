@@ -29,8 +29,20 @@ SemVer parse_semver(const std::string &v)
 	return sv;
 }
 
+bool is_prerelease_version(const std::string &v)
+{
+	size_t i = 0;
+	if (i < v.size() && (v[i] == 'v' || v[i] == 'V')) {
+		++i;
+	}
+	while (i < v.size() && (std::isdigit(static_cast<unsigned char>(v[i])) || v[i] == '.')) {
+		++i;
+	}
+	return i < v.size() && v[i] == '-';
+}
+
 bool is_newer_version(const std::string &candidate_ver, uint32_t candidate_build,
-					     const std::string &current_ver, uint32_t current_build)
+		      const std::string &current_ver, uint32_t current_build)
 {
 	SemVer cand = parse_semver(candidate_ver);
 	SemVer curr = parse_semver(current_ver);

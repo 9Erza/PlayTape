@@ -1,5 +1,7 @@
 #include "core/encoder_manager.hpp"
 #include "core/recording_profile.hpp"
+#include "frontend/first_run_wizard.hpp"
+#include <QComboBox>
 #include "pt_check.hpp"
 #include <iostream>
 #include <filesystem>
@@ -24,7 +26,26 @@ void run_encoder_defaults_tests()
 		PT_CHECK(fresh.find_by_any_id("h264_texture_amf").has_value());
 		PT_CHECK(fresh.find_by_any_id("amd").has_value());
 		PT_CHECK(!fresh.find_by_any_id("").has_value());
+		PT_CHECK(!fresh.find_best_for_codec("x264").has_value());
+		const auto preferred = fresh.highest_quality_hardware_encoder();
+		PT_CHECK(preferred && preferred->is_hardware && preferred->is_av1);
+		PT_CHECK(fresh.find_by_any_id("obs_nvenc_av1_tex").has_value());
+		PT_CHECK(fresh.find_by_any_id("obs_qsv11_v2").has_value());
 		std::cout << "[PASS] E-04 lazy encoder detection and lookup by simple/OBS id" << std::endl;
+	}
+
+	{
+		frontend::FirstRunWizard wizard;
+		auto *codecs = wizard.findChild<QComboBox *>("PlayTapeWizardHardwareEncoder");
+		PT_CHECK(codecs != nullptr);
+		if (codecs) {
+			PT_CHECK(wizard.choices().video_codec == "av1");
+			const int compatibility = codecs->findData(QStringLiteral("h264"));
+			PT_CHECK(compatibility >= 0);
+			codecs->setCurrentIndex(compatibility);
+			PT_CHECK(wizard.choices().video_codec == "h264");
+			PT_CHECK(wizard.recommended_choices().video_codec == "av1");
+		}
 	}
 
 	auto &em = EncoderManager::instance();

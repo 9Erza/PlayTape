@@ -94,6 +94,7 @@ struct RecordingSettings {
 
 	VideoCodec codec = VideoCodec::H264;
 	std::string encoder_id = "x264";
+	std::string advanced_encoder_id;
 	RateControlMode rate_control = RateControlMode::CQP;
 	int quality_cqp = 22;
 	uint32_t target_bitrate_kbps = 12000;

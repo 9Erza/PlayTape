@@ -58,11 +58,8 @@ bool SmartClipManager::initialize()
 	if (cfg.smart_clips_enabled && !test_mode_) {
 		if (cfg.smart_cs2_enabled) {
 			cs2_provider_->start();
-			// Attempt safe auto-install of GSI cfg if CS2 directory exists
-			// SC-01: rewrite the cfg when port/token differ (e.g. old file with an empty token)
-			if (!CS2GameEventProvider::is_gsi_config_current(effective_cs2_gsi_port(), ensure_cs2_gsi_token())) {
-				CS2GameEventProvider::install_gsi_config(effective_cs2_gsi_port(), ensure_cs2_gsi_token());
-			}
+			// REL-12: alpha never writes the CS2 GSI cfg automatically. The
+			// settings page exposes an explicit Install/Remove action instead.
 		}
 		// SC-04: the LoL provider polls the local Live Client API; start it only when a
 		// League of Legends match session is detected (see handle_game_session_changed).
@@ -118,12 +115,9 @@ void SmartClipManager::refresh_configuration()
 				if (cs2_provider_->is_running()) {
 					cs2_provider_->stop();
 				}
-				// SC-07: CS2 Smart Clips off -> our GSI cfg must not keep CS2 sending game state to a
-				// local port nobody listens on. Only PlayTape's own file is removed.
-				if (!test_mode_ && CS2GameEventProvider::is_gsi_config_installed()) {
-					CS2GameEventProvider::uninstall_gsi_config();
-					Logger::info("SC-07: removed the CS2 GSI cfg (CS2 Smart Clips turned off).");
-				}
+				// REL-12: do not delete files from the game folder when Smart
+				// Clips is disabled. An existing GSI cfg is left untouched; the
+				// settings page offers an explicit Remove action.
 			}
 		}
 
@@ -161,10 +155,8 @@ void SmartClipManager::handle_game_session_changed(const playtape::GameSessionIn
 			if (cs2_provider_ && !cs2_provider_->is_running()) {
 				cs2_provider_->start();
 			}
-			// SC-01: rewrite the cfg when port/token differ (e.g. old file with an empty token)
-			if (!CS2GameEventProvider::is_gsi_config_current(effective_cs2_gsi_port(), ensure_cs2_gsi_token())) {
-				CS2GameEventProvider::install_gsi_config(effective_cs2_gsi_port(), ensure_cs2_gsi_token());
-			}
+			// REL-12: no automatic GSI writes on game start; the user must
+			// install the cfg explicitly from Settings -> Smart Clips.
 		} else if (name == "League of Legends" && cfg.smart_lol_enabled) {
 			if (lol_provider_ && !lol_provider_->is_running()) {
 				lol_provider_->start();

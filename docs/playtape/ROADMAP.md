@@ -16,7 +16,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 
 | # | Stan | ID | Zadanie | Prio | Rozm. | Gdzie | Zależy od |
 |---|---|---|---|---|---|---|---|
-| 1 | ⬜ | GIT-01 | Scalić wydanie 0.20.0-alpha.1 (#151) do `main`, zamknąć #142–#150 (bez tagu/Release) | P0 | S | Windows | — |
+| 1 | ✅ | GIT-01 | Scalić wydanie 0.20.0-alpha.1 (#151) do `main`, zamknąć #142–#150 (bez tagu/Release), [PR #151](https://github.com/9Erza/PlayTape/pull/151) | P0 | S | Windows | — |
 | 2 | ⬜ | DEV-03 | `agent-check.ps1`: nie zabija PlayTape właściciela, niski priorytet, `-Jobs`, `-Tour` tylko z `-AllowWindows` | P0 | S | Windows | — |
 | 3 | ⬜ | L-12 | Pozostałe ścieżki UTF-8 bez `to_path` (zapis klipu, Steam VDF, Epic) | P1 | S | Windows | — |
 | 4 | ✅ | T-08 | CI: `-Werror` + ASan/UBSan dla logiki | P1 | S | Linux | — |
@@ -28,6 +28,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 10 | ⬜ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów | P2 | S | Linux | GIT-01 |
 | 11 | ⬜ | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (funkcja) | P3 | S | Linux+Windows | — |
 | 12 | ⬜ | SC-08 | Smart Clips dla Dota 2 przez GSI (funkcja) | P3 | M | Linux+Windows | T-09 |
+| 13 | ⬜ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
 
 Bez zmian czekają na właściciela: M6-T, P-01 (FPS), REL-01 (repo publiczne), REL-02 (podpis), B-01 (DEC-3).
 
@@ -254,10 +255,22 @@ potwierdzenie, klip łatwo wysłać znajomym, interfejs po polsku i angielsku.
 
 ## M10 — Wydanie publiczne
 
+Pierwszy publiczny kandydat to `0.20.0-alpha.1` dla Windows 11 x64, jako
+instalator. [Plan i bramy wydania](INITIAL_RELEASE_PLAN.md) · [Kolejka dla OpenCode](OPENCODE_INITIAL_RELEASE.md)
+
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | ⬜ ❓ | REL-01 | Repo publiczne / dostępność źródeł (GPL) | P1 | — | DEC-5 |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
+| 🧪 | REL-09 | Oddzielona dystrybucja instalatora i pełny numer prerelease ([PR #142](https://github.com/9Erza/PlayTape/pull/142)); staging, instalator i statyczna weryfikacja lokalnie PASS, odbiór w VM otwarty | P0 | M | E-03 |
+| 🧪 | REL-10 | Czysty Windows: instalacja, pierwszy start, aktualizacja i deinstalacja z zachowaniem danych ([PR #143](https://github.com/9Erza/PlayTape/pull/143)); kod i testy PASS, VM otwarte | P0 | M | REL-09 |
+| 🧪 | REL-11 | Pierwsze nagranie, powtórka i eksport z wersji zainstalowanej ([PR #144](https://github.com/9Erza/PlayTape/pull/144)); test syntetyczny PASS, rzeczywiste 10/50 MB otwarte | P0 | M | REL-10 |
+| 🧪 | REL-12 | Instalator bez operacji w katalogach gier; jawne zarządzanie integracją ([PR #145](https://github.com/9Erza/PlayTape/pull/145)); kod i guard PASS, VM otwarte | P0 | M | REL-09 |
+| 🧪 | REL-14 | Próbnik Intel Quick Sync w instalatorze ([PR #148](https://github.com/9Erza/PlayTape/pull/148)). Enkodowanie na GPU Intel do sprawdzenia | P0 | S | REL-09 |
+| 🧪 | REL-15 | Awaryjny eksport programowy ([PR #149](https://github.com/9Erza/PlayTape/pull/149)). Presety 10/50 MB zweryfikowane w teście widżetu, odbiór w produkcyjnej sesji otwarty | P0 | S | REL-11 |
+| 🧪 | REL-16 | Sprzętowe enkodery w pakiecie i kreatorze, Lekka 720p30 ([PR #150](https://github.com/9Erza/PlayTape/pull/150)). Testowane na AMD; NVIDIA i Intel do sprawdzenia | P0 | M | REL-09 |
+| 🧪 | REL-17 | Zintegrowany kandydat pierwszej alfy, README, źródła i scenariusz odbioru | P0 | M | REL-01, REL-09–16 |
+| 🧪 | REL-13 | Informacje o aktualizacjach alpha, materiały i publiczne pobranie ([PR #146](https://github.com/9Erza/PlayTape/pull/146)); komunikat i materiały gotowe, publikacja po decyzjach REL-01/REL-02 | P1 | M | REL-01, REL-02, REL-10..12 |
 | ✅ | REL-03 | GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`) (PR #17; składnia PowerShell OK) | P1 | M | E-03 |
 | 🧪 | REL-04 | Aktualizacje opt-in „tylko powiadomienie” przez GitHub Releases (PR #42 + #43 backend TLS; zapytanie HTTPS sprawdzone: GitHub odpowiada 404, bo repo prywatne) | P0* | M | DEC-6 |
 | ✅ | REL-04b | Usunięty martwy kod instalatora aktualizacji i atrapa weryfikacji podpisów (PR #44) | P1 | S | REL-04 |

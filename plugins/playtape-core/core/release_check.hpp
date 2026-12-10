@@ -15,6 +15,7 @@ class QNetworkAccessManager;
 namespace playtape::core {
 
 constexpr const char *kReleasesApiUrl = "https://api.github.com/repos/9Erza/PlayTape/releases/latest";
+constexpr const char *kReleasesPageUrl = "https://github.com/9Erza/PlayTape/releases";
 
 struct ReleaseInfo {
 	std::string version;      // "0.19.0-m6" (tag without a leading "v")

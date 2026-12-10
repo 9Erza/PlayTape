@@ -8,6 +8,7 @@
 #include "core/release_check.hpp"
 #include "frontend/diagnostic_export_dialog.hpp"
 #include "frontend/tr_text.hpp"
+#include "playtape/logic/version_compare.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -172,10 +173,23 @@ void DiagnosticsSettingsPage::show_release_check_result(int result, const QStrin
 	m_check_updates_btn->setText(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"));
 	m_release_url = url;
 	const bool newer = result == static_cast<int>(core::ReleaseCheckResult::NewerAvailable);
-	m_apply_update_btn->setVisible(newer);
+	const bool prerelease = logic::is_prerelease_version(playtape::version());
+	const bool show_prerelease_hint = !newer && prerelease &&
+					  result == static_cast<int>(core::ReleaseCheckResult::UpToDate);
+	m_apply_update_btn->setVisible(newer || show_prerelease_hint);
+	m_apply_update_btn->setText(tr_text("PlayTape.Update.OpenRelease", "Otwórz stronę wydania"));
 	if (newer) {
 		m_update_status_lbl->setText(tr_text("PlayTape.Update.Newer", "Dostępna nowa wersja: %1 (masz %2).")
 						     .arg(version, playtape::version()));
+	} else if (show_prerelease_hint) {
+		// REL-13: /releases/latest ignores pre-releases, so "up to date" would be a false claim
+		// on an alpha build. Point the tester at the releases page instead.
+		m_release_url = QString::fromUtf8(core::kReleasesPageUrl);
+		m_apply_update_btn->setText(tr_text("PlayTape.Update.OpenReleases", "Otwórz stronę wydań"));
+		m_update_status_lbl->setText(
+			tr_text("PlayTape.Update.PrereleaseHint",
+				"Wersja testowa %1. GitHub pokazuje tylko stabilne wydania - nowszą alfę sprawdź na stronie wydań.")
+				.arg(playtape::version()));
 	} else if (result == static_cast<int>(core::ReleaseCheckResult::UpToDate)) {
 		m_update_status_lbl->setText(tr_text("PlayTape.Update.UpToDate", "Masz najnowszą wersję (%1).")
 						     .arg(playtape::version()));

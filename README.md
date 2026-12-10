@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://erza.studio/playtape/">Explore PlayTape</a> ·
+  <a href="#first-alpha">First alpha</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="docs/playtape/ROADMAP.md">Roadmap</a> ·
   <a href="https://buymeacoffee.com/9erza">Support the project</a>
@@ -18,7 +19,19 @@
   <img src="docs/playtape/brand/capture-mirage.webp" width="960" alt="PlayTape Capture view showing the replay buffer and a recent Counter-Strike 2 clip from Mirage">
 </p>
 
-PlayTape is a standalone Windows app. Save the last few seconds with a global shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish.
+PlayTape is a standalone Windows app for game recording and instant replays. Save the last few seconds with a shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish, with no account required.
+
+## First alpha
+
+**PlayTape `0.20.0-alpha.1`** is in final testing for Windows 11 x64. The release is planned as a single Windows installer for the current user, with a Start menu shortcut. A public download is still pending.
+
+1. Open **Start → PlayTape**. Pick where clips are saved, what audio to include, and how long the replay buffer should be.
+2. Choose a recording preset and hardware codec. **Light** runs at up to **720p / 30 FPS**, **Standard** at up to **1080p / 60 FPS**, and **High** uses the monitor’s native resolution at **60 FPS**.
+3. Start the replay buffer and use the shortcut shown in **Capture**. Open the saved clip in **Clips** to trim and export it.
+
+Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDIA NVENC**, **AMD AMF**, or **Intel Quick Sync**. The wizard recommends **AV1**, then **HEVC**, then **H.264** based on detected support. Hardware H.264 offers the widest playback compatibility.
+
+**Po polsku:** pierwsza alfa jest w odbiorze. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. [Plan wydania (PL)](docs/playtape/INITIAL_RELEASE_PLAN.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
 
 ## From replay to finished clip
 
@@ -27,7 +40,7 @@ PlayTape is a standalone Windows app. Save the last few seconds with a global sh
 | **Capture** | Set the replay length, start the buffer manually or automatically for supported games, and configure game and microphone audio. |
 | **Organize** | Browse your clips by date, filter by game, favorites, or Smart Clips, and preview recordings from their thumbnails. |
 | **Edit and share** | Trim on the timeline, scrub with J/K/L, and export with 10 MB or 50 MB size presets for sharing. |
-| **Set up Studio** | Create scenes with game, window, or display capture, plus camera, image, text, and browser sources. Use NVENC, AMF, or QSV when supported. |
+| **Set up Studio** | Create scenes with game, window, or display capture, plus camera, image, text, and browser sources. |
 
 <table>
   <tr>
@@ -44,7 +57,7 @@ The screenshots show real Counter-Strike 2 footage from Mirage opened in PlayTap
 
 ## Build on Windows
 
-PlayTape 0.19 is in development. The current build and verification status is documented in the repository. [Project status (PL)](docs/playtape/STATUS.md)
+This section is for contributors with repository access. [Project status (PL)](docs/playtape/STATUS.md)
 
 You’ll need Windows 11 x64, Visual Studio 2026 Build Tools with C++, Windows SDK 10.0.26100, CMake 3.28 or later, Python, and Git.
 

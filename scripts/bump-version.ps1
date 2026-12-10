@@ -7,6 +7,7 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
+    [ValidatePattern('^([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$')]
     [string]$Suffix = ""
 )
 
@@ -15,6 +16,7 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
 $parts = $Version.Split('.')
+$packageVersion = if ($Suffix) { "$Version-$Suffix" } else { $Version }
 
 function Update-File([string]$Path, [scriptblock]$Transform) {
     $full = Join-Path $root $Path
@@ -38,13 +40,13 @@ Update-File "plugins/playtape-core/playtape-version.cmake" {
 
 Update-File "installer/playtape_setup.iss" {
     param($t)
-    $t -replace '#define MyAppVersion "[^"]*"', "#define MyAppVersion `"$Version`""
+    $t -replace '#define MyAppVersion "[^"]*"', "#define MyAppVersion `"$packageVersion`""
 }
 
 foreach ($script in @("scripts/package-portable.ps1", "scripts/package-symbols.ps1", "scripts/build-installer.ps1", "scripts/verify-package.ps1")) {
     Update-File $script {
         param($t)
-        $t -replace '\[string\]\$Version = "[^"]*"', "[string]`$Version = `"$Version`""
+        $t -replace '\[string\]\$Version = "[^"]*"', "[string]`$Version = `"$packageVersion`""
     }
 }
 

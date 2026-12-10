@@ -98,6 +98,10 @@ const char *get_simple_output_encoder(const char *encoder)
 		return "obs_qsv11_v2";
 	} else if (strcmp(encoder, SIMPLE_ENCODER_QSV_AV1) == 0) {
 		return "obs_qsv11_av1";
+#ifdef ENABLE_HEVC
+	} else if (strcmp(encoder, SIMPLE_ENCODER_QSV_HEVC) == 0) {
+		return "obs_qsv11_hevc";
+#endif
 	} else if (strcmp(encoder, SIMPLE_ENCODER_AMD) == 0) {
 		return "h264_texture_amf";
 #ifdef ENABLE_HEVC
@@ -290,6 +294,10 @@ void SimpleOutput::Update()
 	} else if (strcmp(encoder, SIMPLE_ENCODER_QSV_AV1) == 0) {
 		presetType = "QSVPreset";
 
+#ifdef ENABLE_HEVC
+	} else if (strcmp(encoder, SIMPLE_ENCODER_QSV_HEVC) == 0) {
+		presetType = "QSVPreset";
+#endif
 	} else if (strcmp(encoder, SIMPLE_ENCODER_AMD) == 0) {
 		presetType = "AMDPreset";
 
@@ -464,12 +472,12 @@ static bool icq_available(obs_encoder_t *encoder)
 	return icq_found;
 }
 
-void SimpleOutput::UpdateRecordingSettings_qsv11(int crf, bool av1)
+void SimpleOutput::UpdateRecordingSettings_qsv11(int crf, bool av1, const char *profile)
 {
 	bool icq = icq_available(videoRecording);
 
 	OBSDataAutoRelease settings = obs_data_create();
-	obs_data_set_string(settings, "profile", "high");
+	obs_data_set_string(settings, "profile", profile);
 
 	if (icq && !av1) {
 		obs_data_set_string(settings, "rate_control", "ICQ");
@@ -548,6 +556,10 @@ void SimpleOutput::UpdateRecordingSettings()
 	} else if (videoEncoder == SIMPLE_ENCODER_QSV_AV1) {
 		UpdateRecordingSettings_qsv11(crf, true);
 
+#ifdef ENABLE_HEVC
+	} else if (videoEncoder == SIMPLE_ENCODER_QSV_HEVC) {
+		UpdateRecordingSettings_qsv11(crf, false, "main");
+#endif
 	} else if (videoEncoder == SIMPLE_ENCODER_AMD) {
 		UpdateRecordingSettings_amd_cqp(crf);
 

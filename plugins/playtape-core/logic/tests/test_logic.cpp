@@ -89,6 +89,13 @@ static void test_version_compare()
 	PT_CHECK(is_newer_version("1.0.0", 0, "0.99.99-m9", 9999));
 	const SemVer sv = parse_semver("0.18.2-m5f");
 	PT_CHECK(sv.major == 0 && sv.minor == 18 && sv.patch == 2);
+	PT_CHECK(is_prerelease_version("0.20.0-alpha.1"));
+	PT_CHECK(is_prerelease_version("0.19.0-m12"));
+	PT_CHECK(is_prerelease_version("v1.0.0-rc.1"));
+	PT_CHECK(!is_prerelease_version("0.19.0"));
+	PT_CHECK(!is_prerelease_version("v1.0.0"));
+	PT_CHECK(!is_prerelease_version("1.0.0+build.5"));
+	PT_CHECK(!is_prerelease_version(""));
 	std::cout << "[PASS] logic: semver comparison" << std::endl;
 }
 
@@ -579,7 +586,9 @@ static void test_quality_preset()
 	auto o = preset_output(QualityPreset::Standard, 2560, 1440);
 	PT_CHECK(o.width == 1920 && o.height == 1080 && o.fps == 60);
 	o = preset_output(QualityPreset::Light, 2560, 1440);
-	PT_CHECK(o.width == 1920 && o.height == 1080 && o.fps == 30);
+	PT_CHECK(o.width == 1280 && o.height == 720 && o.fps == 30);
+	o = preset_output(QualityPreset::Light, 1024, 576);
+	PT_CHECK(o.width == 1024 && o.height == 576 && o.fps == 30);
 	o = preset_output(QualityPreset::High, 2560, 1440);
 	PT_CHECK(o.width == 2560 && o.height == 1440 && o.fps == 60);
 	o = preset_output(QualityPreset::Standard, 3440, 1440); // ultrawide keeps aspect
@@ -685,6 +694,12 @@ static void test_export_recovery()
 	PT_CHECK(export_failure_from_stderr("Unknown encoder 'h264_nvenc'") ==
 		 ExportFailureKind::EncoderUnavailable);
 	PT_CHECK(export_failure_from_stderr("could not open input") == ExportFailureKind::SourceUnreadable);
+	PT_CHECK(export_failure_from_stderr("[h264_nvenc] Cannot load nvcuda.dll") ==
+		 ExportFailureKind::EncoderUnavailable);
+	PT_CHECK(export_failure_from_stderr("Could not open encoder before EOF") ==
+		 ExportFailureKind::EncoderUnavailable);
+	PT_CHECK(export_failure_from_stderr("No space left on device\nCould not open encoder before EOF") ==
+		 ExportFailureKind::DiskFull);
 	PT_CHECK(export_failure_from_stderr("some random error") == ExportFailureKind::None);
 
 	ctx = {};
@@ -701,7 +716,17 @@ static void test_export_recovery()
 	PT_CHECK(encoded > 90ULL * 1024 * 1024 && encoded < 110ULL * 1024 * 1024);
 	const uint64_t copy = export_required_bytes(1000, 10000, 0, 5000, 0, 0, true);
 	PT_CHECK(copy >= 8ULL * 1024 * 1024 + 500 && copy < 8ULL * 1024 * 1024 + 700);
-	std::cout << "[PASS] logic: export failure classification and retry rules (UX-26)" << std::endl;
+
+	uint64_t over_by = 0;
+	PT_CHECK(check_export_size(100, 100, &over_by) == ExportSizeStatus::Ok);
+	PT_CHECK(over_by == 0);
+	PT_CHECK(check_export_size(101, 100, &over_by) == ExportSizeStatus::TooLarge);
+	PT_CHECK(over_by == 1);
+	PT_CHECK(check_export_size(0, 100, &over_by) == ExportSizeStatus::Empty);
+	PT_CHECK(check_export_size(999, 0, &over_by) == ExportSizeStatus::Ok);
+	PT_CHECK(!export_failure_is_retryable(ExportFailureKind::SizeLimitExceeded));
+	std::cout << "[PASS] logic: export failure classification, retry rules and size limits (UX-26/REL-11)"
+		  << std::endl;
 }
 
 int main()
