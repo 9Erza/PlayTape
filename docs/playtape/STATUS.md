@@ -39,7 +39,7 @@ o publicznym dostępie do źródeł (REL-01). Szczegóły i checklista:
 [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
 [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
 
-**2026-12-10 · BUILD-01.** Świeży `cmake --preset windows-x64` buduje się na MSVC 19.52 bez ręcznej
+**2026-12-10 · BUILD-01.** [PR #156](https://github.com/9Erza/PlayTape/pull/156): Świeży `cmake --preset windows-x64` buduje się na MSVC 19.52 bez ręcznej
 flagi: `/wd4244` tylko dla `libobs/obs-properties.c` (ustawiane w głównym `CMakeLists.txt`, `libobs`
 bez zmian). Sprawdzone pełnym buildem w nowym katalogu: 0 błędów i 0 ostrzeżeń. Aplikacja: **NOT RUN**.
 
