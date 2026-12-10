@@ -20,6 +20,11 @@ option(ENABLE_SCRIPTING "Enable scripting support" ON)
 option(ENABLE_HEVC "Enable HEVC encoders" ON)
 
 add_subdirectory(libobs)
+if(MSVC)
+  # BUILD-01 (PlayTape): MSVC 19.52 reports C4244 in the unmodified upstream file, which is fatal with
+  # warnings as errors. Silenced for that one file only; drop this once upstream OBS fixes it.
+  set_source_files_properties(libobs/obs-properties.c TARGET_DIRECTORY libobs PROPERTIES COMPILE_OPTIONS "/wd4244")
+endif()
 if(OS_WINDOWS)
   add_subdirectory(libobs-d3d11)
   add_subdirectory(libobs-winrt)
