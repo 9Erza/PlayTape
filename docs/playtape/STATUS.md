@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan UI 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  UI-02, UX-28, UI-03a. UI-04 czeka na DEC-9.
+  UI-02, UX-28, UI-03a, UI-04.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,6 +61,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · DEC-9.** [PR #169](https://github.com/9Erza/PlayTape/pull/169): decyzja właściciela: Smart Clips zostają widoczne, ale wyszarzone
+jako funkcja eksperymentalna, włączana w ustawieniach po ostrzeżeniu. Karta UI-04 przepisana. Tylko dokumentacja.
 
 **2026-12-10 · Plan UI.** [PR #168](https://github.com/9Erza/PlayTape/pull/168): nowy „Plan UI 2026-12” (15 kart UI-02…UI-15, UX-28, DEC-9)
 z przeglądu zrzutów touru; plan 2026-12 przeniesiony do `archive/ROADMAP_2026-12.md`. Tylko dokumentacja.
