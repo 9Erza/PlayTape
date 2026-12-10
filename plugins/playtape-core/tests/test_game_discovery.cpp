@@ -80,9 +80,10 @@ void run_game_discovery_tests()
 			file.write(text.toUtf8());
 		};
 		write(steam + "/steamapps/libraryfolders.vdf",
-		      QStringLiteral(R"("libraryfolders" { "1" { "path" "%1" } })").arg(library));
+		      QStringLiteral("\"libraryfolders\"\n{\n\"1\"\n{\n\"path\" \"%1\"\n}\n}\n").arg(library));
 		write(library + "/steamapps/appmanifest_42.acf",
-		      QString::fromUtf8(R"("AppState" { "appid" "42" "name" "Źródło" "installdir" "Gra źdźbło" })"));
+		      QString::fromUtf8("\"AppState\"\n{\n\"appid\" \"42\"\n\"name\" \"Źródło\"\n"
+					"\"installdir\" \"Gra źdźbło\"\n}\n"));
 		write(manifests + "/game.item",
 		      QStringLiteral(R"({"DisplayName": "Epic Test", "InstallLocation": "%1", )"
 				     R"("AppName": "epictest", "LaunchExecutable": "epic_l12.exe"})")
