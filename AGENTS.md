@@ -30,16 +30,17 @@ Only when you need them: `AUDIT_2026-12-10.md` (findings `AU2-*`), `AUDIT_2026-1
 
 Unless the owner explicitly allows it in this session:
 
-- never start PlayTape with a visible window, never run `-Tour`, never take desktop screenshots;
+- never start PlayTape with a visible window, never run `-Tour` (use `-TourOffscreen`), never take desktop screenshots;
 - never stop a `PlayTape.exe` that was not started from `build_x64`;
 - build with low priority (`agent-check.ps1` does this).
 
-If you cannot verify a UI change without windows, ship it as a PR marked **UI NOT VERIFIED** and leave it unmerged.
+Check UI changes with `agent-check.ps1 -TourOffscreen` (no windows; the OBS preview and native window geometry
+are `SKIPPED`). If you cannot verify a UI change without windows, ship it as a PR marked **UI NOT VERIFIED** and leave it unmerged.
 Prefer code, features and performance work.
 
 ## Workflow (one task = one branch = one PR)
 
-1. `git pull`, then **`.\scripts\agent-check.ps1`** (no `-Tour` while the owner plays). It builds everything,
+1. `git pull`, then **`.\scripts\agent-check.ps1`** (never `-Tour` while the owner plays). It builds everything,
    runs `test-playtape-core`, the logic ctest and `check-locale.py --strict`, and prints `RESULT: GREEN`.
    Not GREEN before you start → fixing that is your first task.
 2. **Pick a task:** the one the owner named; otherwise the first ⬜ row in ROADMAP "Plan 2026-12" whose
@@ -49,7 +50,8 @@ Prefer code, features and performance work.
    matches the card, adapt and say so in the PR. Bigger than its size estimate → split (`A-01a`, `A-01b`) and ship part one.
 4. Branch `agent/<id>-<slug>` (e.g. `agent/r-01-buffer-length`) unless your harness assigns one.
 5. Change + test (`plugins/playtape-core/tests/`, or `logic/tests/` for pure logic) → `agent-check.ps1` GREEN.
-   With the owner's permission and a UI change: `-Tour -AllowWindows` and look at `scratch\ui-tour\*.png`.
+   UI change: `-TourOffscreen` by default and look at `scratch\ui-tour\*.png`; the full
+   `-Tour -AllowWindows` only with the owner's permission.
 6. In the same PR update the docs (rules below): ROADMAP row, STATUS log entry, `MANUAL_TEST_CHECKLIST.md` row
    for anything that needs a game.
 7. Commit (`feat(playtape): …`, `fix(playtape): …`, `docs(playtape): …`), push, open the PR, **merge it yourself**
@@ -120,7 +122,7 @@ If the local folder was renamed (e.g. `PlayTape-OBS` → `PlayTape`): delete `bu
 
 | Tool | Use |
 |---|---|
-| `scripts\agent-check.ps1 [-Jobs n] [-Tour -AllowWindows]` | Build + all checks at low priority (+ screenshots, opens windows). Logs in `scratch\agent-check\` |
+| `scripts\agent-check.ps1 [-Jobs n] [-TourOffscreen \| -Tour -AllowWindows]` | Build + all checks at low priority (+ screenshots; only `-Tour` opens windows). Logs in `scratch\agent-check\` |
 | `PlayTape.exe --portable --multi --ui-tour <dir>` | Screenshots of every page (1280×720, 1920×1080), wizard, toast, dialogs, then clean exit. The **only** allowed way to "see" the UI |
 | `python scripts/check-locale.py --strict` | EN/PL keys complete, no duplicates, no hardcoded Polish literals (CI runs it) |
 | `python scripts/check-ui-literals.py` | Report of literals passed to UI calls without `tr_text` (36 known: brands, units, formats) |

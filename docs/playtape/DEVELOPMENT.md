@@ -120,8 +120,12 @@ cd build_x64\rundir\RelWithDebInfo\bin\64bit
 .\PlayTape.exe --portable --multi --ui-tour C:\temp\ui-tour
 ```
 
-Pliki: `<szer>x<wys>_<nr>_<widok>.png`. Nie używa myszy ani klawiatury, więc można go uruchamiać, gdy ktoś pracuje
-na komputerze. Uwaga: odtwarzacz wideo w edytorze bywa czarny na zrzucie (powierzchnia sprzętowa).
+Pliki: `<szer>x<wys>_<nr>_<widok>.png`. Nie używa myszy ani klawiatury, ale w tym trybie otwiera okna.
+Gdy właściciel gra, tylko tryb bez okien.
+
+**Bez okien na pulpicie (domyślnie, DEV-04):** `.\scripts\agent-check.ps1 -TourOffscreen` uruchamia tour z
+`QT_QPA_PLATFORM=minimal:enable_fonts` (obs-deps nie ma wtyczki `offscreen`). Geometria okna natywnego i podgląd
+OBS są wtedy `SKIPPED` (`window_geometry.txt`). W każdym trybie tour ma wyłączone wykrywanie gier. Uwaga: odtwarzacz wideo w edytorze bywa czarny na zrzucie (powierzchnia sprzętowa).
 
 ## 4b. Logika bez OBS/Qt i testy
 

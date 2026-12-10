@@ -507,6 +507,13 @@ bool OBSBasic::InitBasicConfigDefaults()
 	cx *= devicePixelRatioF();
 	cy *= devicePixelRatioF();
 
+	/* PlayTape DEV-04: windowless Qt platforms report a dummy screen (240x320); don't save that. */
+	const QString platform = QGuiApplication::platformName();
+	if (platform == "minimal" || platform == "offscreen") {
+		cx = 1920;
+		cy = 1080;
+	}
+
 	bool oldResolutionDefaults = config_get_bool(App()->GetUserConfig(), "General", "Pre19Defaults");
 
 	/* use 1920x1080 for new default base res if main monitor is above

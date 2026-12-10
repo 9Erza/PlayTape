@@ -790,8 +790,12 @@ static void main_crash_handler(const char *format, va_list args, void * /* param
 
 	string finalMessage = string(message_buffer.get(), message_buffer.get() + size);
 
-	int ret = MessageBoxA(NULL, finalMessage.c_str(), "PlayTape has stopped unexpectedly",
-			      MB_YESNO | MB_ICONERROR | MB_TASKMODAL);
+	/* PlayTape DEV-04: a windowless run (UI tour) must not put a native dialog on the desktop. */
+	const char *qpa = getenv("QT_QPA_PLATFORM");
+	const bool windowless = qpa && (strncmp(qpa, "minimal", 7) == 0 || strncmp(qpa, "offscreen", 9) == 0);
+	int ret = windowless ? IDNO
+			     : MessageBoxA(NULL, finalMessage.c_str(), "PlayTape has stopped unexpectedly",
+					   MB_YESNO | MB_ICONERROR | MB_TASKMODAL);
 
 	if (ret == IDYES) {
 		size_t len = strlen(text);

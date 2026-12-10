@@ -16,6 +16,8 @@
 #include "smart_clip_manager.hpp"
 #include "main_thread.hpp"
 
+#include <QCoreApplication>
+
 #include <cstdio>
 
 namespace playtape {
@@ -106,7 +108,11 @@ bool ServiceManager::initialize()
 	core::HotkeyManager::instance().initialize();
 	core::ClipIndexManager::instance().initialize();
 
-	if (Config::instance().data().game_discovery_enabled) {
+	// DEV-04: the UI tour runs while the owner may be playing; it must never attach to their game.
+	const bool ui_tour = QCoreApplication::instance() && QCoreApplication::arguments().contains("--ui-tour");
+	if (ui_tour) {
+		Logger::info("UI tour: game discovery is off.");
+	} else if (Config::instance().data().game_discovery_enabled) {
 		GameDiscoveryService::instance().initialize();
 	}
 

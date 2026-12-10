@@ -22,7 +22,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 4 | ✅ | T-08 | CI: `-Werror` + ASan/UBSan dla logiki | P1 | S | Linux | — |
 | 5 | 🧪 | PERF-03 | Zapis klipu bez `ffprobe`/Kosza na wątku UI (zostaje próba w grze) | P1 | M | Windows | GIT-01 |
 | 6 | ✅ | T-09 | Parsery GSI/ffprobe/Releases w `playtape-logic` + testy brzegowe ([PR #159](https://github.com/9Erza/PlayTape/pull/159)) | P1 | M | Linux | T-08 |
-| 7 | ⬜ | DEV-04 | Tour `offscreen` bez okien na pulpicie | P1 | M | Windows | DEV-03 |
+| 7 | ✅ | DEV-04 | Tour `offscreen` bez okien na pulpicie (`-TourOffscreen`, [PR #160](https://github.com/9Erza/PlayTape/pull/160)) | P1 | M | Windows | DEV-03 |
 | 8 | ⬜ | A-02b | Potok „po zapisie klipu” z workspace do `core/` | P2 | M | Windows | PERF-03 |
 | 9 | ⬜ | PERF-04 | Tryb oszczędny także przy minimalizacji | P2 | S | Windows | — |
 | 10 | ✅ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów ([PR #157](https://github.com/9Erza/PlayTape/pull/157)) | P2 | S | Linux | GIT-01 |
@@ -30,6 +30,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 12 | ⬜ | SC-08 | Smart Clips dla Dota 2 przez GSI (funkcja) | P3 | M | Linux+Windows | T-09 |
 | 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
 | 14 | ⬜ | L-13 | Ostrzeżenie o dysku po zapisie klipu: ścieżka UTF-8 i klik w powiadomienie | P2 | S | Windows | — |
+| 15 | ⬜ | DEV-05 | Tour nie zapisuje okien Właściwości/Filtry z OBS (martwy kod) | P3 | S | Windows | DEV-04 |
 
 🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
 

@@ -31,6 +31,7 @@
 #include <QDir>
 #include <QLayout>
 #include <QFile>
+#include <QGuiApplication>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QMenu>
@@ -314,8 +315,24 @@ void check_window_geometry(const std::shared_ptr<TourState> &state)
 	});
 }
 
+// DEV-04: QT_QPA_PLATFORM=minimal:enable_fonts (or offscreen) creates no native windows.
+bool is_windowless()
+{
+	const QString platform = QGuiApplication::platformName();
+	return platform == QStringLiteral("minimal") || platform == QStringLiteral("offscreen");
+}
+
 void finish_after_maximize(const std::shared_ptr<TourState> &state)
 {
+	if (is_windowless()) {
+		// No HWND and no screen: the native frame checks and the D3D preview cannot run here.
+		QFile report(QDir(state->out_dir).filePath("window_geometry.txt"));
+		if (report.open(QIODevice::WriteOnly | QIODevice::Text)) {
+			report.write("result=SKIPPED\nwindow_geometry=SKIPPED\nobs_preview=SKIPPED\n");
+		}
+		capture_source_dialogs(state);
+		return;
+	}
 	auto *window = state->window.data();
 	window->showNormal();
 	const QRect work_area = window->screen()->availableGeometry();
