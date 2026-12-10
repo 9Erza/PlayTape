@@ -1722,6 +1722,12 @@ void PlayTapeWorkspace::update_replay_status_ui()
 			state = replay.is_auto_replay_enabled() ? ReplayState::Idle : ReplayState::Disabled;
 		}
 	}
+	apply_replay_state_ui(state);
+}
+
+void PlayTapeWorkspace::apply_replay_state_ui(ReplayState state)
+{
+	auto &replay = ServiceManager::instance().replay_controller();
 	uint32_t dur = Config::instance().data().replay_buffer_seconds;
 
 	switch (state) {
@@ -2621,6 +2627,14 @@ void PlayTapeWorkspace::set_preview_dynamic_overlay_visible(bool visible)
 	m_studio_view->set_preview_dynamic_overlay_visible(visible);
 }
 
+void PlayTapeWorkspace::set_fixture_mode(bool on)
+{
+	m_is_fixture_mode = on;
+	if (!on) {
+		refresh_status();
+	}
+}
+
 void PlayTapeWorkspace::set_dynamic_test_pattern_enabled(bool enabled)
 {
 	m_studio_view->set_dynamic_test_pattern_enabled(enabled);
@@ -2685,6 +2699,7 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(
 		m_games_view_page->apply_snapshot(active_game, game_title, game_exe, pid, duration_str, profile_name,
 						  capture_state, capture_details, replay_state);
 	}
+	apply_replay_state_ui(replay_state); // UI-02: header pill and buttons follow the injected state
 
 	if (m_header_hotkey_badge) {
 		m_header_hotkey_badge->setText(hk_str);

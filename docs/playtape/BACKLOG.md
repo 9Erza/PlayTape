@@ -1428,7 +1428,7 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
 - Dodatkowe kroki touru: biblioteka z klipami, zaznaczanie, edytor z klipem, strona główna w stanie „bufor działa” i „gra wykryta”
   (stan wstrzyknięty w test mode, bez prawdziwej gry), toast po zapisie.
 - `scratch\ui-tour\index.html`: galeria wszystkich PNG (oba rozmiary obok siebie), do przeglądu jednym kliknięciem.
-- **Akceptacja:** [ ] nowe zrzuty z danymi; [ ] folder fixture usuwany po tourze; [ ] `-TourOffscreen` GREEN.
+- **Akceptacja:** [x] nowe zrzuty z danymi; [x] folder fixture usuwany po tourze; [x] `-TourOffscreen` GREEN (2026-12-10, 55 PNG).
 
 ### UX-28 · Ustawienia pokazują inny enkoder niż używany
 `P1` · `S` · zależności: — · tylko Windows
@@ -1471,6 +1471,7 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
 - Dolna karta: zamiast zdań chipy „AMD AMF • 1080p60 • 60 s • 120 GB wolne”; klik prowadzi do ustawień.
 - Plakietka stanu w nagłówku powtarza stan z ekranu: chować ją na tej stronie.
 - 1920×1080: siatka wypełnia wysokość (dziś dolna połowa ekranu jest pusta).
+- Widoczne od UI-02: na 1280×720 w stanie „bufor działa” przyciski są ucięte („Zatrzymaj bufor powtór…”, „(F8”) — `1280x720_02_games-buffering.png`.
 - **Akceptacja:** [ ] zrzuty: czeka na grę / bufor działa / gra wykryta / z klipem i bez; [ ] brak timera, gdy okno ukryte.
 
 ### UI-06 · Biblioteka klipów

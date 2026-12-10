@@ -5,6 +5,7 @@
 #include "tr_text.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "../core/logger.hpp"
+#include "../core/ui_tour_fixture.hpp"
 
 #include <obs-frontend-api.h>
 #include <util/bmem.h>
@@ -431,6 +432,9 @@ void ClipLibraryWidget::refresh_library(bool rescan_disk)
 	char *rec_path_c = obs_frontend_get_current_record_output_path();
 	QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
 	if (rec_path_c) bfree(rec_path_c);
+	if (const QString tour_clips = core::UiTourFixture::active_clips_folder(); !tour_clips.isEmpty()) {
+		rec_path = tour_clips; // UI-02: the tour shows only its sample clips
+	}
 
 	if (rescan_disk) {
 		core::ClipIndexManager::instance().scan_directory(rec_path.toStdString());

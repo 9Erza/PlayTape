@@ -125,7 +125,14 @@ Gdy właściciel gra, tylko tryb bez okien.
 
 **Bez okien na pulpicie (domyślnie, DEV-04):** `.\scripts\agent-check.ps1 -TourOffscreen` uruchamia tour z
 `QT_QPA_PLATFORM=minimal:enable_fonts` (obs-deps nie ma wtyczki `offscreen`). Geometria okna natywnego i podgląd
-OBS są wtedy `SKIPPED` (`window_geometry.txt`). W każdym trybie tour ma wyłączone wykrywanie gier. Uwaga: odtwarzacz wideo w edytorze bywa czarny na zrzucie (powierzchnia sprzętowa).
+OBS są wtedy `SKIPPED` (`window_geometry.txt`). W każdym trybie tour ma wyłączone wykrywanie gier.
+
+**Przykładowe dane (UI-02):** tour tworzy `%TEMP%\PlayTape-ui-tour-<pid>` (plik-znacznik `.playtape-ui-tour`) z własnym
+indeksem klipów, miniaturami i 10 klipami z ffmpeg (`testsrc2`, 2 gry + inne nagrania, jeden ulubiony, jeden Smart Clip).
+Biblioteka skanuje wtedy tylko ten folder; prawdziwy folder nagrań i indeks portable nie są czytane ani zapisywane.
+Folder znika przy zamknięciu usług; pozostałości po przerwanym tourze (starsze niż 1 h) usuwa następny tour.
+Stan „bufor działa” i „gra wykryta” na stronie głównej jest wstrzykiwany (`apply_ui_state_snapshot`), bez gry i bez
+uruchamiania wyjścia OBS. Na końcu powstaje `index.html`: galeria wszystkich PNG, oba rozmiary obok siebie. Uwaga: odtwarzacz wideo w edytorze bywa czarny na zrzucie (powierzchnia sprzętowa).
 
 ## 4b. Logika bez OBS/Qt i testy
 

@@ -60,6 +60,8 @@ target_sources(
     core/clip_metadata.cpp
     core/clip_index_manager.hpp
     core/clip_index_manager.cpp
+    core/ui_tour_fixture.hpp
+    core/ui_tour_fixture.cpp
     core/notification_manager.hpp
     core/notification_manager.cpp
     core/clip_save_pipeline.hpp

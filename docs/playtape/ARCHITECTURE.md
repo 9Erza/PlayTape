@@ -60,7 +60,8 @@ Zasady:
 | `frontend/source_properties_dialog.*`, `source_filters_dialog.*` | Właściwości i filtry źródeł OBS w oknie PlayTape |
 | `frontend/first_run_wizard.*`, `tray_manager.*`, `overlay_toast.*`, `startup_recovery_window.*`, pozostałe `*_dialog.*` | Kreator, zasobnik, toast nad grą, dialogi |
 | `frontend/workspace_theme.*`, `frontend/theme/` | Paleta i QSS (`playtape.qss`, `source_dialog.qss`) |
-| `frontend/ui_tour.*` | `--ui-tour <dir>`: zrzuty wszystkich widoków i dialogów bez myszy/klawiatury |
+| `frontend/ui_tour.*` | `--ui-tour <dir>`: zrzuty wszystkich widoków i dialogów bez myszy/klawiatury, galeria `index.html` |
+| `core/ui_tour_fixture.*`, `logic/…/ui_tour_fixture.hpp` | UI-02: przykładowe klipy touru (ffmpeg `testsrc2`) i indeks w `%TEMP%\PlayTape-ui-tour-<pid>`, usuwane przy zamknięciu |
 | `frontend/obs_frontend_gateway.*`, `foundation_dock.*` | Zdarzenia OBS frontend API, panel diagnostyczny |
 | `frontend/composition_doctor.*` | Narzędzie dev, tylko z `PLAYTAPE_DEV_TOOLS` |
 | `logic/include/playtape/logic/`, `logic/src/` | Czysta logika: VDF/ACF/Epic, semver, ciąg okna, matematyka nagrywania, aspect-fit, sesja gry, reguły highlightów, plan źródeł, kanały audio, wybór enkodera, presety jakości, eksport/udostępnianie, nazwy klipów, krótkie klipy, limit biblioteki, zaznaczenie, znaczniki, oś czasu, pasek klatek, siatka, grupy dat, własne gry, podsumowanie sesji, parsery JSON/HTTP (CS2 GSI, ffprobe, GitHub Releases), szacunek miejsca na dysku |

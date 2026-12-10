@@ -26,13 +26,17 @@
 #include "playtape/logic/share_export.hpp"
 #include "playtape/logic/short_clip.hpp"
 #include "playtape/logic/studio_source.hpp"
+#include "playtape/logic/ui_tour_fixture.hpp"
 #include "playtape/logic/user_games.hpp"
 #include "playtape/logic/vdf_parser.hpp"
 #include "playtape/logic/version_compare.hpp"
 #include "playtape/logic/window_string.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <iterator>
+#include <set>
+#include <string>
 
 using namespace playtape;
 using namespace playtape::logic;
@@ -732,6 +736,54 @@ static void test_export_recovery()
 		  << std::endl;
 }
 
+static void test_ui_tour_fixture()
+{
+	// UI-02: the tour library needs 8-12 clips, 2-3 games, one favorite and one Smart Clip.
+	const auto clips = tour_sample_clips();
+	PT_CHECK(clips.size() >= 8 && clips.size() <= 12);
+	std::set<std::string> games;
+	int favorites = 0, smart = 0, today = 0, yesterday = 0;
+	for (const auto &c : clips) {
+		games.insert(c.game_name);
+		favorites += c.favorite ? 1 : 0;
+		smart += c.smart ? 1 : 0;
+		today += c.age_sec < 6 * 3600 ? 1 : 0;
+		yesterday += c.age_sec >= 24 * 3600 && c.age_sec < 48 * 3600 ? 1 : 0;
+		PT_CHECK(c.duration_sec > 0 && c.duration_sec <= 120);
+		PT_CHECK(c.game_name.empty() == c.game_exe.empty());
+	}
+	PT_CHECK(games.size() >= 2 && games.size() <= 4);
+	PT_CHECK(games.count("") == 1); // "Other recordings"
+	PT_CHECK(favorites == 1);
+	PT_CHECK(smart == 1);
+	PT_CHECK(today >= 2 && yesterday >= 2);
+
+	const auto args = tour_sample_ffmpeg_args(clips[0], "C:/t/out.mp4");
+	PT_CHECK(args.back() == "C:/t/out.mp4");
+	PT_CHECK(std::find(args.begin(), args.end(), "testsrc2=size=1280x720:rate=30:duration=45") != args.end());
+	PT_CHECK(std::find(args.begin(), args.end(), "-y") != args.end());
+
+	PT_CHECK(tour_sample_file_stem(clips[0], 2026, 12, 3, 9, 5, 7) == "Counter-Strike 2 2026-12-03 09-05-07");
+	PT_CHECK(tour_sample_file_stem(clips[5], 2026, 1, 1, 0, 0, 0) == "Replay 2026-01-01 00-00-00");
+
+	PT_CHECK(html_escape("a<b>&\"'") == "a&lt;b&gt;&amp;&quot;&#39;");
+	const std::string html = tour_gallery_html({"1920x1080_02_clips.png", "1280x720_02_clips.png",
+						    "1280x720_01_games.png", "toast.png", "dialog_<x>.png",
+						    "window_geometry.txt", "99999999x1_01_bad.png"});
+	// Steps in order, sizes side by side with the smaller first, others after, text files ignored.
+	const auto games_pos = html.find("<h2>01_games</h2>");
+	const auto clips_pos = html.find("<h2>02_clips</h2>");
+	PT_CHECK(games_pos != std::string::npos && clips_pos != std::string::npos && games_pos < clips_pos);
+	PT_CHECK(html.find("1280x720_02_clips.png", clips_pos) < html.find("1920x1080_02_clips.png", clips_pos));
+	PT_CHECK(html.find("toast.png") > clips_pos);
+	PT_CHECK(html.find("dialog_&lt;x&gt;.png") != std::string::npos);
+	PT_CHECK(html.find("dialog_<x>") == std::string::npos);
+	PT_CHECK(html.find("window_geometry") == std::string::npos);
+	PT_CHECK(html.find("99999999x1_01_bad.png") != std::string::npos); // listed as "other", no crash
+	PT_CHECK(tour_gallery_html({}).find("<body>") != std::string::npos);
+	std::cout << "[PASS] logic: UI tour sample clips and gallery (UI-02)" << std::endl;
+}
+
 static void test_disk_space_estimate()
 {
 	PT_CHECK(codec_from_encoder_id("amd_av1") == VideoCodec::AV1);
@@ -774,6 +826,7 @@ int main()
 	test_studio_source();
 	test_export_recovery();
 	test_library_selection();
+	test_ui_tour_fixture();
 	run_parser_tests();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;

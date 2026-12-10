@@ -14,6 +14,7 @@
 #include "crash_recovery_manager.hpp"
 #include "update_manager.hpp"
 #include "smart_clip_manager.hpp"
+#include "ui_tour_fixture.hpp"
 #include "main_thread.hpp"
 
 #include <QCoreApplication>
@@ -106,10 +107,16 @@ bool ServiceManager::initialize()
 	core::CaptureStateManager::instance().initialize();
 	core::AudioManager::instance().initialize();
 	core::HotkeyManager::instance().initialize();
-	core::ClipIndexManager::instance().initialize();
-
 	// DEV-04: the UI tour runs while the owner may be playing; it must never attach to their game.
 	const bool ui_tour = QCoreApplication::instance() && QCoreApplication::arguments().contains("--ui-tour");
+	// UI-02: the tour keeps its clip index, thumbnails and sample clips in its own temp folder.
+	const QString tour_root = core::UiTourFixture::folder_for_this_process();
+	if (ui_tour && core::UiTourFixture::activate(tour_root)) {
+		core::ClipIndexManager::instance().initialize(tour_root.toStdString());
+	} else {
+		core::ClipIndexManager::instance().initialize();
+	}
+
 	if (ui_tour) {
 		Logger::info("UI tour: game discovery is off.");
 	} else if (Config::instance().data().game_discovery_enabled) {
@@ -188,6 +195,7 @@ void ServiceManager::shutdown()
 	core::SmartClipManager::instance().shutdown();
 	core::HotkeyManager::instance().shutdown();
 	core::ClipIndexManager::instance().shutdown();
+	core::UiTourFixture::deactivate_and_remove(); // UI-02: after the index was saved into it
 	ReplayController::instance().shutdown();
 	core::AudioManager::instance().shutdown();
 	core::CaptureStateManager::instance().shutdown();
