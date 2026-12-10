@@ -2700,9 +2700,6 @@ void PlayTapeWorkspace::style_source_dialog(QDialog *dialog)
 {
 	dialog->setWindowIcon(qApp->windowIcon());
 	dialog->setStyleSheet(get_source_dialog_stylesheet());
-	if (property("playTapeGrabbingSourceDialogs").toBool()) {
-		dialog->setAttribute(Qt::WA_DontShowOnScreen);
-	}
 }
 
 void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)

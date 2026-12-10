@@ -4,7 +4,7 @@
 > tu jest **stan dziś** i dziennik bieżącego miesiąca. Starsze wpisy: [`archive/STATUS_2026-11.md`](archive/STATUS_2026-11.md)
 > (szukaj po ID zadania). Co robić dalej: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
 
-**Ostatnia aktualizacja:** 2026-12-10 (DEV-07: testy logiki na MSVC)
+**Ostatnia aktualizacja:** 2026-12-10 (DEV-05: tour bez okien OBS)
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`. CI: `playtape-logic.yml`
@@ -35,7 +35,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 | `test-playtape-core` | **PASS, 0 porażek** 2026-12-10 (T-09, MSVC RelWithDebInfo) |
 | `playtape-logic` + ctest | PASS na Windows (MSVC, od DEV-06 naprawdę przebudowane) i w CI na Linuksie (g++, clang++, ASan/UBSan) |
 | `check-locale.py --strict` | PASS (lokalnie i w CI) |
-| Zrzuty UI (`--ui-tour`, 52 PNG) | Bez okien (`-TourOffscreen`): PASS 2026-12-10, 50 PNG (DEV-04). Pełny z oknami: ostatnio PASS 2026-11-29 |
+| Zrzuty UI (`--ui-tour`, 50 PNG od DEV-05) | Bez okien (`-TourOffscreen`): PASS 2026-12-10, 50 PNG. Pełny z oknami: ostatnio PASS 2026-11-29 (52 PNG przed DEV-05) |
 | Idle (`measure-idle.ps1`) | 2026-11-28: okno po 1431 ms, 265 MB prywatnej pamięci, 0,55 % CPU |
 | Nagrywanie i zapis w prawdziwej grze po zmianach M6–2026-12 | **NOT TESTED** (`MANUAL_TEST_CHECKLIST.md`) |
 | Wpływ na FPS (P-01), anti-cheat (C-06), DPI/Snap, podpis kodu | **NOT TESTED** |
@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  DEV-05.
+  brak (plan 2026-12 bez wolnych zadań dla agenta; patrz „Otwarte z wcześniejszych etapów”).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,6 +61,10 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · DEV-05.** [PR #167](https://github.com/9Erza/PlayTape/pull/167): tour nie otwiera już okien Właściwości/Filtry z OBS (ich rodzicem było
+ukryte okno OBS, nie dostawały atrybutu „poza ekranem”, a zrzut i tak się nie udawał). Zostały zrzuty okien PlayTape.
+`agent-check.ps1 -TourOffscreen` GREEN, 50 PNG, bez ostrzeżeń o oknach źródeł. Pełny `-Tour`: **NOT TESTED**.
 
 **2026-12-10 · DEV-07.** [PR #166](https://github.com/9Erza/PlayTape/pull/166): ostrzeżenie C4129 w testach logiki pochodziło z `#cond` w `PT_CHECK`
 (stary preprocesor MSVC w osobnym buildzie logiki); asercje liczyły się dobrze. `test-playtape-logic` ma teraz `/Zc:preprocessor`
