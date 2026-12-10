@@ -1322,7 +1322,9 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Dziennik `STATUS.md` starszy niż bieżący miesiąc → `archive/STATUS_2026-11.md`; w `STATUS.md` zostaje stan i ostatnie wpisy.
 - `ROADMAP.md`: usunąć zrobioną listę „Next up”, poprawić numerację „Po przebudowie”; zakończone etapy zwinąć do odnośnika.
 - `ARCHITECTURE.md`: aktualna mapa katalogów `plugins/playtape-core` (audyt A-5).
-- **Akceptacja:** [ ] `STATUS.md` < 250 linii; [ ] `ROADMAP.md` bez zrobionej listy; [ ] linki działają.
+- **Akceptacja:** [x] `STATUS.md` < 250 linii; [x] `ROADMAP.md` bez zrobionej listy; [x] linki działają.
+- **Zrobione:** archiwa `archive/STATUS_2026-11.md` i `archive/ROADMAP_2026-11.md`, nowa mapa w `ARCHITECTURE.md`,
+  zasady krótkich dokumentów w `AGENTS.md` → „Keeping the docs short”.
 
 ### SC-08 · Smart Clips dla Dota 2 (propozycja funkcji)
 `P3` · `M` · zależności: T-09
