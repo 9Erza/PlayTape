@@ -2,6 +2,7 @@
 #include "path_utils.hpp"
 #include "clip_export_service.hpp"
 #include "logger.hpp"
+#include "main_thread.hpp"
 #include "config.hpp"
 #include "playtape/logic/clip_naming.hpp"
 
@@ -25,6 +26,7 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <shellapi.h>
+#include <objbase.h>
 #pragma comment(lib, "Shell32.lib")
 #endif
 
@@ -94,9 +96,13 @@ void ClipIndexManager::shutdown()
 		std::lock_guard<std::mutex> lock(mutex_);
 		if (!initialized_) return;
 	}
+	if (cleanup_thread_.joinable()) {
+		cleanup_thread_.join(); // PERF-03
+	}
 	save_index(); // takes the lock itself (L-02b)
 	std::lock_guard<std::mutex> lock(mutex_);
 	probe_queue_.clear();
+	probe_callbacks_.clear();
 	clips_by_id_.clear();
 	id_by_path_.clear();
 	initialized_ = false;
@@ -591,12 +597,22 @@ void ClipIndexManager::start_next_probes()
 			probed_paths_.insert(path);
 		}
 		if (ffprobe_bin.isEmpty()) {
-			ffprobe_bin = ClipExportService::find_ffprobe_executable();
+			ffprobe_bin = ffprobe_override_.isEmpty() ? ClipExportService::find_ffprobe_executable()
+								   : ffprobe_override_;
 		}
 		if (ffprobe_bin.isEmpty() || !QCoreApplication::instance()) {
-			std::lock_guard<std::mutex> lock(mutex_);
-			probes_running_.clear();
-			probe_queue_.clear();
+			std::vector<std::string> waiting;
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				probes_running_.clear();
+				probe_queue_.clear();
+				for (const auto &[waiting_path, callbacks] : probe_callbacks_) {
+					waiting.push_back(waiting_path);
+				}
+			}
+			for (const auto &waiting_path : waiting) {
+				run_probe_callbacks(waiting_path);
+			}
 			return;
 		}
 
@@ -645,8 +661,56 @@ void ClipIndexManager::on_probe_finished(const std::string &file_path, const QBy
 	if (!thumb_id.empty()) {
 		request_thumbnail(thumb_id, true);
 	}
+	run_probe_callbacks(file_path);
 	schedule_batched_notify();
 	start_next_probes();
+}
+
+void ClipIndexManager::queue_probe(const std::string &file_path)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	if (probes_running_.count(file_path)) {
+		return;
+	}
+	const auto queued = std::find(probe_queue_.begin(), probe_queue_.end(), file_path);
+	if (queued != probe_queue_.end()) {
+		probe_queue_.erase(queued);
+	}
+	probe_queue_.push_front(file_path); // a fresh save goes before a library scan
+}
+
+void ClipIndexManager::when_probed(const std::string &file_path, std::function<void(const ClipMetadata &)> callback)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const bool pending = probes_running_.count(file_path) ||
+				     std::find(probe_queue_.begin(), probe_queue_.end(), file_path) != probe_queue_.end();
+		probe_callbacks_[file_path].push_back(std::move(callback));
+		if (pending && !test_mode_) {
+			return;
+		}
+	}
+	run_probe_callbacks(file_path);
+}
+
+void ClipIndexManager::run_probe_callbacks(const std::string &file_path)
+{
+	std::vector<std::function<void(const ClipMetadata &)>> callbacks;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		auto it = probe_callbacks_.find(file_path);
+		if (it == probe_callbacks_.end()) {
+			return;
+		}
+		callbacks = std::move(it->second);
+		probe_callbacks_.erase(it);
+	}
+	for (const auto &callback : callbacks) {
+		// Re-read each time: an earlier callback may have changed the clip.
+		if (const auto clip = get_clip_by_path(file_path)) {
+			callback(*clip);
+		}
+	}
 }
 
 void ClipIndexManager::schedule_batched_notify()
@@ -686,7 +750,7 @@ ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path,
 	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
 
-	ClipMetadata meta = probe_file_technical_info(file_path);
+	ClipMetadata meta = basic_file_info(file_path);
 	meta.id = generate_clip_id(file_path, now_sec);
 	meta.file_path = file_path;
 	meta.file_name = fi.fileName().toStdString();
@@ -705,7 +769,9 @@ ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path,
 	}
 
 	add_or_update_clip(meta);
-	request_thumbnail(meta.id, true);
+	queue_probe(file_path);
+	request_thumbnail(meta.id, true); // waits for the probe (duration)
+	start_next_probes();
 	return meta;
 }
 
@@ -722,7 +788,7 @@ ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
 	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
 
-	ClipMetadata meta = probe_file_technical_info(file_path);
+	ClipMetadata meta = basic_file_info(file_path);
 	meta.id = generate_clip_id(file_path, now_sec);
 	meta.file_path = file_path;
 	meta.file_name = fi.fileName().toStdString();
@@ -749,7 +815,9 @@ ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
 	meta.highlight_marker_sec = highlight_marker_sec;
 
 	add_or_update_clip(meta);
-	request_thumbnail(meta.id, true);
+	queue_probe(file_path);
+	request_thumbnail(meta.id, true); // waits for the probe (duration)
+	start_next_probes();
 	return meta;
 }
 
@@ -761,7 +829,7 @@ ClipMetadata ClipIndexManager::register_exported_clip(const std::string &file_pa
 	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
 
-	ClipMetadata meta = probe_file_technical_info(file_path);
+	ClipMetadata meta = basic_file_info(file_path);
 	meta.id = generate_clip_id(file_path, now_sec);
 	meta.file_path = file_path;
 	meta.file_name = fi.fileName().toStdString();
@@ -774,7 +842,9 @@ ClipMetadata ClipIndexManager::register_exported_clip(const std::string &file_pa
 	meta.game_id = meta.game_name.empty() ? std::string("other") : meta.game_name;
 
 	add_or_update_clip(meta);
-	request_thumbnail(meta.id, true);
+	queue_probe(file_path);
+	request_thumbnail(meta.id, true); // waits for the probe (duration)
+	start_next_probes();
 	return meta;
 }
 
@@ -900,31 +970,6 @@ ClipMetadata ClipIndexManager::basic_file_info(const std::string &file_path)
 	meta.display_title = fi.completeBaseName().toStdString();
 	meta.file_size_bytes = static_cast<uint64_t>(fi.size());
 	meta.created_at = fi.lastModified().toSecsSinceEpoch();
-	return meta;
-}
-
-ClipMetadata ClipIndexManager::probe_file_technical_info(const std::string &file_path)
-{
-	ClipMetadata meta = basic_file_info(file_path);
-	QFileInfo fi(QString::fromStdString(file_path));
-
-	QString ffprobe_bin = ClipExportService::find_ffprobe_executable();
-	if (ffprobe_bin.isEmpty() || !QFile::exists(ffprobe_bin) || !fi.exists()) {
-		return meta;
-	}
-
-	QProcess proc;
-	QStringList args;
-	args << "-v" << "quiet" << "-print_format" << "json" << "-show_format" << "-show_streams"
-	     << QString::fromStdString(file_path);
-
-	proc.start(ffprobe_bin, args);
-	if (!proc.waitForFinished(3000)) {
-		proc.kill();
-		return meta;
-	}
-
-	apply_probe_json(meta, proc.readAllStandardOutput());
 	return meta;
 }
 
@@ -1073,6 +1118,54 @@ int ClipIndexManager::enforce_size_limit(uint64_t limit_bytes, const std::string
 		}
 	}
 	return moved;
+}
+
+void ClipIndexManager::enforce_size_limit_async(uint64_t limit_bytes, const std::string &protected_id,
+						 std::function<void(int)> done)
+{
+	if (cleanup_running_.load()) {
+		return; // the next save plans again
+	}
+	std::vector<ClipMetadata> chosen;
+	for (const auto &id : plan_size_limit(limit_bytes, protected_id).ids) {
+		if (const auto clip = get_clip_by_id(id)) {
+			chosen.push_back(*clip);
+		}
+	}
+	if (chosen.empty() || test_mode_) {
+		if (done) done(0); // test mode: nothing is moved
+		return;
+	}
+	if (cleanup_thread_.joinable()) {
+		cleanup_thread_.join(); // already finished
+	}
+	cleanup_running_ = true;
+	cleanup_thread_ = std::thread([this, chosen = std::move(chosen), done = std::move(done)]() {
+#if defined(_WIN32)
+		const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+#endif
+		std::vector<std::string> moved;
+		for (const auto &clip : chosen) {
+			if (!recycle_bin_accepts(clip.file_path, clip.file_size_bytes) ||
+			    !move_to_recycle_bin(clip.file_path)) {
+				Logger::warning("UX-07b: not moving " + clip.file_path +
+						" (Recycle Bin unavailable or too small; PlayTape never deletes permanently).");
+				continue;
+			}
+			Logger::info("UX-07b: library over the limit, moved to the Recycle Bin: " + clip.file_path);
+			moved.push_back(clip.id);
+		}
+#if defined(_WIN32)
+		if (SUCCEEDED(com)) CoUninitialize();
+#endif
+		post_to_main([this, moved = std::move(moved), done]() {
+			for (const auto &id : moved) {
+				remove_from_index(id);
+			}
+			if (done) done(static_cast<int>(moved.size()));
+		});
+		cleanup_running_ = false;
+	});
 }
 
 bool ClipIndexManager::load_index()

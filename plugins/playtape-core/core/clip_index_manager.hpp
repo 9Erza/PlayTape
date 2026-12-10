@@ -12,6 +12,10 @@
 #include <mutex>
 #include <optional>
 #include <functional>
+#include <atomic>
+#include <thread>
+
+#include <QString>
 
 class QByteArray;
 
@@ -112,12 +116,18 @@ public:
 	                                    const std::string &source_clip_id,
 	                                    const std::string &game_name);
 
+	// PERF-03: register_* return at once (size/date only) and probe in the background. The callback
+	// gets the clip once its probe ended (also when it failed), on the thread that registered it;
+	// it runs inline when no probe is pending. Unknown paths are ignored.
+	void when_probed(const std::string &file_path, std::function<void(const ClipMetadata &)> callback);
+	// PERF-03: ffprobe replacement for tests ("" = bundled).
+	void set_ffprobe_path_for_test(const QString &path) { ffprobe_override_ = path; }
+
 	// Thumbnail generation
 	void request_thumbnail(const std::string &clip_id, bool priority = false);
 	std::string get_thumbnail_cache_dir() const;
 
 	// Technical file probing
-	static ClipMetadata probe_file_technical_info(const std::string &file_path);
 	// L-01: size/date only, no ffprobe (used by scan_directory; ffprobe runs later in the background).
 	static ClipMetadata basic_file_info(const std::string &file_path);
 	// L-01: fills duration/resolution/codec/fps/audio tracks from `ffprobe -print_format json` output.
@@ -133,6 +143,10 @@ public:
 	// to the Recycle Bin and returns how many were moved.
 	logic::CleanupPlan plan_size_limit(uint64_t limit_bytes, const std::string &protected_id = {}) const;
 	int enforce_size_limit(uint64_t limit_bytes, const std::string &protected_id = {});
+	// PERF-03: the same, with the Recycle Bin calls on a worker thread. done(moved) runs on the
+	// main thread. Does nothing while an earlier cleanup is still running.
+	void enforce_size_limit_async(uint64_t limit_bytes, const std::string &protected_id,
+				      std::function<void(int)> done);
 
 	// Persistence
 	bool load_index();
@@ -153,6 +167,8 @@ private:
 	void start_next_probes();
 	void on_probe_finished(const std::string &file_path, const QByteArray &json);
 	void schedule_batched_notify();
+	void queue_probe(const std::string &file_path);
+	void run_probe_callbacks(const std::string &file_path);
 	void notify_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
 	std::string generate_clip_id(const std::string &file_path, int64_t timestamp) const;
 
@@ -177,6 +193,10 @@ private:
 	std::unordered_set<std::string> probed_paths_;     // probed this session (also failures)
 	std::unordered_set<std::string> thumbs_after_probe_; // clip ids whose thumbnail waits for the duration
 	bool batch_notify_scheduled_ = false;
+	std::unordered_map<std::string, std::vector<std::function<void(const ClipMetadata &)>>> probe_callbacks_;
+	QString ffprobe_override_;
+	std::thread cleanup_thread_;
+	std::atomic<bool> cleanup_running_{false};
 
 	std::mutex listeners_mutex_;
 	std::unordered_map<void *, ClipIndexChangeListener> change_listeners_;

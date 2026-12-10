@@ -3,7 +3,7 @@
 > Aktualizuj ten plik po każdym zakończonym zadaniu. To pierwszy dokument, który
 > czyta nowy agent lub człowiek wracający do projektu.
 
-**Ostatnia aktualizacja:** 2026-12-10 (GIT-01: alpha `0.20.0-alpha.1` scalona do `main`)
+**Ostatnia aktualizacja:** 2026-12-10 (PERF-03: zapis klipu bez blokowania interfejsu)
 **Wersja:** `0.20.0-alpha.1` (kandydat; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`, CI: `playtape-logic.yml` (Linux, logika + `check-locale --strict`)
@@ -38,6 +38,11 @@ SHA-256 `656936c0...`. Lokalnie PASS: pełny build, `test-playtape-core`, `--stu
 o publicznym dostępie do źródeł (REL-01). Szczegóły i checklista:
 [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md),
 [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md).
+
+**2026-12-10 · PERF-03.** Klip po zapisie trafia do biblioteki od razu, a `ffprobe` działa w tle
+(jeden także dla Smart Clips). Znacznik, krótki klip i metadane uzupełniają się po analizie, a limit
+biblioteki przenosi pliki do Kosza na osobnym wątku. Test z fałszywym `ffprobe` (2 s): rejestracja
+25 ms. Windows: build i testy PASS. Zapis w grze: **NOT TESTED**.
 
 **2026-12-10 · DEV-03 / L-12.** [PR #153](https://github.com/9Erza/PlayTape/pull/153): `agent-check.ps1`
 działa w niskim priorytecie, zatrzymuje tylko PlayTape z `build_x64`, a `-Tour` wymaga `-AllowWindows`.

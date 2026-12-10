@@ -55,6 +55,7 @@
 #include "views/project_links_footer.hpp"
 #include "views/studio_view.hpp"
 #include "views/studio_scene_dialog.hpp"
+#include <QPointer>
 #include <QCryptographicHash>
 #include <QThread>
 #include <QPainter>
@@ -3024,32 +3025,27 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 				   QString::fromStdWString(session.identity.exe_path));
 
 		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
+		// PERF-03: registration returns at once; whatever needs the duration waits for the background probe.
 		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
-		// UX-07b: keep the library under the optional size limit (oldest non-favorites -> Recycle Bin).
-		QString cleanup_note;
-		if (const int limit_gb = Config::instance().data().library_limit_gb; limit_gb > 0) {
-			const int moved = core::ClipIndexManager::instance().enforce_size_limit(
-				logic::gigabytes_to_bytes(limit_gb), registered_meta.id);
-			if (moved > 0) {
-				cleanup_note = " " + tr_text("PlayTape.Ws.LibraryCleaned",
-							     "Limit biblioteki: %1 najstarszych klipów przeniesiono do Kosza.")
-							     .arg(moved);
-			}
-		}
 		// UX-13: the newest "mark the moment" inside this clip becomes its timeline marker.
 		const double mark_before_end = ServiceManager::instance().replay_controller().mark_seconds_before_end_of_last_save(
-			registered_meta.duration_seconds > 0.0 ? registered_meta.duration_seconds
-								: Config::instance().data().replay_buffer_seconds);
-		if (const double mark = logic::marker_offset_in_clip(mark_before_end, registered_meta.duration_seconds);
-		    mark >= 0.0 && registered_meta.highlight_marker_sec < 0.0) {
-			registered_meta.highlight_marker_sec = mark;
-			core::ClipIndexManager::instance().add_or_update_clip(registered_meta);
-		}
+			Config::instance().data().replay_buffer_seconds);
 		// UX-07a: the "short clip" hotkey keeps only the last N seconds of this save.
-		if (const int keep = ServiceManager::instance().replay_controller().take_pending_short_seconds(); keep > 0) {
-			trim_saved_clip_to_last_seconds(QString::fromStdString(clip.path), registered_meta.duration_seconds, keep,
-							 session.identity, mark_before_end);
-		}
+		const int keep = ServiceManager::instance().replay_controller().take_pending_short_seconds();
+		core::ClipIndexManager::instance().when_probed(
+			clip.path, [mark_before_end, keep, identity = session.identity](const core::ClipMetadata &probed) {
+				const double mark = logic::marker_offset_in_clip(mark_before_end, probed.duration_seconds);
+				if (mark >= 0.0 && probed.highlight_marker_sec < 0.0) {
+					core::ClipMetadata marked = probed;
+					marked.highlight_marker_sec = mark;
+					core::ClipIndexManager::instance().add_or_update_clip(marked);
+				}
+				if (keep > 0) {
+					trim_saved_clip_to_last_seconds(QString::fromStdString(probed.file_path),
+									 probed.duration_seconds, keep, identity,
+									 mark_before_end);
+				}
+			});
 
 		QFileInfo fi(QString::fromStdString(clip.path));
 		QString filename = fi.fileName();
@@ -3067,13 +3063,33 @@ void PlayTapeWorkspace::handle_replay_saved_feedback()
 			: QString(tr_text("PlayTape.Ws.ReplaySaved", "Powtórka zapisana pomyślnie (%1)!")).arg(filename);
 
 		show_notification(
-			notif_text + cleanup_note,
+			notif_text,
 			false,
 			"Edytuj klip",
 			[this, path = QString::fromStdString(clip.path)]() {
 				open_clip_editor(path);
 			}
 		);
+
+		// UX-07b: keep the library under the optional size limit (oldest non-favorites -> Recycle Bin).
+		// PERF-03: the Recycle Bin work runs off the UI thread; the toast is extended when it ends.
+		if (const int limit_gb = Config::instance().data().library_limit_gb; limit_gb > 0) {
+			core::ClipIndexManager::instance().enforce_size_limit_async(
+				logic::gigabytes_to_bytes(limit_gb), registered_meta.id,
+				[self = QPointer<PlayTapeWorkspace>(this), notif_text,
+				 path = QString::fromStdString(clip.path)](int moved) {
+					if (!self || moved <= 0) {
+						return;
+					}
+					const QString note = tr_text("PlayTape.Ws.LibraryCleaned",
+								     "Limit biblioteki: %1 najstarszych klipów przeniesiono do Kosza.")
+								     .arg(moved);
+					self->show_notification(notif_text + " " + note, false, "Edytuj klip",
+								[self, path]() {
+									if (self) self->open_clip_editor(path);
+								});
+				});
+		}
 
 		// M3-E: System tray notification & disk space check
 		core::NotificationManager::instance().notify_replay_saved(

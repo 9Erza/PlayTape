@@ -243,16 +243,8 @@ void SmartClipScheduler::on_replay_buffer_saved(const std::string &saved_file_pa
 	int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
 		std::chrono::system_clock::now().time_since_epoch()).count();
 
-	ClipMetadata probe = ClipIndexManager::probe_file_technical_info(saved_file_path);
-	double duration = probe.duration_seconds > 0.0 ? probe.duration_seconds : 60.0;
-
-	// The highlight event occurred (now_ms - task.event_time_ms) ms ago.
-	double elapsed_sec = static_cast<double>(now_ms - task.event_time_ms) / 1000.0;
-	double marker_sec = duration - elapsed_sec;
-	if (marker_sec < 0.0) marker_sec = 0.0;
-	if (marker_sec > duration) marker_sec = duration;
-
-	task.calculated_marker_sec = marker_sec;
+	// The highlight event occurred this long before the save; the clip duration is probed later (PERF-03).
+	const double elapsed_sec = static_cast<double>(now_ms - task.event_time_ms) / 1000.0;
 
 	GameIdentity identity;
 	identity.game_name = task.primary_event.game_name;
@@ -264,12 +256,19 @@ void SmartClipScheduler::on_replay_buffer_saved(const std::string &saved_file_pa
 		task.combined_description,
 		task.primary_event.provider_name,
 		task.rule.id,
-		task.event_time_ms,
-		marker_sec
+		task.event_time_ms
 	);
+	ClipIndexManager::instance().when_probed(saved_file_path, [elapsed_sec](const ClipMetadata &probed) {
+		const double duration = probed.duration_seconds > 0.0 ? probed.duration_seconds : 60.0;
+		ClipMetadata marked = probed;
+		marked.highlight_marker_sec = std::clamp(duration - elapsed_sec, 0.0, duration);
+		ClipIndexManager::instance().add_or_update_clip(marked);
+		Logger::info("SmartClipScheduler: Smart Clip marker at " + std::to_string(marked.highlight_marker_sec) +
+		             "s: " + probed.file_path);
+	});
 
 	Logger::info("SmartClipScheduler: Registered Smart Clip: " + saved_file_path +
-	             " [event: " + task.combined_description + ", marker: " + std::to_string(marker_sec) + "s]");
+	             " [event: " + task.combined_description + "]");
 
 	NotificationManager::instance().notify_smart_clip_saved(task.combined_description, saved_file_path);
 
