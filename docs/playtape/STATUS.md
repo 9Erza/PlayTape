@@ -62,7 +62,7 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
-**2026-12-10 · DEV-04.** `agent-check.ps1 -TourOffscreen`: tour bez okien (Qt `minimal:enable_fonts`), bez wykrywania gier
+**2026-12-10 · DEV-04.** [PR #160](https://github.com/9Erza/PlayTape/pull/160): `agent-check.ps1 -TourOffscreen`: tour bez okien (Qt `minimal:enable_fonts`), bez wykrywania gier
 i bez natywnego okna błędu. GREEN, 50 PNG, 0 widocznych okien (EnumWindows). Podgląd OBS i geometria: `SKIPPED`;
 pełny `-Tour` po zmianie **NOT TESTED**. Nowa karta DEV-05.
 
