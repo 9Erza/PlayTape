@@ -301,7 +301,7 @@ bool EncoderManager::write_profile_ini(const std::string &profile_dir,
 				      const EncoderProfileOptions &options,
 				      bool overwrite)
 {
-	fs::path dir_path(profile_dir);
+	const fs::path dir_path = to_path(profile_dir); // L-12
 	if (!fs::exists(dir_path)) {
 		std::error_code ec;
 		if (!fs::create_directories(dir_path, ec)) {

@@ -310,7 +310,7 @@ bool GameCatalog::refresh_steam_games()
 			auto kvs = parse_vdf_key_values(content);
 			for (const auto &[key, val] : kvs) {
 				if (key == "path" && !val.empty()) {
-					fs::path lib_path(val);
+					fs::path lib_path = to_path(val); // L-12: VDF values are UTF-8
 					if (fs::exists(lib_path)) {
 						bool already = false;
 						for (const auto &p : library_paths) {
@@ -370,7 +370,7 @@ bool GameCatalog::refresh_steam_games()
 			static const std::set<std::string> non_game_app_ids = {"228980", "250820", "431960"};
 			if (!app_id.empty() && !name.empty() && !install_dir.empty() &&
 			    non_game_app_ids.find(app_id) == non_game_app_ids.end()) {
-				fs::path full_install_path = apps_dir / "common" / install_dir;
+				fs::path full_install_path = apps_dir / "common" / to_path(install_dir); // L-12
 				CatalogGameEntry game;
 				game.name = name;
 				game.install_dir = normalize_path(full_install_path.wstring());
@@ -573,7 +573,7 @@ bool GameCatalog::refresh_epic_games()
 		if (!display_name.empty() && !install_loc.empty()) {
 			CatalogGameEntry game;
 			game.name = display_name;
-			fs::path loc_path(install_loc);
+			fs::path loc_path = to_path(install_loc); // L-12: manifest JSON is UTF-8
 			game.install_dir = normalize_path(loc_path.wstring());
 			game.exe_name = to_lower_utf8(launch_exe);
 			game.source = GameSource::EpicGames;

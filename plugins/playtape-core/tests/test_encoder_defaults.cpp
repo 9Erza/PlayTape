@@ -1,5 +1,6 @@
 #include "core/encoder_manager.hpp"
 #include "core/recording_profile.hpp"
+#include "core/path_utils.hpp"
 #include "pt_check.hpp"
 #include <iostream>
 #include <filesystem>
@@ -59,7 +60,9 @@ void run_encoder_defaults_tests()
 		  << " (simple_id: " << best->simple_name << ")" << std::endl;
 
 	// Test 4: Profile generation to temporary directory
-	fs::path temp_dir = fs::temp_directory_path() / "playtape_test_profile_m1d";
+	// L-12: a non-ASCII folder passed as UTF-8, the way PlayTape stores paths.
+	fs::path temp_dir = fs::temp_directory_path() / fs::path(u8"playtape_test_profile_m1d_ąćęłńóśźż");
+	const std::string temp_dir_utf8 = playtape::core::to_utf8(temp_dir);
 	std::error_code ec;
 	fs::remove_all(temp_dir, ec);
 
@@ -75,7 +78,7 @@ void run_encoder_defaults_tests()
 	test_opts.replay_buffer_seconds = 60;
 	test_opts.output_path = "C:\\test\\output";
 
-	bool created = EncoderManager::write_profile_ini(temp_dir.string(), "PlayTape-Test", test_opts, false);
+	bool created = EncoderManager::write_profile_ini(temp_dir_utf8, "PlayTape-Test", test_opts, false);
 	PT_CHECK(created);
 	PT_CHECK(fs::exists(temp_dir / "basic.ini"));
 
@@ -92,7 +95,7 @@ void run_encoder_defaults_tests()
 	std::cout << "[PASS] Generated profile basic.ini validated successfully" << std::endl;
 
 	// Test 5: Overwrite safeguard (must return false when overwrite=false)
-	bool overwrite_fail = EncoderManager::write_profile_ini(temp_dir.string(), "PlayTape-Test", test_opts, false);
+	bool overwrite_fail = EncoderManager::write_profile_ini(temp_dir_utf8, "PlayTape-Test", test_opts, false);
 	PT_CHECK(!overwrite_fail);
 	std::cout << "[PASS] Overwrite protection works as expected" << std::endl;
 
