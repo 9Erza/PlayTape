@@ -27,9 +27,12 @@ public:
 	void refresh_displays();
 	// R-09: select the values OBS currently uses (resolution, FPS, rate control, buffer length).
 	void load_from_obs();
-	// UX-02: used by the first-run wizard.
-	void set_output_folder(const QString &dir);
-	void apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds);
+	// UX-02/REL-10: create and validate the output folder without touching settings.
+	static bool prepare_output_folder(const QString &dir, QString *error_message = nullptr);
+	// REL-10: transactional output folder update. The previous folder/profile
+	// stays active when creation, writing or the profile save fails.
+	bool set_output_folder(const QString &dir, QString *error_message = nullptr);
+	bool apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds, const QString &codec);
 
 signals:
 	void notification_requested(const QString &text);

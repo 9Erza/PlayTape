@@ -32,6 +32,7 @@ struct ClipExportOptions {
 	int audio_bitrate_kbps = 192;
 	int max_height = 0;          // L-06: >0 downscales (keeping aspect) when re-encoding
 	bool cap_bitrate = false;    // L-06: hard cap (-maxrate/-bufsize) so size-limited presets fit
+	uint64_t max_output_bytes = 0; // REL-11: 0 = no limit; checked on the finished temp file
 	QString custom_video_encoder; // optional override
 };
 
@@ -86,6 +87,7 @@ private:
 	void cleanup_temp_file();
 
 	bool m_exporting = false;
+	bool m_using_hardware_encoder = false;
 	ClipExportOptions m_current_options;
 	ClipExportOptions m_last_options;
 	logic::ExportFailureKind m_last_failure_kind = logic::ExportFailureKind::None;

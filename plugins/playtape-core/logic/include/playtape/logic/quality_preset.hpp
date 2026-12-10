@@ -14,7 +14,7 @@ struct PresetOutput {
 	uint32_t fps = 60;
 };
 
-// Light: at most 1080p, 30 FPS. Standard: at most 1080p, 60 FPS. High: native resolution, 60 FPS.
+// Light: at most 720p, 30 FPS. Standard: at most 1080p, 60 FPS. High: native resolution, 60 FPS.
 // Downscaling keeps the display aspect ratio and even dimensions (encoders need them).
 inline PresetOutput preset_output(QualityPreset preset, uint32_t display_w, uint32_t display_h)
 {
@@ -25,9 +25,10 @@ inline PresetOutput preset_output(QualityPreset preset, uint32_t display_w, uint
 	}
 	out.width = display_w;
 	out.height = display_h;
-	if (preset != QualityPreset::High && display_h > 1080) {
-		out.height = 1080;
-		out.width = static_cast<uint32_t>((static_cast<uint64_t>(display_w) * 1080 + display_h / 2) / display_h);
+	const uint32_t height_limit = preset == QualityPreset::Light ? 720 : 1080;
+	if (preset != QualityPreset::High && display_h > height_limit) {
+		out.height = height_limit;
+		out.width = static_cast<uint32_t>((static_cast<uint64_t>(display_w) * height_limit + display_h / 2) / display_h);
 	}
 	out.width &= ~1u;
 	out.height &= ~1u;

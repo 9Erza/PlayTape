@@ -18,6 +18,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFrame>
 #include <QGridLayout>
@@ -27,6 +28,7 @@
 #include <QPushButton>
 #include <QPointer>
 #include <QScrollArea>
+#include <QUuid>
 #include <algorithm>
 #include <QSlider>
 #include <QSpinBox>
@@ -182,7 +184,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 
 	m_codec_combo = new QComboBox(recording_card);
 	m_codec_combo->setMaximumWidth(480);
-	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecH264", "H.264 / AVC (Zalecany, maksymalna kompatybilność)"), "h264");
+	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecH264", "H.264 / AVC (największa zgodność)"), "h264");
 	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecAV1", "AV1 (Najlepsza jakość / rozmiar, nowszy sprzęt)"), "av1");
 	m_codec_combo->addItem(tr_text("PlayTape.Rec.CodecHEVC", "HEVC / H.265 (Wysoka wydajność sprzętowa)"), "hevc");
 	{
@@ -366,6 +368,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	}
 
 	m_output_folder_label = new QLabel(current_path, folder_card);
+	m_output_folder_label->setObjectName("PlayTapeRecordingFolder");
 	m_output_folder_label->setStyleSheet(
 		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #cbd5e1;");
 	path_row->addWidget(m_output_folder_label, 1);
@@ -787,12 +790,8 @@ void RecordingSettingsPage::update_summary()
 	// Update Encoder badge
 	auto best_enc = EncoderManager::instance().find_best_for_codec(codec_str);
 	if (m_hardware_encoder_label) {
-		QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name)
-					    : tr_text("PlayTape.Encoder.Unknown", "nieznany");
-		if (best_enc && logic::codec_of_encoder_id(best_enc->simple_name) != codec_str) {
-			enc_disp += " — " + tr_text("PlayTape.Encoder.CodecUnavailable",
-						     "wybrany kodek nie jest dostępny sprzętowo");
-		}
+		const QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name)
+			: tr_text("PlayTape.Encoder.CodecUnavailable", "wybrany kodek nie jest dostępny sprzętowo");
 		m_hardware_encoder_label->setText(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + enc_disp);
 	}
 
@@ -956,14 +955,23 @@ void RecordingSettingsPage::apply_draft(bool from_wizard)
 		settings.replay_duration_sec, settings.target_bitrate_kbps, settings.rate_control,
 		settings.output_width, settings.output_height, settings.fps, settings.codec);
 	const auto encoder = EncoderManager::instance().find_best_for_codec(draft.codec.toStdString());
-	settings.encoder_id = encoder ? encoder->simple_name : "x264";
 	const Draft &saved = m_applied;
+	const bool changes_encoder = from_wizard || (!m_advanced_obs_profile &&
+		(draft.codec != saved.codec || draft.rate_control != saved.rate_control));
+	if (changes_encoder && !encoder) {
+		fail(tr_text("PlayTape.Encoder.CodecUnavailable", "wybrany kodek nie jest dostępny sprzętowo"));
+		return;
+	}
+	if (encoder) {
+		settings.encoder_id = encoder->simple_name;
+		settings.advanced_encoder_id = encoder->obs_encoder_id;
+	}
 	const core::RecordingProfileChanges changes{
 		.base_dimensions = from_wizard || draft.display != saved.display,
 		.output_dimensions = from_wizard || resolution != saved.output_resolution(),
 		.fps = from_wizard || settings.fps != saved.output_fps(),
 		.scale = from_wizard || draft.scale_filter != saved.scale_filter,
-		.encoder = from_wizard || draft.codec != saved.codec,
+		.encoder = changes_encoder,
 		.rate_control = from_wizard || draft.rate_control != saved.rate_control,
 		.bitrate = from_wizard || draft.bitrate != saved.bitrate,
 	};
@@ -1091,34 +1099,122 @@ void RecordingSettingsPage::on_browse_folder_clicked()
 {
 	QString dir =
 		QFileDialog::getExistingDirectory(this, tr_text("PlayTape.Settings.FolderGroup", "Katalog Nagrań"));
-	set_output_folder(dir);
-}
-
-void RecordingSettingsPage::set_output_folder(const QString &dir)
-{
-	if (!dir.isEmpty()) {
-		m_output_folder_label->setText(dir);
-		QDir().mkpath(dir);
-
-		config_t *profile_cfg = obs_frontend_get_profile_config();
-		if (profile_cfg) {
-			config_set_string(profile_cfg, "SimpleOutput", "FilePath", dir.toUtf8().constData());
-			config_set_string(profile_cfg, "AdvOut", "RecFilePath", dir.toUtf8().constData());
-			config_save_safe(profile_cfg, "tmp", "bak");
-		}
-
-		Config::instance().update([&](ConfigData &d) { d.recordings_path = dir.toStdString(); });
-
-		bool is_test = dir.contains("test-output", Qt::CaseInsensitive) ||
-			       dir.contains("RelWithDebInfo", Qt::CaseInsensitive);
-		if (m_folder_warning_badge) {
-			m_folder_warning_badge->setVisible(is_test);
-		}
+	if (dir.isEmpty()) {
+		return;
+	}
+	QString error;
+	if (!set_output_folder(dir, &error) && !error.isEmpty()) {
+		QMessageBox::warning(this, tr_text("PlayTape.Settings.FolderErrorTitle", "Katalog nagrań"), error);
 	}
 }
 
-void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds)
+bool RecordingSettingsPage::prepare_output_folder(const QString &dir, QString *error_message)
 {
+	const auto fail = [error_message](const QString &message) {
+		if (error_message) {
+			*error_message = message;
+		}
+		return false;
+	};
+
+	const QString path = dir.trimmed();
+	if (path.isEmpty()) {
+		return fail(tr_text("PlayTape.Settings.OutputFolderEmpty", "Wybierz katalog na nagrania."));
+	}
+
+	const QFileInfo info(path);
+	if (info.exists() && !info.isDir()) {
+		return fail(tr_text("PlayTape.Settings.OutputFolderNotDir",
+				    "Wybrana ścieżka nie jest katalogiem: %1")
+				    .arg(QDir::toNativeSeparators(path)));
+	}
+	if (!info.exists() && !QDir().mkpath(path)) {
+		return fail(tr_text("PlayTape.Settings.OutputFolderCreateFailed",
+				    "Nie udało się utworzyć katalogu: %1")
+				    .arg(QDir::toNativeSeparators(path)));
+	}
+	if (!QFileInfo(path).isDir()) {
+		return fail(tr_text("PlayTape.Settings.OutputFolderNotDir",
+				    "Wybrana ścieżka nie jest katalogiem: %1")
+				    .arg(QDir::toNativeSeparators(path)));
+	}
+
+	// A write probe catches ACL-protected folders that QFileInfo::isWritable misses.
+	const QString probe_path =
+		QDir(path).filePath(QStringLiteral(".playtape_write_%1").arg(QUuid::createUuid().toString(QUuid::Id128)));
+	QFile probe(probe_path);
+	if (!probe.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+		return fail(tr_text("PlayTape.Settings.OutputFolderNotWritable",
+				    "Katalog nie pozwala na zapis plików: %1")
+				    .arg(QDir::toNativeSeparators(path)));
+	}
+	const bool wrote = probe.write("x", 1) == 1;
+	probe.close();
+	probe.remove();
+	if (!wrote) {
+		return fail(tr_text("PlayTape.Settings.OutputFolderNotWritable",
+				    "Katalog nie pozwala na zapis plików: %1")
+				    .arg(QDir::toNativeSeparators(path)));
+	}
+	return true;
+}
+
+bool RecordingSettingsPage::set_output_folder(const QString &dir, QString *error_message)
+{
+	QString error;
+	if (!prepare_output_folder(dir, &error)) {
+		if (error_message) {
+			*error_message = error;
+		}
+		return false;
+	}
+
+	const QString folder = QDir(dir).absolutePath();
+	config_t *profile_cfg = obs_frontend_get_profile_config();
+	if (profile_cfg) {
+		const char *old_file = config_get_string(profile_cfg, "SimpleOutput", "FilePath");
+		const char *old_rec = config_get_string(profile_cfg, "AdvOut", "RecFilePath");
+		const QString old_file_path = old_file ? QString::fromUtf8(old_file) : QString();
+		const QString old_rec_path = old_rec ? QString::fromUtf8(old_rec) : QString();
+
+		config_set_string(profile_cfg, "SimpleOutput", "FilePath", folder.toUtf8().constData());
+		config_set_string(profile_cfg, "AdvOut", "RecFilePath", folder.toUtf8().constData());
+		if (config_save_safe(profile_cfg, "tmp", "bak") != CONFIG_SUCCESS) {
+			// Keep the running profile on the last working folder; the failed
+			// save did not replace the file on disk either.
+			config_set_string(profile_cfg, "SimpleOutput", "FilePath", old_file_path.toUtf8().constData());
+			config_set_string(profile_cfg, "AdvOut", "RecFilePath", old_rec_path.toUtf8().constData());
+			if (error_message) {
+				*error_message = tr_text("PlayTape.Settings.OutputFolderSaveFailed",
+							 "Nie udało się zapisać ustawień nagrywania. Poprzedni katalog pozostaje aktywny.");
+			}
+			return false;
+		}
+	}
+
+	m_output_folder_label->setText(QDir::toNativeSeparators(folder));
+	Config::instance().update([&](ConfigData &d) { d.recordings_path = folder.toStdString(); });
+
+	const bool is_test = folder.contains("test-output", Qt::CaseInsensitive) ||
+			     folder.contains("RelWithDebInfo", Qt::CaseInsensitive);
+	if (m_folder_warning_badge) {
+		m_folder_warning_badge->setVisible(is_test);
+	}
+	return true;
+}
+
+bool RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds, const QString &codec)
+{
+	const auto replay_state = ServiceManager::instance().replay_controller().state();
+	if (m_apply_pending || obs_frontend_replay_buffer_active() ||
+	    (replay_state != ReplayState::Idle && replay_state != ReplayState::Disabled &&
+	     replay_state != ReplayState::Error)) {
+		return false;
+	}
+	if (m_baseline_profile != obs_frontend_get_profile_config()) {
+		load_from_obs();
+	}
+	m_show_saved_message = false;
 	m_updating = true;
 	if (m_advanced_toggle) {
 		m_advanced_toggle->setChecked(false);
@@ -1141,7 +1237,7 @@ void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t f
 		m_fps_combo->setCurrentIndex(idx);
 	}
 	if (m_codec_combo) {
-		const int idx = m_codec_combo->findData("h264"); // DEC-1
+		const int idx = m_codec_combo->findData(codec);
 		if (idx >= 0) m_codec_combo->setCurrentIndex(idx);
 	}
 	if (m_rc_combo && !m_advanced_obs_profile) {
@@ -1153,32 +1249,27 @@ void RecordingSettingsPage::apply_quick_preset(int width, int height, uint32_t f
 		m_duration_spin->setValue(buffer_seconds);
 	}
 	m_updating = false;
-	if (buffer_seconds > 0) {
-		on_duration_changed(m_duration_spin->value());
-	}
 	update_summary();
 	apply_draft(true);
+	if (m_show_saved_message && buffer_seconds > 0) {
+		on_duration_changed(m_duration_spin->value());
+	}
+	return m_show_saved_message;
 }
 
 void RecordingSettingsPage::on_reset_folder_clicked()
 {
-	QString default_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + "/PlayTape";
-	QDir().mkpath(default_path);
-	m_output_folder_label->setText(default_path);
-
-	config_t *profile_cfg = obs_frontend_get_profile_config();
-	if (profile_cfg) {
-		config_set_string(profile_cfg, "SimpleOutput", "FilePath", default_path.toUtf8().constData());
-		config_set_string(profile_cfg, "AdvOut", "RecFilePath", default_path.toUtf8().constData());
-		config_save_safe(profile_cfg, "tmp", "bak");
+	const QString default_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + "/PlayTape";
+	QString error;
+	if (!set_output_folder(default_path, &error)) {
+		QMessageBox::warning(this, tr_text("PlayTape.Settings.FolderErrorTitle", "Katalog nagrań"),
+				     error.isEmpty() ? tr_text("PlayTape.Settings.OutputFolderSaveFailed",
+							       "Nie udało się zapisać ustawień nagrywania. Poprzedni katalog pozostaje aktywny.")
+						     : error);
+		return;
 	}
-
-	Config::instance().update([&](ConfigData &d) { d.recordings_path = default_path.toStdString(); });
-
-	if (m_folder_warning_badge) {
-		m_folder_warning_badge->setVisible(false);
-	}
-	emit notification_requested(tr_text("PlayTape.Rec.FolderReset", "Przywrócono domyślny folder nagrań: ") + default_path);
+	emit notification_requested(tr_text("PlayTape.Rec.FolderReset", "Przywrócono domyślny folder nagrań: ") +
+				    QDir::toNativeSeparators(default_path));
 }
 
 } // namespace playtape::frontend

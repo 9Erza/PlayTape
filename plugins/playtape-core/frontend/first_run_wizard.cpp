@@ -2,6 +2,7 @@
 
 #include "core/audio_manager.hpp"
 #include "core/config.hpp"
+#include "core/encoder_manager.hpp"
 #include "core/hotkey_manager.hpp"
 #include "frontend/hotkey_recorder_widget.hpp"
 #include "frontend/tr_text.hpp"
@@ -83,7 +84,7 @@ FirstRunWizard::FirstRunWizard(QWidget *parent) : QDialog(parent)
 	auto *buttons = new QHBoxLayout();
 	m_skip_btn = new QPushButton(tr_text("PlayTape.Wizard.Skip", "Pomiń (użyj zalecanych ustawień)"), this);
 	m_skip_btn->setObjectName("PlayTapeWizardSkip");
-	connect(m_skip_btn, &QPushButton::clicked, this, &QDialog::reject);
+	connect(m_skip_btn, &QPushButton::clicked, this, [this]() { done(UseRecommended); });
 	buttons->addWidget(m_skip_btn);
 	buttons->addStretch(1);
 	m_back_btn = new QPushButton(tr_text("PlayTape.Wizard.Back", "Wstecz"), this);
@@ -105,6 +106,7 @@ FirstRunWizard::FirstRunWizard(QWidget *parent) : QDialog(parent)
 	buttons->addWidget(m_next_btn);
 	outer->addLayout(buttons);
 
+	m_recommended_choices = choices();
 	show_page(0);
 }
 
@@ -244,9 +246,32 @@ QWidget *FirstRunWizard::build_quality_page()
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(10);
 	layout->addWidget(make_title(tr_text("PlayTape.Wizard.QualityTitle", "Jakość nagrań"), page));
-	layout->addWidget(make_text(tr_text("PlayTape.Wizard.QualityText",
-					    "Nagrywamy kartą graficzną w H.264 — klipy otworzysz wszędzie, także na telefonie."),
-				    page));
+	auto &encoders = EncoderManager::instance();
+	const auto recommended = encoders.highest_quality_hardware_encoder();
+	m_video_codec = new QComboBox(page);
+	m_video_codec->setObjectName("PlayTapeWizardHardwareEncoder");
+	m_video_codec->setAccessibleName(tr_text("PlayTape.Wizard.EncoderName", "Enkoder sprzętowy"));
+	if (recommended) {
+		layout->addWidget(make_text(tr_text("PlayTape.Wizard.EncoderHint",
+			"H.264 zapewnia największą zgodność. Wybraliśmy najnowszy kodek obsługiwany przez Twój sprzęt."), page));
+		for (const char *codec : {"h264", "hevc", "av1"}) {
+			if (const auto encoder = encoders.find_best_for_codec(codec)) {
+				QString label = QString::fromStdString(encoder->display_name);
+				if (encoder->simple_name == recommended->simple_name) {
+					label = tr_text("PlayTape.Wizard.EncoderRecommended", "%1 (zalecany)").arg(label);
+					m_video_codec->addItem(label, QString::fromLatin1(codec));
+					m_video_codec->setCurrentIndex(m_video_codec->count() - 1);
+				} else {
+					m_video_codec->addItem(label, QString::fromLatin1(codec));
+				}
+			}
+		}
+		layout->addWidget(m_video_codec);
+	} else {
+		m_video_codec->hide();
+		layout->addWidget(make_text(tr_text("PlayTape.Encoder.HardwareRequired",
+			"Nagrywanie wymaga dostępnego enkodera sprzętowego. Sprawdź sterownik karty graficznej."), page));
+	}
 
 	m_quality_group = new QButtonGroup(this);
 	struct Option {
@@ -258,7 +283,7 @@ QWidget *FirstRunWizard::build_quality_page()
 	};
 	const Option options[] = {
 		{logic::QualityPreset::Light, "PlayTape.Wizard.QLight", "Lekka", "PlayTape.Wizard.QLightDesc",
-		 "Do 1080p, 30 FPS — najmniejszy wpływ na wydajność i małe pliki."},
+		 "Do 720p, 30 FPS — najmniejszy wpływ na wydajność i małe pliki."},
 		{logic::QualityPreset::Standard, "PlayTape.Wizard.QStandard", "Standard (zalecana)",
 		 "PlayTape.Wizard.QStandardDesc", "Do 1080p, 60 FPS — płynne klipy w rozsądnym rozmiarze."},
 		{logic::QualityPreset::High, "PlayTape.Wizard.QHigh", "Wysoka", "PlayTape.Wizard.QHighDesc",
@@ -325,6 +350,7 @@ FirstRunChoices FirstRunWizard::choices() const
 	c.system_audio = m_system_check->isChecked();
 	c.clips_folder = m_folder_label->property("path").toString();
 	c.buffer_seconds = m_buffer_slider->value();
+	c.video_codec = m_video_codec->currentData().toString();
 	const int id = m_quality_group->checkedId();
 	c.quality = id >= 0 ? static_cast<logic::QualityPreset>(id) : logic::QualityPreset::Standard;
 	return c;

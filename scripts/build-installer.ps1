@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.19.0",
+    [string]$Version = "0.20.0-alpha.1",
     [string]$StagingDir,
     [string]$OutDir = "dist"
 )
@@ -20,6 +20,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
+. (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Installer Compilation ===" -ForegroundColor Cyan
 Write-Host "Repository: $repoRoot"
@@ -51,7 +52,7 @@ Write-Host "Found Inno Setup Compiler: $isccPath" -ForegroundColor Green
 if (-not $StagingDir) {
     $StagingDir = Join-Path $OutDir "staging"
 }
-$absStaging = Join-Path $repoRoot $StagingDir
+$absStaging = if ([IO.Path]::IsPathRooted($StagingDir)) { $StagingDir } else { Join-Path $repoRoot $StagingDir }
 if (-not (Test-Path "$absStaging\bin\64bit\PlayTape.exe")) {
     if ($StagingDir -ne (Join-Path $OutDir "staging")) {
         throw "Custom staging directory is incomplete: $absStaging"
@@ -64,11 +65,45 @@ if (-not (Test-Path "$absStaging\bin\64bit\PlayTape.exe")) {
     }
 }
 
+$stagedExe = Join-Path $absStaging "bin\64bit\PlayTape.exe"
+$stagedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($stagedExe).ProductVersion
+if ($Version -ne $stagedVersion) {
+    throw "Expected PlayTape $Version in staging, found $stagedVersion. Rebuild PlayTape and refresh staging."
+}
+foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
+                        "bin\64bit\libobs-d3d11.dll", "bin\64bit\libobs-winrt.dll",
+                        "core\playtape-core\playtape-core.dll",
+                        "core\win-capture\win-capture.dll")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $absStaging $required))) {
+        throw "Installed package staging is missing a required file: $required"
+    }
+}
+Assert-EncoderRuntime $absStaging
+foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
+    if (Test-Path -LiteralPath (Join-Path $absStaging $developerItem)) {
+        throw "Installed package staging contains a portable item: $developerItem"
+    }
+}
+$privateFiles = @(Get-ChildItem -LiteralPath $absStaging -Recurse -File |
+    Where-Object { $_.Extension -in @(".log", ".dmp") })
+if ($privateFiles.Count -gt 0) {
+    throw "Installed package staging contains private files: $($privateFiles.Name -join ', ')"
+}
+$obsLaunchers = @(Get-ChildItem -LiteralPath $absStaging -Recurse -File |
+    Where-Object { $_.Name -in @("obs64.exe", "obs32.exe") })
+if ($obsLaunchers.Count -gt 0) {
+    throw "Installed package staging contains an OBS launcher: $($obsLaunchers.FullName -join ', ')"
+}
+
 # 3. Compile Inno Setup Script
 $issScript = Join-Path $repoRoot "installer\playtape_setup.iss"
 if (-not (Test-Path $issScript)) {
     Write-Error "Inno Setup script not found at $issScript"
     exit 1
+}
+$issText = Get-Content -LiteralPath $issScript -Raw
+if ($issText -match 'SteamPath|Counter-Strike Global Offensive|KEEPPLAYTAPEGSI|gamestate_integration') {
+    throw "The installer must not touch Steam/CS2 directories or the GSI config (REL-12)."
 }
 
 Write-Host "Compiling installer using ISCC..." -ForegroundColor Cyan

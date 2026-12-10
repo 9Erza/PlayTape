@@ -308,6 +308,24 @@ elseif(OS_WINDOWS)
   message(WARNING "PlayTape: Qt6::QSchannelBackendPlugin not found, HTTPS update checks will fail")
 endif()
 
+# REL-09: the PlayTape module uses Qt Multimedia, which OBS does not deploy for its own frontend.
+# Copy it next to PlayTape.exe so a clean install and the headless test runner can load the plugin.
+if(OS_WINDOWS)
+  foreach(qt_dependency Qt6::Multimedia Qt6::MultimediaWidgets)
+    if(TARGET ${qt_dependency})
+      add_custom_command(
+        TARGET playtape-core
+        POST_BUILD
+        COMMAND
+          "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${qt_dependency}>"
+          "${OBS_OUTPUT_DIR}/$<CONFIG>/${OBS_EXECUTABLE_DESTINATION}/"
+        COMMENT "Deploy ${qt_dependency} for PlayTape"
+        VERBATIM
+      )
+    endif()
+  endforeach()
+endif()
+
 # ---------------------------------------------------------------------------
 # Tests: same static library as the plugin, so both always see the same code.
 # ---------------------------------------------------------------------------

@@ -53,7 +53,7 @@ std::string codec_of_encoder_id(const std::string &encoder_id)
 		return "hevc";
 	}
 	if (contains(id, "264") || id == "amd" || id == "nvenc" || id == "qsv" || id == "jim_nvenc" ||
-	    id == "obs_qsv11" || id == "ffmpeg_nvenc" || contains(id, "x264")) {
+	    id == "obs_qsv11" || id == "obs_qsv11_v2" || id == "ffmpeg_nvenc" || contains(id, "x264")) {
 		return "h264";
 	}
 	return {};

@@ -2,6 +2,7 @@
 #include "core_text.hpp"
 #include "logger.hpp"
 #include "config.hpp"
+#include "encoder_manager.hpp"
 #include "game_discovery_service.hpp"
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
@@ -262,6 +263,13 @@ bool ReplayController::start_replay(ReplayOwnership initiator)
 
 		// Verify OBS Replay Buffer is configured and ensure output exists
 		if (!test_mode_) {
+			if (!EncoderManager::instance().hardware_recording_configured()) {
+				diagnostics_.last_error = core::core_text("PlayTape.Encoder.HardwareRequired",
+					"Nagrywanie wymaga dostępnego enkodera sprzętowego. Sprawdź sterownik karty graficznej.");
+				set_state(ReplayState::Error);
+				Logger::warning(diagnostics_.last_error);
+				goto output_fail;
+			}
 			obs_frontend_ensure_replay_buffer_output();
 			obs_output_t *output = obs_frontend_get_replay_buffer_output();
 			if (!output) {

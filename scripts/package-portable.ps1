@@ -17,7 +17,7 @@ param(
     [string]$Config = "RelWithDebInfo",
     [string]$BuildDir = "build_x64",
     [string]$OutDir = "dist",
-    [string]$Version = "0.19.0",
+    [string]$Version = "0.20.0-alpha.1",
     [switch]$StageOnly
 )
 
@@ -27,6 +27,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
 . (Join-Path $PSScriptRoot "obs-hooks.ps1")
+. (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Standalone Packaging ===" -ForegroundColor Cyan
 Write-Host "Source Rundir: $BuildDir\rundir\$Config"
@@ -39,13 +40,23 @@ if (-not (Test-Path "$rundir\bin\64bit\PlayTape.exe")) {
     exit 1
 }
 
+Assert-EncoderRuntime $rundir
+
 $distPath = Join-Path $repoRoot $OutDir
 $stagingDir = Join-Path $distPath "staging"
 $portableDir = Join-Path $distPath "portable\PlayTape"
 
 # 1. Clean staging directory
 if (Test-Path $stagingDir) {
-    Remove-Item -Recurse -Force $stagingDir
+    $target = Get-Item -LiteralPath $stagingDir -Force
+    # A stale staging tree may contain a developer config from an older run; it
+    # is still safe to remove because it is exactly <dist>/staging and not a
+    # reparse point. The final package is checked for developer files later.
+    if ($target.Parent.FullName -ne (Resolve-Path -LiteralPath $distPath).Path -or
+        ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unsafe staging directory: $stagingDir"
+    }
+    Remove-Item -LiteralPath $target.FullName -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 
@@ -57,9 +68,11 @@ New-Item -ItemType Directory -Force -Path $destBin | Out-Null
 
 $binSource = Join-Path $rundir "bin\64bit"
 Get-ChildItem -Path $binSource -File | Where-Object {
-    $_.Extension -ne ".pdb" -and
+    $_.Extension -notin @(".pdb", ".log", ".dmp") -and
+    $_.Name -ne "obs64.exe" -and
+    $_.Name -ne "obs32.exe" -and
     $_.Name -notlike "test-*.exe" -and
-    $_.Name -notlike "*-test.exe"
+    ($_.Name -notlike "*-test.exe" -or $_.Name -in $EncoderProbeNames)
 } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $destBin -Force
 }
@@ -187,26 +200,51 @@ if (Test-Path $authorsFile) {
     Copy-Item -Path $authorsFile -Destination (Join-Path $stagingDir "AUTHORS") -Force
 }
 
+# REL-01: dependency license texts and a third-party notice must ship with the installer.
+$depsRoot = Join-Path $repoRoot ".deps"
+$obsDeps = Get-ChildItem -LiteralPath $depsRoot -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "obs-deps-*x64" -and $_.Name -notlike "obs-deps-qt6-*" } |
+    Select-Object -First 1
+$qtDeps = Get-ChildItem -LiteralPath $depsRoot -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "obs-deps-qt6-*x64" } |
+    Select-Object -First 1
+$cefDeps = Get-ChildItem -LiteralPath $depsRoot -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "cef_binary_*windows_x64" } |
+    Select-Object -First 1
+if (-not $obsDeps -or -not $qtDeps -or -not $cefDeps) {
+    throw "Dependency license sources are missing from .deps; run cmake --preset windows-x64 first."
+}
+$licenseDir = Join-Path $stagingDir "licenses"
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "obs-deps") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "qt6") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "cef") | Out-Null
+Copy-Item -Path (Join-Path $obsDeps.FullName "licenses\*") -Destination (Join-Path $licenseDir "obs-deps") -Recurse -Force
+Copy-Item -Path (Join-Path $qtDeps.FullName "licenses\qt6\*") -Destination (Join-Path $licenseDir "qt6") -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $cefDeps.FullName "LICENSE.txt") -Destination (Join-Path $licenseDir "cef\LICENSE.txt") -Force
+Copy-Item -LiteralPath (Join-Path $cefDeps.FullName "CREDITS.html") -Destination (Join-Path $licenseDir "cef\CREDITS.html") -Force
+$licenseTexts = Join-Path $repoRoot "docs\playtape\release\licenses"
+Copy-Item -LiteralPath (Join-Path $licenseTexts "COPYING.GPLv3") -Destination (Join-Path $licenseDir "obs-deps\FFmpeg\COPYING.GPLv3") -Force
+Copy-Item -LiteralPath (Join-Path $licenseTexts "LGPL-3.0-only.txt") -Destination (Join-Path $licenseDir "qt6\LGPL-3.0-only.txt") -Force
+Copy-Item -LiteralPath (Join-Path $licenseTexts "COPYING.GPLv3") -Destination (Join-Path $licenseDir "qt6\GPL-3.0.txt") -Force
+Copy-Item -LiteralPath (Join-Path $repoRoot "docs\playtape\release\THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stagingDir "THIRD_PARTY_NOTICES.md") -Force
+
 # 6. Create clean PlayTape distribution README.md
 $readmeContent = @"
 # PlayTape v$Version
 
-PlayTape is a native high-performance Windows game clip & replay studio built upon OBS Studio 33.0.1 and libobs.
+PlayTape records games and saves instant replays on Windows 11.
 
-## Quick Start (Portable Mode)
-- Double-click `PlayTape.bat` in this folder, or run `bin\64bit\PlayTape.exe --portable`.
-- Portable settings are stored in the `config/` subfolder.
+## Quick start
+Open PlayTape from the Windows Start menu. Complete the first-run setup and choose
+a folder for your recordings. Choose Light for up to 720p at 30 FPS or select
+a higher preset. The wizard recommends AV1, HEVC or H.264 based on your GPU.
 
 ## System Requirements
-- Windows 10 (1903+) or Windows 11 64-bit
-- Modern GPU with hardware encoding support:
-  - AMD Radeon RX 5000+ (RDNA/RDNA2/RDNA3) for AV1 / HEVC / AVC
-  - NVIDIA GeForce GTX 16-series / RTX 20/30/40/50-series for NVENC AV1 / HEVC / NVENC H.264
-  - Intel Arc / Iris Xe for QSV AV1 / HEVC / AVC
+- Windows 11 x64.
+- Recording and replay need a supported NVIDIA NVENC, AMD AMF or Intel Quick Sync encoder.
 
-## Default Hotkeys
-- **F2**: Open Clips Library
-- **F4**: Open Settings. The Hotkeys page shows the current global shortcuts and lets you change them.
+## Shortcuts
+Capture shows the current save shortcut. Settings lets you change it.
 
 ## License
 PlayTape is licensed under the GNU General Public License v2.0 or later (GPLv2+).
@@ -217,6 +255,10 @@ Portions copyright (C) 2012-2026 OBS Studio Authors and PlayTape Contributors.
 
 Write-Host "Staging directory prepared successfully at: $stagingDir" -ForegroundColor Green
 
+if ($StageOnly) {
+    exit 0
+}
+
 # 7. Prepare Portable folder
 if (Test-Path $portableDir) {
     if (Test-Path (Join-Path $portableDir "config")) {
@@ -226,6 +268,8 @@ if (Test-Path $portableDir) {
 }
 New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
 Copy-Item -Path "$stagingDir\*" -Destination $portableDir -Recurse -Force
+$portableReadme = $readmeContent -replace 'Open PlayTape from the Windows Start menu\. Complete the first-run setup and choose\r?\na folder for your recordings\.', 'Double-click PlayTape.bat. Settings are stored in this folder under config/.'
+Set-Content -LiteralPath (Join-Path $portableDir "README.md") -Value $portableReadme -Encoding UTF8
 
 # Mark portable mode
 Set-Content -Path (Join-Path $portableDir "portable_mode.txt") -Value "PlayTape Portable Mode" -Encoding ASCII
@@ -239,11 +283,6 @@ start "" PlayTape.exe --portable %*
 [System.IO.File]::WriteAllText((Join-Path $portableDir "PlayTape.bat"), $launcherBat, [System.Text.Encoding]::ASCII)
 
 Write-Host "Portable directory populated at: $portableDir" -ForegroundColor Green
-
-if ($StageOnly) {
-    Write-Host "StageOnly specified. Skipping ZIP archive creation." -ForegroundColor Yellow
-    exit 0
-}
 
 # 8. Create Portable ZIP archive
 $zipName = "PlayTape-$Version-win-x64-portable.zip"
