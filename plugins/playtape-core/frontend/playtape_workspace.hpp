@@ -42,6 +42,7 @@ class GamesView;
 class StudioView;
 class StudioTestPatternCanvas;
 class WindowCaptionButtons;
+class MinimizePowerSave;
 
 enum class WorkspaceTab {
 	Games = 0,
@@ -309,6 +310,11 @@ private:
 	// Periodic timer & Fixture state
 	QTimer *m_refresh_timer = nullptr;
 	bool m_is_fixture_mode = false;
+	// PERF-04: status timer, meters and preview pause while the window is minimized.
+	MinimizePowerSave *m_minimize_power_save = nullptr;
+	void setup_minimize_power_save();
+	void watch_window_for_power_save(QWidget *window);
+	bool m_preview_before_minimize = false;
 
 	// Signal connection tracking
 	obs_source_t *m_connected_scene_source = nullptr;

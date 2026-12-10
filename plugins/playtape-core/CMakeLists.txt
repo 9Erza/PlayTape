@@ -183,6 +183,9 @@ target_sources(
     frontend/workspace_hotkeys.hpp
     frontend/workspace_hotkeys.cpp
     frontend/workspace_first_run.cpp
+    frontend/workspace_power_save.cpp
+    frontend/minimize_power_save.hpp
+    frontend/minimize_power_save.cpp
     frontend/output_error_text.hpp
     frontend/output_error_text.cpp
     frontend/ui_tour.hpp

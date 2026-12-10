@@ -4,6 +4,7 @@
 #include "../core/config.hpp"
 #include "../core/playtape_version.hpp"
 #include "../core/logger.hpp"
+#include "../frontend/minimize_power_save.hpp"
 
 #include "pt_check.hpp"
 #include <iostream>
@@ -13,6 +14,8 @@
 #include <QCoreApplication>
 #include <QJsonObject>
 #include <QJsonDocument>
+#include <QTimer>
+#include <QWidget>
 
 using namespace playtape;
 using namespace playtape::core;
@@ -247,6 +250,51 @@ void run_background_runtime_tests()
 		Config::instance().data().notify_on_low_disk = true;
 		Config::instance().data().low_disk_warning_mb = 2048;
 
+		std::cout << "PASS" << std::endl;
+	}
+
+	// PERF-04: minimizing pauses the status timer (and meters/preview via the actions), restoring resumes it.
+	{
+		std::cout << "  [PERF-04] Minimize power save... " << std::flush;
+		using playtape::frontend::MinimizePowerSave;
+		QWidget window;
+		window.resize(320, 200);
+		window.show();
+		QTimer timer;
+		timer.start(1000);
+		int suspends = 0;
+		int resumes = 0;
+		MinimizePowerSave save(&timer, {[&]() { ++suspends; }, [&]() { ++resumes; }});
+		save.watch(&window);
+		PT_CHECK(!save.is_suspended() && timer.isActive() && suspends == 0);
+
+		window.setWindowState(Qt::WindowMinimized);
+		QCoreApplication::processEvents();
+		PT_CHECK(save.is_suspended() && !timer.isActive() && suspends == 1);
+		window.setWindowState(Qt::WindowMinimized | Qt::WindowMaximized); // still minimized: nothing new
+		PT_CHECK(suspends == 1);
+
+		window.setWindowState(Qt::WindowNoState);
+		QCoreApplication::processEvents();
+		PT_CHECK(!save.is_suspended() && timer.isActive() && resumes == 1);
+
+		// A timer that was already stopped (window hidden to the tray) is not restarted by a restore.
+		timer.stop();
+		window.setWindowState(Qt::WindowMinimized);
+		window.setWindowState(Qt::WindowNoState);
+		PT_CHECK(!timer.isActive() && suspends == 2 && resumes == 2);
+
+		// A window that is already minimized when watched is suspended at once; releasing it stops watching.
+		QWidget other;
+		other.show();
+		other.setWindowState(Qt::WindowMinimized);
+		timer.start(1000);
+		save.watch(&other);
+		PT_CHECK(save.is_suspended() && !timer.isActive() && suspends == 3);
+		window.setWindowState(Qt::WindowMinimized);
+		PT_CHECK(suspends == 3);
+		other.setWindowState(Qt::WindowNoState);
+		PT_CHECK(!save.is_suspended() && timer.isActive());
 		std::cout << "PASS" << std::endl;
 	}
 

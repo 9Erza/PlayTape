@@ -290,3 +290,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ikona gry w bibliotece, znacznik chwili, krótki klip i limit biblioteki działają jak w PERF-03 powyżej.
 - [ ] Skróty OBS PlayTape (np. przełączanie kart, podgląd) nadal działają (przeniesione do `workspace_hotkeys.cpp`).
 - [ ] Pierwsze uruchomienie (czysty profil `--portable`): kreator zapisuje folder, jakość, skrót i audio.
+
+## PERF-04 - oszczędzanie przy zminimalizowanym oknie (2026-12-10)
+
+- [ ] Ustawienia → Aplikacja: wyłącz „minimalizuj do zasobnika”. W Studio włącz podgląd, zminimalizuj okno: w logu `PERF-04: window minimized`, CPU/GPU spada.
+- [ ] Przywróć okno: podgląd i mierniki wracają, status (gra, bufor) odświeża się co sekundę.
+- [ ] Z włączonym zasobnikiem: minimalizacja chowa do zasobnika jak dotąd, po przywróceniu podgląd jest wyłączony (bez zmian).
+- [ ] Opcjonalnie: `scripts\measure-idle.ps1` przy zminimalizowanym oknie → wynik do `STATUS.md`.
