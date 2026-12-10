@@ -78,6 +78,7 @@ void run_capture_state_tests();
 void run_audio_manager_tests();
 void run_clip_editor_tests();
 void run_clip_library_tests();
+void run_clip_save_pipeline_tests();
 void run_background_runtime_tests();
 
 // Standalone executable stub for OBS module context
@@ -1463,6 +1464,9 @@ int main(int argc, char *argv[])
 
 	// Run Clip Library 2.0 & Recording Experience tests (M3-C)
 	run_clip_library_tests();
+
+	// A-02b: after-save pipeline without the workspace
+	run_clip_save_pipeline_tests();
 
 	// Run Background Runtime, Tray & Autostart tests (M3-E)
 	run_background_runtime_tests();

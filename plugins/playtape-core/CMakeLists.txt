@@ -62,6 +62,8 @@ target_sources(
     core/clip_index_manager.cpp
     core/notification_manager.hpp
     core/notification_manager.cpp
+    core/clip_save_pipeline.hpp
+    core/clip_save_pipeline.cpp
     core/diagnostics_service.hpp
     core/diagnostics_service.cpp
     core/recording_diagnostics.hpp
@@ -178,6 +180,9 @@ target_sources(
     frontend/views/studio_scene_dialog.cpp
     frontend/playtape_workspace.hpp
     frontend/playtape_workspace.cpp
+    frontend/workspace_hotkeys.hpp
+    frontend/workspace_hotkeys.cpp
+    frontend/workspace_first_run.cpp
     frontend/output_error_text.hpp
     frontend/output_error_text.cpp
     frontend/ui_tour.hpp
@@ -341,6 +346,7 @@ add_executable(
   tests/test_clip_editor.cpp
   tests/test_hotkeys_and_reliability.cpp
   tests/test_clip_library.cpp
+  tests/test_clip_save_pipeline.cpp
   tests/test_recording_profiles.cpp
   tests/test_background_runtime.cpp
   tests/test_diagnostics_and_updates.cpp

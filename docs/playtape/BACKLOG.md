@@ -1334,7 +1334,10 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 `P2` · `M` · zależności: PERF-03
 - Wydzielić z `PlayTapeWorkspace` (zmiana nazwy L-02, ikona gry, rejestracja, limit biblioteki, sprawdzenie dysku)
   do `core/clip_save_pipeline.{hpp,cpp}` bez widgetów; workspace tylko wyświetla wynik (toast, notatka).
-- **Akceptacja:** [ ] workspace < 3 000 linii; [ ] test potoku w trybie testowym; [ ] identyczne komunikaty.
+- **Akceptacja:** [x] workspace < 3 000 linii; [x] test potoku w trybie testowym; [x] identyczne komunikaty.
+- **Zrobione:** `core/clip_save_pipeline.*` (ikona gry i krótki klip przez hooki z frontendu), test
+  `tests/test_clip_save_pipeline.cpp`. Żeby zejść poniżej 3 000 linii, także skróty OBS → `frontend/workspace_hotkeys.*`,
+  kreator → `frontend/workspace_first_run.cpp` i usunięte nieużywane pomocnicze funkcje. Zapis w grze: **NOT TESTED**.
 
 ### DOC-01 · Lżejsze dokumenty dla agentów
 `P2` · `S` · zależności: GIT-01
