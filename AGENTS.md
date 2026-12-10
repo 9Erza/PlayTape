@@ -62,7 +62,7 @@ Useful tools that already exist:
 
 | Tool | Use |
 |---|---|
-| `scripts\agent-check.ps1 [-Tour]` | Build + all checks (+ screenshots). Logs in `scratch\agent-check\` |
+| `scripts\agent-check.ps1 [-Jobs n] [-Tour -AllowWindows]` | Build + all checks at low priority (+ screenshots, opens windows). Logs in `scratch\agent-check\` |
 | `PlayTape.exe --portable --multi --ui-tour <dir>` | Screenshots of every page at 1280×720 and 1920×1080, wizard, toast, dialogs (`dialog_*.png`), then a clean exit. The **only** allowed way to "see" the UI — never drive the app with SendKeys/mouse on the owner's PC |
 | `python scripts/check-locale.py --strict` | EN/PL keys complete, no duplicate keys, no hardcoded Polish literals (CI runs it) |
 | `python scripts/check-ui-literals.py` | Report of literals passed straight to UI calls without `tr_text` (36 known: brand names, units, formats) |
@@ -104,8 +104,8 @@ $env:PATH = "$PWD\build_x64\rundir\RelWithDebInfo\bin\64bit;$env:PATH"
 cd build_x64\rundir\RelWithDebInfo\bin\64bit; .\PlayTape.exe --portable --multi
 # screenshots of every view and dialog without mouse/keyboard, then a clean exit (T-06, UX-14a)
 .\PlayTape.exe --portable --multi --ui-tour C:\temp\ui-tour
-# or everything at once (build, tests, logic, locale, tour):
-.\scripts\agent-check.ps1 -Tour
+# or everything at once (build, tests, logic, locale; tour only with -AllowWindows):
+.\scripts\agent-check.ps1 -Tour -AllowWindows
 # packaging
 .\scripts\package-portable.ps1; .\scripts\build-installer.ps1; .\scripts\verify-package.ps1
 ```
