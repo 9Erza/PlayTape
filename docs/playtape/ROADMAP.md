@@ -17,8 +17,8 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | # | Stan | ID | Zadanie | Prio | Rozm. | Gdzie | Zależy od |
 |---|---|---|---|---|---|---|---|
 | 1 | ✅ | GIT-01 | Scalić wydanie 0.20.0-alpha.1 (#151) do `main`, zamknąć #142–#150 (bez tagu/Release), [PR #151](https://github.com/9Erza/PlayTape/pull/151) | P0 | S | Windows | — |
-| 2 | ⬜ | DEV-03 | `agent-check.ps1`: nie zabija PlayTape właściciela, niski priorytet, `-Jobs`, `-Tour` tylko z `-AllowWindows` | P0 | S | Windows | — |
-| 3 | ⬜ | L-12 | Pozostałe ścieżki UTF-8 bez `to_path` (zapis klipu, Steam VDF, Epic) | P1 | S | Windows | — |
+| 2 | 🔧 | DEV-03 | `agent-check.ps1`: nie zabija PlayTape właściciela, niski priorytet, `-Jobs`, `-Tour` tylko z `-AllowWindows` ([PR #153](https://github.com/9Erza/PlayTape/pull/153), czeka na build Windows) | P0 | S | Windows | — |
+| 3 | 🔧 | L-12 | Pozostałe ścieżki UTF-8 bez `to_path` (zapis klipu, Steam VDF, Epic) ([PR #153](https://github.com/9Erza/PlayTape/pull/153), czeka na build Windows) | P1 | S | Windows | — |
 | 4 | ✅ | T-08 | CI: `-Werror` + ASan/UBSan dla logiki | P1 | S | Linux | — |
 | 5 | ⬜ | PERF-03 | Zapis klipu bez `ffprobe`/Kosza na wątku UI | P1 | M | Windows | GIT-01 |
 | 6 | ⬜ | T-09 | Parsery GSI/ffprobe/Releases w `playtape-logic` + testy brzegowe | P1 | M | Linux | T-08 |
@@ -29,6 +29,8 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 11 | ⬜ | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (funkcja) | P3 | S | Linux+Windows | — |
 | 12 | ⬜ | SC-08 | Smart Clips dla Dota 2 przez GSI (funkcja) | P3 | M | Linux+Windows | T-09 |
 | 13 | ⬜ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
+
+🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
 
 Bez zmian czekają na właściciela: M6-T, P-01 (FPS), REL-01 (repo publiczne), REL-02 (podpis), B-01 (DEC-3).
 

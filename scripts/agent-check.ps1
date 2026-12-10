@@ -2,10 +2,15 @@
 # Prints a short summary and exits 0 only when everything is green. Use before every merge.
 #
 #   .\scripts\agent-check.ps1               # build + all checks
-#   .\scripts\agent-check.ps1 -Tour         # + --ui-tour screenshots into scratch\ui-tour
+#   .\scripts\agent-check.ps1 -Tour -AllowWindows   # + --ui-tour screenshots into scratch\ui-tour
+#   .\scripts\agent-check.ps1 -Jobs 4       # fewer parallel compiler jobs
+#
+# DEV-03: the owner may be gaming on this PC. The check runs at BelowNormal priority (child
+# processes inherit it), uses half of the cores by default, only stops PlayTape.exe started
+# from build_x64, and the tour (which opens windows on the desktop) needs -AllowWindows.
 #
 # Logs: scratch\agent-check\*.log (scratch/ is git-ignored).
-param([switch]$Tour)
+param([switch]$Tour, [switch]$AllowWindows, [int]$Jobs = 0)
 
 $ErrorActionPreference = "Continue"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
@@ -13,19 +18,33 @@ $logs = Join-Path $root "scratch\agent-check"
 New-Item -ItemType Directory -Force $logs | Out-Null
 Set-Location $root
 $fail = $false
+$bin = Join-Path $root "build_x64\rundir\RelWithDebInfo\bin\64bit"
 
-# Never test against a running instance (it locks DLLs and the portable config).
-Get-Process PlayTape -ErrorAction SilentlyContinue | Stop-Process -Force
+# DEV-03: never compete with a game for CPU. Children (cmake, MSBuild, cl, tests) inherit this class.
+try { (Get-Process -Id $PID).PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal }
+catch { "NOTE: could not lower the process priority" }
+if ($Jobs -le 0) { $Jobs = [Math]::Max(1, [int][Math]::Floor([Environment]::ProcessorCount / 2)) }
+
+# Never test against a running dev instance (it locks DLLs and the portable config).
+# DEV-03: only stop PlayTape started from this build tree; the owner's installed copy keeps recording.
+$binPrefix = $bin.TrimEnd('\') + '\'
+foreach ($p in @(Get-Process PlayTape -ErrorAction SilentlyContinue)) {
+    $exe = $null
+    try { $exe = $p.Path } catch { }
+    if ($exe -and $exe.StartsWith($binPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        Stop-Process -Id $p.Id -Force
+    }
+    else { "NOTE: PlayTape outside build_x64 is running (pid $($p.Id)); left alone" }
+}
 
 # 1. Full build. MSB4018 under --parallel is a known flake: retry serially once.
-cmake --build --preset windows-x64 --parallel 8 *> "$logs\build.log"
+cmake --build --preset windows-x64 --parallel $Jobs *> "$logs\build.log"
 if ($LASTEXITCODE -ne 0) { cmake --build --preset windows-x64 *> "$logs\build.log" }
 if ($LASTEXITCODE -ne 0) { $fail = $true; "BUILD: FAIL (see $logs\build.log)"; Select-String -Path "$logs\build.log" -Pattern "error C|error LNK" | Select-Object -First 10 | ForEach-Object { $_.Line } }
 else { "BUILD: OK" }
 
 # 2. PlayTape tests (headless).
-cmake --build --preset windows-x64 --target test-playtape-core *> "$logs\build-tests.log"
-$bin = Join-Path $root "build_x64\rundir\RelWithDebInfo\bin\64bit"
+cmake --build --preset windows-x64 --target test-playtape-core --parallel $Jobs *> "$logs\build-tests.log"
 $env:PATH = "$bin;$env:PATH"
 $env:QT_QPA_PLATFORM = "minimal"
 & (Join-Path $root "build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe") *> "$logs\tests.log"
@@ -48,7 +67,10 @@ $ui = (python scripts/check-ui-literals.py | Select-Object -Last 1)
 "UI LITERALS (report only, was 36): $ui"
 
 # 5. Optional screenshots of every view and dialog, then a clean exit (T-06, UX-14a).
-if ($Tour) {
+if ($Tour -and -not $AllowWindows) {
+    "TOUR: SKIPPED (opens windows on the desktop; add -AllowWindows only when the owner is not playing)"
+}
+elseif ($Tour) {
     $out = Join-Path $root "scratch\ui-tour"
     Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
     $p = Start-Process (Join-Path $bin "PlayTape.exe") -ArgumentList "--portable", "--multi", "--ui-tour", $out -WorkingDirectory $bin -PassThru

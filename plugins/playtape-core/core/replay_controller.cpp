@@ -10,6 +10,7 @@
 #include "obs_profile_migration.hpp"
 #include "main_thread.hpp"
 #include "notification_manager.hpp"
+#include "path_utils.hpp"
 #include "frontend/obs_frontend_gateway.hpp"
 
 #include <QCoreApplication>
@@ -762,8 +763,10 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 					bfree(last_path);
 
 					try {
-						if (fs::exists(last_saved_clip_.path)) {
-							last_saved_clip_.file_size_bytes = fs::file_size(last_saved_clip_.path);
+						// L-12: the OBS path is UTF-8; fs::path(std::string) would use the ANSI code page.
+						const fs::path saved_path = core::to_path(last_saved_clip_.path);
+						if (fs::exists(saved_path)) {
+							last_saved_clip_.file_size_bytes = fs::file_size(saved_path);
 							last_saved_clip_.exists = true;
 						}
 					} catch (...) {
