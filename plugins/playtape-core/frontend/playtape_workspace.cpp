@@ -142,6 +142,8 @@ PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 	connect(m_refresh_timer, &QTimer::timeout, this, &PlayTapeWorkspace::refresh_status);
 	m_refresh_timer->start(1000);
 
+	setup_minimize_power_save(); // PERF-04, frontend/workspace_power_save.cpp
+
 	ObsFrontendGateway::instance().add_listener([this](enum obs_frontend_event event, const ObsStatusSnapshot &) {
 		if (event == OBS_FRONTEND_EVENT_SCENE_CHANGED ||
 		    event == OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED) {
@@ -344,6 +346,9 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 	// the PlayTape host window, never the hidden OBS engine window.
 	frontend::TrayManager::instance().initialize(s_host_window ? s_host_window.data() : mainWindow);
 	core::NotificationManager::instance().set_tray_icon(frontend::TrayManager::instance().tray_icon());
+	if (s_instance) {
+		s_instance->watch_window_for_power_save(s_host_window ? s_host_window.data() : mainWindow);
+	}
 
 	// Connect Tray and Single Instance signals
 	QObject::connect(&frontend::TrayManager::instance(), &frontend::TrayManager::window_hidden, []() {
@@ -2812,38 +2817,7 @@ void PlayTapeWorkspace::show_and_activate_window()
 	frontend::TrayManager::instance().restore_from_tray();
 }
 
-void PlayTapeWorkspace::on_window_hidden_to_tray()
-{
-	Logger::info("PlayTapeWorkspace: Window hidden to tray, enabling resource throttling.");
-	if (!isHidden()) {
-		set_preview_display_enabled(false);
-	}
-	if (auto *mixer = audio_mixer()) {
-		mixer->set_meter_updates_enabled(false);
-	}
-	if (m_clip_editor_widget) {
-		m_clip_editor_widget->unload_clip();
-	}
-	if (m_refresh_timer && m_refresh_timer->isActive()) {
-		m_refresh_timer->stop(); // P-02: no periodic UI wakeups while hidden in the tray
-	}
-}
-
-void PlayTapeWorkspace::on_window_restored_from_tray()
-{
-	Logger::info("PlayTapeWorkspace: Window restored from tray, restoring standard UI timers.");
-	if (auto *mixer = audio_mixer()) {
-		mixer->set_meter_updates_enabled(!isHidden() && m_view_stack &&
-			m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
-	}
-	if (m_refresh_timer) {
-		m_refresh_timer->setInterval(1000); // Restore normal 1 Hz refresh
-		if (!m_refresh_timer->isActive()) {
-			m_refresh_timer->start();
-		}
-	}
-	refresh_status();
-}
+// on_window_hidden_to_tray / on_window_restored_from_tray: frontend/workspace_power_save.cpp
 
 void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, const QString &target_path)
 {

@@ -1314,7 +1314,9 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 `P2` · `S` · zależności: —
 - Ten sam tryb oszczędny co w zasobniku (`on_window_hidden_to_tray`) przy `WindowMinimized`: timer statusu,
   mierniki i podgląd OBS wyłączone, przywrócone po `WindowNoState`.
-- **Akceptacja:** [ ] test widgetu: minimalizacja zatrzymuje timer; [ ] `measure-idle.ps1` przy zminimalizowanym oknie (pomiar właściciela, opcjonalny).
+- **Akceptacja:** [x] test widgetu: minimalizacja zatrzymuje timer; [ ] `measure-idle.ps1` przy zminimalizowanym oknie (pomiar właściciela, opcjonalny).
+- **Zrobione:** `frontend/minimize_power_save.*` (filtr `WindowStateChange`, bez odpytywania), podpięte w
+  `frontend/workspace_power_save.cpp` (tam też logika zasobnika). Podgląd wraca po przywróceniu, jeśli był włączony.
 
 ### T-08 · CI: ostrzeżenia jako błędy i sanitizery dla logiki
 `P1` · `S` · zależności: — · ✅ PR audytu 2026-12-10
