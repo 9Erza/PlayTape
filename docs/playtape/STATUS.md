@@ -4,7 +4,7 @@
 > tu jest **stan dziś** i dziennik bieżącego miesiąca. Starsze wpisy: [`archive/STATUS_2026-11.md`](archive/STATUS_2026-11.md)
 > (szukaj po ID zadania). Co robić dalej: [`ROADMAP.md`](ROADMAP.md) → „Plan 2026-12”.
 
-**Ostatnia aktualizacja:** 2026-12-10 (T-09: parsery w logice)
+**Ostatnia aktualizacja:** 2026-12-10 (A-02b: potok po zapisie klipu w `core/`)
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`. CI: `playtape-logic.yml`
@@ -48,12 +48,12 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  A-02b, PERF-04, SC-08, L-13.
+  PERF-04, SC-08, L-13, DEV-05.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
   (szczegóły w `AGENTS.md`).
-- `playtape_workspace.cpp` ma 3 333 linie i nadal logikę po zapisie klipu (A-02b).
+- `playtape_workspace.cpp` ma 2 975 linii (A-02b); nowe widoki i strony w osobnych plikach.
 - `/wd4244` dla `libobs/obs-properties.c` (BUILD-01) usunąć po poprawce w upstream OBS.
 
 ## Dziennik zmian (2026-12)
@@ -61,6 +61,11 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-10 · A-02b.** [PR #162](https://github.com/9Erza/PlayTape/pull/162): logika po zapisie klipu (nazwa i folder gry, rejestracja,
+znacznik, krótki klip, limit biblioteki, powiadomienie, dysk) jest w `core/clip_save_pipeline`; workspace pokazuje baner.
+Skróty OBS i kreator w osobnych plikach, workspace 2 975 linii. Test potoku (ścieżka `ąćęłńóśźż`, ffprobe 1 s → 18 ms)
+i `agent-check.ps1 -TourOffscreen` GREEN. Zapis w grze, skróty i kreator na żywo: **NOT TESTED**.
 
 **2026-12-10 · DEV-06.** [PR #161](https://github.com/9Erza/PlayTape/pull/161): bez `cmake` w PATH `agent-check.ps1` nic nie budował,
 uruchamiał stare testy i pisał GREEN. Teraz bierze `cmake` z Visual Studio (vswhere), bez niego jest RED, a każdy krok

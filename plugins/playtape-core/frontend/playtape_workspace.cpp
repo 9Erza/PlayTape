@@ -3,13 +3,11 @@
 #include "frontend/output_error_text.hpp"
 #include "frontend/ui_tour.hpp"
 #include "frontend/overlay_toast.hpp"
-#include "frontend/first_run_wizard.hpp"
 #include "core/release_check.hpp"
-#include "playtape/logic/quality_preset.hpp"
-#include "playtape/logic/clip_naming.hpp"
-#include "playtape/logic/bookmarks.hpp"
 #include "frontend/short_clip_trimmer.hpp"
 #include "frontend/game_icon_cache.hpp"
+#include "core/clip_save_pipeline.hpp"
+#include "frontend/workspace_hotkeys.hpp"
 #include "playtape_main_window.hpp"
 #include "window_caption_buttons.hpp"
 #include "workspace_window_frame.hpp"
@@ -130,195 +128,6 @@
 #endif
 
 namespace playtape::frontend {
-
-namespace {
-
-QString find_ffmpeg_executable()
-{
-	return core::ClipExportService::find_ffmpeg_executable();
-}
-
-QString get_thumbnail_cache_dir()
-{
-	QString base;
-	if (obs_current_module()) {
-		char *p = obs_module_config_path("thumbnails");
-		if (p) {
-			base = QString::fromUtf8(p);
-			bfree(p);
-		}
-	}
-	if (base.isEmpty()) {
-		base = QDir::tempPath() + "/playtape_thumbnails";
-	}
-	QDir().mkpath(base);
-	return base;
-}
-
-std::vector<obs_hotkey_id> s_nav_hotkeys;
-
-void on_hk_games(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 0));
-	}
-}
-
-void on_hk_clips(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 1));
-	}
-}
-
-void on_hk_studio(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 2));
-	}
-}
-
-void on_hk_settings(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "switch_to_tab", Qt::QueuedConnection, Q_ARG(int, 3));
-	}
-}
-
-void on_hk_open_editor(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
-			auto *ws = PlayTapeWorkspace::instance();
-			if (!ws) return;
-			char *rec_path_c = obs_frontend_get_current_record_output_path();
-			QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
-			if (rec_path_c) bfree(rec_path_c);
-
-			if (rec_path.isEmpty() || !QDir(rec_path).exists()) {
-				rec_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-			}
-			QDir dir(rec_path);
-			QStringList filters{"*.mp4", "*.mkv"};
-			QFileInfoList files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
-			if (!files.isEmpty()) {
-				ws->open_clip_editor(files.first().absoluteFilePath());
-			}
-		}, Qt::QueuedConnection);
-	}
-}
-
-#ifdef PLAYTAPE_DEV_TOOLS
-// DEV-01: demo/screenshot hotkeys and the Composition Doctor exist only in developer builds.
-void on_hk_demo_trim(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_editor()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_editor(), []() {
-			auto *ed = PlayTapeWorkspace::instance()->clip_editor();
-			if (ed) {
-				ed->set_trim_range_for_demo(1500, 5500);
-				ed->set_export_preset_index(1);
-			}
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_demo_progress(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_editor()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_editor(), []() {
-			auto *ed = PlayTapeWorkspace::instance()->clip_editor();
-			if (ed) {
-				ed->simulate_progress_for_screenshot(62);
-			}
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_demo_search(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_library()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_library(), []() {
-			auto *lib = PlayTapeWorkspace::instance()->clip_library();
-			if (lib) lib->set_search_query_for_demo("Replay");
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_demo_filter_fav(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_library()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_library(), []() {
-			auto *lib = PlayTapeWorkspace::instance()->clip_library();
-			if (lib) lib->toggle_favorites_for_demo(true);
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_demo_filter_game(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance() && PlayTapeWorkspace::instance()->clip_library()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance()->clip_library(), []() {
-			auto *lib = PlayTapeWorkspace::instance()->clip_library();
-			if (lib) lib->select_game_filter_for_demo(1);
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_doctor(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), "on_composition_doctor_clicked", Qt::QueuedConnection);
-	}
-}
-
-#endif // PLAYTAPE_DEV_TOOLS
-
-void on_hk_preview(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
-			bool curr = Config::instance().data().preview_enabled;
-			PlayTapeWorkspace::instance()->set_preview_display_enabled(!curr);
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_classic(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
-			PlayTapeWorkspace::set_playtape_mode(!PlayTapeWorkspace::is_playtape_mode());
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_toggle_mixer(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
-			auto *w = PlayTapeWorkspace::instance();
-			if (w && w->audio_mixer()) {
-				w->audio_mixer()->toggle_collapsed();
-			}
-		}, Qt::QueuedConnection);
-	}
-}
-
-void on_hk_select_source(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
-{
-	if (pressed && PlayTapeWorkspace::instance()) {
-		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
-			auto *w = PlayTapeWorkspace::instance();
-			if (w && w->sources_list() && w->sources_list()->count() > 0) {
-				int next = (w->sources_list()->currentRow() + 1) % w->sources_list()->count();
-				w->sources_list()->setCurrentRow(next);
-			}
-		}, Qt::QueuedConnection);
-	}
-}
-
-} // namespace
 
 PlayTapeWorkspace::PlayTapeWorkspace(QWidget *parent)
 	: QWidget(parent)
@@ -472,28 +281,7 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
-	// Register frontend navigation and toggle hotkeys
-	if (s_nav_hotkeys.empty()) {
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavGames", "PlayTape: Go to Games Tab", on_hk_games, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavClips", "PlayTape: Go to Clips Tab", on_hk_clips, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavStudio", "PlayTape: Go to Studio Tab", on_hk_studio, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.NavSettings", "PlayTape: Go to Settings Tab", on_hk_settings, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.TogglePreview", "PlayTape: Toggle Video Preview", on_hk_preview, nullptr));
-#ifdef PLAYTAPE_DEV_TOOLS
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleClassicMode", "PlayTape: Toggle Classic Mode", on_hk_classic, nullptr));
-#endif
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleMixer", "PlayTape: Toggle Audio Mixer", on_hk_toggle_mixer, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.SelectNextSource", "PlayTape: Select Next Source", on_hk_select_source, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenEditor", "PlayTape: Open Clip Editor", on_hk_open_editor, nullptr));
-#ifdef PLAYTAPE_DEV_TOOLS
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoTrim", "PlayTape: Demo Trim", on_hk_demo_trim, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoProgress", "PlayTape: Demo Progress", on_hk_demo_progress, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoSearch", "PlayTape: Demo Search", on_hk_demo_search, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterFav", "PlayTape: Demo Filter Fav", on_hk_demo_filter_fav, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.DemoFilterGame", "PlayTape: Demo Filter Game", on_hk_demo_filter_game, nullptr));
-		s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenDoctor", "PlayTape: Open Composition Doctor", on_hk_doctor, nullptr));
-#endif
-	}
+	register_workspace_hotkeys(); // frontend/workspace_hotkeys.cpp
 
 	// Determine starting mode. Classic is a developer-only fallback now; the
 	// production entry point is always the PlayTape workspace.
@@ -814,10 +602,7 @@ void PlayTapeWorkspace::teardown()
 	frontend::TrayManager::instance().teardown();
 	platform::SingleInstanceManager::instance().shutdown();
 
-	for (auto id : s_nav_hotkeys) {
-		obs_hotkey_unregister(id);
-	}
-	s_nav_hotkeys.clear();
+	unregister_workspace_hotkeys();
 
 	if (s_host_window) {
 		s_host_window->disconnect();
@@ -2979,126 +2764,45 @@ void PlayTapeWorkspace::on_notification_close_clicked()
 
 void PlayTapeWorkspace::handle_replay_saved_feedback()
 {
-	auto clip = ServiceManager::instance().replay_controller().last_saved_clip();
-	if (clip.path.empty() || !QFileInfo::exists(QString::fromStdString(clip.path))) {
-		Logger::warning("PlayTapeWorkspace: handle_replay_saved_feedback received, but clip file does not exist on disk yet: " + clip.path);
+	// A-02b: rename/move, registration, marker, short clip, library limit and tray notification live in
+	// core/clip_save_pipeline; the workspace only shows the result.
+	core::ClipSaveHooks hooks;
+	hooks.remember_game_icon = [](const GameIdentity &identity) {
+		remember_game_icon(QString::fromStdString(identity.game_name), QString::fromStdWString(identity.exe_path));
+	};
+	hooks.trim_short_clip = [](const core::ClipMetadata &probed, int keep, const GameIdentity &identity,
+				   double mark_before_end) {
+		trim_saved_clip_to_last_seconds(QString::fromStdString(probed.file_path), probed.duration_seconds, keep,
+						 identity, mark_before_end);
+	};
+	auto notif_text = std::make_shared<QString>();
+	auto clip_path = std::make_shared<QString>();
+	hooks.library_cleaned = [self = QPointer<PlayTapeWorkspace>(this), notif_text, clip_path](int moved) {
+		if (!self) {
+			return;
+		}
+		const QString note =
+			tr_text("PlayTape.Ws.LibraryCleaned", "Limit biblioteki: %1 najstarszych klipów przeniesiono do Kosza.")
+				.arg(moved);
+		self->show_notification(*notif_text + " " + note, false, "Edytuj klip", [self, path = *clip_path]() {
+			if (self) self->open_clip_editor(path);
+		});
+	};
+
+	const auto result = core::handle_replay_buffer_saved(hooks);
+	if (!result) {
 		return;
 	}
-	{
-		auto session = ServiceManager::instance().discovery_service().current_session();
+	*clip_path = QString::fromStdString(result->clip_path);
+	const QString filename = QString::fromStdString(result->file_name);
+	*notif_text = result->is_smart_clip
+		? QString(tr_text("PlayTape.Ws.SmartSaved", "⚡ Smart Clip zapisany: %1!"))
+			  .arg(QString::fromStdString(result->smart_event_description.empty() ? result->file_name
+											: result->smart_event_description))
+		: QString(tr_text("PlayTape.Ws.ReplaySaved", "Powtórka zapisana pomyślnie (%1)!")).arg(filename);
 
-		// L-02: name the clip after the game ("Counter-Strike 2 2026-11-28 01-23-45.mp4") and, with L-02b,
-		// move it to "<recordings>/<game>/". The file is complete at REPLAY_BUFFER_SAVED; if it is still
-		// locked we simply keep OBS's name and folder.
-		const std::string game = session.identity.game_name;
-		const bool rename_file = Config::instance().data().name_clips_after_game && !game.empty();
-		const bool move_file = Config::instance().data().clips_in_game_folders && !game.empty();
-		if (rename_file || move_file) {
-			const QFileInfo src(QString::fromStdString(clip.path));
-			const QDateTime when = src.lastModified();
-			QDir target_dir = src.dir();
-			if (move_file) {
-				const QString folder = QString::fromStdString(logic::game_folder_name(game));
-				if (target_dir.mkpath(folder)) {
-					target_dir.cd(folder);
-				}
-			}
-			const QString base = rename_file ? QString::fromStdString(logic::clip_base_name(
-								   game, when.date().year(), when.date().month(), when.date().day(),
-								   when.time().hour(), when.time().minute(), when.time().second()))
-							 : src.completeBaseName();
-			QString target = target_dir.filePath(base + "." + src.suffix());
-			for (int n = 2; QFileInfo::exists(target) && n < 100; ++n) {
-				target = target_dir.filePath(QString("%1 (%2).%3").arg(base).arg(n).arg(src.suffix()));
-			}
-			if (QFile::rename(src.absoluteFilePath(), target)) {
-				Logger::info("L-02: clip renamed to " + target.toStdString());
-				clip.path = QDir::toNativeSeparators(target).toStdString();
-				ServiceManager::instance().replay_controller().update_last_saved_path(clip.path);
-			} else {
-				Logger::warning("L-02: could not rename " + clip.path + ", keeping the OBS name.");
-			}
-		}
-
-		// L-08c: cache the game's exe icon for the clip library.
-		remember_game_icon(QString::fromStdString(session.identity.game_name),
-				   QString::fromStdWString(session.identity.exe_path));
-
-		core::SmartClipScheduler::instance().on_replay_buffer_saved(clip.path);
-		// PERF-03: registration returns at once; whatever needs the duration waits for the background probe.
-		auto registered_meta = core::ClipIndexManager::instance().register_new_replay(clip.path, session.identity);
-		// UX-13: the newest "mark the moment" inside this clip becomes its timeline marker.
-		const double mark_before_end = ServiceManager::instance().replay_controller().mark_seconds_before_end_of_last_save(
-			Config::instance().data().replay_buffer_seconds);
-		// UX-07a: the "short clip" hotkey keeps only the last N seconds of this save.
-		const int keep = ServiceManager::instance().replay_controller().take_pending_short_seconds();
-		core::ClipIndexManager::instance().when_probed(
-			clip.path, [mark_before_end, keep, identity = session.identity](const core::ClipMetadata &probed) {
-				const double mark = logic::marker_offset_in_clip(mark_before_end, probed.duration_seconds);
-				if (mark >= 0.0 && probed.highlight_marker_sec < 0.0) {
-					core::ClipMetadata marked = probed;
-					marked.highlight_marker_sec = mark;
-					core::ClipIndexManager::instance().add_or_update_clip(marked);
-				}
-				if (keep > 0) {
-					trim_saved_clip_to_last_seconds(QString::fromStdString(probed.file_path),
-									 probed.duration_seconds, keep, identity,
-									 mark_before_end);
-				}
-			});
-
-		QFileInfo fi(QString::fromStdString(clip.path));
-		QString filename = fi.fileName();
-		double mb = static_cast<double>(clip.file_size_bytes > 0 ? clip.file_size_bytes : fi.size()) / (1024.0 * 1024.0);
-		QString size_str = QString("%1 MB").arg(mb, 0, 'f', 1);
-
-		QString game_name = session.has_active_game()
-			? QString::fromStdString(session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name)
-			: "Wideo";
-
-		update_recent_clip_display();
-
-		QString notif_text = registered_meta.is_smart_clip
-			? QString(tr_text("PlayTape.Ws.SmartSaved", "⚡ Smart Clip zapisany: %1!")).arg(QString::fromStdString(registered_meta.smart_event_description.empty() ? filename.toStdString() : registered_meta.smart_event_description))
-			: QString(tr_text("PlayTape.Ws.ReplaySaved", "Powtórka zapisana pomyślnie (%1)!")).arg(filename);
-
-		show_notification(
-			notif_text,
-			false,
-			"Edytuj klip",
-			[this, path = QString::fromStdString(clip.path)]() {
-				open_clip_editor(path);
-			}
-		);
-
-		// UX-07b: keep the library under the optional size limit (oldest non-favorites -> Recycle Bin).
-		// PERF-03: the Recycle Bin work runs off the UI thread; the toast is extended when it ends.
-		if (const int limit_gb = Config::instance().data().library_limit_gb; limit_gb > 0) {
-			core::ClipIndexManager::instance().enforce_size_limit_async(
-				logic::gigabytes_to_bytes(limit_gb), registered_meta.id,
-				[self = QPointer<PlayTapeWorkspace>(this), notif_text,
-				 path = QString::fromStdString(clip.path)](int moved) {
-					if (!self || moved <= 0) {
-						return;
-					}
-					const QString note = tr_text("PlayTape.Ws.LibraryCleaned",
-								     "Limit biblioteki: %1 najstarszych klipów przeniesiono do Kosza.")
-								     .arg(moved);
-					self->show_notification(notif_text + " " + note, false, "Edytuj klip",
-								[self, path]() {
-									if (self) self->open_clip_editor(path);
-								});
-				});
-		}
-
-		// M3-E: System tray notification & disk space check
-		core::NotificationManager::instance().notify_replay_saved(
-			game_name.toStdString(),
-			static_cast<int>(Config::instance().data().replay_buffer_seconds),
-			clip.path
-		);
-		core::NotificationManager::instance().check_disk_space(fi.absolutePath().toStdString());
-	}
+	update_recent_clip_display();
+	show_notification(*notif_text, false, "Edytuj klip", [this, path = *clip_path]() { open_clip_editor(path); });
 }
 
 // M3-E Background Runtime & System Tray Implementations
@@ -3164,69 +2868,7 @@ void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, cons
 	}
 }
 
-void PlayTapeWorkspace::run_first_run_wizard()
-{
-	// REL-10: applying the folder and profile must succeed before the wizard is
-	// marked as completed. A failed choice keeps the previous working folder and
-	// reopens the wizard so the user can pick another one.
-	for (;;) {
-		FirstRunWizard wizard(this);
-		const int result = wizard.exec();
-		if (result == QDialog::Rejected) {
-			return;
-		}
-
-		const FirstRunChoices c = result == FirstRunWizard::UseRecommended ?
-			wizard.recommended_choices() : wizard.choices();
-		if (m_recording_page) {
-			QString error;
-			if (!m_recording_page->set_output_folder(c.clips_folder, &error)) {
-				QMessageBox::warning(
-					this, tr_text("PlayTape.Wizard.FolderErrorTitle", "Nie udało się wybrać folderu"),
-					error.isEmpty()
-						? tr_text("PlayTape.Wizard.FolderErrorText",
-							  "Poprzedni katalog pozostaje aktywny. Wybierz inny folder.")
-						: error);
-				continue;
-			}
-		} else if (!RecordingSettingsPage::prepare_output_folder(c.clips_folder)) {
-			QMessageBox::warning(this, tr_text("PlayTape.Wizard.FolderErrorTitle", "Nie udało się wybrać folderu"),
-					     tr_text("PlayTape.Wizard.FolderErrorText",
-						     "Poprzedni katalog pozostaje aktywny. Wybierz inny folder."));
-			continue;
-		}
-
-		if (m_recording_page && !c.video_codec.isEmpty()) {
-			const auto display = core::RecordingProfileService::get_primary_display();
-			const auto out = logic::preset_output(c.quality, display.width, display.height);
-			if (!m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height),
-							       out.fps, c.buffer_seconds, c.video_codec)) {
-				QMessageBox::warning(this, tr_text("PlayTape.Wizard.QualityTitle", "Jakość nagrań"),
-					tr_text("PlayTape.Wizard.RecordingError", "Nie udało się zastosować ustawień nagrywania. "
-						"Sprawdź ustawienia lub zatrzymaj działające nagrywanie i bufor."));
-				return;
-			}
-		}
-
-		if (!c.save_hotkey.isEmpty()) {
-			core::HotkeyManager::instance().set_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay,
-									c.save_hotkey.toStdString());
-		}
-		auto &audio = core::AudioManager::instance();
-		if (!c.mic_device_id.isEmpty()) {
-			audio.set_mic_device(c.mic_device_id.toStdString());
-		}
-		audio.set_mic_enabled(c.mic_enabled);
-		audio.set_system_audio_enabled(c.system_audio);
-		Config::instance().update([&](ConfigData &d) { d.system_audio_enabled = c.system_audio; });
-
-		Config::instance().update([](ConfigData &d) { d.first_run_completed = true; });
-		update_hotkey_labels();
-		update_replay_status_ui();
-		Logger::info("UX-02: first-run wizard applied (hotkey, audio, folder, quality preset).");
-		return;
-	}
-}
+// run_first_run_wizard(): frontend/workspace_first_run.cpp (A-02b)
 
 void PlayTapeWorkspace::on_about_playtape_clicked()
 {

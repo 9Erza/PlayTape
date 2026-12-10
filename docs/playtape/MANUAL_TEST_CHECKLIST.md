@@ -282,3 +282,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Alt+Tab kilka razy → toast nie wraca; po ponownym uruchomieniu gry pojawia się raz.
 - [ ] Toasty wyłączone → dymek z zasobnika, klik otwiera folder nagrań.
 - [ ] Dysk z dużą ilością miejsca → brak ostrzeżenia.
+
+## A-02b - potok po zapisie klipu w `core/` (2026-12-10)
+
+- [ ] W grze zapisz powtórkę: plik ma nazwę „<gra> data godzina”, a z opcją folderów per gra trafia do `<nagrania>/<gra>/`.
+- [ ] Baner „Powtórka zapisana pomyślnie (…)!” i przycisk „Edytuj klip” otwiera właściwy plik; toast, dźwięk i dymek jak wcześniej.
+- [ ] Ikona gry w bibliotece, znacznik chwili, krótki klip i limit biblioteki działają jak w PERF-03 powyżej.
+- [ ] Skróty OBS PlayTape (np. przełączanie kart, podgląd) nadal działają (przeniesione do `workspace_hotkeys.cpp`).
+- [ ] Pierwsze uruchomienie (czysty profil `--portable`): kreator zapisuje folder, jakość, skrót i audio.

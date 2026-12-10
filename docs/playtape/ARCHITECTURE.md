@@ -47,11 +47,12 @@ Zasady:
 | `core/clip_export_service.*` | Eksport/przycięcie przez ffmpeg, presety 10/50 MB |
 | `core/smart_clip_manager.*`, `smart_clip_scheduler.*`, `highlight_rules.*`, `cs2_gsi_provider.*`, `lol_api_provider.*` | Smart Clips: CS2 GSI (lokalny serwer z tokenem), LoL Live Client API |
 | `core/notification_manager.*` | Toasty, dźwięki, zasobnik |
+| `core/clip_save_pipeline.*` | Potok po zapisie klipu (A-02b): nazwa/folder, rejestracja, znacznik, krótki klip, limit, powiadomienie |
 | `core/diagnostics_service.*`, `recording_diagnostics.*`, `diagnostic_bundle_service.*`, `crash_recovery_manager.*`, `logger.*` | Diagnostyka, paczka diagnostyczna, wykrycie awarii |
 | `core/update_manager.*`, `release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
 | `platform/windows/` | `game_process_monitor`, `autostart_manager`, `single_instance_manager`, `platform_win` |
 | `frontend/playtape_main_window.*`, `workspace_window_frame.*`, `window_caption_buttons.*` | Okno PlayTape i własny pasek tytułu (OBSBasic jest ukryty) |
-| `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (~3 300 linii, **nie dodawaj tu widoków**; A-02b) |
+| `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (< 3 000 linii po A-02b, **nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp` |
 | `frontend/views/` | Widoki: `games_view`, `clips_view`, `studio_view` (+ `studio_source_actions`, `studio_scene_dialog`, `selected_source_card`), `recent_clip_card`, `project_links_footer` |
 | `frontend/views/settings/` | Strony Ustawień: nagrywanie, dźwięk, aplikacja, skróty, Smart Clips, diagnostyka |
 | `frontend/clip_library_widget.*`, `clip_card_widget.*`, `clip_preview_cache.*`, `game_icon_cache.*` | Biblioteka klipów, karty, miniatury |
@@ -80,9 +81,9 @@ Zasady:
 
 1. `GameDiscoveryService` wykrywa grę → sesja (`logic/game_session`) → `CaptureStateManager` ustawia własne źródło.
 2. `ReplayController` startuje bufor OBS (długość z `basic.ini`), sygnały `hooked/unhooked` napędzają stan.
-3. Skrót zapisu → `ReplayController` zapisuje plik (watchdog) → workspace: zmiana nazwy, ikona gry,
-   rejestracja w `ClipIndexManager` (od razu), `ffprobe` w tle, limit biblioteki, toast i dźwięk.
-   Ten potok ma się przenieść do `core/clip_save_pipeline` (A-02b).
+3. Skrót zapisu → `ReplayController` zapisuje plik (watchdog) → `core/clip_save_pipeline` (A-02b): zmiana nazwy
+   i folder gry, ikona gry (hook z frontendu), rejestracja w `ClipIndexManager` (od razu), `ffprobe` w tle, znacznik
+   i krótki klip po analizie, limit biblioteki, toast i dźwięk, sprawdzenie dysku. Workspace pokazuje tylko baner.
 4. Wyjście z gry → zatrzymanie bufora (opcjonalny auto-zapis), podsumowanie sesji.
 
 ## Konfiguracja

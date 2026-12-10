@@ -23,7 +23,7 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 5 | 🧪 | PERF-03 | Zapis klipu bez `ffprobe`/Kosza na wątku UI (zostaje próba w grze) | P1 | M | Windows | GIT-01 |
 | 6 | ✅ | T-09 | Parsery GSI/ffprobe/Releases w `playtape-logic` + testy brzegowe ([PR #159](https://github.com/9Erza/PlayTape/pull/159)) | P1 | M | Linux | T-08 |
 | 7 | ✅ | DEV-04 | Tour `offscreen` bez okien na pulpicie (`-TourOffscreen`, [PR #160](https://github.com/9Erza/PlayTape/pull/160)) | P1 | M | Windows | DEV-03 |
-| 8 | ⬜ | A-02b | Potok „po zapisie klipu” z workspace do `core/` | P2 | M | Windows | PERF-03 |
+| 8 | 🧪 | A-02b | Potok „po zapisie klipu” z workspace do `core/` (zostaje zapis w grze, [PR #162](https://github.com/9Erza/PlayTape/pull/162)) | P2 | M | Windows | PERF-03 |
 | 9 | ⬜ | PERF-04 | Tryb oszczędny także przy minimalizacji | P2 | S | Windows | — |
 | 10 | ✅ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów ([PR #157](https://github.com/9Erza/PlayTape/pull/157)) | P2 | S | Linux | GIT-01 |
 | 11 | 🧪 | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (zostaje toast w grze, [PR #158](https://github.com/9Erza/PlayTape/pull/158)) | P3 | S | Linux+Windows | — |
