@@ -166,6 +166,18 @@ void run_background_runtime_tests()
 		// Test disk space check without crash
 		nm.check_disk_space("C:\\");
 
+		// R-08: one low-disk warning per game session (process).
+		Config::instance().data().notify_on_low_disk = true;
+		PT_CHECK(nm.warn_session_disk_space(101, 1, 100, 200, "C:\\"));
+		PT_CHECK(!nm.warn_session_disk_space(101, 1, 100, 200, "C:\\")); // same session
+		PT_CHECK(nm.warn_session_disk_space(101, 2, 100, 200, "C:\\"));  // reused PID, new process
+		PT_CHECK(!nm.warn_session_disk_space(102, 1, 200, 200, "C:\\")); // enough space
+		PT_CHECK(!nm.warn_session_disk_space(102, 1, 0, 200, "C:\\"));   // only checked at session start
+		Config::instance().data().notify_on_low_disk = false;
+		PT_CHECK(!nm.warn_session_disk_space(103, 1, 100, 200, "C:\\"));
+		Config::instance().data().notify_on_low_disk = true;
+		nm.check_session_disk_space(104, 1); // test mode: no OBS calls
+
 		// S-01: clips are counted per game session, also with notifications off, and reset at the end.
 		nm.session_ended("", 0); // clean state
 		nm.notify_replay_saved("CS2", 60, "C:\\test\\outside_session.mp4");
