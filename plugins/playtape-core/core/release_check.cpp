@@ -6,58 +6,19 @@
 #include "update_manager.hpp"
 
 #include <QDateTime>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QUrl>
 
-#include <cctype>
+#include <string_view>
 
 namespace playtape::core {
 
-std::string normalize_release_tag(const std::string &tag)
-{
-	size_t begin = 0;
-	size_t end = tag.size();
-	while (begin < end && std::isspace(static_cast<unsigned char>(tag[begin]))) {
-		++begin;
-	}
-	while (end > begin && std::isspace(static_cast<unsigned char>(tag[end - 1]))) {
-		--end;
-	}
-	std::string out = tag.substr(begin, end - begin);
-	if (!out.empty() && (out[0] == 'v' || out[0] == 'V')) {
-		out.erase(0, 1);
-	}
-	return out;
-}
-
 bool parse_github_release(const QByteArray &json, ReleaseInfo &out, std::string &error)
 {
-	QJsonParseError parse_error{};
-	const QJsonDocument doc = QJsonDocument::fromJson(json, &parse_error);
-	if (parse_error.error != QJsonParseError::NoError || !doc.isObject()) {
-		error = "invalid JSON";
-		return false;
-	}
-	const QJsonObject obj = doc.object();
-	if (obj.value("draft").toBool() || obj.value("prerelease").toBool()) {
-		error = "draft or pre-release";
-		return false;
-	}
-	const std::string version = normalize_release_tag(obj.value("tag_name").toString().toStdString());
-	const QString url = obj.value("html_url").toString();
-	if (version.empty() || !url.startsWith("https://github.com/")) {
-		error = "missing tag_name or html_url";
-		return false;
-	}
-	out.version = version;
-	out.url = url.toStdString();
-	out.name = obj.value("name").toString().toStdString();
-	out.published_at = obj.value("published_at").toString().toStdString();
-	return true;
+	return logic::parse_release_json(std::string_view(json.constData(), static_cast<size_t>(json.size())), out,
+					   error);
 }
 
 ReleaseChecker &ReleaseChecker::instance()

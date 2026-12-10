@@ -36,6 +36,8 @@
 using namespace playtape;
 using namespace playtape::logic;
 
+void run_parser_tests(); // test_parsers.cpp
+
 static void test_vdf_parser()
 {
 	const std::string vdf = R"("libraryfolders"
@@ -749,6 +751,7 @@ int main()
 	test_studio_source();
 	test_export_recovery();
 	test_library_selection();
+	run_parser_tests();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;
 	return failures == 0 ? 0 : 1;
