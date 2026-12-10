@@ -62,7 +62,8 @@ Zasady:
 | `frontend/ui_tour.*` | `--ui-tour <dir>`: zrzuty wszystkich widoków i dialogów bez myszy/klawiatury |
 | `frontend/obs_frontend_gateway.*`, `foundation_dock.*` | Zdarzenia OBS frontend API, panel diagnostyczny |
 | `frontend/composition_doctor.*` | Narzędzie dev, tylko z `PLAYTAPE_DEV_TOOLS` |
-| `logic/include/playtape/logic/`, `logic/src/` | Czysta logika: VDF/ACF/Epic, semver, ciąg okna, matematyka nagrywania, aspect-fit, sesja gry, reguły highlightów, plan źródeł, kanały audio, wybór enkodera, presety jakości, eksport/udostępnianie, nazwy klipów, krótkie klipy, limit biblioteki, zaznaczenie, znaczniki, oś czasu, pasek klatek, siatka, grupy dat, własne gry, podsumowanie sesji |
+| `logic/include/playtape/logic/`, `logic/src/` | Czysta logika: VDF/ACF/Epic, semver, ciąg okna, matematyka nagrywania, aspect-fit, sesja gry, reguły highlightów, plan źródeł, kanały audio, wybór enkodera, presety jakości, eksport/udostępnianie, nazwy klipów, krótkie klipy, limit biblioteki, zaznaczenie, znaczniki, oś czasu, pasek klatek, siatka, grupy dat, własne gry, podsumowanie sesji, parsery JSON/HTTP (CS2 GSI, ffprobe, GitHub Releases), szacunek miejsca na dysku |
+| `logic/fuzz/` | libFuzzer dla parserów danych z zewnątrz (`-DPLAYTAPE_LOGIC_FUZZ=ON`, domyślnie wyłączony) |
 | `tests/` | `test-playtape-core.exe` (Windows, Qt headless, `set_test_mode(true)`); asercje tylko `PT_CHECK` |
 | `data/locale/{en-US,pl-PL}.ini` | Teksty UI (EN i PL dla każdego klucza; `check-locale.py --strict`) |
 
