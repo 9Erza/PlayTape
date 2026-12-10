@@ -1336,3 +1336,10 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 - Dziś `check_disk_space` działa dopiero po zapisie klipu. Sprawdzić wolne miejsce przy starcie sesji gry
   (szacunek: bitrate × długość bufora × 3) i ostrzec toastem przed pierwszym zapisem.
 - **Akceptacja:** [ ] funkcja szacunku w `playtape-logic` z testem; [ ] jeden toast na sesję.
+
+### BUILD-01 · Build na MSVC 19.52 bez ręcznej flagi
+`P1` · `S` · zależności: — · tylko Windows
+- Świeży `cmake --preset windows-x64` z VS 2026 18.13 (MSVC 19.52) kończy się błędem C2220: ostrzeżenie C4244
+  w niezmienionym `libobs/obs-properties.c:1252`. Obejście: `-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF`.
+- Naprawić bez edycji `libobs`: np. wyłączyć tylko C4244 dla celu `libobs` albo poczekać na poprawkę upstream.
+- **Akceptacja:** [ ] świeży build z samego presetu przechodzi; [ ] kod PlayTape nadal buduje się bez nowych ostrzeżeń.
