@@ -4,6 +4,7 @@
 #include "playtape/logic/audio_channels.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/clip_naming.hpp"
+#include "playtape/logic/disk_space.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/export_recovery.hpp"
@@ -729,8 +730,30 @@ static void test_export_recovery()
 		  << std::endl;
 }
 
+static void test_disk_space_estimate()
+{
+	PT_CHECK(codec_from_encoder_id("amd_av1") == VideoCodec::AV1);
+	PT_CHECK(codec_from_encoder_id("obs_nvenc_hevc_tex") == VideoCodec::HEVC);
+	PT_CHECK(codec_from_encoder_id("h265_texture_amf") == VideoCodec::HEVC);
+	PT_CHECK(codec_from_encoder_id("x264") == VideoCodec::H264);
+
+	// Constant bitrate is used as is; constant quality uses the table + 25%.
+	PT_CHECK(estimate_replay_bitrate_kbps(20000, 1920, 1080, 60, VideoCodec::AV1) == 20320);
+	PT_CHECK(estimate_replay_bitrate_kbps(0, 1920, 1080, 60, VideoCodec::AV1) == 15320);
+
+	// bitrate x length x 3
+	PT_CHECK(estimate_required_disk_bytes(20000, 60) == 20000ULL * 1000 / 8 * 60 * 3);
+	// No 32-bit overflow on long buffers at high bitrates.
+	PT_CHECK(estimate_required_disk_bytes(160000, 1200) == 72000000000ULL);
+	// Never below the free space a save requires.
+	PT_CHECK(estimate_required_disk_bytes(2000, 15) == kMinReplayFreeBytes);
+	PT_CHECK(estimate_required_disk_bytes(0, 0) == kMinReplayFreeBytes);
+	std::cout << "[PASS] logic: disk space estimate for a game session (R-08)" << std::endl;
+}
+
 int main()
 {
+	test_disk_space_estimate();
 	test_vdf_parser();
 	test_version_compare();
 	test_window_string();

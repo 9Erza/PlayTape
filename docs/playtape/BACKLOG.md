@@ -1337,7 +1337,15 @@ i nie zabijaj procesów PlayTape spoza `build_x64`, dopóki właściciel wprost 
 `P3` · `S` · zależności: —
 - Dziś `check_disk_space` działa dopiero po zapisie klipu. Sprawdzić wolne miejsce przy starcie sesji gry
   (szacunek: bitrate × długość bufora × 3) i ostrzec toastem przed pierwszym zapisem.
-- **Akceptacja:** [ ] funkcja szacunku w `playtape-logic` z testem; [ ] jeden toast na sesję.
+- **Akceptacja:** [x] funkcja szacunku w `playtape-logic` z testem; [x] jeden toast na sesję.
+- **Zrobione:** `logic/disk_space.hpp`, `NotificationManager::check_session_disk_space`. Toast w grze: **NOT TESTED**.
+
+### L-13 · Ostrzeżenie o dysku po zapisie klipu przy polskich znakach
+`P2` · `S` · zależności: — · tylko Windows
+- `NotificationManager::check_disk_space` zamienia ścieżkę UTF-8 na `wstring` bajt po bajcie, więc dla folderu
+  z polskimi znakami sprawdzenie nie działa. Użyć `to_path`.
+- `notify_low_disk` nie ustawia `m_last_saved_clip_path`, więc klik w powiadomienie nie otwiera folderu nagrań.
+- **Akceptacja:** [ ] test z folderem `ąćęłńóśźż`; [ ] klik otwiera folder nagrań.
 
 ### BUILD-01 · Build na MSVC 19.52 bez ręcznej flagi
 `P1` · `S` · zależności: — · tylko Windows

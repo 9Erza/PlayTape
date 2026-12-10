@@ -6,6 +6,8 @@
 #include <string>
 #include <chrono>
 #include <cstdint>
+#include <set>
+#include <utility>
 
 class QSoundEffect;
 
@@ -49,6 +51,13 @@ public:
 	// Periodic check for recording drive capacity
 	void check_disk_space(const std::string &recordings_path);
 
+	// R-08: warns before the first save when the recordings drive cannot hold a few replays.
+	// Checked once per game process; later calls for the same session do nothing.
+	void check_session_disk_space(uint32_t pid, uint64_t creation_time);
+	// Decision part of the check (also used by tests). Returns true when it warned.
+	bool warn_session_disk_space(uint32_t pid, uint64_t creation_time, uint64_t free_bytes,
+				     uint64_t required_bytes, const std::string &folder_path);
+
 	const std::string &last_saved_clip_path() const { return m_last_saved_clip_path; }
 
 signals:
@@ -82,6 +91,7 @@ private:
 	void ensure_sounds();
 
 	std::chrono::steady_clock::time_point m_last_disk_warn_time{};
+	std::set<std::pair<uint32_t, uint64_t>> m_disk_checked_sessions; // R-08: (pid, creation time)
 	std::chrono::steady_clock::time_point m_last_error_warn_time{};
 };
 

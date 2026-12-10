@@ -275,3 +275,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Smart Clip (CS2) i „znacznik chwili” pokazują się na osi czasu edytora.
 - [ ] Skrót „krótki klip” zostawia ostatnie N sekund.
 - [ ] Z limitem biblioteki: najstarsze klipy trafiają do Kosza i pojawia się komunikat.
+
+## R-08 - mało miejsca na powtórki (2026-12-10)
+
+- [ ] Folder nagrań na dysku/pendrive z < 250 MB wolnego, toasty i ostrzeganie o dysku włączone, uruchom grę (borderless) → jeden toast „Mało miejsca na powtórki: wolne X, potrzeba ok. Y”.
+- [ ] Alt+Tab kilka razy → toast nie wraca; po ponownym uruchomieniu gry pojawia się raz.
+- [ ] Toasty wyłączone → dymek z zasobnika, klik otwiera folder nagrań.
+- [ ] Dysk z dużą ilością miejsca → brak ostrzeżenia.

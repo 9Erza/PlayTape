@@ -26,9 +26,10 @@ PlayTape (patrz AGENTS.md). Zadania „tylko Windows” wymagają buildu MSVC; r
 | 8 | ⬜ | A-02b | Potok „po zapisie klipu” z workspace do `core/` | P2 | M | Windows | PERF-03 |
 | 9 | ⬜ | PERF-04 | Tryb oszczędny także przy minimalizacji | P2 | S | Windows | — |
 | 10 | ✅ | DOC-01 | Lżejsze STATUS/ROADMAP/ARCHITECTURE dla agentów ([PR #157](https://github.com/9Erza/PlayTape/pull/157)) | P2 | S | Linux | GIT-01 |
-| 11 | ⬜ | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (funkcja) | P3 | S | Linux+Windows | — |
+| 11 | 🧪 | R-08 | Ostrzeżenie o miejscu na dysku przed startem bufora (zostaje toast w grze, [PR #158](https://github.com/9Erza/PlayTape/pull/158)) | P3 | S | Linux+Windows | — |
 | 12 | ⬜ | SC-08 | Smart Clips dla Dota 2 przez GSI (funkcja) | P3 | M | Linux+Windows | T-09 |
 | 13 | ✅ | BUILD-01 | Świeży build przechodzi na MSVC 19.52 bez ręcznej flagi | P1 | S | Windows | — |
+| 14 | ⬜ | L-13 | Ostrzeżenie o dysku po zapisie klipu: ścieżka UTF-8 i klik w powiadomienie | P2 | S | Windows | — |
 
 🔧 = kod gotowy w PR, nieskompilowany: agent z Windows uruchamia `agent-check.ps1`, przy GREEN scala i zmienia na ✅/🧪.
 
