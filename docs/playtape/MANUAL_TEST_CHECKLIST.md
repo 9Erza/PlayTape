@@ -310,3 +310,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Dwa zabójstwa w ciągu ~18 s → Smart Clip „Dota 2: Podwójne zabójstwo” w bibliotece, ze znacznikiem.
 - [ ] PlayTape włączony w trakcie meczu nie zapisuje klipów za wcześniejsze zabójstwa.
 - [ ] Z wyłączonym CS2 i włączoną Dota 2 nadal działa; „Usuń cfg Dota 2 GSI” usuwa tylko ten plik.
+
+## UX-28 - używany enkoder w ustawieniach (2026-12-11)
+
+- [ ] Profil z x264 i karta ze sprzętowym enkoderem: Ustawienia → Nagrywanie, klik „Dostępny … — użyj” → plakietka i strona główna pokazują sprzętowy; działający bufor pyta o restart.

@@ -83,6 +83,9 @@ private:
 	bool has_draft() const;
 	void update_draft_status();
 	void apply_draft(bool from_wizard);
+	void refresh_encoder_badge(); // UX-28
+	QPushButton *m_use_hardware_btn = nullptr;
+	bool m_use_hardware_requested = false;
 	void load_from_profile(config_data *profile);
 	QWidget *m_form_host = nullptr;
 	QPushButton *m_discard_btn = nullptr;

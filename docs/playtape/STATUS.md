@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Kolejność pracy:** tabela „Plan UI 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  UX-28, UI-03a, UI-04.
+  UI-03a, UI-04.
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,6 +61,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-11 · UX-28.** PR #171: plakietka w Ustawienia → Nagrywanie pokazuje enkoder z profilu OBS (jak strona główna); przy programowym
+enkoderze osobny przycisk „Dostępny … — użyj” zmienia tylko enkoder. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. Kliknięcie przycisku na żywym profilu: **NOT TESTED**.
 
 **2026-12-10 · UI-02.** [PR #170](https://github.com/9Erza/PlayTape/pull/170): tour z przykładowymi danymi: 10 klipów ffmpeg w `%TEMP%\PlayTape-ui-tour-<pid>`
 (własny indeks, usuwany przy zamknięciu), nowe kroki „bufor działa” i „gra wykryta” (stan wstrzyknięty), edytor z klipem,

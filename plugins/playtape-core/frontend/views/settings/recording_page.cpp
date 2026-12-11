@@ -108,9 +108,21 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 
 	m_hardware_encoder_label =
 		new QLabel(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + recording_encoder_label(), recording_card);
+	m_hardware_encoder_label->setObjectName(QStringLiteral("PlayTapeRecordingEncoderBadge"));
 	m_hardware_encoder_label->setStyleSheet(
 		"background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; padding: 6px 10px; color: #34d399; font-size: 11px; font-weight: 600;");
 	hw_badges_row->addWidget(m_hardware_encoder_label);
+
+	m_use_hardware_btn = new QPushButton(recording_card);
+	m_use_hardware_btn->setObjectName(QStringLiteral("PlayTapeRecordingUseHardwareEncoder"));
+	m_use_hardware_btn->setCursor(Qt::PointingHandCursor);
+	m_use_hardware_btn->setVisible(false);
+	connect(m_use_hardware_btn, &QPushButton::clicked, this, [this]() {
+		m_use_hardware_requested = true;
+		apply_draft(false);
+		m_use_hardware_requested = false;
+	});
+	hw_badges_row->addWidget(m_use_hardware_btn);
 	hw_badges_row->addStretch(1);
 	rec_layout->addLayout(hw_badges_row);
 
@@ -787,15 +799,27 @@ void RecordingSettingsPage::update_summary()
 				.arg(dur));
 	}
 
-	// Update Encoder badge
-	auto best_enc = EncoderManager::instance().find_best_for_codec(codec_str);
-	if (m_hardware_encoder_label) {
-		const QString enc_disp = best_enc ? QString::fromStdString(best_enc->display_name)
-			: tr_text("PlayTape.Encoder.CodecUnavailable", "wybrany kodek nie jest dostępny sprzętowo");
-		m_hardware_encoder_label->setText(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + enc_disp);
-	}
-
 	update_draft_status();
+}
+
+void RecordingSettingsPage::refresh_encoder_badge()
+{
+	if (!m_hardware_encoder_label || !m_use_hardware_btn) {
+		return;
+	}
+	// UX-28: show the encoder OBS records with, the same one as on the home page.
+	m_hardware_encoder_label->setText(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") +
+					  recording_encoder_label());
+
+	auto &encoders = EncoderManager::instance();
+	const auto candidate = encoders.find_best_for_codec(m_codec_combo->currentData().toString().toStdString());
+	const bool offer = !m_advanced_obs_profile &&
+			   offers_hardware_encoder(encoders.current_recording_encoder(), candidate);
+	m_use_hardware_btn->setVisible(offer);
+	if (offer) {
+		m_use_hardware_btn->setText(tr_text("PlayTape.Rec.UseHardwareEncoder", "Dostępny %1 — użyj")
+						    .arg(QString::fromStdString(candidate->display_name)));
+	}
 }
 
 bool RecordingSettingsPage::Draft::operator==(const Draft &other) const
@@ -826,6 +850,9 @@ void RecordingSettingsPage::update_draft_status()
 		return;
 	}
 	const bool dirty = has_draft();
+	refresh_encoder_badge();
+	// Switching the encoder must not apply other unsaved edits along with it.
+	m_use_hardware_btn->setEnabled(!dirty && !m_apply_pending);
 	if (dirty && m_show_saved_message) {
 		m_status_msg->clear();
 		m_show_saved_message = false;
@@ -907,7 +934,7 @@ void RecordingSettingsPage::on_apply_clicked()
 
 void RecordingSettingsPage::apply_draft(bool from_wizard)
 {
-	if (m_apply_pending || (!from_wizard && !has_draft())) {
+	if (m_apply_pending || (!from_wizard && !m_use_hardware_requested && !has_draft())) {
 		return;
 	}
 	auto *profile = obs_frontend_get_profile_config();
@@ -957,7 +984,7 @@ void RecordingSettingsPage::apply_draft(bool from_wizard)
 	const auto encoder = EncoderManager::instance().find_best_for_codec(draft.codec.toStdString());
 	const Draft &saved = m_applied;
 	const bool changes_encoder = from_wizard || (!m_advanced_obs_profile &&
-		(draft.codec != saved.codec || draft.rate_control != saved.rate_control));
+		(m_use_hardware_requested || draft.codec != saved.codec || draft.rate_control != saved.rate_control));
 	if (changes_encoder && !encoder) {
 		fail(tr_text("PlayTape.Encoder.CodecUnavailable", "wybrany kodek nie jest dostępny sprzętowo"));
 		return;

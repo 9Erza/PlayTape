@@ -58,6 +58,7 @@
 #include "../frontend/views/settings/audio_page.hpp"
 #include "../frontend/views/settings/hotkeys_page.hpp"
 #include "../frontend/views/settings/recording_page.hpp"
+#include "../frontend/encoder_label.hpp"
 #include "../frontend/workspace_theme.hpp"
 #include "../frontend/window_caption_buttons.hpp"
 #include "../frontend/workspace_window_frame.hpp"
@@ -1194,6 +1195,32 @@ int main(int argc, char *argv[])
 		check_page(application);
 		check_page(audio);
 		check_page(hotkeys);
+	}
+
+	// UX-28: the settings badge names the recording encoder, never the best available one.
+	{
+		using namespace playtape::frontend;
+		RecordingSettingsPage page;
+		auto *badge = page.findChild<QLabel *>(QStringLiteral("PlayTapeRecordingEncoderBadge"));
+		auto *use = page.findChild<QPushButton *>(QStringLiteral("PlayTapeRecordingUseHardwareEncoder"));
+		PT_CHECK(badge && use && use->isHidden());
+		if (badge) {
+			page.apply_quick_preset(1280, 720, 30, 60, QStringLiteral("h264"));
+			PT_CHECK(badge->text().endsWith(recording_encoder_label()));
+		}
+
+		playtape::HardwareEncoder software{"x264", "obs_x264", "Software (x264)",
+			playtape::GpuVendor::Unknown, false, false, false, true, true};
+		playtape::HardwareEncoder hardware{"amd", "h264_texture_amf", "AMD AMF H.264",
+			playtape::GpuVendor::AMD, false, false, true, true, true};
+		PT_CHECK(encoder_label(software, "x264") == QStringLiteral("Software (x264)"));
+		PT_CHECK(encoder_label(std::nullopt, "custom_enc") == QStringLiteral("custom_enc"));
+		PT_CHECK(!encoder_label(std::nullopt, "").isEmpty());
+		PT_CHECK(offers_hardware_encoder(software, hardware));
+		PT_CHECK(!offers_hardware_encoder(hardware, hardware));
+		PT_CHECK(!offers_hardware_encoder(software, std::nullopt));
+		PT_CHECK(!offers_hardware_encoder(std::nullopt, hardware));
+		std::cout << "[PASS] UX-28 recording encoder badge and hardware suggestion" << std::endl;
 	}
 
 	// UX-15: deliver real Qt key events to isolated dialog widgets under the headless Qt backend.
