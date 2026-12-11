@@ -110,6 +110,7 @@ public:
 public slots:
 	void refresh_status();
 	void show_output_error(bool replay, bool starting, int code);
+	void show_smart_clips_notice(); // DEC-9 migration, also shown by the UI tour
 	void style_source_dialog(QDialog *dialog);
 	void refresh_sources_list();
 	void refresh_clips_library();

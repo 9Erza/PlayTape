@@ -86,7 +86,7 @@ bool SmartClipScheduler::schedule_event(const GameEvent &event, const HighlightR
 	}
 
 	const auto &cfg = Config::instance().data();
-	if (!cfg.smart_clips_enabled && !test_mode_) {
+	if (!cfg.smart_clips_active() && !test_mode_) {
 		return false;
 	}
 

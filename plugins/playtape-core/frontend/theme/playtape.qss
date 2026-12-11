@@ -1016,6 +1016,10 @@ QPushButton#PlayTapeLibraryReset:hover {
     color: @text@;
 }
 
+QPushButton.PlayTapeLibraryCategory:disabled {
+    color: #64748b;
+}
+
 QPushButton.PlayTapeLibraryCategory:checked {
     background-color: #2A2340;
     border-color: #655483;

@@ -5,6 +5,7 @@
 #include "tr_text.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "../core/logger.hpp"
+#include "../core/config.hpp"
 #include "../core/ui_tour_fixture.hpp"
 
 #include <obs-frontend-api.h>
@@ -243,6 +244,7 @@ void ClipLibraryWidget::setup_ui()
 	connect(m_source_group, &QButtonGroup::idClicked, this, &ClipLibraryWidget::on_source_filter_changed);
 
 	filter_layout->addLayout(row1);
+	set_smart_clips_unlocked(Config::instance().data().smart_clips_experimental_ack);
 
 	// Row 2: Secondary Filters (Game, Date, Sort) + Reset
 	auto *row2 = new QHBoxLayout();
@@ -1150,6 +1152,22 @@ void ClipLibraryWidget::select_game_filter_for_demo(int index)
 {
 	if (m_game_filter_combo && index >= 0 && index < m_game_filter_combo->count()) {
 		m_game_filter_combo->setCurrentIndex(index);
+	}
+}
+
+void ClipLibraryWidget::set_smart_clips_unlocked(bool unlocked)
+{
+	const QString name = tr_text("PlayTape.Clips.SmartClips", "⚡ Smart Clips");
+	m_cat_smart_btn->setText(unlocked ? name
+					  : name + QStringLiteral(" (") +
+						    tr_text("PlayTape.Smart.ExperimentalShort", "eksp.") + QLatin1Char(')'));
+	m_cat_smart_btn->setToolTip(unlocked ? QString()
+					     : tr_text("PlayTape.Smart.LockedTip",
+						       "Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips"));
+	m_cat_smart_btn->setEnabled(unlocked);
+	if (!unlocked && m_cat_smart_btn->isChecked()) {
+		m_cat_all_btn->setChecked(true);
+		apply_filters_and_rebuild_grid();
 	}
 }
 

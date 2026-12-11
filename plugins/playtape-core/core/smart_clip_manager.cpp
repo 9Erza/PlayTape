@@ -65,7 +65,7 @@ bool SmartClipManager::initialize()
 		handle_game_event(ev);
 	});
 
-	if (cfg.smart_clips_enabled && !test_mode_) {
+	if (cfg.smart_clips_active() && !test_mode_) {
 		if (cfg.smart_cs2_enabled || cfg.smart_dota2_enabled) {
 			cs2_provider_->start(); // the GSI server, also for Dota 2 (SC-08)
 			// REL-12: alpha never writes the CS2 GSI cfg automatically. The
@@ -123,7 +123,7 @@ void SmartClipManager::refresh_configuration()
 			cs2_provider_->set_port(effective_cs2_gsi_port());
 			cs2_provider_->set_auth_token(ensure_cs2_gsi_token());
 
-			if (cfg.smart_clips_enabled && (cfg.smart_cs2_enabled || cfg.smart_dota2_enabled) && !test_mode_) {
+			if (cfg.smart_clips_active() && (cfg.smart_cs2_enabled || cfg.smart_dota2_enabled) && !test_mode_) {
 				if (!cs2_provider_->is_running()) {
 					cs2_provider_->start();
 				}
@@ -140,7 +140,7 @@ void SmartClipManager::refresh_configuration()
 		if (dota2_provider_) {
 			dota2_provider_->set_auth_token(ensure_cs2_gsi_token());
 			dota2_provider_->set_port_for_status(effective_cs2_gsi_port());
-			if (cfg.smart_clips_enabled && cfg.smart_dota2_enabled && !test_mode_) {
+			if (cfg.smart_clips_active() && cfg.smart_dota2_enabled && !test_mode_) {
 				dota2_provider_->start();
 			} else if (dota2_provider_->is_running()) {
 				dota2_provider_->stop();
@@ -148,7 +148,7 @@ void SmartClipManager::refresh_configuration()
 		}
 
 		if (lol_provider_) {
-			if (cfg.smart_clips_enabled && cfg.smart_lol_enabled && lol_session_active_ && !test_mode_) {
+			if (cfg.smart_clips_active() && cfg.smart_lol_enabled && lol_session_active_ && !test_mode_) {
 				if (!lol_provider_->is_running()) {
 					lol_provider_->start();
 				}
@@ -173,7 +173,7 @@ void SmartClipManager::handle_game_session_changed(const playtape::GameSessionIn
 		lol_session_active_ = lol_session;
 	}
 
-	if (!cfg.smart_clips_enabled || test_mode_) return;
+	if (!cfg.smart_clips_active() || test_mode_) return;
 
 	if (session.has_active_game()) {
 		std::string name = session.identity.game_name;
@@ -210,7 +210,7 @@ void SmartClipManager::handle_game_session_changed(const playtape::GameSessionIn
 void SmartClipManager::handle_game_event(const GameEvent &event)
 {
 	const auto &cfg = Config::instance().data();
-	if (!cfg.smart_clips_enabled && !test_mode_) {
+	if (!cfg.smart_clips_active() && !test_mode_) {
 		return;
 	}
 
@@ -283,7 +283,7 @@ bool SmartClipManager::is_lol_connected() const
 std::string SmartClipManager::combined_telemetry_status() const
 {
 	const auto &cfg = Config::instance().data();
-	if (!cfg.smart_clips_enabled) {
+	if (!cfg.smart_clips_active()) {
 		return core_text("PlayTape.Smart.StatusOff", "Smart Clips: Wyłączone");
 	}
 

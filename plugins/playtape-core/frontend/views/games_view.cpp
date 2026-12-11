@@ -370,6 +370,8 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	scroll->setWidget(content);
 	outer_layout->addWidget(scroll);
 	m_game_active_card->hide();
+	set_smart_status(tr_text("PlayTape.Ws.SmartOff", "⚡ Smart Clips: Wyłączone"),
+			 QStringLiteral("color: #8995A9; font-size: 11px; font-weight: 600;"));
 	set_hotkey(Config::instance().data().replay_buffer_seconds, hotkey_text(core::PlayTapeHotkeyId::SaveReplay));
 	set_replay_state(ServiceManager::instance().replay_controller().state(), Config::instance().data().replay_buffer_seconds);
 }
@@ -555,10 +557,21 @@ void GamesView::set_aspect_index(int index)
 
 void GamesView::set_smart_status(const QString &text, const QString &style)
 {
-	if (m_game_smart_status_lbl) {
-		m_game_smart_status_lbl->setText(text);
-		m_game_smart_status_lbl->setStyleSheet(style);
+	if (!m_game_smart_status_lbl) {
+		return;
 	}
+	// DEC-9: before the acknowledgement the line is greyed out, whatever the caller says.
+	if (!Config::instance().data().smart_clips_experimental_ack) {
+		m_game_smart_status_lbl->setText(
+			tr_text("PlayTape.Smart.HomeLocked", "⚡ Smart Clips: Eksperymentalne (wyłączone)"));
+		m_game_smart_status_lbl->setStyleSheet("color: #64748b; font-size: 12px;");
+		m_game_smart_status_lbl->setToolTip(tr_text(
+			"PlayTape.Smart.LockedTip", "Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips"));
+		return;
+	}
+	m_game_smart_status_lbl->setToolTip(QString());
+	m_game_smart_status_lbl->setText(text);
+	m_game_smart_status_lbl->setStyleSheet(style);
 }
 
 void GamesView::set_candidate(const QString &title, const QString &exe)

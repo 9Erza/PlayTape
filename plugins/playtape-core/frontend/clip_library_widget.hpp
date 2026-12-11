@@ -37,6 +37,8 @@ public:
 	void toggle_favorites_for_demo(bool checked);
 	void select_game_filter_for_demo(int index);
 	void select_source_filter_for_demo(int index);
+	// DEC-9: the Smart Clips filter stays greyed out until the feature is acknowledged.
+	void set_smart_clips_unlocked(bool unlocked);
 	void reset_filters();
 	void show_search_no_results_state_for_demo(const QString &query = "__no_clips_found_demo_query__");
 	void populate_fixture_clips_for_demo(int count);

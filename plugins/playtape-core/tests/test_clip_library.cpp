@@ -301,6 +301,17 @@ void run_clip_library_tests()
 		smart.file_path = smart_path.toStdString();
 		smart.is_smart_clip = true;
 		PT_CHECK(mgr.add_or_update_clip(smart));
+		const bool saved_ack = playtape::Config::instance().data().smart_clips_experimental_ack;
+		{
+			// DEC-9: locked until the acknowledgement.
+			playtape::Config::instance().data().smart_clips_experimental_ack = false;
+			frontend::ClipLibraryWidget library;
+			auto *locked_group = library.findChild<QButtonGroup *>();
+			auto *smart_button = locked_group ? locked_group->button(static_cast<int>(ClipSourceFilter::SmartOnly))
+							  : nullptr;
+			PT_CHECK(smart_button && !smart_button->isEnabled() && !smart_button->toolTip().isEmpty());
+		}
+		playtape::Config::instance().data().smart_clips_experimental_ack = true;
 		{
 			frontend::ClipLibraryWidget library;
 			auto *group = library.findChild<QButtonGroup *>();
@@ -320,6 +331,7 @@ void run_clip_library_tests()
 				}
 			}
 		}
+		playtape::Config::instance().data().smart_clips_experimental_ack = saved_ack;
 		mgr.remove_clip(smart.id);
 
 		// Clean up

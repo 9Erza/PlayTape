@@ -148,6 +148,13 @@ bool Config::load()
 
 	// Smart Clips (M4-B)
 	data_.smart_clips_enabled = obs_data_get_bool(data, "smart_clips_enabled");
+	data_.smart_clips_experimental_ack = obs_data_get_bool(data, "smart_clips_experimental_ack");
+	data_.smart_clips_notice_pending = obs_data_get_bool(data, "smart_clips_notice_pending");
+	// DEC-9 migration: enabled before the warning existed -> off until acknowledged.
+	if (data_.smart_clips_enabled && !data_.smart_clips_experimental_ack) {
+		data_.smart_clips_enabled = false;
+		data_.smart_clips_notice_pending = true;
+	}
 	data_.smart_cs2_enabled = obs_data_has_user_value(data, "smart_cs2_enabled") ? obs_data_get_bool(data, "smart_cs2_enabled") : true;
 	data_.smart_lol_enabled = obs_data_has_user_value(data, "smart_lol_enabled") ? obs_data_get_bool(data, "smart_lol_enabled") : true;
 	data_.smart_dota2_enabled = obs_data_has_user_value(data, "smart_dota2_enabled") ? obs_data_get_bool(data, "smart_dota2_enabled") : true;
@@ -300,6 +307,8 @@ bool Config::save() const
 
 	// Smart Clips (M4-B)
 	obs_data_set_bool(data, "smart_clips_enabled", data_.smart_clips_enabled);
+	obs_data_set_bool(data, "smart_clips_experimental_ack", data_.smart_clips_experimental_ack);
+	obs_data_set_bool(data, "smart_clips_notice_pending", data_.smart_clips_notice_pending);
 	obs_data_set_bool(data, "smart_cs2_enabled", data_.smart_cs2_enabled);
 	obs_data_set_bool(data, "smart_lol_enabled", data_.smart_lol_enabled);
 	obs_data_set_bool(data, "smart_dota2_enabled", data_.smart_dota2_enabled);

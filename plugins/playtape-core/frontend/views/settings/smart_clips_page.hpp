@@ -4,8 +4,11 @@
 
 #include <QFrame>
 
+#include <memory>
+
 class QCheckBox;
 class QLabel;
+class QMessageBox;
 class QPushButton;
 class QSlider;
 class QSpinBox;
@@ -20,6 +23,10 @@ public:
 
 	void refresh_state();
 	void simulate_active_status();
+	// DEC-9: applies the choice; the checkbox asks for confirmation before calling it with true.
+	void set_experimental_ack(bool acknowledged);
+	// The warning shown before unlocking; default button is Cancel. Also grabbed by the UI tour.
+	static std::unique_ptr<QMessageBox> confirmation_dialog(QWidget *parent);
 
 signals:
 	void status_changed(const QString &status, bool enabled);
@@ -38,6 +45,10 @@ private slots:
 	void on_install_dota2_gsi_clicked();
 
 private:
+	void on_ack_toggled(bool checked);
+
+	QCheckBox *m_ack_check = nullptr;
+	QWidget *m_options = nullptr;
 	QCheckBox *m_master_check = nullptr;
 	QCheckBox *m_cs2_check = nullptr;
 	QCheckBox *m_lol_check = nullptr;
