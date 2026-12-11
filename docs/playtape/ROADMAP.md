@@ -47,7 +47,7 @@ Otwarte zostały tylko te pozycje:
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| ⬜ | QA-06 | Eksport diagnostyki niezależny od odziedziczonego `PSModulePath` | P2 | S | Windows |
+| ✅ [#182](https://github.com/9Erza/PlayTape/pull/182) | QA-06 | Eksport diagnostyki niezależny od odziedziczonego `PSModulePath` | P2 | S | Windows |
 | ⬜ | QA-07 | Rozbić `CaptureStateManager::tick` i `handle_frontend_event` (najpierw testy) | P3 | M | test w grze |
 | ⬜ | QA-08 | Code Health widoków: workspace, Nagrywanie, odtwarzacz; razem z kartami UI | P3 | L | UI-03a |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny wg `MANUAL_TEST_CHECKLIST.md` | — | — | — |

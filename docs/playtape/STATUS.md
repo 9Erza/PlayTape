@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-06.** [PR #182](https://github.com/9Erza/PlayTape/pull/182): eksport diagnostyki ładuje moduły Windows PowerShell niezależnie od `PSModulePath`; apostrof w ścieżce
+nie psuje polecenia. Test, `agent-check` GREEN, test także z `pwsh` pod bash. Klik w żywym oknie: **NOT TESTED**.
+
 **2026-12-11 · QA-02.** [`AUDIT_2026-12-11_CODEHEALTH.md`](AUDIT_2026-12-11_CODEHEALTH.md): przegląd CodeScene kodu autorskiego, karty QA-06…08.
 Tylko dokumentacja.
 
