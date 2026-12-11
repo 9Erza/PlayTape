@@ -33,8 +33,8 @@ i gry innej niż CS2. Na czas odbioru zostaw integrację CS2 wyłączoną.
    jako PASS lub FAIL. Przy FAIL podaj grę, moment wystąpienia i log z
    **Ustawienia → Diagnostyka → Otwórz katalog logów**.
 
-Dwie decyzje potrzebne przed publikacją: gdzie udostępnić instalator wraz
-z odpowiadającymi źródłami przy prywatnym repozytorium oraz jaka tożsamość
+Repozytorium jest publiczne (2026-12-11), więc instalator i źródła trafią na
+jego GitHub Releases. Przed publikacją potrzebna jest decyzja, jaka tożsamość
 wydawcy podpisze PlayTape. Po zebraniu wyników właściciel zatwierdza publikację.
 
 ## Prace techniczne w kolejności

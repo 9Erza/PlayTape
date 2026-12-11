@@ -612,6 +612,8 @@ proces zakończył się przez crash path, bez zawieszenia. Łańcuchowanie nie w
 ## M10 — Wydanie publiczne
 
 ### REL-01 · Repo publiczne / źródła GPL (B-2) — **DEC-5**
+- 2026-12-11: właściciel potwierdził, że `9Erza/PlayTape` jest i ma być publiczne. Przegląd gałęzi, opisów PR i zrzutów:
+  brak tokenów i kluczy. Otwarte: źródła i parametry budowy gotowych zależności (Qt, FFmpeg, CEF, …) oraz link do źródeł obok instalatora.
 ### REL-02 · Podpis kodu instalatora i exe (certyfikat OV/EV lub Azure Trusted Signing) — właściciel
 ### REL-03 · GitHub Releases + `scripts/release.ps1` (paczki, SHA-256, notatki z `STATUS.md`)
 **Zrobione (PR #17):** weryfikacja wersji z `playtape-version.cmake`, build portable + instalator,
@@ -1222,7 +1224,7 @@ Zasada z `PRODUCT_VISION.md`: lokalne funkcje nigdy za paywallem.
 `P2` · `M` · zależności: UX-17
 - W repozytorium [Erza Studio](https://github.com/9Erza/erza-studio-pages) przygotować kartę w sekcji narzędzi Windows oraz ścieżkę `/playtape/`. Użyć wspólnego arkusza i skryptu oraz przełącznika EN/PL.
 - Opisać zapis powtórek, bibliotekę i przycinanie klipów jednym krótkim przebiegiem. Użyć zrzutów z neutralnym materiałem demonstracyjnym. Dodać Buy Me a Coffee oraz powrót do katalogu Erza Studio.
-- Na etapie prywatnego repo pokazać status rozwoju. Linki publicznego repo i pobierania dodać po REL-01.
+- Repo jest publiczne (2026-12-11): link do repo można dodać; link pobierania dopiero po publikacji wydania.
 - **Akceptacja:** [x] lokalna gałąź `codex/playtape-project-page` (commit `f021fa2`); [x] podgląd desktop/mobile
   w EN/PL, działające odnośniki i powiększanie zrzutów.
 
