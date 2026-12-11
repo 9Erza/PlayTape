@@ -9,6 +9,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
 | QA-08a | [#184](https://github.com/9Erza/PlayTape/pull/184) | `playtape_workspace.cpp`, nowy `workspace_startup.cpp` | 2,15 → 2,68 (`initialize`: cc 97 → 13, 320 → 75 linii); nowy plik 8,75 | `initialize` rozbite na `connect_*_signals`, `schedule_*` i tablicę flag automatyzacji | `agent-check -TourOffscreen` GREEN, kompilacja z `PLAYTAPE_DEV_TOOLS`, `safeguard` passed |
+| QA-08e | [#188](https://github.com/9Erza/PlayTape/pull/188) | `playtape_workspace.cpp`, nowy `workspace_scenes.cpp` | plik główny 4,03 → 4,97 (1797 → 1514 linii); nowy plik 10,0 | sceny i źródła OBS (lista, wybór, dialogi, przyciski): `refresh_sources_list` cc 15, `on_source_item_selected` zagnieżdżenie 4, 3 złożone warunki scen, 4 niemal identyczne handlery elementów | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | QA-08d | [#187](https://github.com/9Erza/PlayTape/pull/187) | `playtape_workspace.cpp`, nowy `workspace_navigation.cpp` | plik główny 1888 → 1797 linii; `switch_tab` cc 18, `set_preview_display_enabled` cc 21 → poniżej progu | nawigacja: tablica przycisków szyny, `apply_studio_visibility`, `refresh_tab_content`; podgląd: `studio_preview_possible`, `show_preview_in_obs`, `update_preview_toggle` | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | QA-08c | [#186](https://github.com/9Erza/PlayTape/pull/186) | `playtape_workspace.cpp`, nowy `workspace_status.cpp` | plik główny: 2044 → 1888 linii, średnia cc 4,18 → 3,87; nowy plik ≈9 | `update_capture_status_ui` (cc 25, zagnieżdżenie 5), `apply_replay_state_ui` (cc 11): tablice wyglądu pigułek, predykaty wideo; zapadka stylów 197 → 192 | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | QA-08b | [#185](https://github.com/9Erza/PlayTape/pull/185) | `playtape_workspace.cpp`, nowy `workspace_mode.cpp` | 2,68 → (patrz niżej); nowy plik 9,38 | `set_playtape_mode` (cc 43, 132 linie) → `enter/leave_playtape_mode` + 6 krótkich metod (kanwa OBS, okno hosta, pasek/menu/dock) | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
@@ -16,7 +17,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 ## Do zrobienia (kolejność)
 
-1. QA-08e `playtape_workspace.cpp`: `eventFilter`, `setup_settings_view`/`setup_ui`/`setup_header`/`setup_nav_rail` (>70 linii), `setup_*`; potem `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06), biblioteka, edytor.
+1. QA-08f `playtape_workspace.cpp` (4,97): `eventFilter`, `setup_settings_view`/`setup_ui`/`setup_header`/`setup_nav_rail` (>70 linii), `setup_*`; potem `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06), biblioteka, edytor.
 2. `clip_index_manager.cpp` (4,44).
 3. QA-07 `capture_state_manager.cpp` (4,59), `replay_controller.cpp` (4,94): najpierw testy decyzji w `logic/`.
 4. `audio_manager.cpp`, `game_profile_manager.cpp`, `update_manager.cpp`, `recording_profile.cpp`.
