@@ -207,6 +207,14 @@ private:
 	void update_hotkey_labels();
 	void run_first_run_wizard(); // UX-02
 
+	// workspace_navigation.cpp: tabs and the Studio preview
+	void update_nav_rail(WorkspaceTab tab);
+	void apply_studio_visibility(bool studio);
+	void refresh_tab_content(WorkspaceTab tab);
+	bool studio_preview_possible() const;
+	void show_preview_in_obs(bool enable);
+	void update_preview_toggle(bool enable);
+
 	// workspace_mode.cpp: PlayTape workspace <-> classic OBS window
 	static void enter_playtape_mode();
 	static void leave_playtape_mode();

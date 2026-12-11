@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-08d.** Nawigacja i podgląd Studio w `workspace_navigation.cpp`: `switch_tab` (cc 18) i `set_preview_display_enabled` (cc 21) rozbite na krótkie kroki; zachowanie bez zmian. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: podgląd OBS na żywo.
+
 **2026-12-11 · QA-08c.** Pigułki stanu (gra, obraz, replay) w nowym `workspace_status.cpp`: `update_capture_status_ui` cc 25 → niskie, wygląd z tablic/predykatów; zapadka stylów inline 197 → 192. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: z grą.
 
 **2026-12-11 · QA-08b.** `set_playtape_mode` (cc 43) rozbite na `enter/leave_playtape_mode` i krótkie metody w nowym `workspace_mode.cpp` (kanwa OBS, okno hosta, ukrywanie docków/menu). `agent-check -TourOffscreen` GREEN. **NOT TESTED**: przełączanie trybu na żywo z oknem.
