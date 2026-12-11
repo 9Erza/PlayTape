@@ -19,6 +19,8 @@
 
 // Forward declarations of FFmpeg C structs
 struct AVFormatContext;
+struct AVCodec;
+struct AVStream;
 struct AVCodecContext;
 struct AVFrame;
 struct AVPacket;
@@ -91,6 +93,63 @@ private:
 		qint64 pts_ms = 0;
 	};
 
+	// native_video_player_open.cpp: opening a file
+	bool open_input(const QString &file_path);
+	void read_container_info();
+	void open_video_stream();
+	bool alloc_video_context(const AVCodec *codec, const AVStream *stream);
+	bool try_open_hw_video(const AVStream *stream, const AVCodec *&codec);
+	bool open_software_video(const AVStream *stream, const AVCodec *codec);
+	void read_video_properties(const AVStream *stream, const AVCodec *codec);
+	void open_audio_stream();
+	bool allocate_frames();
+	void show_first_frame();
+#ifdef _WIN32
+	bool start_hw_decoder(const AVStream *stream, const AVCodec *hw_codec, int hw_pix_fmt);
+	void discard_failed_hw_decoder();
+#endif
+	void reset_stream_state();
+	void clear_pcm();
+	void clear_pcm_locked();
+
+	// native_video_player_pipeline.cpp: worker-side decoding
+	enum class WorkKind { Stop, Seek, Decode };
+	enum class FrameRead { Got, Retry, End };
+	bool queues_have_room() const;
+	bool decoder_exhausted(int received) const;
+	bool superseded(uint64_t generation) const;
+	bool has_video_size() const { return m_width > 0 && m_height > 0; }
+	bool can_scale(const AVFrame *frame, const QSize &target) const;
+	FrameRead next_video_frame(bool decode_audio, uint64_t generation);
+	bool take_pipeline_frame(QImage &image, qint64 &pts_ms, const QSize &target);
+	void pipeline_decode_step(uint64_t generation);
+	WorkKind wait_for_work(qint64 &target_ms, uint64_t &generation);
+	bool seek_input(qint64 target_ms);
+	void flush_decoders();
+	bool decode_until(qint64 target_ms, uint64_t generation, qint64 &last_ms);
+	void take_due_image(QImage &image, qint64 &position_ms, qint64 last_ms);
+	bool finish_received_frame();
+	bool transfer_hw_frame();
+	bool feed_decoder(bool decode_audio, uint64_t generation);
+	void dispatch_packet(bool decode_audio, uint64_t generation);
+	void begin_video_drain();
+	struct PcmChunk {
+		QByteArray data;
+		int samples = 0;
+		qint64 skip_samples = 0; // leading samples that lie before the seek target
+		qint64 frame_ms = 0;
+	};
+	bool convert_audio(const AVFrame *frame, PcmChunk &chunk);
+	void append_pcm(const PcmChunk &chunk, uint64_t generation);
+	bool ensure_scaler(const AVFrame *frame, const QSize &target);
+
+	// UI-thread side
+	void start_audio_output();
+	void consume_written_pcm(qint64 written);
+	bool take_due_frames(qint64 target_ms, bool at_duration);
+	void pause_if_playback_ended();
+
+	bool has_open_video() const { return m_fmt_ctx && m_video_stream_idx >= 0; }
 	void consume_pipeline(qint64 target_ms);
 	bool decode_frame_at(qint64 target_ms, uint64_t generation, QImage &image, qint64 &position_ms);
 	bool pipeline_decode_frame(QImage &image, qint64 &pts_ms, uint64_t generation);
