@@ -1286,3 +1286,92 @@ QPushButton#PlayTapeEditorResetRange:hover {
 QPushButton#PlayTapeEditorExport:focus {
     border: 1px solid #E5DBFF;
 }
+
+/* =========================================================================
+   UI-03a: shared tokens (set with set_pt_class(), see frontend/pt_style.hpp).
+   Values are the ones the mixer card used inline; palette alignment is UI-10/UI-13.
+   ========================================================================= */
+
+/* Mixer card */
+QFrame#PlayTapeAudioMixerCard {
+    background-color: #171C27;
+    border: 1px solid #2B3545;
+    border-radius: 12px;
+}
+
+QFrame#PlayTapeAudioMixerCard QSlider::groove:horizontal {
+    height: 4px;
+    background: #2B3545;
+    border-radius: 2px;
+}
+
+QFrame#PlayTapeAudioMixerCard QSlider::sub-page:horizontal {
+    background: #8178FF;
+    border-radius: 2px;
+}
+
+QFrame#PlayTapeAudioMixerCard QSlider::handle:horizontal {
+    background: #FFFFFF;
+    width: 12px;
+    margin-top: -4px;
+    margin-bottom: -4px;
+    border-radius: 6px;
+}
+
+/* Text */
+QLabel[class~="ptMixerText"] { color: #B0BACC; font-size: 11px; }
+QLabel[class~="ptHeaderCaps"] { font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.5px; }
+QLabel[class~="ptCaptionDim"] { color: #64748b; font-size: 10px; }
+QLabel[class~="ptInfoText"] { color: #94a3b8; font-size: 11px; }
+QLabel[class~="ptValue"] { font-size: 10px; color: #94a3b8; font-family: monospace; }
+QLabel[class~="ptValue"][class~="ptValueBoost"] { color: #fbbf24; font-weight: 700; }
+QFrame[class~="ptDivider"] { color: #232834; }
+
+/* Status pills: neutral = muted, tone classes replace the colors */
+QLabel[class~="ptPill"] {
+    background-color: #1e293b;
+    color: #94a3b8;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 10px;
+}
+QLabel[class~="ptPill"][class~="ptPillLg"] { padding: 2px 8px; }
+QLabel[class~="ptPill"][class~="ptPillOk"] { background-color: #064e3b; color: #34d399; }
+QLabel[class~="ptPill"][class~="ptPillWarn"] { background-color: #451a03; color: #fbbf24; }
+QLabel[class~="ptPill"][class~="ptPillErr"] { background-color: #450a0a; color: #f87171; }
+
+/* Small buttons */
+QPushButton[class~="ptIconBtn"] {
+    background-color: #1e2430;
+    border: 1px solid #2d3545;
+    border-radius: 4px;
+    color: #cbd5e1;
+    padding: 0;
+    font-size: 10px;
+    font-weight: 600;
+}
+QPushButton[class~="ptIconBtn"][class~="ptBtnText"] { padding: 0 8px; }
+QPushButton[class~="ptIconBtn"][class~="ptBtnOk"] { background-color: #064e3b; border-color: #047857; color: #34d399; }
+QPushButton[class~="ptIconBtn"][class~="ptBtnErr"] { background-color: #450a0a; border-color: #7f1d1d; color: #f87171; }
+QPushButton[class~="ptLinkBtn"] {
+    background: transparent;
+    border: none;
+    color: #8178FF;
+    font-size: 10px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+/* Mixer filter dialog */
+QDialog[class~="ptMixerDialog"],
+QDialog[class~="ptMixerDialog"] * { background-color: #13161c; color: #cbd5e1; }
+QCheckBox[class~="ptAccentCheck"] { font-size: 12px; color: #8178FF; }
+QPushButton[class~="ptDialogBtn"] {
+    background-color: #1e2430;
+    border: 1px solid #2d3545;
+    border-radius: 4px;
+    padding: 6px;
+    font-weight: 600;
+    color: #ffffff;
+}

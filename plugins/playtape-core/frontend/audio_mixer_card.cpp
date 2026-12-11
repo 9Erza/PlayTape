@@ -2,6 +2,7 @@
 #include "tr_text.hpp"
 #include "audio_meter_widget.hpp"
 #include "icon_helper.hpp"
+#include "pt_style.hpp"
 #include "../core/audio_manager.hpp"
 #include "../core/logger.hpp"
 
@@ -40,6 +41,7 @@ void set_volume_label(QLabel *label, float vol)
 {
 	label->setText(format_vol_label(vol));
 	label->setToolTip(format_vol_text(vol));
+	set_pt_class(label, vol > 1.001f ? "ptValue ptValueBoost" : "ptValue");
 }
 
 } // namespace
@@ -60,30 +62,6 @@ AudioMixerCard::AudioMixerCard(QWidget *parent)
 void AudioMixerCard::setup_ui()
 {
 	setObjectName("PlayTapeAudioMixerCard");
-	setStyleSheet(
-		"#PlayTapeAudioMixerCard {"
-		"  background-color: #171C27;"
-		"  border: 1px solid #2B3545;"
-		"  border-radius: 12px;"
-		"}"
-		"QLabel { color: #B0BACC; font-size: 11px; }"
-		"QSlider::groove:horizontal {"
-		"  height: 4px;"
-		"  background: #2B3545;"
-		"  border-radius: 2px;"
-		"}"
-		"QSlider::sub-page:horizontal {"
-		"  background: #8178FF;"
-		"  border-radius: 2px;"
-		"}"
-		"QSlider::handle:horizontal {"
-		"  background: #FFFFFF;"
-		"  width: 12px;"
-		"  margin-top: -4px;"
-		"  margin-bottom: -4px;"
-		"  border-radius: 6px;"
-		"}"
-	);
 
 	auto *root_layout = new QVBoxLayout(this);
 	root_layout->setContentsMargins(12, 6, 12, 6);
@@ -98,7 +76,7 @@ void AudioMixerCard::setup_ui()
 	header_layout->setSpacing(10);
 
 	m_header_title_lbl = new QLabel(tr_text("PlayTape.Mixer.Header", "<b>MIKSER AUDIO</b>"), m_header_container);
-	m_header_title_lbl->setStyleSheet("font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.5px;");
+	set_pt_class(m_header_title_lbl, "ptHeaderCaps");
 	header_layout->addWidget(m_header_title_lbl);
 
 	// Collapsed Summary (visible when collapsed)
@@ -108,15 +86,15 @@ void AudioMixerCard::setup_ui()
 	summary_layout->setSpacing(8);
 
 	m_summary_game_lbl = new QLabel(tr_text("PlayTape.Mixer.GameShort100", "Gra: 100%"), m_collapsed_summary);
-	m_summary_game_lbl->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+	set_pt_class(m_summary_game_lbl, "ptPill ptPillLg ptPillOk");
 	summary_layout->addWidget(m_summary_game_lbl);
 
 	m_summary_mic_lbl = new QLabel(tr_text("PlayTape.Mixer.MicOffShort", "Mic: Wył"), m_collapsed_summary);
-	m_summary_mic_lbl->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+	set_pt_class(m_summary_mic_lbl, "ptPill ptPillLg");
 	summary_layout->addWidget(m_summary_mic_lbl);
 
 	m_summary_sys_lbl = new QLabel(tr_text("PlayTape.Mixer.SysOffShort", "Sys: Wył"), m_collapsed_summary);
-	m_summary_sys_lbl->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+	set_pt_class(m_summary_sys_lbl, "ptPill ptPillLg");
 	summary_layout->addWidget(m_summary_sys_lbl);
 
 	m_collapsed_summary->setVisible(false); // starts expanded
@@ -127,7 +105,7 @@ void AudioMixerCard::setup_ui()
 	m_collapse_btn = new QPushButton(tr_text("PlayTape.Mixer.Collapse", "Zwiń mikser"), m_header_container);
 	m_collapse_btn->setIcon(IconHelper::chevron_up_icon(12, QColor("#94a3b8")));
 	m_collapse_btn->setFixedHeight(22);
-	m_collapse_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; font-size: 10px; padding: 0 8px; font-weight: 600;");
+	set_pt_class(m_collapse_btn, "ptIconBtn ptBtnText");
 	m_collapse_btn->setCursor(Qt::PointingHandCursor);
 	connect(m_collapse_btn, &QPushButton::clicked, this, &AudioMixerCard::toggle_collapsed);
 	header_layout->addWidget(m_collapse_btn);
@@ -154,7 +132,7 @@ void AudioMixerCard::setup_ui()
 	m_game_title_lbl->setObjectName("PlayTapeMixerGameTitle");
 	m_game_status_pill = new QLabel(tr_text("PlayTape.Mixer.Active", "Aktywne"), m_channels_container);
 	m_game_status_pill->setObjectName("PlayTapeMixerGameStatus");
-	m_game_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+	set_pt_class(m_game_status_pill, "ptPill ptPillOk");
 	game_header->addWidget(m_game_title_lbl);
 	game_header->addWidget(m_game_status_pill);
 	game_header->addStretch(1);
@@ -164,7 +142,7 @@ void AudioMixerCard::setup_ui()
 	m_game_mute_btn->setFixedSize(26, 22);
 	m_game_mute_btn->setToolTip(tr_text("PlayTape.Mixer.GameMuteTip", "Wycisz / włącz dźwięk gry"));
 	m_game_mute_btn->setAccessibleName(tr_text("PlayTape.Mixer.GameMuteTip", "Wycisz / włącz dźwięk gry"));
-	m_game_mute_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; padding: 0;");
+	set_pt_class(m_game_mute_btn, "ptIconBtn");
 	connect(m_game_mute_btn, &QPushButton::clicked, this, &AudioMixerCard::on_game_mute_clicked);
 	game_header->addWidget(m_game_mute_btn);
 	game_col->addLayout(game_header);
@@ -184,7 +162,7 @@ void AudioMixerCard::setup_ui()
 	m_game_vol_lbl->setObjectName("PlayTapeMixerGameVolume");
 	m_game_vol_lbl->setFixedWidth(60);
 	m_game_vol_lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-	m_game_vol_lbl->setStyleSheet("font-size: 10px; color: #94a3b8; font-family: monospace;");
+	set_pt_class(m_game_vol_lbl, "ptValue");
 	game_vol_row->addWidget(m_game_vol_lbl);
 	game_col->addLayout(game_vol_row);
 
@@ -193,7 +171,7 @@ void AudioMixerCard::setup_ui()
 	// Divider
 	auto *div1 = new QFrame(m_channels_container);
 	div1->setFrameShape(QFrame::VLine);
-	div1->setStyleSheet("color: #232834;");
+	set_pt_class(div1, "ptDivider");
 	channels_layout->addWidget(div1);
 
 	// -------------------------------------------------------------
@@ -207,7 +185,7 @@ void AudioMixerCard::setup_ui()
 	m_mic_title_lbl->setObjectName("PlayTapeMixerMicTitle");
 	m_mic_status_pill = new QLabel(tr_text("PlayTape.Mixer.OffShort", "Wył."), m_channels_container);
 	m_mic_status_pill->setObjectName("PlayTapeMixerMicStatus");
-	m_mic_status_pill->setStyleSheet("background-color: #451a03; color: #fbbf24; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+	set_pt_class(m_mic_status_pill, "ptPill ptPillWarn");
 	mic_header->addWidget(m_mic_title_lbl);
 	mic_header->addWidget(m_mic_status_pill);
 	mic_header->addStretch(1);
@@ -218,7 +196,7 @@ void AudioMixerCard::setup_ui()
 	m_mic_filters_btn->setToolTip(tr_text("PlayTape.Mixer.VoiceFiltersTip", "Filtry mikrofonu i preset Czysty Głos"));
 	m_mic_filters_btn->setAccessibleName(
 		tr_text("PlayTape.Mixer.VoiceFiltersTip", "Filtry mikrofonu i preset Czysty Głos"));
-	m_mic_filters_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; padding: 0;");
+	set_pt_class(m_mic_filters_btn, "ptIconBtn");
 	connect(m_mic_filters_btn, &QPushButton::clicked, this, &AudioMixerCard::on_mic_filters_clicked);
 	mic_header->addWidget(m_mic_filters_btn);
 
@@ -227,7 +205,7 @@ void AudioMixerCard::setup_ui()
 	m_mic_mute_btn->setFixedSize(26, 22);
 	m_mic_mute_btn->setToolTip(tr_text("PlayTape.Mixer.MicMuteTip", "Włącz lub wycisz mikrofon"));
 	m_mic_mute_btn->setAccessibleName(tr_text("PlayTape.Mixer.MicMuteTip", "Włącz lub wycisz mikrofon"));
-	m_mic_mute_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; padding: 0; font-weight: 600;");
+	set_pt_class(m_mic_mute_btn, "ptIconBtn");
 	connect(m_mic_mute_btn, &QPushButton::clicked, this, &AudioMixerCard::on_mic_mute_clicked);
 	mic_header->addWidget(m_mic_mute_btn);
 	mic_col->addLayout(mic_header);
@@ -247,7 +225,7 @@ void AudioMixerCard::setup_ui()
 	m_mic_vol_lbl->setObjectName("PlayTapeMixerMicVolume");
 	m_mic_vol_lbl->setFixedWidth(60);
 	m_mic_vol_lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-	m_mic_vol_lbl->setStyleSheet("font-size: 10px; color: #94a3b8; font-family: monospace;");
+	set_pt_class(m_mic_vol_lbl, "ptValue");
 	mic_vol_row->addWidget(m_mic_vol_lbl);
 	mic_col->addLayout(mic_vol_row);
 
@@ -256,7 +234,7 @@ void AudioMixerCard::setup_ui()
 	// Divider
 	auto *div2 = new QFrame(m_channels_container);
 	div2->setFrameShape(QFrame::VLine);
-	div2->setStyleSheet("color: #232834;");
+	set_pt_class(div2, "ptDivider");
 	channels_layout->addWidget(div2);
 
 	// -------------------------------------------------------------
@@ -270,7 +248,7 @@ void AudioMixerCard::setup_ui()
 	m_system_title_lbl->setObjectName("PlayTapeMixerSystemTitle");
 	m_system_status_pill = new QLabel(tr_text("PlayTape.Mixer.OffPrivacy", "Wyłączony (prywatność)"), m_channels_container);
 	m_system_status_pill->setObjectName("PlayTapeMixerSystemStatus");
-	m_system_status_pill->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+	set_pt_class(m_system_status_pill, "ptPill");
 	sys_header->addWidget(m_system_title_lbl);
 	sys_header->addWidget(m_system_status_pill);
 	sys_header->addStretch(1);
@@ -281,7 +259,7 @@ void AudioMixerCard::setup_ui()
 	m_system_mute_btn->setToolTip(tr_text("PlayTape.Mixer.SystemMuteTip", "Przełącz nagrywanie dźwięków systemu/pulpitu"));
 	m_system_mute_btn->setAccessibleName(
 		tr_text("PlayTape.Mixer.SystemMuteTip", "Przełącz nagrywanie dźwięków systemu/pulpitu"));
-	m_system_mute_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; padding: 0; font-weight: 600;");
+	set_pt_class(m_system_mute_btn, "ptIconBtn");
 	connect(m_system_mute_btn, &QPushButton::clicked, this, &AudioMixerCard::on_system_mute_clicked);
 	sys_header->addWidget(m_system_mute_btn);
 	sys_col->addLayout(sys_header);
@@ -301,7 +279,7 @@ void AudioMixerCard::setup_ui()
 	m_system_vol_lbl->setObjectName("PlayTapeMixerSystemVolume");
 	m_system_vol_lbl->setFixedWidth(60);
 	m_system_vol_lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-	m_system_vol_lbl->setStyleSheet("font-size: 10px; color: #94a3b8; font-family: monospace;");
+	set_pt_class(m_system_vol_lbl, "ptValue");
 	sys_vol_row->addWidget(m_system_vol_lbl);
 	sys_col->addLayout(sys_vol_row);
 
@@ -318,7 +296,7 @@ void AudioMixerCard::setup_ui()
 	bottom_row->setContentsMargins(0, 2, 0, 0);
 
 	m_track_mode_lbl = new QLabel(tr_text("PlayTape.Mixer.TrackStandard", "Ścieżka: <b>Standardowy Miks Stereo AAC 48 kHz</b> (Track 1)"), m_bottom_container);
-	m_track_mode_lbl->setStyleSheet("color: #64748b; font-size: 10px;");
+	set_pt_class(m_track_mode_lbl, "ptCaptionDim");
 	m_track_mode_lbl->setWordWrap(true);
 	m_track_mode_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	m_track_mode_lbl->setToolTip(m_track_mode_lbl->text());
@@ -332,12 +310,19 @@ void AudioMixerCard::setup_ui()
 		tr_text("PlayTape.Mixer.DeviceSettingsTip", "Ustawienia urządzeń i skrótów..."));
 	m_advanced_settings_btn->setAccessibleName(
 		tr_text("PlayTape.Mixer.DeviceSettingsTip", "Ustawienia urządzeń i skrótów..."));
-	m_advanced_settings_btn->setStyleSheet("background: transparent; border: none; color: #8178FF; font-size: 10px; font-weight: 600; text-decoration: underline;");
+	set_pt_class(m_advanced_settings_btn, "ptLinkBtn");
 	m_advanced_settings_btn->setCursor(Qt::PointingHandCursor);
 	connect(m_advanced_settings_btn, &QPushButton::clicked, this, &AudioMixerCard::open_audio_settings_requested);
 	bottom_row->addWidget(m_advanced_settings_btn);
 
 	root_layout->addWidget(m_bottom_container);
+
+	// Labels without their own class use the mixer text style.
+	for (auto *label : findChildren<QLabel *>()) {
+		if (label->property("class").toString().isEmpty()) {
+			set_pt_class(label, "ptMixerText");
+		}
+	}
 }
 
 void AudioMixerCard::toggle_collapsed()
@@ -418,17 +403,15 @@ void AudioMixerCard::refresh_mixer_state()
 	m_game_vol_slider->setValue(static_cast<int>(std::round(g_vol * 100.0f)));
 	m_game_vol_slider->blockSignals(false);
 	set_volume_label(m_game_vol_lbl, g_vol);
-	m_game_vol_lbl->setStyleSheet(g_vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
-	                                             : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 
 	int g_pct = static_cast<int>(std::round(g_vol * 100.0f));
 	if (g_muted) {
 		m_game_mute_btn->setIcon(IconHelper::volume_icon(true, 13, QColor("#f87171")));
 		m_game_status_pill->setText(tr_text("PlayTape.Mixer.Muted", "Wyciszony"));
 		m_game_status_pill->setToolTip(tr_text("PlayTape.Mixer.Muted", "Wyciszony"));
-		m_game_status_pill->setStyleSheet("background-color: #451a03; color: #fbbf24; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_game_status_pill, "ptPill ptPillWarn");
 		m_summary_game_lbl->setText(tr_text("PlayTape.Mixer.GameMutedShort", "Gra: Wyciszony"));
-		m_summary_game_lbl->setStyleSheet("background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_summary_game_lbl, "ptPill ptPillLg ptPillWarn");
 	} else {
 		m_game_mute_btn->setIcon(IconHelper::volume_icon(false, 13, QColor("#cbd5e1")));
 		std::string status = audio.get_game_audio_status_text();
@@ -437,15 +420,15 @@ void AudioMixerCard::refresh_mixer_state()
 			QString(tr_text("PlayTape.Mixer.StatusFullTip", "Pełny stan: %1")).arg(full_status));
 		if (status.rfind("Aktywne", 0) == 0) {
 			m_game_status_pill->setText(tr_text("PlayTape.Mixer.ActiveMasc", "Aktywny"));
-			m_game_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+			set_pt_class(m_game_status_pill, "ptPill ptPillOk");
 			m_summary_game_lbl->setText(QString(tr_text("PlayTape.Mixer.GameShortPct", "Gra: %1%%2")).arg(g_pct).arg(g_pct > 100 ? " (Boost)" : ""));
-			m_summary_game_lbl->setStyleSheet(g_pct > 100 ? "background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;"
-			                                              : "background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+			set_pt_class(m_summary_game_lbl, g_pct > 100 ? "ptPill ptPillLg ptPillWarn"
+			                                              : "ptPill ptPillLg ptPillOk");
 		} else {
 			m_game_status_pill->setText(tr_text("PlayTape.Mixer.WaitingShort", "Czeka"));
-			m_game_status_pill->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+			set_pt_class(m_game_status_pill, "ptPill");
 			m_summary_game_lbl->setText(QString(tr_text("PlayTape.Mixer.GameShortIdle", "Gra: %1% (Czuwanie)")).arg(g_pct));
-			m_summary_game_lbl->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+			set_pt_class(m_summary_game_lbl, "ptPill ptPillLg");
 		}
 	}
 
@@ -457,35 +440,33 @@ void AudioMixerCard::refresh_mixer_state()
 	m_mic_vol_slider->setValue(static_cast<int>(std::round(mic_vol * 100.0f)));
 	m_mic_vol_slider->blockSignals(false);
 	set_volume_label(m_mic_vol_lbl, mic_vol);
-	m_mic_vol_lbl->setStyleSheet(mic_vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
-	                                               : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 
 	int m_pct = static_cast<int>(std::round(mic_vol * 100.0f));
 	if (!mic_conn) {
 		m_mic_mute_btn->setIcon(IconHelper::mic_icon(true, 13, QColor("#f87171")));
-		m_mic_mute_btn->setStyleSheet("background-color: #450a0a; border: 1px solid #7f1d1d; border-radius: 4px; color: #f87171; font-size: 10px; padding: 0 6px;");
+		set_pt_class(m_mic_mute_btn, "ptIconBtn ptBtnErr");
 		m_mic_status_pill->setText(tr_text("PlayTape.Mixer.DisconnectedShort", "Brak"));
 		m_mic_status_pill->setToolTip(tr_text("PlayTape.Mixer.Disconnected", "Odłączony"));
-		m_mic_status_pill->setStyleSheet("background-color: #450a0a; color: #f87171; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_mic_status_pill, "ptPill ptPillErr");
 		m_summary_mic_lbl->setText(tr_text("PlayTape.Mixer.MicNoneShort", "Mic: Brak"));
-		m_summary_mic_lbl->setStyleSheet("background-color: #450a0a; color: #f87171; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_summary_mic_lbl, "ptPill ptPillLg ptPillErr");
 	} else if (mic_on) {
 		m_mic_mute_btn->setIcon(IconHelper::mic_icon(false, 13, QColor("#34d399")));
-		m_mic_mute_btn->setStyleSheet("background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; color: #34d399; font-size: 10px; padding: 0 6px; font-weight: 600;");
+		set_pt_class(m_mic_mute_btn, "ptIconBtn ptBtnOk");
 		m_mic_status_pill->setText(tr_text("PlayTape.Mixer.ActiveMasc", "Aktywny"));
 		m_mic_status_pill->setToolTip(tr_text("PlayTape.Mixer.ActiveMasc", "Aktywny"));
-		m_mic_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_mic_status_pill, "ptPill ptPillOk");
 		m_summary_mic_lbl->setText(QString("Mic: %1%%2").arg(m_pct).arg(m_pct > 100 ? " (Boost)" : ""));
-		m_summary_mic_lbl->setStyleSheet(m_pct > 100 ? "background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;"
-		                                             : "background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_summary_mic_lbl, m_pct > 100 ? "ptPill ptPillLg ptPillWarn"
+		                                             : "ptPill ptPillLg ptPillOk");
 	} else {
 		m_mic_mute_btn->setIcon(IconHelper::mic_icon(true, 13, QColor("#cbd5e1")));
-		m_mic_mute_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; font-size: 10px; padding: 0 6px;");
+		set_pt_class(m_mic_mute_btn, "ptIconBtn");
 		m_mic_status_pill->setText(tr_text("PlayTape.Mixer.OffShort", "Wył."));
 		m_mic_status_pill->setToolTip(tr_text("PlayTape.Mixer.Off", "Wyłączony"));
-		m_mic_status_pill->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_mic_status_pill, "ptPill");
 		m_summary_mic_lbl->setText(tr_text("PlayTape.Mixer.MicOffShort", "Mic: Wył"));
-		m_summary_mic_lbl->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_summary_mic_lbl, "ptPill ptPillLg");
 	}
 
 	// 3. System Audio State
@@ -495,27 +476,25 @@ void AudioMixerCard::refresh_mixer_state()
 	m_system_vol_slider->setValue(static_cast<int>(std::round(sys_vol * 100.0f)));
 	m_system_vol_slider->blockSignals(false);
 	set_volume_label(m_system_vol_lbl, sys_vol);
-	m_system_vol_lbl->setStyleSheet(sys_vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
-	                                                 : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 
 	int s_pct = static_cast<int>(std::round(sys_vol * 100.0f));
 	if (sys_on) {
 		m_system_mute_btn->setIcon(IconHelper::volume_icon(false, 13, QColor("#34d399")));
-		m_system_mute_btn->setStyleSheet("background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; color: #34d399; font-size: 10px; padding: 0 6px; font-weight: 600;");
+		set_pt_class(m_system_mute_btn, "ptIconBtn ptBtnOk");
 		m_system_status_pill->setText(tr_text("PlayTape.Mixer.ActiveMasc", "Aktywny"));
 		m_system_status_pill->setToolTip(tr_text("PlayTape.Mixer.ActiveMasc", "Aktywny"));
-		m_system_status_pill->setStyleSheet("background-color: #064e3b; color: #34d399; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_system_status_pill, "ptPill ptPillOk");
 		m_summary_sys_lbl->setText(QString("Sys: %1%%2").arg(s_pct).arg(s_pct > 100 ? " (Boost)" : ""));
-		m_summary_sys_lbl->setStyleSheet(s_pct > 100 ? "background-color: #451a03; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;"
-		                                             : "background-color: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_summary_sys_lbl, s_pct > 100 ? "ptPill ptPillLg ptPillWarn"
+		                                             : "ptPill ptPillLg ptPillOk");
 	} else {
 		m_system_mute_btn->setIcon(IconHelper::volume_icon(true, 13, QColor("#cbd5e1")));
-		m_system_mute_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; color: #cbd5e1; font-size: 10px; padding: 0 6px;");
+		set_pt_class(m_system_mute_btn, "ptIconBtn");
 		m_system_status_pill->setText(tr_text("PlayTape.Mixer.OffShort", "Wył."));
 		m_system_status_pill->setToolTip(tr_text("PlayTape.Mixer.OffPrivacy", "Wyłączony (prywatność)"));
-		m_system_status_pill->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 1px 6px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_system_status_pill, "ptPill");
 		m_summary_sys_lbl->setText(tr_text("PlayTape.Mixer.SysOffShort", "Sys: Wył"));
-		m_summary_sys_lbl->setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 10px;");
+		set_pt_class(m_summary_sys_lbl, "ptPill ptPillLg");
 	}
 
 	// 4. Track Mode text
@@ -562,8 +541,6 @@ void AudioMixerCard::on_game_vol_changed(int value)
 	float vol = value / 100.0f;
 	core::AudioManager::instance().set_game_audio_volume(vol);
 	set_volume_label(m_game_vol_lbl, vol);
-	m_game_vol_lbl->setStyleSheet(vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
-	                                           : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 }
 
 void AudioMixerCard::on_game_mute_clicked()
@@ -579,8 +556,6 @@ void AudioMixerCard::on_mic_vol_changed(int value)
 	float vol = value / 100.0f;
 	core::AudioManager::instance().set_mic_volume(vol);
 	set_volume_label(m_mic_vol_lbl, vol);
-	m_mic_vol_lbl->setStyleSheet(vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
-	                                          : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 }
 
 void AudioMixerCard::on_mic_mute_clicked()
@@ -597,7 +572,7 @@ void AudioMixerCard::on_mic_filters_clicked()
 
 	QDialog dlg(this);
 	dlg.setWindowTitle(tr_text("PlayTape.Mixer.FiltersTitle", "Filtry mikrofonu — PlayTape"));
-	dlg.setStyleSheet("background-color: #13161c; color: #cbd5e1;");
+	set_pt_class(&dlg, "ptMixerDialog");
 	dlg.setMinimumWidth(340);
 
 	auto *layout = new QVBoxLayout(&dlg);
@@ -606,17 +581,17 @@ void AudioMixerCard::on_mic_filters_clicked()
 
 	auto *preset_box = new QCheckBox(tr_text("PlayTape.Mixer.CleanVoicePreset", "<b>Preset „Czysty Głos” (Zalecane)</b>"), &dlg);
 	preset_box->setChecked(audio.is_voice_preset_enabled());
-	preset_box->setStyleSheet("font-size: 12px; color: #8178FF;");
+	set_pt_class(preset_box, "ptAccentCheck");
 	layout->addWidget(preset_box);
 
 	auto *info = new QLabel(tr_text("PlayTape.Mixer.CleanVoiceInfo", "Automatycznie aktywuje filtr redukcji szumów (RNNoise), kompresor głosu oraz limiter przesterowań."), &dlg);
 	info->setWordWrap(true);
-	info->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(info, "ptInfoText");
 	layout->addWidget(info);
 
 	auto *div = new QFrame(&dlg);
 	div->setFrameShape(QFrame::HLine);
-	div->setStyleSheet("color: #232834;");
+	set_pt_class(div, "ptDivider");
 	layout->addWidget(div);
 
 	auto *ns_box = new QCheckBox(tr_text("PlayTape.Mixer.NoiseSuppression", "Redukcja szumów (Noise Suppression — RNNoise)"), &dlg);
@@ -648,7 +623,7 @@ void AudioMixerCard::on_mic_filters_clicked()
 	connect(lim_box, &QCheckBox::toggled, [&](bool c) { audio.set_filter_enabled("limiter_filter", c); });
 
 	auto *close_btn = new QPushButton(tr_text("PlayTape.About.Close", "Zamknij"), &dlg);
-	close_btn->setStyleSheet("background-color: #1e2430; border: 1px solid #2d3545; border-radius: 4px; padding: 6px; font-weight: 600; color: #ffffff;");
+	set_pt_class(close_btn, "ptDialogBtn");
 	connect(close_btn, &QPushButton::clicked, &dlg, &QDialog::accept);
 	layout->addWidget(close_btn);
 
@@ -660,8 +635,6 @@ void AudioMixerCard::on_system_vol_changed(int value)
 	float vol = value / 100.0f;
 	core::AudioManager::instance().set_system_audio_volume(vol);
 	set_volume_label(m_system_vol_lbl, vol);
-	m_system_vol_lbl->setStyleSheet(vol > 1.001f ? "font-size: 10px; color: #fbbf24; font-weight: 700; font-family: monospace;"
-	                                             : "font-size: 10px; color: #94a3b8; font-family: monospace;");
 }
 
 void AudioMixerCard::on_system_mute_clicked()
