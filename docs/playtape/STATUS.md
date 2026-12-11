@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-04.** Biblioteka: filtr „Dziś/Wczoraj/7/30 dni” liczy dni kalendarzowe jak nagłówki grup (wcześniej okna 24 h). `get_filtered_clips`
+rozbite na predykaty (cc 46 → 10). Test granic o północy, `agent-check` GREEN. Żywe okno: **NOT TESTED**.
+
 **2026-12-11 · QA-03.** Audyt CodeScene: parser i formatter skrótów jako tabele zamiast łańcucha `if` (Code Health 5,8 → 7,6), zachowanie bez zmian,
 nowe testy aliasów i błędnych wpisów. `agent-check` GREEN. Skróty w grze: **NOT TESTED**.
 

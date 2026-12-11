@@ -16,6 +16,7 @@
 #include <vector>
 #include <algorithm>
 #include <string>
+#include <set>
 #include <QButtonGroup>
 #include <QCoreApplication>
 #include <QProcess>
@@ -33,6 +34,46 @@
 
 using namespace playtape;
 using namespace playtape::core;
+
+// QA-04: filters count calendar days, like the group headers, not 24 h windows.
+static void check_date_filters_follow_calendar_days()
+{
+	auto &mgr = ClipIndexManager::instance();
+	QTemporaryDir dir;
+	const QDateTime midnight = QDate::currentDate().startOfDay();
+	const auto add = [&](const char *id, const QDateTime &created) {
+		ClipMetadata clip;
+		clip.id = id;
+		clip.file_name = std::string(id) + ".mp4";
+		clip.file_path = (dir.path() + "/" + id + ".mp4").toStdString();
+		clip.created_at = created.toSecsSinceEpoch();
+		QFile file(QString::fromStdString(clip.file_path));
+		PT_CHECK(file.open(QIODevice::WriteOnly) && file.write("1") == 1);
+		PT_CHECK(mgr.add_or_update_clip(clip));
+	};
+	add("cal_today", midnight);
+	add("cal_yesterday", midnight.addSecs(-1));
+	add("cal_week", midnight.addDays(-6));
+	add("cal_older", midnight.addDays(-7));
+
+	const auto ids = [&](ClipDateFilter filter) {
+		ClipFilterOptions options;
+		options.date_filter = filter;
+		std::set<std::string> found;
+		for (const auto &clip : mgr.get_filtered_clips(options)) {
+			if (clip.id.rfind("cal_", 0) == 0) found.insert(clip.id);
+		}
+		return found;
+	};
+	PT_CHECK(ids(ClipDateFilter::Today) == std::set<std::string>{"cal_today"});
+	PT_CHECK(ids(ClipDateFilter::Yesterday) == std::set<std::string>{"cal_yesterday"});
+	PT_CHECK((ids(ClipDateFilter::Last7Days) == std::set<std::string>{"cal_today", "cal_yesterday", "cal_week"}));
+	PT_CHECK(ids(ClipDateFilter::Last30Days).size() == 4);
+
+	for (const char *id : {"cal_today", "cal_yesterday", "cal_week", "cal_older"}) {
+		mgr.remove_clip(id);
+	}
+}
 
 void run_clip_library_tests()
 {
@@ -604,14 +645,14 @@ void run_clip_library_tests()
 		c_today.id = "c_today";
 		c_today.file_name = "today.mp4";
 		c_today.file_path = (temp_dir + "/today.mp4").toStdString();
-		c_today.created_at = now_sec - 100; // 100s ago
+		c_today.created_at = now_sec;
 		{ QFile f(QString::fromStdString(c_today.file_path)); if (f.open(QIODevice::WriteOnly)) { f.write("1"); f.close(); } }
 
 		ClipMetadata c_yesterday;
 		c_yesterday.id = "c_yesterday";
 		c_yesterday.file_name = "yesterday.mp4";
 		c_yesterday.file_path = (temp_dir + "/yesterday.mp4").toStdString();
-		c_yesterday.created_at = now_sec - 86400; // 24h ago
+		c_yesterday.created_at = QDateTime::currentDateTime().addDays(-1).toSecsSinceEpoch();
 		{ QFile f(QString::fromStdString(c_yesterday.file_path)); if (f.open(QIODevice::WriteOnly)) { f.write("1"); f.close(); } }
 
 		ClipMetadata c_old;
@@ -645,6 +686,8 @@ void run_clip_library_tests()
 		mgr.remove_clip(id_yest);
 		mgr.remove_clip(id_old);
 		QDir(temp_dir).removeRecursively();
+
+		check_date_filters_follow_calendar_days();
 
 		std::cout << "[PASS] Test 7: Date filtering (Today, Yesterday, Ranges) verified" << std::endl;
 	}
