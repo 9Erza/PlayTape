@@ -68,8 +68,16 @@ public:
 	static void set_playtape_mode(bool enable);
 	static bool is_playtape_mode();
 	static QMainWindow *host_window();
-	static bool should_start_hidden(bool initialized, bool tray_available, bool tray_icon_visible,
-					bool start_minimized_setting, bool minimize_argument, bool legacy_hide);
+	// Inputs of the "start hidden in the tray" decision (see plugin_main.cpp).
+	struct StartVisibility {
+		bool initialized = false;
+		bool tray_available = false;
+		bool tray_icon_visible = false;
+		bool start_minimized_setting = false;
+		bool minimize_argument = false;
+		bool legacy_hide = false;
+	};
+	static bool should_start_hidden(const StartVisibility &inputs);
 
 	void switch_tab(WorkspaceTab tab);
 	Q_INVOKABLE void switch_to_tab(int tab_index);
@@ -222,6 +230,10 @@ private:
 	QPushButton *create_header_menu_button();
 	void create_hidden_header_controls();
 	void install_tab_shortcuts();
+	static bool locate_host_widgets(QMainWindow *mainWindow);
+	static void install_view_menu_action(QMainWindow *mainWindow);
+	static void teardown_host_window();
+	static void teardown_instance();
 	bool confirm_start_without_sources();
 	void report_replay_start_failure();
 	void show_library_cleaned(const QString &saved_text, const QString &clip_path, int moved);
