@@ -135,6 +135,11 @@ target_sources(
     frontend/clip_preview_cache.cpp
     frontend/clip_library_widget.hpp
     frontend/clip_library_widget.cpp
+    frontend/clip_library_widget_build.cpp
+    frontend/clip_library_widget_grid.cpp
+    frontend/clip_library_widget_selection.cpp
+    frontend/clip_library_widget_demo.cpp
+    frontend/clip_library_internal.hpp
     frontend/hotkey_recorder_widget.hpp
     frontend/hotkey_recorder_widget.cpp
     frontend/about_dialog.hpp

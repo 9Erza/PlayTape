@@ -17,6 +17,7 @@
 #include "../core/clip_metadata.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "clip_card_widget.hpp"
+#include "clip_library_internal.hpp"
 
 class QButtonGroup;
 
@@ -91,16 +92,53 @@ private slots:
 	void on_bulk_clear_clicked();
 
 private:
-	void setup_ui();
 	void update_game_filter_items();
-	void apply_filters_and_rebuild_grid();
-	void relayout_grid();
-	void clear_grid_layout(bool delete_widgets);
 	void prepare_previews();
+
+	// UI construction (clip_library_widget_build.cpp)
+	void setup_ui();
+	void build_header(QVBoxLayout *root);
+	QVBoxLayout *build_title_block();
+	void build_filter_card(QVBoxLayout *root);
+	QHBoxLayout *build_category_row(QWidget *parent);
+	QHBoxLayout *build_secondary_filter_row(QWidget *parent);
+	void build_bulk_bar(QVBoxLayout *root);
+	void build_grid_area(QVBoxLayout *root);
+	void build_empty_state(QVBoxLayout *container_layout);
+
+	// Grid (clip_library_widget_grid.cpp)
+	void apply_filters_and_rebuild_grid();
+	void read_filter_from_controls();
+	LibraryScrollAnchor capture_scroll_anchor(bool keep_position) const;
+	void restore_scroll_anchor(int revision, const LibraryScrollAnchor &anchor);
+	void update_library_summary(size_t shown, size_t total);
+	void show_empty_state(size_t total_clips);
+	void show_card_grid();
+	ClipCardWidget *create_card(const core::ClipMetadata &meta);
+	void connect_card(ClipCardWidget *card);
+	ClipCardWidget *card_for(const std::string &clip_id) const;
+	void relayout_grid();
+	void install_fresh_grid_layout();
+	void clear_grid_layout(bool delete_widgets);
+	LibraryGridMetrics compute_grid_metrics() const;
+	bool grouped_by_date() const;
+	void remove_group_headers();
+	LibraryGridRows place_cards(const LibraryGridMetrics &metrics, bool group_by_date);
+	void begin_date_group(int group, int cols, LibraryGridCursor &cursor, LibraryGridRows &rows);
+
+	// Selection and bulk actions (clip_library_widget_selection.cpp)
 	void set_selection_mode(bool enabled);
+	void apply_selection_mode(bool enabled);
+	void sync_select_mode_button(bool enabled);
+	void show_bulk_hint();
+	bool bulk_status_empty() const;
+	void refresh_card_selection();
 	void update_bulk_actions();
 	void prune_selection();
 	int copy_selected_files();
+	std::vector<core::ClipMetadata> selected_clips() const;
+	bool confirm_bulk_delete(int total);
+	void report_bulk_delete(int moved, int skipped);
 
 	// Controls
 	QLabel *m_title_label = nullptr;
