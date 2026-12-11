@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-01.** `AGENTS.md`: obowiązkowe bramy CodeScene CodeHealth (przed zmianą, po zmianie, przed commitem i PR), bez
+refaktoryzacji upstreamu dla metryk. `verify_installation` 6/6. Tylko dokumentacja.
+
 **2026-12-11 · REL-17 (dokumenty).** Notatki PL/EN, odbiór w 15 minut i lista brakujących źródeł zależności
 odświeżone. Instalator i portable **niezbudowane**: brak Inno Setup 6 i archiwum OBS 33.0.1; instalator nie był
 uruchamiany. Odbiór: **NOT TESTED**.
