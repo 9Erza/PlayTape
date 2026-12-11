@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-10a.** [PR #195](https://github.com/9Erza/PlayTape/pull/195): `native_video_player.cpp` (CodeScene 4,06 → 9,68) rozbity na `_open.cpp` (otwieranie pliku/dekodera/audio) i `_pipeline.cpp` (wątek dekodujący, seek, kolejki); bez zmiany zachowania. Nowy test na klipie generowanym w teście; `--video-player-only` 0 failures. **NOT TESTED:** realne audio, dekodowanie D3D11, długie klipy.
+
 **2026-12-11 · QA-09b.** `recording_page.cpp` 3,28 → 9,24: `apply_draft`, `load_from_profile`, `on_display_changed`, `apply_quick_preset` rozbite (pliki `_load`, `_apply`), czysta logika rozdzielczości w `logic/resolution_choice` + testy, etykiety rozdzielczości w locale. Zrzuty identyczne. **NOT TESTED**: zapis ustawień przy aktywnym buforze, zmiana monitora.
 
 **2026-12-11 · QA-09a.** `recording_page.cpp` podzielony na `_build` i `_folder`, konstruktor 358 linii → małe funkcje, limit inline-stylów 184 → 171. Zrzuty strony Nagrywanie identyczne. **NOT TESTED**: wybór folderu i zapis z oknem.

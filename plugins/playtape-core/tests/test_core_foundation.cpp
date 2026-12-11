@@ -209,6 +209,8 @@ static void run_startup_visibility_checks()
 	PT_CHECK(PlayTapeWorkspace::should_start_hidden({true, true, true, false, false, true}));
 }
 
+void run_generated_clip_player_checks(); // tests/test_native_video_player.cpp
+
 static void run_video_player_checks()
 {
 	// Runtime check for the player clock/render path. It decodes a generated
@@ -712,6 +714,12 @@ static void run_startup_recovery_checks()
 	PT_CHECK(detail && detail->text() == QStringLiteral("second detail"));
 }
 
+static void run_player_checks()
+{
+	run_video_player_checks();
+	run_generated_clip_player_checks();
+}
+
 static void run_studio_empty_layout_checks()
 {
 	run_theme_checks();
@@ -719,7 +727,7 @@ static void run_studio_empty_layout_checks()
 	run_host_window_checks();
 	run_output_folder_checks();
 	run_startup_recovery_checks();
-	run_video_player_checks();
+	run_player_checks();
 
 	struct QuickAction {
 		const char *object_name;

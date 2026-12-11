@@ -119,6 +119,9 @@ target_sources(
     frontend/clip_timeline_widget.cpp
     frontend/native_video_player.hpp
     frontend/native_video_player.cpp
+    frontend/native_video_player_open.cpp
+    frontend/native_video_player_pipeline.cpp
+    frontend/native_video_player_internal.hpp
     frontend/delete_clip_dialog.hpp
     frontend/delete_clip_dialog.cpp
     frontend/clip_player_dialog.hpp
@@ -373,6 +376,7 @@ add_executable(
   tests/test_background_runtime.cpp
   tests/test_diagnostics_and_updates.cpp
   tests/test_smart_clips.cpp
+  tests/test_native_video_player.cpp
 )
 
 target_link_libraries(test-playtape-core PRIVATE playtape-core-static)
