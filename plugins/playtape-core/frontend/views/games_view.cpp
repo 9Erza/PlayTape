@@ -610,57 +610,74 @@ void GamesView::refresh_recent_clip()
 	}
 }
 
-void GamesView::apply_snapshot(bool active_game, const QString &game_title, const QString &game_exe, uint32_t pid,
-			       const QString &duration_str, const QString &profile_name,
-			       core::CaptureState capture_state, const QString &capture_details,
-			       ReplayState replay_state)
+void GamesView::apply_snapshot(const UiStateSnapshot &snapshot)
 {
-	if (active_game) {
-		m_game_active_card->setVisible(true);
-		m_game_empty_card->setVisible(false);
-		m_game_title_label->setText(game_title);
-		m_game_details_label->setText(
-			tr_text("PlayTape.Games.ProcessLine", "Proces: %1 (PID %2)").arg(game_exe).arg(pid));
-		m_game_details_label->setToolTip(tr_text("PlayTape.Games.ExeTooltip", "Plik wykonywalny: %1 (PID: %2)").arg(game_exe).arg(pid));
-		m_game_duration_label->setText(tr_text("PlayTape.Games.SessionTime", "Czas sesji: ") + duration_str);
-		m_game_profile_label->setText(tr_text("PlayTape.Games.Profile", "Przypisany profil: ") + profile_name);
-		m_game_audio_status_lbl->setText(
-			QString(tr_text("PlayTape.Games.GameAudioProcess", "Dźwięk gry: Przechwytywanie z procesu (%1)")).arg(game_exe));
-		m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
-	} else {
-		m_game_active_card->setVisible(false);
-		m_game_empty_card->setVisible(true);
+	apply_snapshot_game(snapshot);
+	apply_snapshot_capture(snapshot);
+	set_replay_state(snapshot.replay_state, Config::instance().data().replay_buffer_seconds);
+}
+
+void GamesView::apply_snapshot_game(const UiStateSnapshot &snapshot)
+{
+	m_game_active_card->setVisible(snapshot.active_game);
+	m_game_empty_card->setVisible(!snapshot.active_game);
+	if (!snapshot.active_game) {
 		m_game_audio_status_lbl->setText(tr_text("PlayTape.Games.GameAudioWaiting", "Dźwięk gry: Oczekiwanie na uruchomienie gry..."));
 		m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
+		return;
 	}
+	const QString &exe = snapshot.game_exe;
+	m_game_title_label->setText(snapshot.game_title);
+	m_game_details_label->setText(tr_text("PlayTape.Games.ProcessLine", "Proces: %1 (PID %2)").arg(exe).arg(snapshot.pid));
+	m_game_details_label->setToolTip(tr_text("PlayTape.Games.ExeTooltip", "Plik wykonywalny: %1 (PID: %2)").arg(exe).arg(snapshot.pid));
+	m_game_duration_label->setText(tr_text("PlayTape.Games.SessionTime", "Czas sesji: ") + snapshot.duration);
+	m_game_profile_label->setText(tr_text("PlayTape.Games.Profile", "Przypisany profil: ") + snapshot.profile_name);
+	m_game_audio_status_lbl->setText(
+		QString(tr_text("PlayTape.Games.GameAudioProcess", "Dźwięk gry: Przechwytywanie z procesu (%1)")).arg(exe));
+	m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
+}
 
-	const QString banner_text = capture_details.isEmpty()
-		? tr_text("PlayTape.Ws.CapWaiting", "Obraz: oczekiwanie") : capture_details;
-	m_game_capture_banner_text->setText(banner_text);
-	m_game_capture_banner_text->setStyleSheet(
-		(capture_state == core::CaptureState::Capturing)
-			? "font-size: 13px; font-weight: 600; color: #35D5A1;"
-			: (capture_state == core::CaptureState::CaptureFailed)
-				? "font-size: 13px; font-weight: 600; color: #f87171;"
-				: "font-size: 13px; font-weight: 600; color: #facc15;");
-	m_game_capture_banner->setStyleSheet(
-		(capture_state == core::CaptureState::Capturing)
-			? "#PlayTapeCaptureBanner { background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px; }"
-			: (capture_state == core::CaptureState::CaptureFailed)
-				? "#PlayTapeCaptureBanner { background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px; }"
-				: "#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }");
+namespace {
+
+// Banner colours by capture state: green while capturing, red on failure, amber otherwise.
+struct BannerLook {
+	const char *text;
+	const char *frame;
+};
+
+BannerLook banner_look(core::CaptureState state)
+{
+	if (state == core::CaptureState::Capturing)
+		return {"font-size: 13px; font-weight: 600; color: #35D5A1;",
+			"#PlayTapeCaptureBanner { background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px; }"};
+	if (state == core::CaptureState::CaptureFailed)
+		return {"font-size: 13px; font-weight: 600; color: #f87171;",
+			"#PlayTapeCaptureBanner { background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px; }"};
+	return {"font-size: 13px; font-weight: 600; color: #facc15;",
+		"#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }"};
+}
+
+// Combo index of the capture method named in the status text: 1 window, 2 display, 0 automatic.
+int method_index_for(const QString &details)
+{
+	if (details.contains("Window") || details.contains("WGC")) return 1;
+	if (details.contains("Display") || details.contains("Ekran")) return 2;
+	return 0;
+}
+
+} // namespace
+
+void GamesView::apply_snapshot_capture(const UiStateSnapshot &snapshot)
+{
+	const QString &details = snapshot.capture_details;
+	const BannerLook look = banner_look(snapshot.capture_state);
+	m_game_capture_banner_text->setText(details.isEmpty() ? tr_text("PlayTape.Ws.CapWaiting", "Obraz: oczekiwanie") : details);
+	m_game_capture_banner_text->setStyleSheet(look.text);
+	m_game_capture_banner->setStyleSheet(look.frame);
 
 	m_updating_combos = true;
-	if (capture_details.contains("Window") || capture_details.contains("WGC")) {
-		m_game_method_combo->setCurrentIndex(1);
-	} else if (capture_details.contains("Display") || capture_details.contains("Ekran")) {
-		m_game_method_combo->setCurrentIndex(2);
-	} else {
-		m_game_method_combo->setCurrentIndex(0);
-	}
+	m_game_method_combo->setCurrentIndex(method_index_for(details));
 	m_updating_combos = false;
-
-	set_replay_state(replay_state, Config::instance().data().replay_buffer_seconds);
 }
 
 void GamesView::on_method_changed(int index)

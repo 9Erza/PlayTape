@@ -1,4 +1,5 @@
 #pragma once
+#include "../ui_state_snapshot.hpp"
 
 // A-01c: Games view (active game card, dashboard, empty state).
 
@@ -35,9 +36,9 @@ public:
 	void set_studio_available(bool available);
 	// D-01a: an unknown app is in the foreground; empty title hides the question.
 	void set_candidate(const QString &title, const QString &exe);
-	void apply_snapshot(bool active_game, const QString &game_title, const QString &game_exe, uint32_t pid,
-			    const QString &duration_str, const QString &profile_name, core::CaptureState capture_state,
-			    const QString &capture_details, ReplayState replay_state);
+	void apply_snapshot(const UiStateSnapshot &snapshot);
+	void apply_snapshot_game(const UiStateSnapshot &snapshot);
+	void apply_snapshot_capture(const UiStateSnapshot &snapshot);
 
 signals:
 	void save_replay_requested();

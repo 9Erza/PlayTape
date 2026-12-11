@@ -119,12 +119,21 @@ void show_home_snapshot(PlayTapeWorkspace *ws, bool game_detected)
 	ws->set_fixture_mode(true);
 	if (game_detected) {
 		const QString capture = tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny") + " [1920x1080]";
-		ws->apply_ui_state_snapshot(true, QStringLiteral("Counter-Strike 2"), QStringLiteral("cs2.exe"), 4242, // PT_DEV_ONLY
-					    QStringLiteral("00:42:17"), QStringLiteral("Counter-Strike 2"), // PT_DEV_ONLY
-					    core::CaptureState::Capturing, capture, ReplayState::Buffering);
+		UiStateSnapshot snapshot;
+		snapshot.active_game = true;
+		snapshot.game_title = QStringLiteral("Counter-Strike 2"); // PT_DEV_ONLY
+		snapshot.game_exe = QStringLiteral("cs2.exe"); // PT_DEV_ONLY
+		snapshot.pid = 4242;
+		snapshot.duration = QStringLiteral("00:42:17"); // PT_DEV_ONLY
+		snapshot.profile_name = QStringLiteral("Counter-Strike 2"); // PT_DEV_ONLY
+		snapshot.capture_state = core::CaptureState::Capturing;
+		snapshot.capture_details = capture;
+		snapshot.replay_state = ReplayState::Buffering;
+		ws->apply_ui_state_snapshot(snapshot);
 	} else {
-		ws->apply_ui_state_snapshot(false, QString(), QString(), 0, QString(), QString(),
-					    core::CaptureState::NotDetected, QString(), ReplayState::Buffering);
+		UiStateSnapshot snapshot;
+		snapshot.replay_state = ReplayState::Buffering;
+		ws->apply_ui_state_snapshot(snapshot);
 	}
 	if (auto *games = ws->findChild<GamesView *>()) {
 		games->refresh_recent_clip();

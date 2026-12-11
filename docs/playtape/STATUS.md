@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-08h.** Powiadomienia/banery w `workspace_notifications.cpp`; `eventFilter`, `show_output_error`, `on_toggle_replay_clicked`, `on_notification_clicked` poniżej progu cc; `UiStateSnapshot` zamiast 9 argumentów; usunięte 4 martwe klucze lokalizacji. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: przeciąganie okna za nagłówek, start repleya z oknem.
+
 **2026-12-11 · QA-08g.** Cztery główne widoki (gry, klipy, Studio, Ustawienia) w `workspace_views.cpp` (10,0); `setup_settings_view` (142 linie) rozbite na strony; `playtape_workspace.cpp` 4,97 → 6,80, 969 linii. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: z oknem.
 
 **2026-12-11 · QA-08f.** Konstrukcja powłoki (szyna, nagłówek, banery, skróty) w `workspace_chrome.cpp`: `setup_ui/header/nav_rail` poniżej 70 linii, wspólne `open_newest_recording_in_editor` zamiast dwóch kopii. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: z oknem.

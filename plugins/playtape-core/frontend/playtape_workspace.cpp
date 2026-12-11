@@ -698,44 +698,50 @@ int PlayTapeWorkspace::count_video_sources()
 }
 
 // Header Slots
+// M4-D Phase 2: with no game and no video source, ask what to do first.
+// Returns true when the replay should start anyway.
+bool PlayTapeWorkspace::confirm_start_without_sources()
+{
+	const bool has_active_game = ServiceManager::instance().discovery_service().current_session().has_active_game();
+	if (has_active_game || count_video_sources() != 0) return true;
+
+	NoSourcesDialog dlg(this);
+	if (dlg.exec() != QDialog::Accepted) return false;
+	switch (dlg.selected_action()) {
+	case NoSourcesAction::OpenStudio:
+		on_nav_studio_clicked();
+		return false;
+	case NoSourcesAction::AddSource:
+		on_nav_studio_clicked();
+		m_studio_view->show_add_source_menu();
+		return false;
+	case NoSourcesAction::Cancel:
+		return false;
+	default:
+		return true; // StartAnyway
+	}
+}
+
+void PlayTapeWorkspace::report_replay_start_failure()
+{
+	if (EncoderManager::instance().hardware_recording_configured()) {
+		show_output_error(true, true, OBS_OUTPUT_ERROR);
+		return;
+	}
+	show_notification(tr_text("PlayTape.Encoder.HardwareRequired", "Nagrywanie wymaga dostępnego "
+		"enkodera sprzętowego. Sprawdź sterownik karty graficznej."));
+}
+
 void PlayTapeWorkspace::on_toggle_replay_clicked()
 {
 	auto &rc = ServiceManager::instance().replay_controller();
 	if (rc.state() == ReplayState::Buffering) {
 		rc.stop_replay();
 		show_notification(tr_text("PlayTape.Notif.ReplayStopped", "Zatrzymano bufor Replay."));
+	} else if (confirm_start_without_sources()) {
+		if (!rc.start_replay(ReplayOwnership::PlayTapeManual)) report_replay_start_failure();
 	} else {
-		// M4-D Phase 2: Native No-Sources check
-		bool has_active_game = ServiceManager::instance().discovery_service().current_session().has_active_game();
-		int video_sources = count_video_sources();
-		if (!has_active_game && video_sources == 0) {
-			NoSourcesDialog dlg(this);
-			int res = dlg.exec();
-			if (res != QDialog::Accepted) {
-				return;
-			}
-			auto action = dlg.selected_action();
-			if (action == NoSourcesAction::Cancel) {
-				return;
-			} else if (action == NoSourcesAction::OpenStudio) {
-				on_nav_studio_clicked();
-				return;
-			} else if (action == NoSourcesAction::AddSource) {
-				on_nav_studio_clicked();
-				m_studio_view->show_add_source_menu();
-				return;
-			}
-			// If Action::StartAnyway, proceed to start replay
-		}
-
-		if (!rc.start_replay(ReplayOwnership::PlayTapeManual)) {
-			if (!EncoderManager::instance().hardware_recording_configured()) {
-				show_notification(tr_text("PlayTape.Encoder.HardwareRequired", "Nagrywanie wymaga dostępnego "
-					"enkodera sprzętowego. Sprawdź sterownik karty graficznej."));
-			} else {
-				show_output_error(true, true, OBS_OUTPUT_ERROR);
-			}
-		}
+		return;
 	}
 	update_replay_status_ui();
 }
@@ -951,192 +957,10 @@ void PlayTapeWorkspace::set_dynamic_test_pattern_enabled(bool enabled)
 	m_studio_view->set_dynamic_test_pattern_enabled(enabled);
 }
 
-void PlayTapeWorkspace::apply_ui_state_snapshot(
-	bool active_game,
-	const QString &game_title,
-	const QString &game_exe,
-	uint32_t pid,
-	const QString &duration_str,
-	const QString &profile_name,
-	playtape::core::CaptureState capture_state,
-	const QString &capture_details,
-	playtape::ReplayState replay_state)
-{
-	std::string hk = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString hk_str = QString::fromStdString(hk);
-
-	if (active_game) {
-		m_game_status_pill->setVisible(true);
-		m_game_status_pill->setText("●  " + game_title);
-		m_game_status_pill->setStyleSheet(
-			"background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
-	} else {
-		m_game_status_pill->setVisible(false);
-		m_game_status_pill->setText("○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
-		m_game_status_pill->setStyleSheet(
-			"background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8; border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;");
-	}
-
-	QString cap_text;
-	QString cap_style;
-	switch (capture_state) {
-	case core::CaptureState::Capturing:
-		cap_text = tr_text("PlayTape.Ws.CapActive", "●  Obraz: aktywny");
-		cap_style = "background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;";
-		break;
-	case core::CaptureState::Preparing:
-		cap_text = tr_text("PlayTape.Ws.CapConnecting", "◌  Obraz: Łączenie...");
-		cap_style = "background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;";
-		break;
-	case core::CaptureState::TemporarilyUnavailable:
-		cap_text = tr_text("PlayTape.Ws.CapBackground", "◌  Obraz: W tle (Alt+Tab)");
-		cap_style = "background-color: rgba(249, 115, 22, 0.15); border: 1px solid #f97316; color: #fb923c;";
-		break;
-	case core::CaptureState::CaptureFailed:
-		cap_text = tr_text("PlayTape.Ws.CapError", "✕  Obraz: Błąd");
-		cap_style = "background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #f87171;";
-		break;
-	default:
-		cap_text = tr_text("PlayTape.Ws.CapWaiting", "○  Obraz: Oczekiwanie");
-		cap_style = "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
-		break;
-	}
-	if (m_capture_status_pill) {
-		m_capture_status_pill->setText(cap_text);
-		m_capture_status_pill->setStyleSheet(cap_style);
-	}
-
-	if (m_games_view_page) {
-		m_games_view_page->apply_snapshot(active_game, game_title, game_exe, pid, duration_str, profile_name,
-						  capture_state, capture_details, replay_state);
-	}
-	apply_replay_state_ui(replay_state); // UI-02: header pill and buttons follow the injected state
-
-	if (m_header_hotkey_badge) {
-		m_header_hotkey_badge->setText(hk_str);
-	}
-	if (m_save_replay_btn) {
-		m_save_replay_btn->setText(hk_str.isEmpty() ? QString(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"))
-							    : QString(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)")).arg(hk_str));
-	}
-
-	update_window_title();
-}
 void PlayTapeWorkspace::style_source_dialog(QDialog *dialog)
 {
 	dialog->setWindowIcon(qApp->windowIcon());
 	dialog->setStyleSheet(get_source_dialog_stylesheet());
-}
-
-void PlayTapeWorkspace::show_smart_clips_notice()
-{
-	show_notification(tr_text("PlayTape.Smart.MigrationNotice",
-		"Smart Clips zostały wyłączone: to funkcja eksperymentalna. Włącz je ponownie w Ustawienia → Smart Clips."));
-}
-
-void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)
-{
-	const QString message = output_error_text(replay, starting, code);
-	if (message.isEmpty()) {
-		return;
-	}
-
-	const bool repeated = !m_notification_banner->isHidden() && m_notification_label->text() == message;
-	const bool settings_relevant = code == OBS_OUTPUT_BAD_PATH || code == OBS_OUTPUT_NO_SPACE ||
-				       code == OBS_OUTPUT_UNSUPPORTED || code == OBS_OUTPUT_ENCODE_ERROR;
-	const QString action_text = settings_relevant ? tr_text("PlayTape.Output.OpenRecording", "Ustawienia nagrywania")
-						      : tr_text("PlayTape.Output.OpenDiagnostics", "Diagnostyka");
-	show_notification(message, true, action_text, [this, settings_relevant]() {
-		switch_tab(WorkspaceTab::Settings);
-		m_settings_nav_list->setCurrentRow(settings_relevant ? 0 : 5);
-	});
-	m_notification_timer->stop(); // Keep the recovery action available on return from the tray.
-
-	if (!repeated && (!window()->isVisible() || window()->isMinimized())) {
-		core::NotificationManager::instance().notify_output_error(message);
-	}
-}
-
-void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, const QString &action_text, std::function<void()> action)
-{
-	if (!m_notification_banner || !m_notification_label) return;
-
-	m_notification_label->setText(text);
-	m_notification_action = action;
-
-	if (is_error) {
-		m_notification_banner->setStyleSheet("QFrame#PlayTapeNotificationBanner { background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }");
-		m_notification_label->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px;");
-	} else {
-		m_notification_banner->setStyleSheet("QFrame#PlayTapeNotificationBanner { background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }");
-		m_notification_label->setStyleSheet("color: #6ee7b7; font-weight: 600; font-size: 12px;");
-	}
-
-	if (!action_text.isEmpty() && action) {
-		m_notification_action_btn->setText(action_text);
-		m_notification_action_btn->setVisible(true);
-	} else {
-		m_notification_action_btn->setVisible(false);
-	}
-
-	m_notification_banner->setVisible(true);
-	if (m_notification_timer) {
-		m_notification_timer->start(6000);
-	}
-}
-
-void PlayTapeWorkspace::on_notification_close_clicked()
-{
-	if (m_notification_banner) {
-		m_notification_banner->setVisible(false);
-	}
-	if (m_notification_timer) {
-		m_notification_timer->stop();
-	}
-	m_notification_action = nullptr;
-}
-
-void PlayTapeWorkspace::handle_replay_saved_feedback()
-{
-	// A-02b: rename/move, registration, marker, short clip, library limit and tray notification live in
-	// core/clip_save_pipeline; the workspace only shows the result.
-	core::ClipSaveHooks hooks;
-	hooks.remember_game_icon = [](const GameIdentity &identity) {
-		remember_game_icon(QString::fromStdString(identity.game_name), QString::fromStdWString(identity.exe_path));
-	};
-	hooks.trim_short_clip = [](const core::ClipMetadata &probed, int keep, const GameIdentity &identity,
-				   double mark_before_end) {
-		trim_saved_clip_to_last_seconds(QString::fromStdString(probed.file_path), probed.duration_seconds, keep,
-						 identity, mark_before_end);
-	};
-	auto notif_text = std::make_shared<QString>();
-	auto clip_path = std::make_shared<QString>();
-	hooks.library_cleaned = [self = QPointer<PlayTapeWorkspace>(this), notif_text, clip_path](int moved) {
-		if (!self) {
-			return;
-		}
-		const QString note =
-			tr_text("PlayTape.Ws.LibraryCleaned", "Limit biblioteki: %1 najstarszych klipów przeniesiono do Kosza.")
-				.arg(moved);
-		self->show_notification(*notif_text + " " + note, false, "Edytuj klip", [self, path = *clip_path]() {
-			if (self) self->open_clip_editor(path);
-		});
-	};
-
-	const auto result = core::handle_replay_buffer_saved(hooks);
-	if (!result) {
-		return;
-	}
-	*clip_path = QString::fromStdString(result->clip_path);
-	const QString filename = QString::fromStdString(result->file_name);
-	*notif_text = result->is_smart_clip
-		? QString(tr_text("PlayTape.Ws.SmartSaved", "⚡ Smart Clip zapisany: %1!"))
-			  .arg(QString::fromStdString(result->smart_event_description.empty() ? result->file_name
-											: result->smart_event_description))
-		: QString(tr_text("PlayTape.Ws.ReplaySaved", "Powtórka zapisana pomyślnie (%1)!")).arg(filename);
-
-	update_recent_clip_display();
-	show_notification(*notif_text, false, "Edytuj klip", [this, path = *clip_path]() { open_clip_editor(path); });
 }
 
 // M3-E Background Runtime & System Tray Implementations
@@ -1147,29 +971,6 @@ void PlayTapeWorkspace::show_and_activate_window()
 }
 
 // on_window_hidden_to_tray / on_window_restored_from_tray: frontend/workspace_power_save.cpp
-
-void PlayTapeWorkspace::on_notification_clicked(const QString &action_type, const QString &target_path)
-{
-	Logger::info(QString("PlayTapeWorkspace: Notification clicked, action=%1, target=%2").arg(action_type, target_path).toStdString());
-	show_and_activate_window();
-
-	if (action_type == "replay_saved") {
-		switch_tab(WorkspaceTab::Clips);
-		if (!target_path.isEmpty() && m_clip_editor_widget) {
-			open_clip_editor(target_path);
-		}
-	} else if (action_type == "update_available") {
-		if (target_path.startsWith("https://github.com/")) {
-			QDesktopServices::openUrl(QUrl(target_path));
-		}
-	} else if (action_type == "session_summary") {
-		switch_tab(WorkspaceTab::Clips); // S-01: newest clips are first in the library
-	} else if (action_type == "low_disk") {
-		if (!target_path.isEmpty()) {
-			QDesktopServices::openUrl(QUrl::fromLocalFile(target_path));
-		}
-	}
-}
 
 // run_first_run_wizard(): frontend/workspace_first_run.cpp (A-02b)
 
@@ -1201,35 +1002,6 @@ void PlayTapeWorkspace::on_crash_open_folder_clicked()
 		QDir().mkpath(crash_dir);
 	}
 	QDesktopServices::openUrl(QUrl::fromLocalFile(crash_dir));
-}
-
-bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
-{
-	if (watched == m_header_frame && event->type() == QEvent::WinIdChange) {
-		sync_workspace_caption_window(m_header_frame);
-	}
-	if (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseButtonDblClick) {
-		return QWidget::eventFilter(watched, event);
-	}
-	const auto *mouse = static_cast<QMouseEvent *>(event);
-	const auto *widget = qobject_cast<QWidget *>(watched);
-	if (!widget || !m_header_frame || mouse->button() != Qt::LeftButton ||
-	    (widget != m_header_frame && widget->parentWidget() != m_header_frame) ||
-	    !is_workspace_caption_point(m_header_frame, widget->mapTo(m_header_frame, mouse->position().toPoint()))) {
-		return QWidget::eventFilter(watched, event);
-	}
-	QWidget *host = m_header_frame->window();
-#ifdef _WIN32
-	if (!host->property("playtapeCustomFrame").toBool()) {
-		return QWidget::eventFilter(watched, event);
-	}
-#endif
-	if (event->type() == QEvent::MouseButtonDblClick) {
-		if (host->isMaximized()) host->showNormal();
-		else host->showMaximized();
-		return true;
-	}
-	return host->windowHandle() && host->windowHandle()->startSystemMove();
 }
 
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
