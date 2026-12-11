@@ -47,6 +47,8 @@ target_sources(
     core/capture_state_manager.cpp
     core/audio_manager.hpp
     core/audio_manager.cpp
+    core/audio_manager_filters.cpp
+    core/audio_manager_sources.cpp
     core/encoder_manager.hpp
     core/encoder_manager.cpp
     core/recording_profile.hpp
