@@ -1436,7 +1436,7 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
   plakietka „Enkoder: AMD AMF H.264” z `find_best_for_codec` (najlepszy **dostępny**), `recording_page.cpp:~792`.
 - Użytkownik widzi dwa różne enkodery. Plakietka ma pokazywać używany enkoder; gdy lepszy sprzętowy jest dostępny,
   osobna podpowiedź „Dostępny AMD AMF H.264 — użyj” (zmiana tylko po kliknięciu, AGENTS: nie nadpisywać ustawień).
-- **Akceptacja:** [ ] obie strony pokazują ten sam enkoder; [ ] test na etykiecie; [ ] zrzut ustawień.
+- **Akceptacja:** [x] obie strony pokazują ten sam enkoder; [x] test na etykiecie; [x] zrzut ustawień (2026-12-11).
 
 ### UI-03a · Tokeny projektu i zapadka na style inline
 `P0` · `M` · zależności: UI-02 · tylko Windows
