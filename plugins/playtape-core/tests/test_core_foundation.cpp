@@ -1235,7 +1235,7 @@ int main(int argc, char *argv[])
 		auto *use = page.findChild<QPushButton *>(QStringLiteral("PlayTapeRecordingUseHardwareEncoder"));
 		PT_CHECK(badge && use && use->isHidden());
 		if (badge) {
-			page.apply_quick_preset(1280, 720, 30, 60, QStringLiteral("h264"));
+			page.apply_quick_preset({1280, 720, 30, 60, QStringLiteral("h264")});
 			PT_CHECK(badge->text().endsWith(recording_encoder_label()));
 		}
 

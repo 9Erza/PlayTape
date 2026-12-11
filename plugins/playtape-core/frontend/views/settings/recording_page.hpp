@@ -2,6 +2,8 @@
 
 // A-01a: "Nagrywanie" settings page + output folder card, extracted from PlayTapeWorkspace.
 
+#include "frontend/views/settings/recording_draft.hpp"
+
 #include <QWidget>
 #include <QPoint>
 #include <QString>
@@ -20,7 +22,19 @@ class QSlider;
 class QSpinBox;
 class QTimer;
 
+namespace playtape {
+class ReplayController;
+} // namespace playtape
+
+namespace playtape::core {
+struct DisplayInfo;
+struct RecordingSettings;
+struct RecordingProfileChanges;
+} // namespace playtape::core
+
 namespace playtape::frontend {
+
+struct RecordingApplyPlan; // recording_page_apply.cpp
 
 class RecordingSettingsPage : public QWidget {
 	Q_OBJECT
@@ -29,6 +43,7 @@ public:
 	explicit RecordingSettingsPage(QWidget *parent = nullptr);
 
 	void refresh_displays();
+	static QString active_profile_name(); // OBS profile the page currently edits
 	// R-09: select the values OBS currently uses (resolution, FPS, rate control, buffer length).
 	void load_from_obs();
 	// UX-02/REL-10: create and validate the output folder without touching settings.
@@ -36,7 +51,15 @@ public:
 	// REL-10: transactional output folder update. The previous folder/profile
 	// stays active when creation, writing or the profile save fails.
 	bool set_output_folder(const QString &dir, QString *error_message = nullptr);
-	bool apply_quick_preset(int width, int height, uint32_t fps, int buffer_seconds, const QString &codec);
+	// First-run wizard / quality presets: select the values and apply them in one go.
+	struct QuickPreset {
+		int width = 0;
+		int height = 0;
+		uint32_t fps = 0;
+		int buffer_seconds = 0;
+		QString codec;
+	};
+	bool apply_quick_preset(const QuickPreset &preset);
 
 signals:
 	void notification_requested(const QString &text);
@@ -66,22 +89,7 @@ protected:
 	void showEvent(QShowEvent *event) override; // UX-07b: fresh library-size preview
 
 private:
-	struct Draft {
-		QString display;
-		QPoint resolution;
-		unsigned fps;
-		QString codec;
-		int rate_control;
-		int bitrate;
-		bool custom_video;
-		QPoint custom_resolution;
-		int custom_fps;
-		QString scale_filter;
-
-		QPoint output_resolution() const { return custom_video ? custom_resolution : resolution; }
-		unsigned output_fps() const { return custom_video ? static_cast<unsigned>(custom_fps) : fps; }
-		bool operator==(const Draft &other) const;
-	};
+	using Draft = RecordingDraft;
 
 	// recording_page_build.cpp: widgets and layout
 	QVBoxLayout *build_scaffold(QVBoxLayout *outer);
@@ -97,6 +105,29 @@ private:
 	QFrame *build_folder_card();
 	QHBoxLayout *build_folder_row(QWidget *card, const QString &current_path);
 	void build_library_limit_row(QVBoxLayout *layout, QWidget *card);
+
+	// recording_page_load.cpp: read the OBS profile into the controls
+	void remember_baseline(config_data *cfg, const QString &profile_name);
+	void load_resolution_from(config_data *cfg);
+	void load_fps_from(config_data *cfg);
+	bool load_rate_control_from(config_data *cfg);
+	void load_simple_encoder_from(config_data *cfg);
+	void load_buffer_length_from(config_data *cfg, bool advanced_mode);
+	void load_scale_from(config_data *cfg);
+	void fill_display_combo();
+	void fill_resolution_combo(const core::DisplayInfo &display);
+	// recording_page_apply.cpp: validate the draft and write it to the OBS profile
+	QString prepare_apply(bool from_wizard, RecordingApplyPlan *plan);
+	bool nothing_to_apply(bool from_wizard) const;
+	void start_apply(const RecordingApplyPlan &plan, playtape::ReplayController &replay);
+	void fail_apply(const QString &message);
+	void finish_apply(const RecordingApplyPlan &plan);
+	bool quick_preset_blocked() const;
+	void fill_quick_preset(const QuickPreset &preset);
+	// recording_page.cpp: draft state
+	QPoint summary_resolution() const;
+	unsigned summary_fps() const;
+	void restore_draft_controls(const Draft &saved);
 
 	Draft read_draft() const;
 	bool has_draft() const;

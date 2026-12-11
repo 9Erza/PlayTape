@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-09b.** `recording_page.cpp` 3,28 → 9,24: `apply_draft`, `load_from_profile`, `on_display_changed`, `apply_quick_preset` rozbite (pliki `_load`, `_apply`), czysta logika rozdzielczości w `logic/resolution_choice` + testy, etykiety rozdzielczości w locale. Zrzuty identyczne. **NOT TESTED**: zapis ustawień przy aktywnym buforze, zmiana monitora.
+
 **2026-12-11 · QA-09a.** `recording_page.cpp` podzielony na `_build` i `_folder`, konstruktor 358 linii → małe funkcje, limit inline-stylów 184 → 171. Zrzuty strony Nagrywanie identyczne. **NOT TESTED**: wybór folderu i zapis z oknem.
 
 **2026-12-11 · QA-08i.** `playtape_workspace.cpp` 10,0 (start: 2,15): `initialize`/`teardown` rozbite, `should_start_hidden` przyjmuje `StartVisibility`. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: faktyczny start do tray i zamknięcie aplikacji.
