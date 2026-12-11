@@ -68,6 +68,8 @@ struct ConfigData {
 	int64_t last_update_check_unix = 0;
 
 	// Smart Clips & Automatic Highlights (M4-B)
+	bool smart_clips_experimental_ack = false;   // DEC-9: user accepted the experimental warning
+	bool smart_clips_notice_pending = false;     // DEC-9: tell once that Smart Clips were turned off
 	bool smart_clips_enabled = false;            // Default false (strictly opt-in)
 	bool smart_cs2_enabled = true;                // CS2 GSI enabled when Smart Clips active
 	bool smart_lol_enabled = true;                // LoL API enabled when Smart Clips active
@@ -83,6 +85,9 @@ struct ConfigData {
 
 	// Configurable Global Hotkeys (M3-B)
 	std::unordered_map<std::string, std::string> hotkeys;
+
+	// DEC-9: without the acknowledgement Smart Clips count as off everywhere.
+	bool smart_clips_active() const { return smart_clips_experimental_ack && smart_clips_enabled; }
 };
 
 class Config {

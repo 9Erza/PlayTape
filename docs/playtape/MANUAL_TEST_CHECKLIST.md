@@ -314,3 +314,9 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 ## UX-28 - używany enkoder w ustawieniach (2026-12-11)
 
 - [ ] Profil z x264 i karta ze sprzętowym enkoderem: Ustawienia → Nagrywanie, klik „Dostępny … — użyj” → plakietka i strona główna pokazują sprzętowy; działający bufor pyta o restart.
+
+## UI-04 - Smart Clips eksperymentalne (2026-12-11)
+
+- [ ] Ustawienia → Smart Clips: zaznaczenie zgody pokazuje okno z ostrzeżeniem, domyślny przycisk „Anuluj”; po „Tak” odblokowuje się główny przełącznik.
+- [ ] Konfiguracja ze starszej wersji z włączonymi Smart Clips: po starcie funkcja wyłączona, komunikat pojawia się raz.
+- [ ] Testy SC-08 i inne testy Smart Clips wymagają teraz najpierw tej zgody.

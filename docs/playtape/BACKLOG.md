@@ -1460,8 +1460,9 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
   Smart Clips też musi potwierdzić (migracja: ack=false, funkcja wyłączona, komunikat jednorazowy).
 - Filtr „Smart Clips” w bibliotece i linia na stronie głównej: wyszarzone z plakietką i podpowiedzią
   „Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips”.
-- **Akceptacja:** [ ] domyślnie wszystko wyszarzone, nic nie nasłuchuje; [ ] potwierdzenie odblokowuje stronę;
-  [ ] test konfiguracji i migracji; [ ] teksty EN+PL; [ ] zrzuty strony Smart Clips przed i po potwierdzeniu.
+- **Akceptacja:** [x] domyślnie wszystko wyszarzone, nic nie nasłuchuje; [x] potwierdzenie odblokowuje stronę;
+  [x] test konfiguracji i migracji; [x] teksty EN+PL; [x] zrzuty strony Smart Clips przed i po potwierdzeniu (2026-12-11).
+- Plakietka w filtrze biblioteki jest skrócona („eksp.”), bo pełne słowo poszerzało pasek filtrów. „Usuń cfg” działa bez zgody (sprzątanie).
 
 ### UI-05 · Strona główna (Przechwytywanie)
 `P1` · `M` · zależności: UI-03a · tylko Windows

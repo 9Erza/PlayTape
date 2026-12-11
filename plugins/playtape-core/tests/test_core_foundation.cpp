@@ -59,6 +59,7 @@
 #include "../frontend/views/settings/hotkeys_page.hpp"
 #include "../frontend/views/settings/recording_page.hpp"
 #include "../frontend/encoder_label.hpp"
+#include "../frontend/views/settings/smart_clips_page.hpp"
 #include "../frontend/workspace_theme.hpp"
 #include "../frontend/window_caption_buttons.hpp"
 #include "../frontend/workspace_window_frame.hpp"
@@ -1197,6 +1198,35 @@ int main(int argc, char *argv[])
 		check_page(hotkeys);
 	}
 
+	// UI-04 / DEC-9: acknowledgement unlocks the page; old configs are switched off once.
+	{
+		auto &config = playtape::Config::instance();
+		const auto saved = config.data();
+		config.data().smart_clips_experimental_ack = false;
+		config.data().smart_clips_enabled = true;
+		PT_CHECK(!config.data().smart_clips_active());
+		PT_CHECK(config.save() && config.load());
+		PT_CHECK(!config.data().smart_clips_enabled);
+		PT_CHECK(config.data().smart_clips_notice_pending);
+
+		playtape::frontend::SmartClipsSettingsPage page;
+		auto *options = page.findChild<QWidget *>(QStringLiteral("PlayTapeSmartOptions"));
+		PT_CHECK(options && !options->isEnabled());
+		page.set_experimental_ack(true);
+		PT_CHECK(options && options->isEnabled());
+		PT_CHECK(!config.data().smart_clips_enabled); // acknowledging alone starts nothing
+		PT_CHECK(!config.data().smart_clips_notice_pending);
+		config.data().smart_clips_enabled = true;
+		PT_CHECK(config.save() && config.load());
+		PT_CHECK(config.data().smart_clips_active());
+		page.set_experimental_ack(false);
+		PT_CHECK(!config.data().smart_clips_enabled);
+
+		config.data() = saved;
+		PT_CHECK(config.save());
+		std::cout << "[PASS] UI-04 Smart Clips experimental acknowledgement and migration" << std::endl;
+	}
+
 	// UX-28: the settings badge names the recording encoder, never the best available one.
 	{
 		using namespace playtape::frontend;
@@ -1404,6 +1434,7 @@ int main(int argc, char *argv[])
 	PT_CHECK(cfg.notify_on_low_disk == true);
 	PT_CHECK(cfg.low_disk_warning_mb == 2048);
 	PT_CHECK(cfg.smart_clips_enabled == false);
+	PT_CHECK(cfg.smart_clips_experimental_ack == false);
 	PT_CHECK(cfg.smart_cs2_enabled == true);
 	PT_CHECK(cfg.smart_lol_enabled == true);
 	PT_CHECK(cfg.smart_clip_pre_roll_seconds == 15);

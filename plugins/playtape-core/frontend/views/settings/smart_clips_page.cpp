@@ -11,6 +11,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QAbstractButton>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSlider>
@@ -18,6 +19,17 @@
 #include <QVBoxLayout>
 
 namespace playtape::frontend {
+
+namespace {
+
+QString experimental_warning()
+{
+	return tr_text("PlayTape.Smart.Warning",
+		       "Funkcja eksperymentalna: nie została odpowiednio przetestowana ani zabezpieczona. "
+		       "Nie wiadomo, jak zareagują na nią gry (także systemy anti-cheat). Używasz jej na własne ryzyko.");
+}
+
+} // namespace
 
 SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 {
@@ -27,21 +39,49 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *hdr = new QLabel(tr_text("PlayTape.Smart.Header", "⚡ Smart Clips — Automatyczne powtórki zdarzeń"), this);
 	hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	layout->addWidget(hdr);
+	auto *hdr_row = new QHBoxLayout();
+	hdr_row->addWidget(hdr);
+	auto *badge = new QLabel(tr_text("PlayTape.Smart.Experimental", "Eksperymentalne"), this);
+	badge->setStyleSheet("background-color: #2a2111; border: 1px solid #a16207; border-radius: 4px; padding: 2px 8px; color: #fbbf24; font-size: 12px; font-weight: 700;");
+	hdr_row->addWidget(badge);
+	hdr_row->addStretch(1);
+	layout->addLayout(hdr_row);
 
 	auto *desc = new QLabel(
-		tr_text("PlayTape.Smart.Desc", "Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych. Bezpieczne dla antycheatów (oficjalne API Valve GSI i Riot Live Client)."),
+		tr_text("PlayTape.Smart.Desc", "Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych (Valve GSI i Riot Live Client API)."),
 		this);
 	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
 	desc->setWordWrap(true);
 	layout->addWidget(desc);
 
+	// DEC-9: warning first, then the opt-in that unlocks everything below.
+	auto *warning = new QLabel(experimental_warning(), this);
+	warning->setObjectName(QStringLiteral("PlayTapeSmartWarning"));
+	warning->setWordWrap(true);
+	warning->setStyleSheet("background-color: #2a2111; border: 1px solid #a16207; border-radius: 6px; padding: 10px 12px; color: #fde68a; font-size: 12px;");
+	layout->addWidget(warning);
+
+	m_ack_check = new QCheckBox(tr_text("PlayTape.Smart.Acknowledge", "Włącz funkcje eksperymentalne Smart Clips"), this);
+	m_ack_check->setObjectName(QStringLiteral("PlayTapeSmartAck"));
+	m_ack_check->setChecked(Config::instance().data().smart_clips_experimental_ack);
+	m_ack_check->setStyleSheet("font-weight: 700; color: #fbbf24;");
+	connect(m_ack_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_ack_toggled);
+	layout->addWidget(m_ack_check);
+
+	m_options = new QWidget(this);
+	m_options->setObjectName(QStringLiteral("PlayTapeSmartOptions"));
+	m_options->setStyleSheet("QCheckBox:disabled { color: #64748b; }");
+	auto *options_layout = new QVBoxLayout(m_options);
+	options_layout->setContentsMargins(0, 0, 0, 0);
+	options_layout->setSpacing(12);
+	layout->addWidget(m_options);
+
 	// Master opt-in
 	m_master_check = new QCheckBox(tr_text("PlayTape.Smart.Enable", "Włącz Smart Clips (automatyczne zapisywanie powtórek)"), this);
 	m_master_check->setChecked(Config::instance().data().smart_clips_enabled);
-	m_master_check->setStyleSheet("font-weight: 700; color: #a855f7;");
+	m_master_check->setStyleSheet("QCheckBox { font-weight: 700; color: #a855f7; } QCheckBox:disabled { color: #64748b; }");
 	connect(m_master_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_master_toggled);
-	layout->addWidget(m_master_check);
+	options_layout->addWidget(m_master_check);
 
 	// Games toggles row
 	auto *games_toggles_layout = new QHBoxLayout();
@@ -60,7 +100,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	connect(m_dota2_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_dota2_toggled);
 	games_toggles_layout->addWidget(m_dota2_check);
 	games_toggles_layout->addStretch(1);
-	layout->addLayout(games_toggles_layout);
+	options_layout->addLayout(games_toggles_layout);
 
 	// Timing Controls Grid
 	auto *timing_grid = new QGridLayout();
@@ -123,13 +163,13 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	timing_grid->addWidget(m_max_session_spin, 3, 1, 1, 2);
 	connect(m_max_session_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_max_session_changed);
 
-	layout->addLayout(timing_grid);
+	options_layout->addLayout(timing_grid);
 
 	// Notifications
 	m_notifications_check = new QCheckBox(tr_text("PlayTape.Smart.Notify", "Powiadamiaj w zasobniku po automatycznym zapisaniu Smart Clipa"), this);
 	m_notifications_check->setChecked(Config::instance().data().smart_clip_notifications);
 	connect(m_notifications_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_notifications_toggled);
-	layout->addWidget(m_notifications_check);
+	options_layout->addWidget(m_notifications_check);
 
 	// Status & CS2 install button row
 	auto *footer_row = new QHBoxLayout();
@@ -149,11 +189,53 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	footer_row->addWidget(m_dota2_install_btn);
 
 	layout->addLayout(footer_row);
+	refresh_state();
+}
+
+void SmartClipsSettingsPage::on_ack_toggled(bool checked)
+{
+	if (checked) {
+		if (confirmation_dialog(this)->exec() != QMessageBox::Yes) {
+			refresh_state();
+			return;
+		}
+	}
+	set_experimental_ack(checked);
+}
+
+std::unique_ptr<QMessageBox> SmartClipsSettingsPage::confirmation_dialog(QWidget *parent)
+{
+	auto box = std::make_unique<QMessageBox>(QMessageBox::Warning,
+						 "PlayTape - Smart Clips", // PT_NO_LOC: product names
+						 experimental_warning(), QMessageBox::Yes | QMessageBox::Cancel,
+						 parent);
+	box->setDefaultButton(QMessageBox::Cancel);
+	box->button(QMessageBox::Yes)->setText(tr_text("PlayTape.Smart.AckConfirm", "Włącz"));
+	return box;
+}
+
+void SmartClipsSettingsPage::set_experimental_ack(bool acknowledged)
+{
+	Config::instance().update([&](ConfigData &d) {
+		d.smart_clips_experimental_ack = acknowledged;
+		d.smart_clips_notice_pending = false;
+		if (!acknowledged) {
+			d.smart_clips_enabled = false;
+		}
+	});
+	ServiceManager::instance().smart_clip_manager().refresh_configuration();
+	refresh_state();
 }
 
 void SmartClipsSettingsPage::refresh_state()
 {
-	const bool master_enabled = Config::instance().data().smart_clips_enabled;
+	const bool acknowledged = Config::instance().data().smart_clips_experimental_ack;
+	m_ack_check->blockSignals(true);
+	m_ack_check->setChecked(acknowledged);
+	m_ack_check->blockSignals(false);
+	m_options->setEnabled(acknowledged);
+
+	const bool master_enabled = Config::instance().data().smart_clips_active();
 	if (m_master_check->isChecked() != master_enabled) {
 		m_master_check->blockSignals(true);
 		m_master_check->setChecked(master_enabled);
@@ -214,6 +296,10 @@ void SmartClipsSettingsPage::simulate_active_status()
 
 void SmartClipsSettingsPage::on_master_toggled(bool checked)
 {
+	if (!Config::instance().data().smart_clips_experimental_ack) {
+		refresh_state();
+		return;
+	}
 	Config::instance().update([&](ConfigData &d) { d.smart_clips_enabled = checked; });
 	ServiceManager::instance().smart_clip_manager().refresh_configuration();
 	refresh_state();

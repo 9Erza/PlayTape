@@ -437,6 +437,15 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 		});
 	}
 
+	if (!args.contains("--ui-tour") && Config::instance().data().smart_clips_notice_pending) {
+		// DEC-9: once, and only where it can be read.
+		QTimer::singleShot(2500, []() {
+			if (!s_instance || !s_instance->isVisible()) return;
+			s_instance->show_smart_clips_notice();
+			Config::instance().update([](ConfigData &d) { d.smart_clips_notice_pending = false; });
+		});
+	}
+
 	if (args.contains("--ui-tour")) {
 		// T-06: automatic screenshots of every view, then a clean exit.
 		const int idx = args.indexOf("--ui-tour");
@@ -1452,6 +1461,9 @@ void PlayTapeWorkspace::setup_settings_view()
 	m_smart_clips_page = new SmartClipsSettingsPage(content);
 	connect(m_smart_clips_page, &SmartClipsSettingsPage::status_changed, this,
 		[this](const QString &status, bool enabled) {
+			if (m_clip_library) {
+				m_clip_library->set_smart_clips_unlocked(Config::instance().data().smart_clips_experimental_ack);
+			}
 			if (m_games_view_page) {
 				m_games_view_page->set_smart_status(
 					enabled ? QString("⚡ %1").arg(status) : tr_text("PlayTape.Ws.SmartOff", "⚡ Smart Clips: Wyłączone"),
@@ -2715,6 +2727,12 @@ void PlayTapeWorkspace::style_source_dialog(QDialog *dialog)
 {
 	dialog->setWindowIcon(qApp->windowIcon());
 	dialog->setStyleSheet(get_source_dialog_stylesheet());
+}
+
+void PlayTapeWorkspace::show_smart_clips_notice()
+{
+	show_notification(tr_text("PlayTape.Smart.MigrationNotice",
+		"Smart Clips zostały wyłączone: to funkcja eksperymentalna. Włącz je ponownie w Ustawienia → Smart Clips."));
 }
 
 void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)

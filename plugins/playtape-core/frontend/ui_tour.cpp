@@ -1,5 +1,6 @@
 #include "frontend/ui_tour.hpp"
 
+#include "core/config.hpp"
 #include "core/clip_export_service.hpp"
 #include "core/clip_index_manager.hpp"
 #include "core/ui_tour_fixture.hpp"
@@ -23,6 +24,7 @@
 #include "frontend/views/studio_view.hpp"
 #include "frontend/tr_text.hpp"
 #include "frontend/views/settings/recording_page.hpp"
+#include "frontend/views/settings/smart_clips_page.hpp"
 
 #include <obs.h>
 #include <obs-frontend-api.h>
@@ -30,6 +32,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QDir>
 #include <QLayout>
@@ -205,6 +208,8 @@ void finish(const std::shared_ptr<TourState> &state)
 				     QStringLiteral("C:/Users/Player/Videos/PlayTape/Counter-Strike 2 2026-11-28 21-15-03.mp4"),
 				     state->window);
 		state->saved += grab_dialog(del, state->out_dir, "delete_clip");
+		state->saved += grab_dialog(*SmartClipsSettingsPage::confirmation_dialog(state->window), state->out_dir,
+					    "smart_clips_ack");
 		DiagnosticExportDialog diag(state->window);
 		state->saved += grab_dialog(diag, state->out_dir, "diagnostic_export");
 		CrashDetailsDialog crash(state->window);
@@ -506,6 +511,17 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 						if (auto *nav = ws->settings_nav()) nav->setCurrentRow(i);
 					}});
 	}
+	// UI-04: the Smart Clips page after the acknowledgement; the choice is restored right away.
+	const bool smart_ack = Config::instance().data().smart_clips_experimental_ack;
+	state->steps.push_back({"settings-smartclips-ack", [ws]() {
+					 if (!ws) return;
+					 ws->switch_tab(WorkspaceTab::Settings);
+					 if (auto *nav = ws->settings_nav()) nav->setCurrentRow(3);
+					 if (auto *page = ws->findChild<SmartClipsSettingsPage *>()) page->set_experimental_ack(true);
+				 }, 400, [ws, smart_ack]() {
+					 if (!ws) return;
+					 if (auto *page = ws->findChild<SmartClipsSettingsPage *>()) page->set_experimental_ack(smart_ack);
+				 }});
 	// UX-03: preview the pending actions with a reversible edit in the portable UI tour.
 	state->steps.push_back({"recording-draft", [ws]() {
 					 if (!ws) return;
@@ -529,6 +545,13 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 					if (!ws) return;
 					ws->switch_tab(WorkspaceTab::Games);
 					ws->show_output_error(true, true, OBS_OUTPUT_BAD_PATH);
+				}, 400, [ws]() {
+					if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
+				}});
+	state->steps.push_back({"smartclips-notice", [ws]() {
+					if (!ws) return;
+					ws->switch_tab(WorkspaceTab::Games);
+					ws->show_smart_clips_notice();
 				}, 400, [ws]() {
 					if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
 				}});
