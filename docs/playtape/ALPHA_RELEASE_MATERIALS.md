@@ -2,11 +2,8 @@
 
 **Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
 **Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat zainstalowany do odbioru:** REL-16, pakiet `dist/alpha-rel16-audit`.
-**SHA-256 instalatora QA:** `a4332980c5d385165cee996bc450fe1eb57a861373904a90a8b4ac7197af0ce3`.
-Pakiet zainstalowano na bieżącym koncie. Skrót menu Start, EXE, biblioteka
-PlayTape i moduły wykrywania enkoderów zgadzają się ze stagingiem.
-[Dowody i wcześniejsze kandydaty](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
+**Kandydat:** pliki w `dist/`; commit i suma źródeł w `PlayTape-0.20.0-alpha.1-SOURCE_MANIFEST.md`.
+[Odbiór w 15 minut](release/ALPHA_ACCEPTANCE_CHECKLIST.md) · [brakujące źródła zależności](release/DEPENDENCY_SOURCES.md) · [dowody z 2026-11](release/ALPHA_EVIDENCE_2026-11.md)
 
 [Plan wydania i krótki odbiór właściciela](INITIAL_RELEASE_PLAN.md)
 
@@ -55,9 +52,8 @@ Repozytorium `9Erza/PlayTape` jest publiczne (potwierdzone przez właściciela 2
 tag `v0.20.0-alpha.1`, archiwum źródeł PlayTape i OBS z przypiętymi submodułami oraz spis źródeł i instrukcji dla
 dystrybuowanych zależności. Przed publikacją sprawdzić linki bez logowania.
 
-Archiwum zawiera trzy bezpośrednie submoduły oraz jeden zagnieżdżony. Stare archiwum w `dist/alpha-candidate` jest
-dowodem historycznym. Źródła i parametry budowy gotowych zależności, w tym Qt, FFmpeg i CEF, wymagają osobnego
-sprawdzenia (otwarta część REL-01).
+Archiwum zawiera przypięte submoduły. Lista bibliotek bez dołączonych źródeł (otwarta część REL-01):
+[release/DEPENDENCY_SOURCES.md](release/DEPENDENCY_SOURCES.md).
 
 ## 4. Podpis i SHA-256
 
@@ -109,15 +105,26 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algori
 - Alpha nie obiecuje zgodności z anti-cheatem ani pełnej macierzy gier; CS2 nie jest częścią
   testu odbioru.
 
-## 7. Stan bramek
+## 7. Budowa kandydata i stan bramek
 
-| Obszar | Potwierdzone | Otwarte |
-|---|---|---|
-| Instalator | REL-16 zainstalowany, zweryfikowane pliki, skrót i detekcja enkoderów | Końcowy podpisany pakiet z zatwierdzonego commita |
-| Kreator | Izolowany tour PL, AMD AMF AV1 i Lekka 720p30 | Zapis ustawień i ponowne uruchomienie w zwykłej sesji |
-| Nagranie i eksport | Syntetyczne nagranie i powtórka AV1 na RX 9070 XT, oba presety MP4 w teście edytora | Skrót w grze innej niż CS2, eksport i odtwarzanie z zainstalowanej aplikacji |
-| Źródła | Skrypt tworzy archiwum z przypiętymi submodułami | Źródła gotowych zależności, decyzja o hoście i weryfikacja pobrania |
-| Podpis i publikacja | Notatki PL/EN i lokalne sumy QA | Certyfikat/tożsamość, podpis, tag i publiczne pobranie |
+Z czystego `main`, z katalogu głównego repo. Wymaga zainstalowanego Inno Setup 6; `package-portable.ps1` przy
+pierwszym przebiegu pobiera oficjalne archiwum OBS 33.0.1 (ok. 224 MB) po podpisane hooki.
 
-**Publikacja wstrzymana** do końcowego odbioru, decyzji źródłowej i podpisu.
-[Pełna checklista](release/ALPHA_ACCEPTANCE_CHECKLIST.md)
+```powershell
+.\scripts\agent-check.ps1
+.\scripts\package-portable.ps1 -Version 0.20.0-alpha.1
+.\scripts\build-installer.ps1 -Version 0.20.0-alpha.1
+.\scripts\package-sources.ps1 -Version 0.20.0-alpha.1
+.\scripts\verify-package.ps1 -Version 0.20.0-alpha.1 -NoInstall
+.\scripts\release.ps1 -Version 0.20.0-alpha.1 -SkipBuild -NotesFile docs\playtape\release\0.20.0-alpha.1_NOTES_PL.md
+```
+
+`verify-package.ps1` bez `-NoInstall` instaluje i odinstalowuje PlayTape na tym komputerze: tylko za zgodą
+właściciela. `release.ps1` bez `-Publish` niczego nie wysyła.
+
+| Obszar | Stan |
+|---|---|
+| Pakiety z jednego commita | Czeka na Inno Setup 6 i zgodę na pobranie archiwum OBS |
+| Odbiór właściciela, gry, GPU Intel/NVIDIA | **NOT TESTED** |
+| Źródła gotowych zależności | **Otwarte** |
+| Podpis (REL-02), tag, publikacja | **Niepodpisane**; nic nie opublikowano |

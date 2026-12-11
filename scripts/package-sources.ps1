@@ -79,7 +79,8 @@ $submodules
 
 This archive includes the committed PlayTape/OBS tree and its pinned submodule sources.
 It does not include the source trees and build inputs for the separately distributed
-prebuilt dependencies (such as Qt, FFmpeg or CEF). Track their source coverage separately.
+prebuilt dependencies (such as Qt, FFmpeg or CEF); see
+``docs/playtape/release/DEPENDENCY_SOURCES.md``.
 "@
 [System.IO.File]::WriteAllText($manifestPath, $manifest, (New-Object System.Text.UTF8Encoding($false)))
 

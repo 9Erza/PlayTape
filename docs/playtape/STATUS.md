@@ -62,6 +62,10 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · REL-17 (dokumenty).** Notatki PL/EN, odbiór w 15 minut i lista brakujących źródeł zależności
+odświeżone. Instalator i portable **niezbudowane**: brak Inno Setup 6 i archiwum OBS 33.0.1; instalator nie był
+uruchamiany. Odbiór: **NOT TESTED**.
+
 **2026-12-11 · REL-01.** PR #174: właściciel potwierdził, że repo ma być publiczne; dokumenty i brama poprawione. Przejrzane gałęzie, opisy PR i zrzuty:
 tokenów ani kluczy nie znaleziono; w historii są e-mail autora commitów i ścieżki `C:\Users\…`. Otwarte: źródła gotowych zależności, link do źródeł przy instalatorze.
 
