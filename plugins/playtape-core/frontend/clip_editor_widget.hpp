@@ -8,9 +8,17 @@
 #include <QProgressBar>
 #include <QKeyEvent>
 #include "native_video_player.hpp"
+#include "playtape/logic/editor_keys.hpp"
 
 class QStackedWidget;
 class QGridLayout;
+class QHBoxLayout;
+class QVBoxLayout;
+
+namespace playtape::core {
+struct ClipExportOptions;
+struct ClipMetadata;
+} // namespace playtape::core
 
 namespace playtape::frontend {
 
@@ -76,7 +84,38 @@ private slots:
 
 private:
 	qint64 m_frame_ms = 17; // ED-01: one frame at the clip's FPS (default 60 FPS)
+	// UI construction (clip_editor_widget_build.cpp)
 	void setup_ui();
+	void build_header(QVBoxLayout *root);
+	void build_screen(QVBoxLayout *media_column);
+	void build_preview_stack(QWidget *screen, QVBoxLayout *screen_layout);
+	QWidget *build_transport(QWidget *screen);
+	QPushButton *add_transport_button(QHBoxLayout *row, const QString &text, const QString &tooltip, int width);
+	QWidget *build_volume_controls(QWidget *parent);
+	void build_timeline_panel(QVBoxLayout *media_column);
+	void build_inspector(QHBoxLayout *workbench);
+	void build_trim_section(QVBoxLayout *layout, QWidget *inspector);
+	void build_export_section(QVBoxLayout *layout, QWidget *inspector);
+	void build_export_actions(QVBoxLayout *container, QWidget *frame);
+	void finish_setup(QVBoxLayout *root);
+
+	// Playback and keys
+	void perform_key_action(const logic::EditorKeyResult &result);
+	void perform_transport_action(const logic::EditorKeyResult &result);
+	void perform_edit_action(logic::EditorAction action);
+	qint64 key_step_ms(const logic::EditorKeyResult &result) const;
+	QString media_badge_text() const;
+	void apply_smart_clip_info(const QString &file_path, qint64 duration_ms);
+	void prepare_timeline_for_clip(const QString &file_path, qint64 duration_ms);
+	QString export_estimate_text() const;
+
+	// Export (clip_editor_widget_export.cpp)
+	bool export_preconditions_met();
+	bool fill_preset_options(core::ClipExportOptions &options);
+	void begin_export_ui();
+	void show_export_success(const QString &output_path);
+	void show_export_failure(const QString &error_message);
+
 	void update_controls();
 	void layout_transport(bool compact);
 	void update_time_display();

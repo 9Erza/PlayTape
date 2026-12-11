@@ -21,6 +21,7 @@
 #include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/recording_math.hpp"
+#include "playtape/logic/editor_keys.hpp"
 #include "playtape/logic/resolution_choice.hpp"
 #include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/session_summary.hpp"
@@ -145,6 +146,75 @@ static void test_recording_math()
 	PT_CHECK(!is_ultrawide(1920, 1080));
 
 	std::cout << "[PASS] logic: recording math" << std::endl;
+}
+
+static EditorKeyState editor_with_clip()
+{
+	EditorKeyState state;
+	state.has_clip = true;
+	return state;
+}
+
+static void test_editor_key_steps()
+{
+	const EditorKeyState idle = editor_with_clip();
+	PT_CHECK(resolve_editor_key(EditorKey::Space, idle).action == EditorAction::TogglePlay);
+	PT_CHECK(resolve_editor_key(EditorKey::MarkIn, idle).action == EditorAction::MarkIn);
+	PT_CHECK(resolve_editor_key(EditorKey::MarkOut, idle).action == EditorAction::MarkOut);
+	PT_CHECK(resolve_editor_key(EditorKey::Home, idle).action == EditorAction::JumpIn);
+	PT_CHECK(resolve_editor_key(EditorKey::End, idle).action == EditorAction::JumpOut);
+
+	// Arrows step 1 s, Shift makes it 5 s; J always goes back 5 s.
+	auto left = resolve_editor_key(EditorKey::Left, idle);
+	PT_CHECK(left.action == EditorAction::SeekStep && left.step == StepSize::Second && left.direction == -1);
+	EditorKeyState shifted = idle;
+	shifted.shift = true;
+	auto right = resolve_editor_key(EditorKey::Right, shifted);
+	PT_CHECK(right.step == StepSize::FiveSeconds && right.direction == 1);
+	auto back5 = resolve_editor_key(EditorKey::Back5, idle);
+	PT_CHECK(back5.step == StepSize::FiveSeconds && back5.direction == -1);
+
+}
+
+static void test_editor_key_playback()
+{
+	const EditorKeyState idle = editor_with_clip();
+	// K pauses only while playing, L plays only while paused; both are swallowed otherwise.
+	EditorKeyState playing = idle;
+	playing.playing = true;
+	PT_CHECK(resolve_editor_key(EditorKey::Pause, playing).action == EditorAction::TogglePlay);
+	auto pause_idle = resolve_editor_key(EditorKey::Pause, idle);
+	PT_CHECK(pause_idle.handled && pause_idle.action == EditorAction::None);
+	PT_CHECK(resolve_editor_key(EditorKey::Play, idle).action == EditorAction::TogglePlay);
+	auto play_playing = resolve_editor_key(EditorKey::Play, playing);
+	PT_CHECK(play_playing.handled && play_playing.action == EditorAction::None);
+
+	// Frame steps pause playback first.
+	auto frame = resolve_editor_key(EditorKey::FrameNext, playing);
+	PT_CHECK(frame.step == StepSize::Frame && frame.direction == 1 && frame.pause_first);
+	PT_CHECK(!resolve_editor_key(EditorKey::FramePrev, idle).pause_first);
+
+}
+
+static void test_editor_key_exit()
+{
+	const EditorKeyState idle = editor_with_clip();
+	// Ctrl+E exports; plain E is not handled.
+	EditorKeyState ctrl = idle;
+	ctrl.ctrl = true;
+	PT_CHECK(resolve_editor_key(EditorKey::Export, ctrl).action == EditorAction::Export);
+	PT_CHECK(!resolve_editor_key(EditorKey::Export, idle).handled);
+
+	// Escape cancels a running export, otherwise closes the editor, even without a clip.
+	EditorKeyState exporting = idle;
+	exporting.exporting = true;
+	PT_CHECK(resolve_editor_key(EditorKey::Escape, exporting).action == EditorAction::CancelExport);
+	PT_CHECK(resolve_editor_key(EditorKey::Escape, idle).action == EditorAction::Close);
+	PT_CHECK(resolve_editor_key(EditorKey::Escape, EditorKeyState{}).action == EditorAction::Close);
+
+	// No clip loaded: every other key goes to the base widget. Unknown keys too.
+	PT_CHECK(!resolve_editor_key(EditorKey::Space, EditorKeyState{}).handled);
+	PT_CHECK(!resolve_editor_key(EditorKey::Other, idle).handled);
 }
 
 static void test_resolution_choice()
@@ -837,6 +907,9 @@ int main()
 	test_window_string();
 	test_recording_math();
 	test_resolution_choice();
+	test_editor_key_steps();
+	test_editor_key_playback();
+	test_editor_key_exit();
 	test_aspect_fit();
 	test_game_identity_and_session();
 	test_highlight_rules();

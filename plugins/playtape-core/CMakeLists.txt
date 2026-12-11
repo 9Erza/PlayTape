@@ -128,6 +128,8 @@ target_sources(
     frontend/clip_player_dialog.cpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
+    frontend/clip_editor_widget_build.cpp
+    frontend/clip_editor_widget_export.cpp
     frontend/clip_cover.hpp
     frontend/clip_card_widget.hpp
     frontend/clip_card_widget.cpp
