@@ -247,6 +247,8 @@ private:
 	void show_notification(const QString &text, bool is_error = false, const QString &action_text = "", std::function<void()> action = nullptr);
 	void update_selected_source_properties(obs_sceneitem_t *item);
 	obs_sceneitem_t *selected_scene_item() const;
+	void select_only_scene_item(obs_sceneitem_t *item);
+	void change_selected_item(void (*change)(obs_sceneitem_t *));
 	obs_sceneitem_t *get_active_or_selected_scene_item() const;
 	int count_video_sources();
 

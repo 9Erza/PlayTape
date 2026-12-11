@@ -192,6 +192,7 @@ target_sources(
     frontend/workspace_mode.cpp
     frontend/workspace_status.cpp
     frontend/workspace_navigation.cpp
+    frontend/workspace_scenes.cpp
     frontend/workspace_power_save.cpp
     frontend/minimize_power_save.hpp
     frontend/minimize_power_save.cpp
