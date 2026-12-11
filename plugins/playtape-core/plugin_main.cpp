@@ -37,6 +37,19 @@ QPointer<playtape::frontend::FoundationDockWidget> s_foundation_widget;
 QPointer<playtape::frontend::StartupRecoveryWindow> s_startup_recovery;
 bool s_ui_initialized = false;
 
+// Whether the window should stay in the tray after start (setting, --minimize-to-tray or legacy flag).
+bool start_hidden_requested(bool initialized, bool tray_icon_visible)
+{
+	playtape::frontend::PlayTapeWorkspace::StartVisibility in;
+	in.initialized = initialized;
+	in.tray_available = QSystemTrayIcon::isSystemTrayAvailable();
+	in.tray_icon_visible = tray_icon_visible;
+	in.start_minimized_setting = playtape::Config::instance().data().start_minimized_to_tray;
+	in.minimize_argument = QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray"));
+	in.legacy_hide = qApp->property("playtapeLegacyHideOnStart").toBool();
+	return playtape::frontend::PlayTapeWorkspace::should_start_hidden(in);
+}
+
 bool is_portable_launch()
 {
 	if (QCoreApplication::arguments().contains(QStringLiteral("--portable"))) {
@@ -113,12 +126,7 @@ void setup_playtape_ui()
 					s_startup_recovery->accept();
 					auto &tray = playtape::frontend::TrayManager::instance();
 					const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
-					const bool start_hidden = playtape::frontend::PlayTapeWorkspace::should_start_hidden(
-						true, QSystemTrayIcon::isSystemTrayAvailable(), tray_icon_visible,
-						playtape::Config::instance().data().start_minimized_to_tray,
-						QCoreApplication::arguments().contains(
-							QStringLiteral("--minimize-to-tray")),
-						qApp->property("playtapeLegacyHideOnStart").toBool());
+					const bool start_hidden = start_hidden_requested(true, tray_icon_visible);
 					if (start_hidden) {
 						tray.hide_to_tray();
 					} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {
@@ -155,11 +163,7 @@ void setup_playtape_ui()
 		}
 		auto &tray = playtape::frontend::TrayManager::instance();
 		const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
-		const bool start_hidden = playtape::frontend::PlayTapeWorkspace::should_start_hidden(
-			initialized, QSystemTrayIcon::isSystemTrayAvailable(), tray_icon_visible,
-			playtape::Config::instance().data().start_minimized_to_tray,
-			QCoreApplication::arguments().contains(QStringLiteral("--minimize-to-tray")),
-			qApp->property("playtapeLegacyHideOnStart").toBool());
+		const bool start_hidden = start_hidden_requested(initialized, tray_icon_visible);
 		if (start_hidden) {
 			tray.hide_to_tray();
 		} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {

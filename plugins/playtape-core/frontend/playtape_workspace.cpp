@@ -233,89 +233,87 @@ PlayTapeWorkspace::~PlayTapeWorkspace()
 	}
 }
 
-bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
+// Finds the OBS widgets the workspace takes over; false (and a log line) when the window lacks any of them.
+bool PlayTapeWorkspace::locate_host_widgets(QMainWindow *mainWindow)
 {
 	if (!mainWindow) {
 		Logger::error("PlayTapeWorkspace::initialize: mainWindow is null.");
 		return false;
 	}
-
 	s_main_window = mainWindow;
 	QWidget *centralwidget = mainWindow->centralWidget();
 	if (!centralwidget) {
 		Logger::error("PlayTapeWorkspace::initialize: centralwidget is null.");
 		return false;
 	}
-
 	s_original_centralwidget = centralwidget;
 	s_canvas_editor = centralwidget->findChild<QWidget *>("canvasEditor");
 	s_context_container = centralwidget->findChild<QWidget *>("contextContainer");
-
 	if (!s_canvas_editor) {
 		Logger::error("PlayTapeWorkspace::initialize: canvasEditor not found in centralwidget.");
 		return false;
 	}
 
-	// Cache docks
 	s_hidden_docks.clear();
-	const auto docks = mainWindow->findChildren<QDockWidget *>();
-	for (auto *dock : docks) {
+	for (auto *dock : mainWindow->findChildren<QDockWidget *>()) {
 		s_hidden_docks.push_back(dock);
 	}
+	return true;
+}
+
+// View menu entry that toggles PlayTape mode (the fallback way back from the classic UI).
+void PlayTapeWorkspace::install_view_menu_action(QMainWindow *mainWindow)
+{
+	QMenu *view_menu = mainWindow->findChild<QMenu *>("viewMenu");
+	if (!view_menu) return;
+
+	auto *action = new QAction(tr_text("PlayTape.Nav.PlayTapeMode", "Tryb PlayTape"), view_menu);
+	action->setCheckable(true);
+	action->setChecked(!Config::instance().data().classic_ui);
+	view_menu->insertAction(view_menu->actions().isEmpty() ? nullptr : view_menu->actions().first(), action);
+	s_view_menu_action = action;
+	connect(action, &QAction::toggled, [](bool checked) { set_playtape_mode(checked); });
+}
+
+namespace {
+
+// Classic is a developer-only fallback; the production entry point is always the PlayTape workspace.
+bool wants_classic_ui(const QStringList &args)
+{
+#ifdef PLAYTAPE_DEV_TOOLS
+	return args.contains("--classic-ui") || args.contains("--obs-ui") || Config::instance().data().classic_ui;
+#else
+	Q_UNUSED(args);
+	return false;
+#endif
+}
+
+} // namespace
+
+bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
+{
+	if (!locate_host_widgets(mainWindow)) return false;
 
 	// Disable blocking modal confirmation on exit for smooth gaming UX
-	config_t *user_cfg = obs_frontend_get_user_config();
-	if (user_cfg) {
+	if (config_t *user_cfg = obs_frontend_get_user_config()) {
 		config_set_bool(user_cfg, "General", "ConfirmOnExit", false);
 	}
-
-	// Setup View menu action for fallback
-	QMenu *view_menu = mainWindow->findChild<QMenu *>("viewMenu");
-	if (view_menu) {
-		auto *action = new QAction(tr_text("PlayTape.Nav.PlayTapeMode", "Tryb PlayTape"), view_menu);
-		action->setCheckable(true);
-		action->setChecked(!Config::instance().data().classic_ui);
-		view_menu->insertAction(view_menu->actions().isEmpty() ? nullptr : view_menu->actions().first(), action);
-		s_view_menu_action = action;
-
-		connect(action, &QAction::toggled, [](bool checked) {
-			set_playtape_mode(checked);
-		});
-	}
-
+	install_view_menu_action(mainWindow);
 	register_workspace_hotkeys(); // frontend/workspace_hotkeys.cpp
-
-	// Determine starting mode. Classic is a developer-only fallback now; the
-	// production entry point is always the PlayTape workspace.
-	const auto args = QCoreApplication::arguments();
-	bool force_classic = false;
-#ifdef PLAYTAPE_DEV_TOOLS
-	force_classic = args.contains("--classic-ui") || args.contains("--obs-ui");
-#endif
 
 #ifdef _WIN32
 	SetCurrentProcessExplicitAppUserModelID(L"PlayTape.Studio.Desktop.2026");
 #endif
-
 	mainWindow->setWindowIcon(qApp->windowIcon());
 
-#ifdef PLAYTAPE_DEV_TOOLS
-	const bool saved_classic = Config::instance().data().classic_ui;
-#else
-	const bool saved_classic = false;
-#endif
-	if (!force_classic && !saved_classic) {
+	const auto args = QCoreApplication::arguments();
+	if (!wants_classic_ui(args)) {
 		set_playtape_mode(true);
 	} else {
 		Logger::info("PlayTape starting in Classic OBS UI mode.");
-		if (s_view_menu_action) {
-			s_view_menu_action->setChecked(false);
-		}
+		if (s_view_menu_action) s_view_menu_action->setChecked(false);
 	}
-
-	if (s_instance) {
-		s_instance->validate_window_geometry();
-	}
+	if (s_instance) s_instance->validate_window_geometry();
 
 	connect_screen_signals(mainWindow);
 	connect_shell_signals(mainWindow, args);
@@ -325,38 +323,38 @@ bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 #ifdef PLAYTAPE_DEV_TOOLS
 	schedule_dev_demo_flags(args);
 #endif
-
 	return true;
+}
+
+void PlayTapeWorkspace::teardown_host_window()
+{
+	if (!s_host_window) return;
+	s_host_window->disconnect();
+	s_host_window->takeCentralWidget();
+	s_host_window->hide();
+	s_host_window->deleteLater();
+	s_host_window = nullptr;
+}
+
+void PlayTapeWorkspace::teardown_instance()
+{
+	if (!s_instance) return;
+	if (s_instance->clip_editor()) s_instance->clip_editor()->unload_clip();
+	if (s_canvas_editor && s_original_centralwidget) s_canvas_editor->setParent(s_original_centralwidget);
+	s_instance->deleteLater();
+	s_instance = nullptr;
 }
 
 void PlayTapeWorkspace::teardown()
 {
-	if (s_instance && s_instance->m_caption_buttons) {
-		s_instance->m_caption_buttons->set_window(nullptr);
-	}
+	if (s_instance && s_instance->m_caption_buttons) s_instance->m_caption_buttons->set_window(nullptr);
 	set_workspace_window_frame(s_host_window ? s_host_window.data() : s_main_window.data(), nullptr, false);
 	frontend::TrayManager::instance().teardown();
 	platform::SingleInstanceManager::instance().shutdown();
-
 	unregister_workspace_hotkeys();
 
-	if (s_host_window) {
-		s_host_window->disconnect();
-		s_host_window->takeCentralWidget();
-		s_host_window->hide();
-		s_host_window->deleteLater();
-		s_host_window = nullptr;
-	}
-	if (s_instance) {
-		if (s_instance->clip_editor()) {
-			s_instance->clip_editor()->unload_clip();
-		}
-		if (s_canvas_editor && s_original_centralwidget) {
-			s_canvas_editor->setParent(s_original_centralwidget);
-		}
-		s_instance->deleteLater();
-		s_instance = nullptr;
-	}
+	teardown_host_window();
+	teardown_instance();
 	s_hidden_docks.clear();
 	s_main_window = nullptr;
 	s_original_centralwidget = nullptr;
@@ -364,11 +362,11 @@ void PlayTapeWorkspace::teardown()
 	s_context_container = nullptr;
 }
 
-bool PlayTapeWorkspace::should_start_hidden(bool initialized, bool tray_available, bool tray_icon_visible,
-					    bool start_minimized_setting, bool minimize_argument, bool legacy_hide)
+bool PlayTapeWorkspace::should_start_hidden(const StartVisibility &in)
 {
-	return initialized && tray_available && tray_icon_visible &&
-	       (start_minimized_setting || minimize_argument || legacy_hide);
+	const bool tray_ready = in.initialized && in.tray_available && in.tray_icon_visible;
+	const bool wants_hidden = in.start_minimized_setting || in.minimize_argument || in.legacy_hide;
+	return tray_ready && wants_hidden;
 }
 
 bool PlayTapeWorkspace::is_playtape_mode()
@@ -765,9 +763,9 @@ void PlayTapeWorkspace::open_clip_player(const QString &file_path)
 
 void PlayTapeWorkspace::on_settings_category_changed(int index)
 {
-	if (m_settings_stack && index >= 0 && index < m_settings_stack->count()) {
-		m_settings_stack->setCurrentIndex(index);
-	}
+	if (!m_settings_stack) return;
+	if (index < 0 || index >= m_settings_stack->count()) return;
+	m_settings_stack->setCurrentIndex(index);
 }
 
 void PlayTapeWorkspace::on_save_replay_clicked()
@@ -1007,11 +1005,9 @@ void PlayTapeWorkspace::on_crash_open_folder_clicked()
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
 {
 	QWidget::resizeEvent(event);
-	if (s_main_window && m_view_stack && m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio)) {
-		if (Config::instance().data().preview_enabled) {
-			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
-		}
-	}
+	if (!s_main_window || !m_view_stack) return;
+	if (m_view_stack->currentIndex() != static_cast<int>(WorkspaceTab::Studio)) return;
+	if (Config::instance().data().preview_enabled) QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
 }
 
 void PlayTapeWorkspace::validate_window_geometry()
