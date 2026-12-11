@@ -21,7 +21,7 @@ Karty i zasady projektu: [`BACKLOG.md`](BACKLOG.md) → „Plan UI 2026-12”. P
 | 1 | ✅ [#170](https://github.com/9Erza/PlayTape/pull/170) | UI-02 | Tour z przykładowymi danymi (klipy z miniaturami, działający bufor, wykryta gra) + galeria `index.html` | P0 | M | Windows | — |
 | 2 | 🧪 [#171](https://github.com/9Erza/PlayTape/pull/171) | UX-28 | Ustawienia pokazują „najlepszy dostępny” enkoder zamiast używanego (strona główna: x264, ustawienia: AMF) | P1 | S | Windows | — |
 | — | 🧪 [#173](https://github.com/9Erza/PlayTape/pull/173) | UX-29 | Ucięte przyciski na stronie głównej przy 1280×720 w stanie „bufor działa” | P1 | S | Windows | — |
-| 3 | ⬜ | UI-03a | Tokeny projektu w `playtape.qss` + skrypt liczący style inline i kolory (zapadka jak `check-ui-literals`) | P0 | M | Windows | UI-02 |
+| 3 | ✅ | UI-03a | Tokeny projektu w `playtape.qss` + skrypt liczący style inline i kolory (zapadka jak `check-ui-literals`) | P0 | M | Windows | UI-02 |
 | 4 | 🧪 [#172](https://github.com/9Erza/PlayTape/pull/172) | UI-04 | Smart Clips jako funkcja eksperymentalna: widoczne, wyszarzone, włączane w ustawieniach z ostrzeżeniem (DEC-9) | P1 | S | Windows | — |
 | 5 | ⬜ | UI-05 | Strona główna: żywy stan bufora, ostatni klip z miniaturą, chipy zamiast tekstu, układ na 1920×1080 | P1 | M | Windows | UI-03a |
 | 6 | ⬜ | UI-06 | Biblioteka: duże miniatury, grupy „Dziś/Wczoraj”, pasek akcji tylko przy zaznaczaniu, prostsze filtry | P1 | L | Windows | UI-02, UI-03a |

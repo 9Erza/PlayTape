@@ -1456,7 +1456,9 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
 - `scripts/check-ui-styles.py`: liczy `setStyleSheet(` z literałem, kolory hex i `font-size` < 12 px w `frontend/`; drukuje liczby
   i porównuje z progiem w pliku (zapadka w dół), `agent-check.ps1` raportuje jak UI LITERALS.
 - W tej karcie przenieść style ze wspólnych miejsc (nagłówek, pasek boczny, karty, chipy statusu). Ekrany robią UI-05…UI-09.
-- **Akceptacja:** [ ] skrypt + próg w repo; [ ] liczba `setStyleSheet` niższa niż 260; [ ] zrzuty bez regresji.
+- **Akceptacja:** [x] skrypt + próg w repo; [x] liczba `setStyleSheet` niższa niż 260 (197); [x] zrzuty bez regresji (mikser).
+- Zrobione: mikser audio (43 style inline), `pt_style.hpp`, tokeny w `playtape.qss`, `check-ui-styles.py` + `ui-styles-limits.json`.
+  Nagłówek, pasek boczny, karty i chipy ekranów zostają do UI-05…UI-09 (tam obniżać próg: `check-ui-styles.py --update`).
 
 ### UI-04 · Smart Clips jako funkcja eksperymentalna (DEC-9)
 `P1` · `S` · zależności: — (DEC-9 podjęta) · tylko Windows

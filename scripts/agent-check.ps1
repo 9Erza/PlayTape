@@ -86,8 +86,17 @@ if (-not $logicOk) { $fail = $true; "LOGIC: FAIL (see $logs\logic.log)" } else {
 # 4. Locale: every key in EN+PL, no hardcoded Polish (I-01).
 python scripts/check-locale.py --strict *> "$logs\locale.log"
 if ($LASTEXITCODE -ne 0) { $fail = $true; "LOCALE: FAIL (see $logs\locale.log)" } else { "LOCALE: OK" }
+# UI-03a: the number of inline styles may only go down (scripts\ui-styles-limits.json).
+function Test-UiStyles {
+    python scripts/check-ui-styles.py *> "$logs\ui-styles.log"
+    if ($LASTEXITCODE -eq 0) { "UI STYLES: OK ($(Get-Content "$logs\ui-styles.log" | Select-String '^total'))"; return }
+    $script:fail = $true
+    "UI STYLES: FAIL, more inline styles than scripts\ui-styles-limits.json allows (see $logs\ui-styles.log)"
+}
+
 $ui = (python scripts/check-ui-literals.py | Select-Object -Last 1)
 "UI LITERALS (report only, was 36): $ui"
+Test-UiStyles
 
 # 5. Optional screenshots of every view and dialog, then a clean exit (T-06, UX-14a).
 #    -TourOffscreen (DEV-04): Qt "minimal" platform with real fonts, so nothing appears on the

@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · UI-03a.** Mikser audio ma klasy QSS zamiast 43 stylów inline (`set_pt_class`, tokeny w `playtape.qss`); `check-ui-styles.py` + `ui-styles-limits.json`
+w `agent-check` pilnują, by liczba stylów inline tylko malała (197). `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic. Postęp: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md).
+
 **2026-12-11 · QA-06.** [PR #182](https://github.com/9Erza/PlayTape/pull/182): eksport diagnostyki ładuje moduły Windows PowerShell niezależnie od `PSModulePath`; apostrof w ścieżce
 nie psuje polecenia. Test, `agent-check` GREEN, test także z `pwsh` pod bash. Klik w żywym oknie: **NOT TESTED**.
 

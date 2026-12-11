@@ -158,6 +158,7 @@ If the local folder was renamed (e.g. `PlayTape-OBS` → `PlayTape`): delete `bu
 | `scripts\agent-check.ps1 [-Jobs n] [-TourOffscreen \| -Tour -AllowWindows]` | Build + all checks at low priority (+ screenshots; only `-Tour` opens windows). Logs in `scratch\agent-check\` |
 | `PlayTape.exe --portable --multi --ui-tour <dir>` | Screenshots of every page (1280×720, 1920×1080), wizard, toast, dialogs, then clean exit. The **only** allowed way to "see" the UI |
 | `python scripts/check-locale.py --strict` | EN/PL keys complete, no duplicates, no hardcoded Polish literals (CI runs it) |
+| `python scripts/check-ui-styles.py` | Ratchet on inline `setStyleSheet`, hex colors, tiny fonts in `frontend/` (limits in `scripts/ui-styles-limits.json`; style by class with `set_pt_class`, `--update` after lowering) |
 | `python scripts/check-ui-literals.py` | Report of literals passed to UI calls without `tr_text` (36 known: brands, units, formats) |
 | `scripts\measure-idle.ps1` | Idle CPU/RAM of the running app |
 | `PT_TEST_GRAB_DIR=<dir>` | Widget tests that support it save a PNG there |

@@ -113,6 +113,7 @@ target_sources(
     frontend/audio_meter_widget.hpp
     frontend/audio_meter_widget.cpp
     frontend/audio_mixer_card.hpp
+    frontend/pt_style.hpp
     frontend/audio_mixer_card.cpp
     frontend/clip_timeline_widget.hpp
     frontend/clip_timeline_widget.cpp
