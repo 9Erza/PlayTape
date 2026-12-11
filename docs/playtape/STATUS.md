@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-08f.** Konstrukcja powłoki (szyna, nagłówek, banery, skróty) w `workspace_chrome.cpp`: `setup_ui/header/nav_rail` poniżej 70 linii, wspólne `open_newest_recording_in_editor` zamiast dwóch kopii. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: z oknem.
+
 **2026-12-11 · QA-08e.** Sceny i źródła Studio w `workspace_scenes.cpp` (10,0): `refresh_sources_list` cc 15 → rozbity, wspólne `change_selected_item` i `call_scene_action` zamiast 4 + 3 kopii; `playtape_workspace.cpp` 4,03 → 4,97. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: edycja scen z oknem OBS.
 
 **2026-12-11 · QA-08d.** Nawigacja i podgląd Studio w `workspace_navigation.cpp`: `switch_tab` (cc 18) i `set_preview_display_enabled` (cc 21) rozbite na krótkie kroki; zachowanie bez zmian. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: podgląd OBS na żywo.

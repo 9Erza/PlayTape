@@ -38,23 +38,6 @@ namespace playtape::frontend {
 
 namespace {
 
-// --tab-editor: open the newest recording, or the empty editor page when there is none.
-void open_newest_recording_in_editor(PlayTapeWorkspace &workspace)
-{
-	char *rec_path_c = obs_frontend_get_current_record_output_path();
-	QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
-	if (rec_path_c) bfree(rec_path_c);
-	if (rec_path.isEmpty() || !QDir(rec_path).exists()) {
-		rec_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-	}
-	const QFileInfoList files = QDir(rec_path).entryInfoList({"*.mp4", "*.mkv"}, QDir::Files, QDir::Time);
-	if (files.isEmpty()) {
-		workspace.switch_to_tab(4);
-	} else {
-		workspace.open_clip_editor(files.first().absoluteFilePath());
-	}
-}
-
 using FlagAction = std::function<void(PlayTapeWorkspace &)>;
 
 void run_later(int delay_ms, FlagAction action)
@@ -196,7 +179,7 @@ void PlayTapeWorkspace::schedule_tab_flags(const QStringList &args)
 	} else if (has({"--tab-studio"})) {
 		run_for_flag(args, {"--tab-studio"}, 150, [](PlayTapeWorkspace &w) { w.switch_to_tab(2); });
 	} else {
-		run_for_flag(args, {"--tab-editor", "--editor"}, 150, open_newest_recording_in_editor);
+		run_for_flag(args, {"--tab-editor", "--editor"}, 150, [](PlayTapeWorkspace &w) { w.open_newest_recording_in_editor(); });
 	}
 }
 

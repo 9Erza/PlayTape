@@ -11,6 +11,7 @@
 #include "../core/replay_models.hpp"
 
 class QMainWindow;
+class QVBoxLayout;
 class QStackedWidget;
 class QPushButton;
 class QLabel;
@@ -207,9 +208,19 @@ private:
 	void update_hotkey_labels();
 	void run_first_run_wizard(); // UX-02
 
+	// workspace_chrome.cpp: shell construction
+	void setup_notification_banner(QVBoxLayout *main_layout);
+	void setup_crash_banner(QVBoxLayout *main_layout);
+	void setup_clip_editor();
+	void on_clip_exported(const QString &exported_path);
+	QPushButton *create_header_menu_button();
+	void create_hidden_header_controls();
+	void install_tab_shortcuts();
+
 	// workspace_navigation.cpp: tabs and the Studio preview
+	void open_newest_recording_in_editor();
 	void update_nav_rail(WorkspaceTab tab);
-	void apply_studio_visibility(bool studio);
+	void apply_studio_tab_state(bool studio);
 	void refresh_tab_content(WorkspaceTab tab);
 	bool studio_preview_possible() const;
 	void show_preview_in_obs(bool enable);
