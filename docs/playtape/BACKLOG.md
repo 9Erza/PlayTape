@@ -1561,3 +1561,26 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
   Wyłączone, gdy przezroczystość w Windows jest wyłączona albo w trybie oszczędzania baterii. Tour offscreen nie pokaże efektu:
   PR z **UI NOT VERIFIED** do obejrzenia przez właściciela.
 - **Akceptacja:** [ ] fallback na jednolite tło; [ ] brak wpływu na idle CPU.
+
+## Karty z audytu Code Health 2026-12-11
+
+Źródło: [`AUDIT_2026-12-11_CODEHEALTH.md`](AUDIT_2026-12-11_CODEHEALTH.md).
+
+### QA-06 · Eksport diagnostyki a `PSModulePath`
+`P2` · `S` · tylko Windows
+- `core/diagnostic_bundle_service.cpp` uruchamia `powershell` (5.1), który dziedziczy środowisko aplikacji.
+- Odtworzyć błąd (start z `pwsh`/bash), potwierdzić przyczynę, usunąć `PSModulePath` ze środowiska procesu potomnego
+  albo pakować bez PowerShella.
+- **Akceptacja:** [ ] `test-playtape-core` przechodzi także uruchomiony z `pwsh` zagnieżdżonego w bash.
+
+### QA-07 · Rozbicie ścieżek nagrywania
+`P3` · `M` · wymaga testu w grze
+- `CaptureStateManager::tick` (zagnieżdżenie 7), `ReplayController::handle_frontend_event` (cc 41).
+- Najpierw wydzielić decyzje do `logic/` z testami, potem skrócić funkcje.
+- **Akceptacja:** [ ] testy decyzji; [ ] Code Health obu plików rośnie; [ ] ręczny test przechwytywania i zapisu.
+
+### QA-08 · Code Health widoków
+`P3` · `L` · zależności: UI-03a
+- `playtape_workspace.cpp`, `views/settings/recording_page.cpp`, `native_video_player.cpp`; dzielić na części QA-08a…
+- Nie robić osobnej przebudowy tylko dla oceny: łączyć z kartami UI i sprawdzać `-TourOffscreen`.
+- **Akceptacja:** [ ] dotknięty plik nie traci oceny i ma lepszą; [ ] zrzuty touru bez różnic poza zamierzonymi.

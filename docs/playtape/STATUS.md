@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-02.** [`AUDIT_2026-12-11_CODEHEALTH.md`](AUDIT_2026-12-11_CODEHEALTH.md): przegląd CodeScene kodu autorskiego, karty QA-06…08.
+Tylko dokumentacja.
+
 **2026-12-11 · QA-05.** Katalog gier: skan Steam i dopasowanie gry rozbite na małe funkcje (Code Health 5,4 → 8,2); folder gry nie łapie już
 sąsiedniego katalogu o tym samym początku nazwy. `agent-check` GREEN. Wykrywanie na prawdziwych bibliotekach: **NOT TESTED**.
 
