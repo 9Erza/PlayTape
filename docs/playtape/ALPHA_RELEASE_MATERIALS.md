@@ -49,22 +49,15 @@ potrzebne do uruchomienia PlayTape:
 > licencji z `.deps` (obs-deps, Qt6, CEF). `verify-package.ps1` wymaga tych elementów. Przed
 > publikacją właściciel powinien potwierdzić tabelę z dokładnym składem DLL w paczce.
 
-## 3. Odpowiadające źródła - decyzja właściciela
+## 3. Odpowiadające źródła
 
-Dwie dopuszczalne drogi:
+Repozytorium `9Erza/PlayTape` jest publiczne (potwierdzone przez właściciela 2026-12-11). Przy wydaniu obok instalatora:
+tag `v0.20.0-alpha.1`, archiwum źródeł PlayTape i OBS z przypiętymi submodułami oraz spis źródeł i instrukcji dla
+dystrybuowanych zależności. Przed publikacją sprawdzić linki bez logowania.
 
-1. **Publiczne repozytorium** `9Erza/PlayTape` po przeglądzie historii (najprostsze dla GPL;
-   trzeba sprawdzić, czy historia nie zawiera danych poufnych).
-2. **Osobny publiczny punkt źródeł** dla tagu `v0.20.0-alpha.1`: archiwum źródeł PlayTape i OBS
-   z przypiętymi submodułami oraz materiały źródłowe i instrukcje dla dokładnych buildów
-   dystrybuowanych zależności. Spis i odnośniki mają być dostępne obok instalatora.
-
-Nowe archiwum PlayTape zawiera trzy bezpośrednie submoduły oraz jeden zagnieżdżony.
-Stare archiwum w `dist/alpha-candidate` jest dowodem historycznym. Źródła i parametry
-budowy gotowych zależności, w tym Qt, FFmpeg i CEF, wymagają osobnego sprawdzenia.
-
-Rekomendacja: **2** na czas alfy, jeśli repo ma pozostać prywatne; przed publikacją sprawdzić
-link bez logowania. decyzja: **DEC-REL-SRC** (właściciel).
+Archiwum zawiera trzy bezpośrednie submoduły oraz jeden zagnieżdżony. Stare archiwum w `dist/alpha-candidate` jest
+dowodem historycznym. Źródła i parametry budowy gotowych zależności, w tym Qt, FFmpeg i CEF, wymagają osobnego
+sprawdzenia (otwarta część REL-01).
 
 ## 4. Podpis i SHA-256
 

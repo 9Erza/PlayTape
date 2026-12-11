@@ -57,7 +57,7 @@ The screenshots show real Counter-Strike 2 footage from Mirage opened in PlayTap
 
 ## Build on Windows
 
-This section is for contributors with repository access. [Project status (PL)](docs/playtape/STATUS.md)
+[Project status (PL)](docs/playtape/STATUS.md)
 
 You’ll need Windows 11 x64, Visual Studio 2026 Build Tools with C++, Windows SDK 10.0.26100, CMake 3.28 or later, Python, and Git.
 

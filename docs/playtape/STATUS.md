@@ -7,7 +7,7 @@
 **Ostatnia aktualizacja:** 2026-12-10 (plan UI)
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
-**Repo:** https://github.com/9Erza/PlayTape (prywatne), gałąź `main`. CI: `playtape-logic.yml`
+**Repo:** https://github.com/9Erza/PlayTape (publiczne), gałąź `main`. CI: `playtape-logic.yml`
 (Linux: logika z `-Werror` i ASan/UBSan, `check-locale.py --strict`).
 
 ## Produkt w skrócie
@@ -49,8 +49,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 - **Kolejność pracy:** tabela „Plan UI 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
   UI-03a.
-- **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, REL-01 (repo publiczne, GPL),
-  REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, REL-01 i REL-02.
+- **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
+  REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
   (szczegóły w `AGENTS.md`).
 - `playtape_workspace.cpp` ma 2 961 linii; nowe widoki i strony w osobnych plikach.
@@ -61,6 +61,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+
+**2026-12-11 · REL-01.** PR #174: właściciel potwierdził, że repo ma być publiczne; dokumenty i brama poprawione. Przejrzane gałęzie, opisy PR i zrzuty:
+tokenów ani kluczy nie znaleziono; w historii są e-mail autora commitów i ścieżki `C:\Users\…`. Otwarte: źródła gotowych zależności, link do źródeł przy instalatorze.
 
 **2026-12-11 · UX-29.** PR #173: na stronie głównej przy działającym buforze przycisk „Studio” ma osobny rząd, napisy nie są już ucięte przy 1280×720.
 `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. Okno węższe niż 1280: **NOT TESTED**.
