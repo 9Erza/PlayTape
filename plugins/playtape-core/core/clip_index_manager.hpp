@@ -18,6 +18,9 @@
 #include <QString>
 
 class QByteArray;
+class QDir;
+class QFileInfo;
+class QProcess;
 
 namespace playtape::core {
 
@@ -58,6 +61,16 @@ struct ClipFilterOptions {
 	bool favorites_only = false;
 
 	bool operator==(const ClipFilterOptions &) const = default;
+};
+
+// A Smart Clip's detected event (register_smart_clip).
+struct SmartClipEvent {
+	std::string type;
+	std::string description;
+	std::string provider;
+	std::string rule_id;
+	int64_t timestamp = 0; // ms; 0 = now
+	double highlight_marker_sec = -1.0;
 };
 
 using ClipIndexChangeListener = std::function<void()>;
@@ -104,14 +117,8 @@ public:
 	void scan_directory(const std::string &dir_path);
 	ClipMetadata register_new_replay(const std::string &file_path,
 	                                 const GameIdentity &identity = GameIdentity());
-	ClipMetadata register_smart_clip(const std::string &file_path,
-	                                 const GameIdentity &identity,
-	                                 const std::string &event_type,
-	                                 const std::string &event_description,
-	                                 const std::string &provider = "",
-	                                 const std::string &rule_id = "",
-	                                 int64_t event_timestamp = 0,
-	                                 double highlight_marker_sec = -1.0);
+	ClipMetadata register_smart_clip(const std::string &file_path, const GameIdentity &identity,
+	                                 const SmartClipEvent &event);
 	ClipMetadata register_exported_clip(const std::string &file_path,
 	                                    const std::string &source_clip_id,
 	                                    const std::string &game_name);
@@ -162,6 +169,53 @@ public:
 private:
 	ClipIndexManager();
 	~ClipIndexManager();
+
+	// Registration (clip_index_manager.cpp)
+	ClipMetadata new_registered_clip(const std::string &file_path) const;
+	void finish_registration(const ClipMetadata &meta);
+
+	// Deleting and cleanup (clip_index_cleanup.cpp)
+	struct PendingClip {
+		std::string id;
+		std::string path;
+	};
+	bool erase_clip_locked(const std::string &id);
+	std::vector<PendingClip> collect_pending_deletions(const std::vector<std::string> &ids,
+							   std::vector<std::string> *failed_ids) const;
+	std::vector<std::string> trash_pending(const std::vector<PendingClip> &pending,
+					       std::vector<std::string> *failed_ids);
+	std::vector<ClipMetadata> clips_chosen_for_cleanup(uint64_t limit_bytes, const std::string &protected_id) const;
+	void cleanup_worker(const std::vector<ClipMetadata> &chosen, const std::function<void(int)> &done);
+
+	// Directory scan and background probes (clip_index_scan.cpp)
+	bool probe_pending_locked(const std::string &file_path) const;
+	bool needs_probe_locked(const ClipMetadata &clip) const;
+	bool ingest_scanned_file(const QFileInfo &fi, const QString &root_dir);
+	ClipMetadata describe_scanned_file(const QFileInfo &fi, const QString &root_dir) const;
+	bool refresh_scanned_clip(ClipMetadata &existing, uint64_t current_size);
+	bool refresh_missing_flags();
+	bool take_next_probe(std::string &path);
+	QString resolve_ffprobe_binary() const;
+	void abandon_pending_probes();
+	void launch_probe(const QString &ffprobe_bin, const std::string &path);
+	std::string apply_probe_result(const std::string &file_path, const QByteArray &json);
+
+	// Thumbnails (clip_index_thumbnails.cpp)
+	enum class ThumbnailStep { Skip, NotifyExisting, Start };
+	struct ThumbnailJob {
+		std::string clip_id;
+		bool priority = false;
+		std::string file_path;  // filled by plan_thumbnail_request
+		std::string thumb_path; // the existing or the target thumbnail
+	};
+	ThumbnailStep plan_thumbnail_request(ThumbnailJob &job);
+	ThumbnailStep defer_or_start_locked(const ClipMetadata &clip, const ThumbnailJob &job);
+	void queue_thumbnail_locked(const ThumbnailJob &job);
+	std::string thumbnail_path_for(const ClipMetadata &clip) const;
+	void record_thumbnail(const ThumbnailJob &job);
+	double thumbnail_seek_seconds(const ThumbnailJob &job) const;
+	void launch_thumbnail_process(const QString &ffmpeg_bin, const ThumbnailJob &job);
+	void finish_thumbnail_job(QProcess *proc, const ThumbnailJob &job);
 
 	void notify_changed();
 	void start_next_probes();

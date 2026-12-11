@@ -252,11 +252,8 @@ void SmartClipScheduler::on_replay_buffer_saved(const std::string &saved_file_pa
 	ClipIndexManager::instance().register_smart_clip(
 		saved_file_path,
 		identity,
-		task.primary_event.type_to_string(),
-		task.combined_description,
-		task.primary_event.provider_name,
-		task.rule.id,
-		task.event_time_ms
+		SmartClipEvent{task.primary_event.type_to_string(), task.combined_description,
+			       task.primary_event.provider_name, task.rule.id, task.event_time_ms}
 	);
 	ClipIndexManager::instance().when_probed(saved_file_path, [elapsed_sec](const ClipMetadata &probed) {
 		const double duration = probed.duration_seconds > 0.0 ? probed.duration_seconds : 60.0;

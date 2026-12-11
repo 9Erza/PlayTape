@@ -999,7 +999,7 @@ void run_clip_library_tests()
 
 		mgr.set_ffprobe_path_for_test(QDir::toNativeSeparators(dir + "/ffprobe.cmd"));
 		const auto t0 = std::chrono::steady_clock::now();
-		const auto meta = mgr.register_smart_clip(clip.toStdString(), GameIdentity{}, "Ace", "Ace", "", "", 0);
+		const auto meta = mgr.register_smart_clip(clip.toStdString(), GameIdentity{}, SmartClipEvent{"Ace", "Ace"});
 		const double register_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 		std::cout << "  register with a 2 s ffprobe: " << register_ms << " ms" << std::endl;
 		PT_CHECK(register_ms < 50.0);
@@ -1085,7 +1085,7 @@ void run_clip_library_tests()
 		GameIdentity cs;
 		cs.game_name = "Counter-Strike 2";
 		const auto smart = mgr.register_smart_clip(QFileInfo(dir + "/rec/smart.mp4").absoluteFilePath().toStdString(), cs,
-							   "MultiKill", "3 kills", "cs2_gsi", "rule1", 0, 12.5);
+							   SmartClipEvent{"MultiKill", "3 kills", "cs2_gsi", "rule1", 0, 12.5});
 		PT_CHECK(mgr.save_index());
 		PT_CHECK(!QFile::exists(dir + "/index/clips_index.json.tmp"));
 

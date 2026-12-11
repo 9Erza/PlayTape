@@ -60,6 +60,10 @@ target_sources(
     core/clip_metadata.cpp
     core/clip_index_manager.hpp
     core/clip_index_manager.cpp
+    core/clip_index_cleanup.cpp
+    core/clip_index_recycle.cpp
+    core/clip_index_scan.cpp
+    core/clip_index_thumbnails.cpp
     core/ui_tour_fixture.hpp
     core/ui_tour_fixture.cpp
     core/notification_manager.hpp
