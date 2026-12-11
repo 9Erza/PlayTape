@@ -18,6 +18,33 @@
 
 namespace playtape::core {
 
+#ifdef _WIN32
+namespace {
+
+// Single-quoted PowerShell literal; a quote inside it is doubled (e.g. a folder "O'Brien").
+std::wstring ps_literal(const std::wstring &text)
+{
+	std::wstring quoted = L"'";
+	for (const wchar_t ch : text) {
+		quoted += ch;
+		if (ch == L'\'') quoted += ch;
+	}
+	return quoted + L"'";
+}
+
+// L-05b: wide command line so non-ASCII paths survive regardless of the ANSI code page.
+// QA-06: Windows PowerShell must load its own modules, not whatever PSModulePath it inherited
+// (a PowerShell 7 parent makes Compress-Archive fail to load).
+std::wstring compress_command(const std::wstring &source, const std::wstring &destination)
+{
+	return L"powershell -NoProfile -NonInteractive -Command \"$env:PSModulePath = $PSHOME + '\\Modules'; "
+	       L"Compress-Archive -Path " +
+	       ps_literal(source) + L" -DestinationPath " + ps_literal(destination) + L" -Force\"";
+}
+
+} // namespace
+#endif
+
 DiagnosticBundleService &DiagnosticBundleService::instance()
 {
 	static DiagnosticBundleService s_instance;
@@ -232,10 +259,7 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 	}
 
 #ifdef _WIN32
-	// L-05b: wide command line so non-ASCII paths survive regardless of the ANSI code page
-	std::wstring ps_cmd = L"powershell -NoProfile -NonInteractive -Command \""
-			      L"Compress-Archive -Path '" + staging.wstring() + L"\\*' -DestinationPath '" +
-			      out_zip.wstring() + L"' -Force\"";
+	const std::wstring ps_cmd = compress_command(staging.wstring() + L"\\*", out_zip.wstring());
 
 	int res = _wsystem(ps_cmd.c_str());
 	if (res != 0 && !std::filesystem::exists(out_zip, ec)) {

@@ -195,6 +195,26 @@ void test_unicode_paths()
 	std::cout << "[PASS] L-05 Unicode paths (RecordingDiagnostics, CrashRecoveryManager, ClipIndexManager)" << std::endl;
 }
 
+// QA-06: a foreign Compress-Archive on PSModulePath and a quote in the path must not break the export.
+static void check_bundle_ignores_inherited_module_path()
+{
+	QTemporaryDir dir;
+	const fs::path root = fs::path(dir.path().toStdWString());
+	const fs::path module = root / "modules" / "Microsoft.PowerShell.Archive";
+	fs::create_directories(module);
+	std::ofstream(module / "Microsoft.PowerShell.Archive.psm1") << "function Compress-Archive { exit 1 }";
+
+	const QByteArray previous = qgetenv("PSModulePath");
+	qputenv("PSModulePath", QByteArray::fromStdString((root / "modules").string()));
+	const fs::path zip = root / "O'Brien.zip";
+	std::string err;
+	const bool exported = core::DiagnosticBundleService::instance().export_bundle(core::to_utf8(zip), false, err);
+	qputenv("PSModulePath", previous);
+
+	PT_CHECK(exported);
+	PT_CHECK(fs::exists(zip));
+}
+
 void test_diagnostic_bundle_service()
 {
 	std::cout << "Testing DiagnosticBundleService (M4-A)..." << std::endl;
@@ -219,6 +239,8 @@ void test_diagnostic_bundle_service()
 
 	// Cleanup
 	fs::remove(tmp_zip);
+
+	check_bundle_ignores_inherited_module_path();
 
 	std::cout << "[PASS] DiagnosticBundleService preview and zip generation" << std::endl;
 }

@@ -1571,7 +1571,7 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
 - `core/diagnostic_bundle_service.cpp` uruchamia `powershell` (5.1), który dziedziczy środowisko aplikacji.
 - Odtworzyć błąd (start z `pwsh`/bash), potwierdzić przyczynę, usunąć `PSModulePath` ze środowiska procesu potomnego
   albo pakować bez PowerShella.
-- **Akceptacja:** [ ] `test-playtape-core` przechodzi także uruchomiony z `pwsh` zagnieżdżonego w bash.
+- **Akceptacja:** [x] `test-playtape-core` przechodzi także uruchomiony z `pwsh` zagnieżdżonego w bash.
 
 ### QA-07 · Rozbicie ścieżek nagrywania
 `P3` · `M` · wymaga testu w grze

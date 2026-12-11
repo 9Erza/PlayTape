@@ -35,7 +35,7 @@ Large Method (65), Bumpy Road (51). To dług utrzymaniowy, nie lista błędów. 
 |---|---|---|
 | QA-04 | Filtr dat w bibliotece liczył okna 24 h, a nagłówki grup dni kalendarzowe | naprawione, [#179](https://github.com/9Erza/PlayTape/pull/179) |
 | QA-05 | Folder gry dodanej ręcznie łapał sąsiedni katalog o tym samym początku nazwy (utajone: aplikacja dodaje gry po exe) | naprawione, [#180](https://github.com/9Erza/PlayTape/pull/180) |
-| QA-06 | Eksport paczki diagnostycznej może się nie udać, gdy proces odziedziczy `PSModulePath` z PowerShell 7 | otwarte; przyczyna to hipoteza |
+| QA-06 | Eksport paczki diagnostycznej nie działał z odziedziczonym `PSModulePath` z PowerShell 7 ani w folderze z apostrofem | potwierdzone i naprawione, [#182](https://github.com/9Erza/PlayTape/pull/182) |
 
 ## Świadomie nieruszone
 
@@ -43,8 +43,3 @@ Large Method (65), Bumpy Road (51). To dług utrzymaniowy, nie lista błędów. 
   tam OBS; refaktoryzacja bez testu w grze jest ryzykowniejsza niż sam dług (QA-07).
 - Konstruktory widoków i `playtape_workspace.cpp`: wymagają weryfikacji wizualnej; robić przy kartach UI (QA-08).
 - Duże funkcje testowe: bramka CodeScene pilnuje tylko, żeby nie rosły; nowe przypadki idą do osobnych funkcji.
-
-## Uwaga dla agentów
-
-`agent-check.ps1` uruchamiaj wprost w PowerShell. Uruchomiony przez `pwsh` z bash dawał RED na 3 asercjach
-eksportu diagnostyki, a wprost przechodził (patrz QA-06).
