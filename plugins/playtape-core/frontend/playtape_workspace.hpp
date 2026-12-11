@@ -197,8 +197,11 @@ private:
 	void setup_settings_view();
 
 	void update_game_status_ui();
+	void update_game_pill(const GameSessionInfo &session);
+	void update_games_page_session(const GameSessionInfo &session);
 	void update_capture_status_ui();
 	void update_replay_status_ui();
+	void apply_replay_pill(playtape::ReplayState state);
 	void apply_replay_state_ui(playtape::ReplayState state);
 	void update_window_title();
 	void update_hotkey_labels();
