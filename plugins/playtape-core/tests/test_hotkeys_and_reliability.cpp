@@ -19,6 +19,30 @@
 
 namespace playtape::tests {
 
+// QA-03: every named key, alias and modifier survives parse -> format.
+static void check_combo_aliases_and_round_trip()
+{
+	for (const char *label : {"Space", "Return", "Escape", "Tab", "Backspace", "Insert", "Delete", "Home",
+				  "End", "PageUp", "PageDown", "Up", "Down", "Left", "Right", "F1", "F24",
+				  "A", "Z", "0", "9", "Num 9"}) {
+		const std::string combo = std::string("Ctrl+Alt+Shift+Win+") + label;
+		PT_CHECK(core::HotkeyManager::format_combo(core::HotkeyManager::parse_combo(combo)) == combo);
+	}
+	const auto normalized = [](const char *text) {
+		return core::HotkeyManager::format_combo(core::HotkeyManager::parse_combo(text));
+	};
+	PT_CHECK(normalized(" control + enter ") == "Ctrl+Return");
+	PT_CHECK(normalized("meta+esc") == "Win+Escape");
+	PT_CHECK(normalized("cmd+del") == "Win+Delete");
+	PT_CHECK(normalized("command+pgup") == "Win+PageUp");
+	PT_CHECK(normalized("pgdn") == "PageDown");
+	PT_CHECK(normalized("num 5") == "Num 5");
+	PT_CHECK(normalized("F5+nonsense") == "F5");
+	for (const char *invalid : {"", "   ", "Ctrl", "F0", "F25", "FOO", "NUM", "NUMPAD12", "Ctrl+??"}) {
+		PT_CHECK(core::HotkeyManager::parse_combo(invalid).key == OBS_KEY_NONE);
+	}
+}
+
 void run_hotkeys_and_reliability_tests()
 {
 	std::cout << "\n--- Running Hotkeys & Replay Reliability Tests (M3-B) ---" << std::endl;
@@ -121,6 +145,8 @@ void run_hotkeys_and_reliability_tests()
 		PT_CHECK(combo7.key == OBS_KEY_NUM0);
 		std::string fmt7 = core::HotkeyManager::format_combo(combo7);
 		PT_CHECK(fmt7 == "Num 0");
+
+		check_combo_aliases_and_round_trip();
 
 		std::cout << "[PASS] Case 3: Hotkey string parser and formatter roundtrip" << std::endl;
 	}

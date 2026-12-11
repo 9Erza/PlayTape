@@ -34,6 +34,114 @@ std::string to_upper_str(std::string s)
 	return s;
 }
 
+struct ModifierName {
+	const char *name;
+	uint32_t flag;
+};
+
+constexpr ModifierName kModifierNames[] = {
+	{"CTRL", INTERACT_CONTROL_KEY},    {"CONTROL", INTERACT_CONTROL_KEY}, {"ALT", INTERACT_ALT_KEY},
+	{"SHIFT", INTERACT_SHIFT_KEY},     {"WIN", INTERACT_COMMAND_KEY},     {"CMD", INTERACT_COMMAND_KEY},
+	{"COMMAND", INTERACT_COMMAND_KEY}, {"META", INTERACT_COMMAND_KEY},
+};
+
+// label is what format_combo writes; parse_combo accepts it (any case) and the alias.
+struct NamedKey {
+	obs_key_t key;
+	const char *label;
+	const char *alias;
+};
+
+constexpr NamedKey kNamedKeys[] = {
+	{OBS_KEY_SPACE, "Space", ""},       {OBS_KEY_RETURN, "Return", "ENTER"},
+	{OBS_KEY_ESCAPE, "Escape", "ESC"},  {OBS_KEY_TAB, "Tab", ""},
+	{OBS_KEY_BACKSPACE, "Backspace", ""}, {OBS_KEY_INSERT, "Insert", ""},
+	{OBS_KEY_DELETE, "Delete", "DEL"},  {OBS_KEY_HOME, "Home", ""},
+	{OBS_KEY_END, "End", ""},           {OBS_KEY_PAGEUP, "PageUp", "PGUP"},
+	{OBS_KEY_PAGEDOWN, "PageDown", "PGDN"}, {OBS_KEY_UP, "Up", ""},
+	{OBS_KEY_DOWN, "Down", ""},         {OBS_KEY_LEFT, "Left", ""},
+	{OBS_KEY_RIGHT, "Right", ""},
+};
+
+obs_key_t offset_key(obs_key_t first, int offset)
+{
+	return static_cast<obs_key_t>(static_cast<int>(first) + offset);
+}
+
+bool in_range(obs_key_t key, obs_key_t first, obs_key_t last)
+{
+	return key >= first && key <= last;
+}
+
+uint32_t modifier_flag(const std::string &upper)
+{
+	for (const auto &modifier : kModifierNames) {
+		if (upper == modifier.name) return modifier.flag;
+	}
+	return 0;
+}
+
+obs_key_t parse_function_key(const std::string &upper)
+{
+	if (upper.length() < 2 || upper[0] != 'F') return OBS_KEY_NONE;
+	try {
+		const int number = std::stoi(upper.substr(1));
+		if (number >= 1 && number <= 24) return offset_key(OBS_KEY_F1, number - 1);
+	} catch (...) {
+		// Not a number: "FOO" is simply not a function key.
+	}
+	return OBS_KEY_NONE;
+}
+
+// NUM0..NUM9, NUMPAD0..NUMPAD9, with or without a space before the digit.
+obs_key_t parse_numpad_key(const std::string &upper)
+{
+	if (upper.rfind("NUM", 0) != 0) return OBS_KEY_NONE;
+	const size_t prefix = upper.rfind("NUMPAD", 0) == 0 ? 6 : 3;
+	const std::string digit = trim_str(upper.substr(prefix));
+	if (digit.length() != 1 || !std::isdigit(static_cast<unsigned char>(digit[0]))) return OBS_KEY_NONE;
+	return offset_key(OBS_KEY_NUM0, digit[0] - '0');
+}
+
+obs_key_t parse_character_key(const std::string &upper)
+{
+	if (upper.length() != 1) return OBS_KEY_NONE;
+	if (upper[0] >= 'A' && upper[0] <= 'Z') return offset_key(OBS_KEY_A, upper[0] - 'A');
+	if (upper[0] >= '0' && upper[0] <= '9') return offset_key(OBS_KEY_0, upper[0] - '0');
+	return OBS_KEY_NONE;
+}
+
+obs_key_t parse_named_key(const std::string &upper)
+{
+	for (const auto &named : kNamedKeys) {
+		if (upper == to_upper_str(named.label) || upper == named.alias) return named.key;
+	}
+	return OBS_KEY_NONE;
+}
+
+obs_key_t parse_key(const std::string &upper)
+{
+	if (upper.empty()) return OBS_KEY_NONE;
+	for (auto *parser : {parse_function_key, parse_numpad_key, parse_character_key, parse_named_key}) {
+		const obs_key_t key = parser(upper);
+		if (key != OBS_KEY_NONE) return key;
+	}
+	return OBS_KEY_NONE;
+}
+
+std::string key_label(obs_key_t key)
+{
+	if (in_range(key, OBS_KEY_F1, OBS_KEY_F24)) return "F" + std::to_string(key - OBS_KEY_F1 + 1);
+	if (in_range(key, OBS_KEY_A, OBS_KEY_Z)) return std::string(1, static_cast<char>('A' + (key - OBS_KEY_A)));
+	if (in_range(key, OBS_KEY_0, OBS_KEY_9)) return std::string(1, static_cast<char>('0' + (key - OBS_KEY_0)));
+	if (in_range(key, OBS_KEY_NUM0, OBS_KEY_NUM9))
+		return "Num " + std::string(1, static_cast<char>('0' + (key - OBS_KEY_NUM0)));
+	for (const auto &named : kNamedKeys) {
+		if (named.key == key) return named.label;
+	}
+	return "Key_" + std::to_string(key);
+}
+
 } // namespace
 
 HotkeyManager &HotkeyManager::instance()
@@ -466,85 +574,16 @@ void HotkeyManager::trigger_hotkey(PlayTapeHotkeyId id, bool pressed)
 obs_key_combination_t HotkeyManager::parse_combo(const std::string &str)
 {
 	obs_key_combination_t combo = {0, OBS_KEY_NONE};
-	std::string clean = trim_str(str);
-	if (clean.empty()) {
-		return combo;
-	}
-
-	std::stringstream ss(clean);
+	std::stringstream ss(trim_str(str));
 	std::string token;
 	while (std::getline(ss, token, '+')) {
-		token = trim_str(token);
-		std::string upper = to_upper_str(token);
-
-		if (upper == "CTRL" || upper == "CONTROL") {
-			combo.modifiers |= INTERACT_CONTROL_KEY;
-		} else if (upper == "ALT") {
-			combo.modifiers |= INTERACT_ALT_KEY;
-		} else if (upper == "SHIFT") {
-			combo.modifiers |= INTERACT_SHIFT_KEY;
-		} else if (upper == "WIN" || upper == "CMD" || upper == "COMMAND" || upper == "META") {
-			combo.modifiers |= INTERACT_COMMAND_KEY;
-		} else {
-			// Parse key
-			if (upper.length() >= 2 && upper[0] == 'F') {
-				try {
-					int f_num = std::stoi(upper.substr(1));
-					if (f_num >= 1 && f_num <= 24) {
-						combo.key = static_cast<obs_key_t>(OBS_KEY_F1 + (f_num - 1));
-						continue;
-					}
-				} catch (...) {}
-			}
-
-			// Numpad support: NUM0..NUM9, NUMPAD0..NUMPAD9, NUM 0..9, NUMPAD 0..9
-			if (upper.rfind("NUMPAD", 0) == 0 || upper.rfind("NUM", 0) == 0) {
-				std::string sub = (upper.rfind("NUMPAD", 0) == 0) ? upper.substr(6) : upper.substr(3);
-				sub = trim_str(sub);
-				if (sub.length() == 1 && sub[0] >= '0' && sub[0] <= '9') {
-					combo.key = static_cast<obs_key_t>(OBS_KEY_NUM0 + (sub[0] - '0'));
-					continue;
-				}
-			}
-
-			if (upper.length() == 1 && upper[0] >= 'A' && upper[0] <= 'Z') {
-				combo.key = static_cast<obs_key_t>(OBS_KEY_A + (upper[0] - 'A'));
-			} else if (upper.length() == 1 && upper[0] >= '0' && upper[0] <= '9') {
-				combo.key = static_cast<obs_key_t>(OBS_KEY_0 + (upper[0] - '0'));
-			} else if (upper == "SPACE") {
-				combo.key = OBS_KEY_SPACE;
-			} else if (upper == "RETURN" || upper == "ENTER") {
-				combo.key = OBS_KEY_RETURN;
-			} else if (upper == "ESC" || upper == "ESCAPE") {
-				combo.key = OBS_KEY_ESCAPE;
-			} else if (upper == "TAB") {
-				combo.key = OBS_KEY_TAB;
-			} else if (upper == "BACKSPACE") {
-				combo.key = OBS_KEY_BACKSPACE;
-			} else if (upper == "INSERT") {
-				combo.key = OBS_KEY_INSERT;
-			} else if (upper == "DELETE" || upper == "DEL") {
-				combo.key = OBS_KEY_DELETE;
-			} else if (upper == "HOME") {
-				combo.key = OBS_KEY_HOME;
-			} else if (upper == "END") {
-				combo.key = OBS_KEY_END;
-			} else if (upper == "PAGEUP" || upper == "PGUP") {
-				combo.key = OBS_KEY_PAGEUP;
-			} else if (upper == "PAGEDOWN" || upper == "PGDN") {
-				combo.key = OBS_KEY_PAGEDOWN;
-			} else if (upper == "UP") {
-				combo.key = OBS_KEY_UP;
-			} else if (upper == "DOWN") {
-				combo.key = OBS_KEY_DOWN;
-			} else if (upper == "LEFT") {
-				combo.key = OBS_KEY_LEFT;
-			} else if (upper == "RIGHT") {
-				combo.key = OBS_KEY_RIGHT;
-			}
+		const std::string upper = to_upper_str(trim_str(token));
+		if (const uint32_t flag = modifier_flag(upper)) {
+			combo.modifiers |= flag;
+		} else if (const obs_key_t key = parse_key(upper); key != OBS_KEY_NONE) {
+			combo.key = key;
 		}
 	}
-
 	return combo;
 }
 
@@ -559,41 +598,7 @@ std::string HotkeyManager::format_combo(obs_key_combination_t combo)
 	if (combo.modifiers & INTERACT_ALT_KEY) result += "Alt+";
 	if (combo.modifiers & INTERACT_SHIFT_KEY) result += "Shift+";
 	if (combo.modifiers & INTERACT_COMMAND_KEY) result += "Win+";
-
-	if (combo.key >= OBS_KEY_F1 && combo.key <= OBS_KEY_F24) {
-		int f_num = (combo.key - OBS_KEY_F1) + 1;
-		result += "F" + std::to_string(f_num);
-	} else if (combo.key >= OBS_KEY_A && combo.key <= OBS_KEY_Z) {
-		char c = static_cast<char>('A' + (combo.key - OBS_KEY_A));
-		result += c;
-	} else if (combo.key >= OBS_KEY_0 && combo.key <= OBS_KEY_9) {
-		char c = static_cast<char>('0' + (combo.key - OBS_KEY_0));
-		result += c;
-	} else if (combo.key >= OBS_KEY_NUM0 && combo.key <= OBS_KEY_NUM9) {
-		char c = static_cast<char>('0' + (combo.key - OBS_KEY_NUM0));
-		result += "Num " + std::string(1, c);
-	} else {
-		switch (combo.key) {
-		case OBS_KEY_SPACE: result += "Space"; break;
-		case OBS_KEY_RETURN: result += "Return"; break;
-		case OBS_KEY_ESCAPE: result += "Escape"; break;
-		case OBS_KEY_TAB: result += "Tab"; break;
-		case OBS_KEY_BACKSPACE: result += "Backspace"; break;
-		case OBS_KEY_INSERT: result += "Insert"; break;
-		case OBS_KEY_DELETE: result += "Delete"; break;
-		case OBS_KEY_HOME: result += "Home"; break;
-		case OBS_KEY_END: result += "End"; break;
-		case OBS_KEY_PAGEUP: result += "PageUp"; break;
-		case OBS_KEY_PAGEDOWN: result += "PageDown"; break;
-		case OBS_KEY_UP: result += "Up"; break;
-		case OBS_KEY_DOWN: result += "Down"; break;
-		case OBS_KEY_LEFT: result += "Left"; break;
-		case OBS_KEY_RIGHT: result += "Right"; break;
-		default: result += "Key_" + std::to_string(combo.key); break;
-		}
-	}
-
-	return result;
+	return result + key_label(combo.key);
 }
 
 std::string HotkeyManager::normalize_combo_string(const std::string &str)
