@@ -43,7 +43,7 @@ Zasady:
 | `core/capture_state_manager.*` | Własne źródła przechwytywania, fallback Game → Window, sygnały `hooked/unhooked` |
 | `core/audio_manager.*` | Kanały audio PlayTape 10–12 i migracja starych źródeł |
 | `core/hotkey_manager.*` | Skróty (wywołania z wątku hotkeyów OBS → `post_to_main`) |
-| `core/clip_index_manager.*`, `clip_metadata.*` | Indeks biblioteki (`QSaveFile`), `ffprobe` w tle, Kosz (`recycle_bin_accepts()`) |
+| `core/clip_index_manager.*`, `clip_index_{scan,thumbnails,cleanup,recycle}.cpp`, `clip_metadata.*` | Indeks biblioteki (`QSaveFile`); skan i `ffprobe` w tle (`_scan`), miniatury (`_thumbnails`), usuwanie i limit rozmiaru (`_cleanup`), Kosz (`_recycle`, `recycle_bin_accepts()`) |
 | `core/clip_export_service.*` | Eksport/przycięcie przez ffmpeg, presety 10/50 MB |
 | `core/smart_clip_manager.*`, `smart_clip_scheduler.*`, `highlight_rules.*`, `cs2_gsi_provider.*`, `dota2_gsi_provider.*`, `lol_api_provider.*` | Smart Clips: CS2 i Dota 2 GSI (jeden lokalny serwer z tokenem w `cs2_gsi_provider`, appid 570 → Dota 2), LoL Live Client API |
 | `core/notification_manager.*` | Toasty, dźwięki, zasobnik |

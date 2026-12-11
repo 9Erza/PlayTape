@@ -176,8 +176,9 @@ int UiTourFixture::create_sample_clips(const QString &root, const QString &ffmpe
 		identity.game_name = sample.game_name;
 		identity.exe_name = sample.game_exe;
 		ClipMetadata meta = sample.smart
-			? index.register_smart_clip(path.toStdString(), identity, "MultiKill", "Triple kill", // PT_DEV_ONLY
-						    "cs2_gsi", "", created_at * 1000, sample.duration_sec / 2.0) // PT_NO_LOC
+			? index.register_smart_clip(path.toStdString(), identity,
+						    SmartClipEvent{"MultiKill", "Triple kill", "cs2_gsi", "", // PT_DEV_ONLY
+								   created_at * 1000, sample.duration_sec / 2.0}) // PT_NO_LOC
 			: index.register_new_replay(path.toStdString(), identity);
 		if (meta.id.empty()) {
 			continue;

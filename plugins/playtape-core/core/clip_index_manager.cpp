@@ -27,13 +27,6 @@
 
 #include <string_view>
 
-#if defined(_WIN32)
-#include <windows.h>
-#include <shellapi.h>
-#include <objbase.h>
-#pragma comment(lib, "Shell32.lib")
-#endif
-
 #include <algorithm>
 #include <chrono>
 
@@ -59,12 +52,22 @@ bool matches_source(const ClipMetadata &clip, ClipSourceFilter filter)
 	}
 }
 
+bool has_named_game(const ClipMetadata &clip) { return !clip.is_missing && !clip.game_name.empty(); }
+
+// Empty, "all" or the legacy Polish label mean every game.
+bool is_all_games(const std::string &game)
+{
+	for (const char *all : {"", "all", "wszystkie gry"}) {
+		if (game == all) return true;
+	}
+	return false;
+}
+
 // game: lower case; empty or "all" means every game.
 bool matches_game(const ClipMetadata &clip, const std::string &game)
 {
 	if (game == ClipIndexManager::kOtherGamesFilter) return clip.game_name.empty();
-	if (game.empty() || game == "all" || game == "wszystkie gry") return true;
-	return to_lower_str(clip.game_name) == game;
+	return is_all_games(game) || to_lower_str(clip.game_name) == game;
 }
 
 // query: lower case; searched in the title (or file name), the file name and the game.
@@ -95,6 +98,62 @@ bool matches_date(const ClipMetadata &clip, ClipDateFilter filter, const QDate &
 		return group <= logic::DateGroup::LastMonth;
 	default:
 		return true;
+	}
+}
+
+struct FilterContext {
+	const ClipFilterOptions &options;
+	std::string query; // lower case
+	std::string game;  // lower case
+	QDate today;
+};
+
+bool matches_filters(const ClipMetadata &clip, const FilterContext &ctx)
+{
+	if (clip.is_missing) return false;
+	if (ctx.options.favorites_only && !clip.is_favorite) return false;
+	if (!matches_source(clip, ctx.options.source_filter)) return false;
+	if (!matches_game(clip, ctx.game)) return false;
+	return matches_query(clip, ctx.query) && matches_date(clip, ctx.options.date_filter, ctx.today);
+}
+
+std::string sort_title(const ClipMetadata &clip)
+{
+	return to_lower_str(clip.display_title.empty() ? clip.file_name : clip.display_title);
+}
+
+bool newest_first(const ClipMetadata &a, const ClipMetadata &b) { return a.created_at > b.created_at; }
+bool oldest_first(const ClipMetadata &a, const ClipMetadata &b) { return a.created_at < b.created_at; }
+bool longest_first(const ClipMetadata &a, const ClipMetadata &b) { return a.duration_seconds > b.duration_seconds; }
+bool shortest_first(const ClipMetadata &a, const ClipMetadata &b) { return a.duration_seconds < b.duration_seconds; }
+bool largest_first(const ClipMetadata &a, const ClipMetadata &b) { return a.file_size_bytes > b.file_size_bytes; }
+bool smallest_first(const ClipMetadata &a, const ClipMetadata &b) { return a.file_size_bytes < b.file_size_bytes; }
+bool title_ascending(const ClipMetadata &a, const ClipMetadata &b) { return sort_title(a) < sort_title(b); }
+bool title_descending(const ClipMetadata &a, const ClipMetadata &b) { return sort_title(a) > sort_title(b); }
+
+using ClipLess = bool (*)(const ClipMetadata &, const ClipMetadata &);
+struct SortRule {
+	ClipSortMode mode;
+	ClipLess less;
+};
+constexpr SortRule kSortRules[] = {
+	{ClipSortMode::NewestFirst, newest_first},   {ClipSortMode::OldestFirst, oldest_first},
+	{ClipSortMode::DurationDesc, longest_first}, {ClipSortMode::DurationAsc, shortest_first},
+	{ClipSortMode::SizeDesc, largest_first},     {ClipSortMode::SizeAsc, smallest_first},
+	{ClipSortMode::NameAsc, title_ascending},    {ClipSortMode::NameDesc, title_descending},
+};
+
+
+void apply_game_identity(ClipMetadata &meta, const GameIdentity &identity)
+{
+	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
+	// while the replay was being saved.
+	if (!identity.game_name.empty()) {
+		meta.game_id = identity.game_name;
+		meta.game_name = identity.game_name;
+	} else {
+		meta.game_id = "other";
+		meta.game_name.clear();
 	}
 }
 
@@ -187,83 +246,36 @@ std::vector<ClipMetadata> ClipIndexManager::get_all_clips() const
 	for (const auto &[id, clip] : clips_by_id_) {
 		if (!clip.is_missing) result.push_back(clip);
 	}
-	// Default sort newest first
-	std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-		return a.created_at > b.created_at;
-	});
+	std::sort(result.begin(), result.end(), newest_first); // default: newest first
 	return result;
 }
 
 std::vector<ClipMetadata> ClipIndexManager::get_filtered_clips(const ClipFilterOptions &options) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
+	const FilterContext ctx{options, to_lower_str(options.search_query),
+				to_lower_str(options.game_filter.empty() ? options.game_name : options.game_filter),
+				QDate::currentDate()};
 	std::vector<ClipMetadata> result;
-
-	const QDate today = QDate::currentDate();
-	const std::string query = to_lower_str(options.search_query);
-	const std::string game = to_lower_str(options.game_filter.empty() ? options.game_name : options.game_filter);
-
 	for (const auto &[id, clip] : clips_by_id_) {
-		const bool visible = !clip.is_missing && (!options.favorites_only || clip.is_favorite);
-		if (visible && matches_source(clip, options.source_filter) && matches_game(clip, game) &&
-		    matches_query(clip, query) && matches_date(clip, options.date_filter, today)) {
+		if (matches_filters(clip, ctx)) {
 			result.push_back(clip);
 		}
 	}
-
 	sort_clips(result, options.sort_mode);
 	return result;
 }
 
 void ClipIndexManager::sort_clips(std::vector<ClipMetadata> &result, ClipSortMode mode)
 {
-	switch (mode) {
-	case ClipSortMode::NewestFirst:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			return a.created_at > b.created_at;
-		});
-		break;
-	case ClipSortMode::OldestFirst:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			return a.created_at < b.created_at;
-		});
-		break;
-	case ClipSortMode::DurationDesc:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			return a.duration_seconds > b.duration_seconds;
-		});
-		break;
-	case ClipSortMode::DurationAsc:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			return a.duration_seconds < b.duration_seconds;
-		});
-		break;
-	case ClipSortMode::SizeDesc:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			return a.file_size_bytes > b.file_size_bytes;
-		});
-		break;
-	case ClipSortMode::SizeAsc:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			return a.file_size_bytes < b.file_size_bytes;
-		});
-		break;
-	case ClipSortMode::NameAsc:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			std::string na = a.display_title.empty() ? a.file_name : a.display_title;
-			std::string nb = b.display_title.empty() ? b.file_name : b.display_title;
-			return to_lower_str(na) < to_lower_str(nb);
-		});
-		break;
-	case ClipSortMode::NameDesc:
-		std::sort(result.begin(), result.end(), [](const ClipMetadata &a, const ClipMetadata &b) {
-			std::string na = a.display_title.empty() ? a.file_name : a.display_title;
-			std::string nb = b.display_title.empty() ? b.file_name : b.display_title;
-			return to_lower_str(na) > to_lower_str(nb);
-		});
-		break;
+	for (const auto &rule : kSortRules) {
+		if (rule.mode == mode) {
+			std::sort(result.begin(), result.end(), rule.less);
+			return;
+		}
 	}
 }
+
 
 void ClipIndexManager::verify_clip_files()
 {
@@ -300,10 +312,9 @@ std::vector<std::string> ClipIndexManager::get_distinct_games() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	std::vector<std::string> games;
-	std::unordered_map<std::string, bool> seen;
+	std::unordered_set<std::string> seen;
 	for (const auto &[id, clip] : clips_by_id_) {
-		if (!clip.is_missing && !clip.game_name.empty() && !seen[clip.game_name]) {
-			seen[clip.game_name] = true;
+		if (has_named_game(clip) && seen.insert(clip.game_name).second) {
 			games.push_back(clip.game_name);
 		}
 	}
@@ -395,576 +406,71 @@ int ClipIndexManager::set_favorites(const std::vector<std::string> &ids, bool fa
 	return changed;
 }
 
-bool ClipIndexManager::delete_clip(const std::string &id, bool move_to_trash)
+ClipMetadata ClipIndexManager::new_registered_clip(const std::string &file_path) const
 {
-	std::string path;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = clips_by_id_.find(id);
-		if (it == clips_by_id_.end()) return false;
-		path = it->second.file_path;
-	}
+	const QFileInfo fi(QString::fromStdString(file_path));
+	const int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch()).count();
 
-	if (!path.empty()) {
-		if (move_to_trash) {
-			if (!move_to_recycle_bin(path)) {
-				Logger::error("Failed to move clip to Recycle Bin: " + path);
-				return false;
-			}
-		} else {
-			QFile::remove(QString::fromStdString(path));
-		}
-	}
-
-	return remove_from_index(id);
+	ClipMetadata meta = basic_file_info(file_path);
+	meta.id = generate_clip_id(file_path, now_sec);
+	meta.file_path = file_path;
+	meta.file_name = fi.fileName().toStdString();
+	meta.display_title = fi.completeBaseName().toStdString();
+	meta.created_at = now_sec;
+	meta.is_missing = false;
+	return meta;
 }
 
-int ClipIndexManager::delete_clips(const std::vector<std::string> &ids, std::vector<std::string> *failed_ids)
+// PERF-03: the clip is indexed at once; duration and thumbnail follow in the background.
+void ClipIndexManager::finish_registration(const ClipMetadata &meta)
 {
-	struct PendingClip {
-		std::string id;
-		std::string path;
-	};
-	std::vector<PendingClip> pending;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		for (const auto &id : ids) {
-			auto it = clips_by_id_.find(id);
-			if (it == clips_by_id_.end()) {
-				if (failed_ids) failed_ids->push_back(id);
-				continue;
-			}
-			pending.push_back({id, it->second.file_path});
-		}
-	}
-
-	std::vector<std::string> moved;
-	for (const auto &clip : pending) {
-		if (!clip.path.empty() && !move_to_recycle_bin(clip.path)) {
-			if (failed_ids) failed_ids->push_back(clip.id);
-			continue;
-		}
-		moved.push_back(clip.id);
-	}
-	if (moved.empty()) {
-		return 0;
-	}
-
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		for (const auto &id : moved) {
-			auto it = clips_by_id_.find(id);
-			if (it == clips_by_id_.end()) continue;
-			id_by_path_.erase(it->second.file_path);
-			probe_queue_.erase(std::remove(probe_queue_.begin(), probe_queue_.end(), it->second.file_path),
-					   probe_queue_.end());
-			thumbs_after_probe_.erase(id);
-			clips_by_id_.erase(it);
-		}
-	}
-	save_index();
-	notify_changed();
-	return static_cast<int>(moved.size());
-}
-
-bool ClipIndexManager::remove_from_index(const std::string &id)
-{
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = clips_by_id_.find(id);
-		if (it == clips_by_id_.end()) return false;
-		id_by_path_.erase(it->second.file_path);
-		probe_queue_.erase(std::remove(probe_queue_.begin(), probe_queue_.end(), it->second.file_path),
-				   probe_queue_.end());
-		thumbs_after_probe_.erase(id);
-		clips_by_id_.erase(it);
-	}
-	save_index();
-	notify_changed();
-	return true;
-}
-
-void ClipIndexManager::scan_directory(const std::string &dir_path)
-{
-	QDir dir(QString::fromStdString(dir_path));
-	QFileInfoList files;
-	if (!dir_path.empty() && dir.exists()) {
-		const QStringList filters{"*.mp4", "*.mkv"};
-		files = dir.entryInfoList(filters, QDir::Files, QDir::Time);
-		// L-02b: include per-game subfolders, one level deep.
-		for (const auto &sub : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-			files += QDir(sub.absoluteFilePath()).entryInfoList(filters, QDir::Files, QDir::Time);
-		}
-	}
-	const QString root_dir = dir.absolutePath();
-
-	bool modified = false;
-
-	for (const auto &fi : files) {
-		std::string abs_path = fi.absoluteFilePath().toStdString();
-
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = id_by_path_.find(abs_path);
-		if (it == id_by_path_.end()) {
-			// A clip may have been deleted since the directory listing.
-			if (!QFileInfo::exists(fi.absoluteFilePath())) continue;
-			// New clip discovered. L-01: no ffprobe here (it blocked the UI for seconds on big
-			// folders); duration/resolution come from the background probe queue.
-			ClipMetadata meta = basic_file_info(abs_path);
-			if (!probed_paths_.count(abs_path)) {
-				probe_queue_.push_back(abs_path);
-			}
-			meta.id = generate_clip_id(abs_path, meta.created_at);
-			meta.file_name = fi.fileName().toStdString();
-			if (meta.display_title.empty()) {
-				meta.display_title = fi.completeBaseName().toStdString();
-			}
-			if (fi.fileName().contains("_clip_") || fi.fileName().contains("Exported")) {
-				meta.is_exported = true;
-			}
-			meta.is_missing = false;
-
-			// Game categorization
-			QString fn = fi.fileName();
-			if (fn.contains("CS2", Qt::CaseInsensitive) || fn.contains("csgo", Qt::CaseInsensitive) || fn.contains("Counter-Strike", Qt::CaseInsensitive)) {
-				meta.game_name = "Counter-Strike 2";
-				meta.game_id = "cs2";
-			} else if (fi.absolutePath() != root_dir) {
-				meta.game_name = fi.dir().dirName().toStdString(); // per-game folder
-				meta.game_id = meta.game_name;
-			} else {
-				meta.game_name.clear(); // L-02b: shown as a localized "Other recordings"
-				meta.game_id = "other";
-			}
-
-			// Request thumbnail
-			std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(abs_path.data(), static_cast<int>(abs_path.size())), QCryptographicHash::Md5).toHex().toStdString();
-			std::string thumb_candidate = to_utf8((to_path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")));
-			if (QFile::exists(QString::fromStdString(thumb_candidate))) {
-				meta.thumbnail_path = thumb_candidate;
-			}
-
-			clips_by_id_[meta.id] = meta;
-			id_by_path_[abs_path] = meta.id;
-			modified = true;
-		} else {
-			auto &existing = clips_by_id_[it->second];
-			// L-01: an earlier run quit before its probe finished.
-			if (existing.duration_seconds <= 0.0 && !probed_paths_.count(abs_path) && !probes_running_.count(abs_path) &&
-			    std::find(probe_queue_.begin(), probe_queue_.end(), abs_path) == probe_queue_.end()) {
-				probe_queue_.push_back(abs_path);
-			}
-			uint64_t current_size = static_cast<uint64_t>(fi.size());
-			if (existing.file_size_bytes != current_size && current_size > 0) {
-				existing.file_size_bytes = current_size;
-				modified = true;
-			}
-		}
-	}
-
-	// Check missing files
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		for (auto &[id, clip] : clips_by_id_) {
-			const bool missing = !QFileInfo::exists(QString::fromStdString(clip.file_path));
-			if (clip.is_missing != missing) {
-				clip.is_missing = missing;
-				modified = true;
-			}
-		}
-	}
-
-	if (modified) {
-		save_index();
-		notify_changed();
-	}
+	add_or_update_clip(meta);
+	queue_probe(meta.file_path);
+	request_thumbnail(meta.id, true); // waits for the probe (duration)
 	start_next_probes();
-}
-
-size_t ClipIndexManager::pending_probe_count() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return probe_queue_.size() + probes_running_.size();
-}
-
-void ClipIndexManager::start_next_probes()
-{
-	QString ffprobe_bin;
-	for (;;) {
-		std::string path;
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			if (test_mode_ || probe_queue_.empty() || probes_running_.size() >= kMaxProbeJobs) {
-				return;
-			}
-			path = probe_queue_.front();
-			probe_queue_.pop_front();
-			probes_running_.insert(path);
-			probed_paths_.insert(path);
-		}
-		if (ffprobe_bin.isEmpty()) {
-			ffprobe_bin = ffprobe_override_.isEmpty() ? ClipExportService::find_ffprobe_executable()
-								   : ffprobe_override_;
-		}
-		if (ffprobe_bin.isEmpty() || !QCoreApplication::instance()) {
-			std::vector<std::string> waiting;
-			{
-				std::lock_guard<std::mutex> lock(mutex_);
-				probes_running_.clear();
-				probe_queue_.clear();
-				for (const auto &[waiting_path, callbacks] : probe_callbacks_) {
-					waiting.push_back(waiting_path);
-				}
-			}
-			for (const auto &waiting_path : waiting) {
-				run_probe_callbacks(waiting_path);
-			}
-			return;
-		}
-
-		auto *proc = new QProcess();
-		QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-				 [this, proc, path](int exit_code, QProcess::ExitStatus status) {
-					 const QByteArray out = (exit_code == 0 && status == QProcess::NormalExit)
-									? proc->readAllStandardOutput()
-									: QByteArray();
-					 proc->deleteLater();
-					 on_probe_finished(path, out);
-				 });
-		QObject::connect(proc, &QProcess::errorOccurred, [this, proc, path](QProcess::ProcessError err) {
-			if (err != QProcess::FailedToStart) {
-				return; // finished() follows for crashes/timeouts
-			}
-			proc->deleteLater();
-			on_probe_finished(path, QByteArray());
-		});
-		QStringList args;
-		args << "-v" << "quiet" << "-print_format" << "json" << "-show_format" << "-show_streams"
-		     << QString::fromStdString(path);
-		proc->start(ffprobe_bin, args);
-		// A hung ffprobe must not hold a slot forever; kill() ends in finished() above.
-		QTimer::singleShot(10000, proc, [proc]() { proc->kill(); });
-	}
-}
-
-void ClipIndexManager::on_probe_finished(const std::string &file_path, const QByteArray &json)
-{
-	std::string thumb_id;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		probes_running_.erase(file_path);
-		auto pit = id_by_path_.find(file_path);
-		if (pit != id_by_path_.end()) {
-			auto cit = clips_by_id_.find(pit->second);
-			if (cit != clips_by_id_.end() && !json.isEmpty()) {
-				apply_probe_json(cit->second, json);
-			}
-			if (thumbs_after_probe_.erase(pit->second)) {
-				thumb_id = pit->second;
-			}
-		}
-	}
-	if (!thumb_id.empty()) {
-		request_thumbnail(thumb_id, true);
-	}
-	run_probe_callbacks(file_path);
-	schedule_batched_notify();
-	start_next_probes();
-}
-
-void ClipIndexManager::queue_probe(const std::string &file_path)
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	if (probes_running_.count(file_path)) {
-		return;
-	}
-	const auto queued = std::find(probe_queue_.begin(), probe_queue_.end(), file_path);
-	if (queued != probe_queue_.end()) {
-		probe_queue_.erase(queued);
-	}
-	probe_queue_.push_front(file_path); // a fresh save goes before a library scan
-}
-
-void ClipIndexManager::when_probed(const std::string &file_path, std::function<void(const ClipMetadata &)> callback)
-{
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		const bool pending = probes_running_.count(file_path) ||
-				     std::find(probe_queue_.begin(), probe_queue_.end(), file_path) != probe_queue_.end();
-		probe_callbacks_[file_path].push_back(std::move(callback));
-		if (pending && !test_mode_) {
-			return;
-		}
-	}
-	run_probe_callbacks(file_path);
-}
-
-void ClipIndexManager::run_probe_callbacks(const std::string &file_path)
-{
-	std::vector<std::function<void(const ClipMetadata &)>> callbacks;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = probe_callbacks_.find(file_path);
-		if (it == probe_callbacks_.end()) {
-			return;
-		}
-		callbacks = std::move(it->second);
-		probe_callbacks_.erase(it);
-	}
-	for (const auto &callback : callbacks) {
-		// Re-read each time: an earlier callback may have changed the clip.
-		if (const auto clip = get_clip_by_path(file_path)) {
-			callback(*clip);
-		}
-	}
-}
-
-void ClipIndexManager::schedule_batched_notify()
-{
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		if (batch_notify_scheduled_) {
-			return;
-		}
-		batch_notify_scheduled_ = true;
-	}
-	// L-01: one save + one UI rebuild per batch instead of one per probed file.
-	QTimer::singleShot(kProbeBatchMs, QCoreApplication::instance(), [this]() {
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			batch_notify_scheduled_ = false;
-		}
-		save_index();
-		notify_changed();
-	});
 }
 
 ClipMetadata ClipIndexManager::register_new_replay(const std::string &file_path, const GameIdentity &identity)
 {
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = id_by_path_.find(file_path);
-		if (it != id_by_path_.end()) {
-			auto cit = clips_by_id_.find(it->second);
-			if (cit != clips_by_id_.end()) {
-				return cit->second;
-			}
-		}
+	if (const auto existing = get_clip_by_path(file_path)) {
+		return *existing;
 	}
-
-	QFileInfo fi(QString::fromStdString(file_path));
-	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
-		std::chrono::system_clock::now().time_since_epoch()).count();
-
-	ClipMetadata meta = basic_file_info(file_path);
-	meta.id = generate_clip_id(file_path, now_sec);
-	meta.file_path = file_path;
-	meta.file_name = fi.fileName().toStdString();
-	meta.display_title = fi.completeBaseName().toStdString();
-	meta.created_at = now_sec;
-	meta.is_missing = false;
-
-	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
-	// while the replay was being saved.
-	if (!identity.game_name.empty()) {
-		meta.game_id = identity.game_name;
-		meta.game_name = identity.game_name;
-	} else {
-		meta.game_id = "other";
-		meta.game_name.clear();
-	}
-
-	add_or_update_clip(meta);
-	queue_probe(file_path);
-	request_thumbnail(meta.id, true); // waits for the probe (duration)
-	start_next_probes();
+	ClipMetadata meta = new_registered_clip(file_path);
+	apply_game_identity(meta, identity);
+	finish_registration(meta);
 	return meta;
 }
 
-ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path,
-                                                 const GameIdentity &identity,
-                                                 const std::string &event_type,
-                                                 const std::string &event_description,
-                                                 const std::string &provider,
-                                                 const std::string &rule_id,
-                                                 int64_t event_timestamp,
-                                                 double highlight_marker_sec)
+ClipMetadata ClipIndexManager::register_smart_clip(const std::string &file_path, const GameIdentity &identity,
+						   const SmartClipEvent &event)
 {
-	QFileInfo fi(QString::fromStdString(file_path));
-	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
-		std::chrono::system_clock::now().time_since_epoch()).count();
-
-	ClipMetadata meta = basic_file_info(file_path);
-	meta.id = generate_clip_id(file_path, now_sec);
-	meta.file_path = file_path;
-	meta.file_name = fi.fileName().toStdString();
-	meta.display_title = fi.completeBaseName().toStdString();
-	meta.created_at = now_sec;
-	meta.is_missing = false;
-
-	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
-	// while the replay was being saved.
-	if (!identity.game_name.empty()) {
-		meta.game_id = identity.game_name;
-		meta.game_name = identity.game_name;
-	} else {
-		meta.game_id = "other";
-		meta.game_name.clear();
-	}
-
+	ClipMetadata meta = new_registered_clip(file_path);
+	apply_game_identity(meta, identity);
 	meta.is_smart_clip = true;
-	meta.smart_event_type = event_type;
-	meta.smart_event_description = event_description;
-	meta.smart_provider = provider;
-	meta.smart_rule_id = rule_id;
-	meta.smart_event_timestamp = event_timestamp > 0 ? event_timestamp : (now_sec * 1000);
-	meta.highlight_marker_sec = highlight_marker_sec;
-
-	add_or_update_clip(meta);
-	queue_probe(file_path);
-	request_thumbnail(meta.id, true); // waits for the probe (duration)
-	start_next_probes();
+	meta.smart_event_type = event.type;
+	meta.smart_event_description = event.description;
+	meta.smart_provider = event.provider;
+	meta.smart_rule_id = event.rule_id;
+	meta.smart_event_timestamp = event.timestamp > 0 ? event.timestamp : (meta.created_at * 1000);
+	meta.highlight_marker_sec = event.highlight_marker_sec;
+	finish_registration(meta);
 	return meta;
 }
 
 ClipMetadata ClipIndexManager::register_exported_clip(const std::string &file_path,
-                                                     const std::string &source_clip_id,
-                                                     const std::string &game_name)
+						      const std::string &source_clip_id,
+						      const std::string &game_name)
 {
-	QFileInfo fi(QString::fromStdString(file_path));
-	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
-		std::chrono::system_clock::now().time_since_epoch()).count();
-
-	ClipMetadata meta = basic_file_info(file_path);
-	meta.id = generate_clip_id(file_path, now_sec);
-	meta.file_path = file_path;
-	meta.file_name = fi.fileName().toStdString();
-	meta.display_title = fi.completeBaseName().toStdString();
-	meta.created_at = now_sec;
+	ClipMetadata meta = new_registered_clip(file_path);
 	meta.is_exported = true;
 	meta.source_clip_id = source_clip_id;
-	meta.is_missing = false;
 	meta.game_name = logic::normalize_stored_game_name(game_name);
 	meta.game_id = meta.game_name.empty() ? std::string("other") : meta.game_name;
-
-	add_or_update_clip(meta);
-	queue_probe(file_path);
-	request_thumbnail(meta.id, true); // waits for the probe (duration)
-	start_next_probes();
+	finish_registration(meta);
 	return meta;
 }
 
-void ClipIndexManager::request_thumbnail(const std::string &clip_id, bool priority)
-{
-	std::string file_path;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = clips_by_id_.find(clip_id);
-		if (it == clips_by_id_.end()) return;
-		file_path = it->second.file_path;
-		if (!it->second.thumbnail_path.empty() && QFile::exists(QString::fromStdString(it->second.thumbnail_path))) {
-			notify_thumbnail_ready(clip_id, it->second.thumbnail_path);
-			return;
-		}
-
-		if (pending_thumbnails_.find(clip_id) != pending_thumbnails_.end()) {
-			return; // Thumbnail extraction already in flight
-		}
-		if (test_mode_ || file_path.empty()) return;
-		// L-01: the 40% seek needs the duration; the probe finishing re-requests this thumbnail.
-		if (it->second.duration_seconds <= 0.0 &&
-		    (probes_running_.count(file_path) ||
-		     std::find(probe_queue_.begin(), probe_queue_.end(), file_path) != probe_queue_.end())) {
-			thumbs_after_probe_.insert(clip_id);
-			return;
-		}
-		if (pending_thumbnails_.size() >= kMaxThumbnailJobs) {
-			// L-07: opening the library must not start one ffmpeg per clip.
-			if (std::find(thumbnail_queue_.begin(), thumbnail_queue_.end(), clip_id) == thumbnail_queue_.end()) {
-				if (priority) {
-					thumbnail_queue_.push_front(clip_id);
-				} else {
-					thumbnail_queue_.push_back(clip_id);
-				}
-			}
-			return;
-		}
-	}
-
-	std::string hash = QCryptographicHash::hash(QByteArray::fromRawData(file_path.data(), static_cast<int>(file_path.size())), QCryptographicHash::Md5).toHex().toStdString();
-	std::string thumb_path = to_utf8((to_path(get_thumbnail_cache_dir()) / ("thumb_" + hash + ".jpg")));
-
-	if (QFile::exists(QString::fromStdString(thumb_path))) {
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			clips_by_id_[clip_id].thumbnail_path = thumb_path;
-		}
-		notify_thumbnail_ready(clip_id, thumb_path);
-		return;
-	}
-
-	QString ffmpeg_bin = ClipExportService::find_ffmpeg_executable();
-	if (ffmpeg_bin.isEmpty()) return;
-
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		pending_thumbnails_.insert(clip_id);
-	}
-
-	auto *proc = new QProcess();
-	auto cleanup = [this, proc, clip_id]() {
-		std::string next_id;
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			pending_thumbnails_.erase(clip_id);
-			if (!thumbnail_queue_.empty()) {
-				next_id = thumbnail_queue_.front();
-				thumbnail_queue_.pop_front();
-			}
-		}
-		proc->deleteLater();
-		if (!next_id.empty()) {
-			request_thumbnail(next_id, false);
-		}
-	};
-
-	QObject::connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-		[this, cleanup, clip_id, thumb_path](int exit_code) {
-			if (exit_code == 0 && QFile::exists(QString::fromStdString(thumb_path))) {
-				{
-					std::lock_guard<std::mutex> lock(mutex_);
-					auto it = clips_by_id_.find(clip_id);
-					if (it != clips_by_id_.end()) {
-						it->second.thumbnail_path = thumb_path;
-					}
-				}
-				notify_thumbnail_ready(clip_id, thumb_path);
-			}
-			cleanup();
-		});
-
-	QObject::connect(proc, &QProcess::errorOccurred, [cleanup](QProcess::ProcessError) {
-		cleanup();
-	});
-
-	// L-07: a frame from ~40% of the clip (the start is often a black loading screen), the most
-	// representative of the next 30 frames, scaled keeping the aspect ratio.
-	double seek_sec = 1.0;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = clips_by_id_.find(clip_id);
-		if (it != clips_by_id_.end() && it->second.duration_seconds > 3.0) {
-			seek_sec = it->second.duration_seconds * 0.4;
-		}
-	}
-	QStringList args;
-	args << "-y" << "-ss" << QString::number(seek_sec, 'f', 2) << "-i" << QString::fromStdString(file_path)
-	     << "-vf" << "thumbnail=30,scale=480:-2,format=yuvj420p" << "-frames:v" << "1" << "-update" << "1"
-	     << QString::fromStdString(thumb_path);
-
-	(void)priority;
-	proc->start(ffmpeg_bin, args);
-}
 
 ClipMetadata ClipIndexManager::basic_file_info(const std::string &file_path)
 {
@@ -1005,155 +511,6 @@ bool ClipIndexManager::apply_probe_json(ClipMetadata &meta, const QByteArray &js
 	}
 
 	return true;
-}
-
-bool ClipIndexManager::move_to_recycle_bin(const std::string &file_path)
-{
-	QString qpath = QString::fromStdString(file_path);
-	if (!QFile::exists(qpath)) {
-		return true;
-	}
-
-	// Try Qt built-in moveToTrash first
-	if (QFile::moveToTrash(qpath)) {
-		return true;
-	}
-
-#if defined(_WIN32)
-	QString native_path = QDir::toNativeSeparators(qpath);
-	std::wstring wpath = native_path.toStdWString();
-	wpath.push_back(L'\0'); // Double null-terminated string required for SHFILEOPSTRUCTW
-
-	SHFILEOPSTRUCTW op = {0};
-	op.wFunc = FO_DELETE;
-	op.pFrom = wpath.c_str();
-	op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
-
-	int res = SHFileOperationW(&op);
-	return (res == 0 && !op.fAnyOperationsAborted);
-#else
-	return QFile::remove(qpath);
-#endif
-}
-
-bool ClipIndexManager::recycle_bin_accepts(const std::string &file_path, uint64_t size_bytes)
-{
-#if defined(_WIN32)
-	const std::wstring wpath = QDir::toNativeSeparators(QString::fromStdString(file_path)).toStdWString();
-	wchar_t mount[MAX_PATH] = {0};
-	wchar_t volume[64] = {0};
-	if (!GetVolumePathNameW(wpath.c_str(), mount, MAX_PATH) ||
-	    !GetVolumeNameForVolumeMountPointW(mount, volume, 64)) {
-		return false;
-	}
-	const std::wstring vol(volume); // mount-point name with the volume GUID in braces
-	const auto b = vol.find(L'{');
-	const auto e = vol.find(L'}');
-	if (b == std::wstring::npos || e == std::wstring::npos || e < b) {
-		return false;
-	}
-	const std::wstring key = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\BitBucket\\Volume\\" +
-				 vol.substr(b, e - b + 1);
-	DWORD nuke = 0;
-	DWORD capacity_mb = 0;
-	DWORD sz = sizeof(DWORD);
-	if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"NukeOnDelete", RRF_RT_REG_DWORD, nullptr, &nuke, &sz) ==
-		    ERROR_SUCCESS &&
-	    nuke != 0) {
-		return false;
-	}
-	sz = sizeof(DWORD);
-	if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"MaxCapacity", RRF_RT_REG_DWORD, nullptr, &capacity_mb, &sz) !=
-	    ERROR_SUCCESS) {
-		return false; // no Recycle Bin on this volume (e.g. a USB stick)
-	}
-	return size_bytes / (1024ULL * 1024ULL) < capacity_mb;
-#else
-	(void)file_path;
-	(void)size_bytes;
-	return false;
-#endif
-}
-
-logic::CleanupPlan ClipIndexManager::plan_size_limit(uint64_t limit_bytes, const std::string &protected_id) const
-{
-	std::vector<logic::CleanupCandidate> candidates;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		candidates.reserve(clips_by_id_.size());
-		for (const auto &[id, clip] : clips_by_id_) {
-			candidates.push_back({id, clip.file_size_bytes, clip.created_at, clip.is_favorite, clip.is_missing});
-		}
-	}
-	return logic::plan_library_cleanup(std::move(candidates), limit_bytes, protected_id);
-}
-
-int ClipIndexManager::enforce_size_limit(uint64_t limit_bytes, const std::string &protected_id)
-{
-	const auto plan = plan_size_limit(limit_bytes, protected_id);
-	int moved = 0;
-	for (const auto &id : plan.ids) {
-		const auto clip = get_clip_by_id(id);
-		if (!clip) continue;
-		if (test_mode_ || !recycle_bin_accepts(clip->file_path, clip->file_size_bytes)) {
-			Logger::warning("UX-07b: not moving " + clip->file_path +
-					" (Recycle Bin unavailable or too small; PlayTape never deletes permanently).");
-			continue;
-		}
-		if (delete_clip(id, true)) {
-			++moved;
-			Logger::info("UX-07b: library over the limit, moved to the Recycle Bin: " + clip->file_path);
-		}
-	}
-	return moved;
-}
-
-void ClipIndexManager::enforce_size_limit_async(uint64_t limit_bytes, const std::string &protected_id,
-						 std::function<void(int)> done)
-{
-	if (cleanup_running_.load()) {
-		return; // the next save plans again
-	}
-	std::vector<ClipMetadata> chosen;
-	for (const auto &id : plan_size_limit(limit_bytes, protected_id).ids) {
-		if (const auto clip = get_clip_by_id(id)) {
-			chosen.push_back(*clip);
-		}
-	}
-	if (chosen.empty() || test_mode_) {
-		if (done) done(0); // test mode: nothing is moved
-		return;
-	}
-	if (cleanup_thread_.joinable()) {
-		cleanup_thread_.join(); // already finished
-	}
-	cleanup_running_ = true;
-	cleanup_thread_ = std::thread([this, chosen = std::move(chosen), done = std::move(done)]() {
-#if defined(_WIN32)
-		const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-#endif
-		std::vector<std::string> moved;
-		for (const auto &clip : chosen) {
-			if (!recycle_bin_accepts(clip.file_path, clip.file_size_bytes) ||
-			    !move_to_recycle_bin(clip.file_path)) {
-				Logger::warning("UX-07b: not moving " + clip.file_path +
-						" (Recycle Bin unavailable or too small; PlayTape never deletes permanently).");
-				continue;
-			}
-			Logger::info("UX-07b: library over the limit, moved to the Recycle Bin: " + clip.file_path);
-			moved.push_back(clip.id);
-		}
-#if defined(_WIN32)
-		if (SUCCEEDED(com)) CoUninitialize();
-#endif
-		post_to_main([this, moved = std::move(moved), done]() {
-			for (const auto &id : moved) {
-				remove_from_index(id);
-			}
-			if (done) done(static_cast<int>(moved.size()));
-		});
-		cleanup_running_ = false;
-	});
 }
 
 bool ClipIndexManager::load_index()
