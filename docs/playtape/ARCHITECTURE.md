@@ -52,7 +52,7 @@ Zasady:
 | `core/update_manager.*`, `release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
 | `platform/windows/` | `game_process_monitor`, `autostart_manager`, `single_instance_manager`, `platform_win` |
 | `frontend/playtape_main_window.*`, `workspace_window_frame.*`, `window_caption_buttons.*` | Okno PlayTape i własny pasek tytułu (OBSBasic jest ukryty) |
-| `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (< 3 000 linii po A-02b, **nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp`, oszczędzanie (zasobnik, minimalizacja: `minimize_power_save.*`) w `workspace_power_save.cpp` |
+| `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (< 3 000 linii po A-02b, **nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp`, start (sygnały, flagi `--tab-*`/demo) w `workspace_startup.cpp`, oszczędzanie (zasobnik, minimalizacja: `minimize_power_save.*`) w `workspace_power_save.cpp` |
 | `frontend/views/` | Widoki: `games_view`, `clips_view`, `studio_view` (+ `studio_source_actions`, `studio_scene_dialog`, `selected_source_card`), `recent_clip_card`, `project_links_footer` |
 | `frontend/views/settings/` | Strony Ustawień: nagrywanie, dźwięk, aplikacja, skróty, Smart Clips, diagnostyka |
 | `frontend/clip_library_widget.*`, `clip_card_widget.*`, `clip_preview_cache.*`, `game_icon_cache.*` | Biblioteka klipów, karty, miniatury |

@@ -203,6 +203,22 @@ private:
 	void update_window_title();
 	void update_hotkey_labels();
 	void run_first_run_wizard(); // UX-02
+
+	// workspace_startup.cpp: pieces of initialize()
+	static void connect_screen_signals(QMainWindow *mainWindow);
+	static void connect_shell_signals(QMainWindow *mainWindow, const QStringList &args);
+	static void connect_tray_signals();
+	static void connect_instance_signals();
+	static void connect_notification_signals();
+	void show_pending_smart_clips_notice();
+	static void schedule_tab_flags(const QStringList &args);
+	static void schedule_startup_prompts(const QStringList &args);
+	static void schedule_launch_flags(const QStringList &args);
+#ifdef PLAYTAPE_DEV_TOOLS
+	static void schedule_dev_demo_flags(const QStringList &args);
+	static void schedule_dev_smart_status_flags(const QStringList &args);
+	static void schedule_dev_editor_demo_flag(const QStringList &args);
+#endif
 	void refresh_display_settings();
 	void validate_window_geometry();
 	bool eventFilter(QObject *watched, QEvent *event) override;

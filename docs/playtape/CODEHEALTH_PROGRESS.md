@@ -8,11 +8,12 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
-| UI-03a | (ten PR) | `audio_mixer_card.cpp`, `theme/playtape.qss`, `pt_style.hpp`, `scripts/check-ui-styles.py` | 7,81 → 7,92 | 43 style inline → klasy QSS, `set_pt_class`, zapadka stylów w `agent-check` | `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic |
+| QA-08a | (ten PR) | `playtape_workspace.cpp`, nowy `workspace_startup.cpp` | 2,15 → 2,68 (`initialize`: cc 97 → 13, 320 → 75 linii); nowy plik 8,75 | `initialize` rozbite na `connect_*_signals`, `schedule_*` i tablicę flag automatyzacji | `agent-check -TourOffscreen` GREEN, kompilacja z `PLAYTAPE_DEV_TOOLS`, `safeguard` passed |
+| UI-03a | [#183](https://github.com/9Erza/PlayTape/pull/183) | `audio_mixer_card.cpp`, `theme/playtape.qss`, `pt_style.hpp`, `scripts/check-ui-styles.py` | 7,81 → 7,92 | 43 style inline → klasy QSS, `set_pt_class`, zapadka stylów w `agent-check` | `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic |
 
 ## Do zrobienia (kolejność)
 
-1. QA-08 `playtape_workspace.cpp` (2,15), potem `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06), biblioteka, edytor.
+1. QA-08b `playtape_workspace.cpp`: `set_playtape_mode` (cc 43), `update_capture_status_ui`, `setup_*`; potem `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06), biblioteka, edytor.
 2. `clip_index_manager.cpp` (4,44).
 3. QA-07 `capture_state_manager.cpp` (4,59), `replay_controller.cpp` (4,94): najpierw testy decyzji w `logic/`.
 4. `audio_manager.cpp`, `game_profile_manager.cpp`, `update_manager.cpp`, `recording_profile.cpp`.

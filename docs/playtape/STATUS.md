@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-08a.** `PlayTapeWorkspace::initialize` (cc 97, 320 linii) rozbite na krótkie metody w nowym `workspace_startup.cpp` (sygnały ekranów, trayu, instancji, powiadomień; flagi automatyzacji tabelarycznie); kolejność inicjalizacji bez zmian. `agent-check -TourOffscreen` GREEN, kompilacja z `PLAYTAPE_DEV_TOOLS` OK. **NOT TESTED**: start z oknem (zasada „gram”).
+
 **2026-12-11 · UI-03a.** Mikser audio ma klasy QSS zamiast 43 stylów inline (`set_pt_class`, tokeny w `playtape.qss`); `check-ui-styles.py` + `ui-styles-limits.json`
 w `agent-check` pilnują, by liczba stylów inline tylko malała (197). `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic. Postęp: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md).
 
