@@ -50,6 +50,7 @@ Prefer code, features and performance work.
    matches the card, adapt and say so in the PR. Bigger than its size estimate → split (`A-01a`, `A-01b`) and ship part one.
 4. Branch `agent/<id>-<slug>` (e.g. `agent/r-01-buffer-length`) unless your harness assigns one.
 5. Change + test (`plugins/playtape-core/tests/`, or `logic/tests/` for pure logic) → `agent-check.ps1` GREEN.
+   Run the Code Health gates (section "Code Health") before editing, after implementing, before each commit.
    UI change: `-TourOffscreen` by default and look at `scratch\ui-tour\*.png`; the full
    `-Tour -AllowWindows` only with the owner's permission.
 6. In the same PR update the docs (rules below): ROADMAP row, STATUS log entry, `MANUAL_TEST_CHECKLIST.md` row
@@ -60,7 +61,8 @@ Prefer code, features and performance work.
 8. Found an unrelated bug? New card in `BACKLOG.md` (next free ID in that area) and a row in ROADMAP "Plan".
    Don't fix it inside another task's PR.
 
-**PR:** title `fix(playtape): R-01 apply replay buffer length`. Body starts with the attribution lines your harness
+**PR:** include the Code Health result (scores before → after, or **NOT RUN**).
+Title `fix(playtape): R-01 apply replay buffer length`. Body starts with the attribution lines your harness
 requires, then: task ID + card link; what changed; **Compiled: yes/no**; tests added/changed; **manual test steps
 for the owner** (from `MANUAL_TEST_CHECKLIST.md`); risks. Every `gh` command needs `--repo 9Erza/PlayTape`
 (the checkout also has an upstream remote); assign `9Erza`.
@@ -81,6 +83,37 @@ blockers and questions. Never claim a game/FPS/hardware test you did not run —
   ❓ waits for decision.
 - `ARCHITECTURE.md` is the code map: add a row when you add a directory or a major service.
 - Milestone-size work may get its own report `docs/playtape/<NAME>.md`; link it from STATUS.
+
+## Code Health (CodeScene CodeHealth MCP) — mandatory
+
+Adapted from the official CodeHealth MCP agent guidance (`docs/AGENTS-full.md` in
+`codescene-oss/codehealth-mcp`). It adds to the rules in this file and replaces none of them.
+
+- **Code Health is authoritative** for maintainability; don't guess, call the CodeHealth MCP tool.
+- **Target 10.0** for new and heavily reworked PlayTape code. 9+ is not "good enough", but never
+  trade correctness, tests or a small diff for a score.
+- **Scope is PlayTape-authored code** (table "Where PlayTape code lives"). **Never refactor upstream OBS
+  code to improve a score.** In upstream files with PlayTape hooks, judge only PlayTape's own lines.
+
+Required gates for every change to code (C, C++, Python, PowerShell, …):
+
+1. **Before modifying** a source file: `code_health_review` (or `code_health_score`) on it; note the score
+   and the findings.
+2. **After implementing:** `code_health_review` / `code_health_score` again on every changed or new file and
+   compare with step 1.
+3. **Before every commit** (docs-only commits included): `pre_commit_code_health_safeguard`.
+4. **Before opening a PR:** `analyze_change_set` against `main`.
+
+A regression in PlayTape code is not done: review it and refactor in small steps until health is restored.
+If a finding cannot or should not be fixed (upstream file, a fix riskier than the smell), say why in the PR;
+don't self-merge a real regression without the owner's explicit acceptance.
+
+- Prioritising work: `list_technical_debt_hotspots_for_project`, `list_technical_debt_goals_for_project`
+  (they need a CodeScene project that really is PlayTape), otherwise rank files with `code_health_score`.
+- Why it matters: `explain_code_health`, `explain_code_health_productivity`.
+- CodeScene settings and sign-in are shared by every project on this PC: **don't call** `set_config`,
+  `login`, `logout` or `switch_account` unless the owner asks.
+- No MCP in your environment (e.g. a cloud agent): write **Code Health: NOT RUN** in the PR.
 
 ## Where PlayTape code lives
 
