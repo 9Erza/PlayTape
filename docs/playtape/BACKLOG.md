@@ -1438,6 +1438,13 @@ Kolejność: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”. Przegląd zrz
   osobna podpowiedź „Dostępny AMD AMF H.264 — użyj” (zmiana tylko po kliknięciu, AGENTS: nie nadpisywać ustawień).
 - **Akceptacja:** [x] obie strony pokazują ten sam enkoder; [x] test na etykiecie; [x] zrzut ustawień (2026-12-11).
 
+### UX-29 · Ucięte przyciski na stronie głównej (bufor działa, 1280×720)
+`P1` · `S` · zależności: — · tylko Windows
+- „Zapisz klip teraz (F8)”, „Zatrzymaj bufor powtórek” i „Studio” w jednym rzędzie nie mieściły się w karcie
+  (`1280x720_02_games-buffering.png`). Wydzielone z UI-05; reszta UI-05 bez zmian.
+- Rozwiązanie: „Studio” w osobnym rzędzie. Szerokość minimalna okna (960×540) nie jest objęta zrzutami touru.
+- **Akceptacja:** [x] pełne napisy na zrzucie 1280×720; [x] test układu rzędów (2026-12-11).
+
 ### UI-03a · Tokeny projektu i zapadka na style inline
 `P0` · `M` · zależności: UI-02 · tylko Windows
 - Tokeny z M4F jako klasy w `theme/playtape.qss` (np. `[class~="ptTextMuted"]`, `ptCaption`, `ptCard`, `ptChip`, `ptPrimary`)

@@ -284,12 +284,17 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	m_empty_studio_btn = new QPushButton(tr_text("PlayTape.Nav.Studio", "Studio"), m_game_empty_card);
 	m_empty_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
 	m_empty_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_empty_studio_btn->setObjectName("PlayTapeDashboardStudio");
 	connect(m_empty_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
-	empty_btn_row->addWidget(m_empty_studio_btn);
 	empty_btn_row->addStretch(1);
 
 	empty_layout->addSpacing(8);
 	empty_layout->addLayout(empty_btn_row);
+	// UX-29: Studio has its own row; three buttons do not fit the card at 1280x720.
+	auto *empty_studio_row = new QHBoxLayout();
+	empty_studio_row->addWidget(m_empty_studio_btn);
+	empty_studio_row->addStretch(1);
+	empty_layout->addLayout(empty_studio_row);
 
 	// D-01a: "is this a game?" for an unknown app in the foreground.
 	m_candidate_row = new QFrame(m_game_empty_card);
