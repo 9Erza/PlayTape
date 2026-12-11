@@ -20,6 +20,20 @@
 
 namespace playtape::tests {
 
+// QA-05: neither is a sibling folder that only shares the prefix of a game folder.
+static void check_lookalikes_are_not_matched(GameCatalog &built_in)
+{
+	// Excluded executables never match.
+	GameIdentity excluded;
+	PT_CHECK(!built_in.match_game(L"C:\\Windows\\explorer.exe", "explorer.exe", "Explorer", excluded));
+
+	GameCatalog catalog;
+	catalog.add_manual_game("Hollow Knight", L"C:/Games/Hollow Knight");
+	GameIdentity identity;
+	PT_CHECK(catalog.match_game(L"C:\\Games\\Hollow Knight\\bin\\hk.exe", "hk.exe", "", identity));
+	PT_CHECK(!catalog.match_game(L"C:\\Games\\Hollow Knight Tools\\editor.exe", "editor.exe", "", identity));
+}
+
 void run_game_discovery_tests()
 {
 	std::cout << "\n--- Running Game Discovery Tests ---" << std::endl;
@@ -197,9 +211,7 @@ void run_game_discovery_tests()
 		PT_CHECK(matched_manual.source == GameSource::ManualCustom);
 		PT_CHECK(matched_manual.game_name == "Hollow Knight");
 
-		// Excluded executable should never match even if passed to match_game
-		GameIdentity matched_excluded;
-		PT_CHECK(!catalog.match_game(L"C:\\Windows\\explorer.exe", "explorer.exe", "Explorer", matched_excluded));
+		check_lookalikes_are_not_matched(catalog);
 
 		std::cout << "[PASS] Catalog game matching & manual registration" << std::endl;
 	}
