@@ -21,6 +21,7 @@
 #include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/recording_math.hpp"
+#include "playtape/logic/resolution_choice.hpp"
 #include "playtape/logic/replay_status.hpp"
 #include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/share_export.hpp"
@@ -142,7 +143,30 @@ static void test_recording_math()
 	PT_CHECK(resolutions.front().first == 2560 && resolutions.front().second == 1440);
 	PT_CHECK(is_ultrawide(3440, 1440));
 	PT_CHECK(!is_ultrawide(1920, 1080));
+
 	std::cout << "[PASS] logic: recording math" << std::endl;
+}
+
+static void test_resolution_choice()
+{
+	// QA-09b: resolution labels and which entry survives a display change.
+	PT_CHECK(resolution_tag(2560, 1440, 2560, 1440) == ResolutionTag::Native);
+	PT_CHECK(resolution_tag(1920, 1080, 2560, 1440) == ResolutionTag::FullHd);
+	PT_CHECK(resolution_tag(1280, 720, 2560, 1440) == ResolutionTag::Hd720);
+	PT_CHECK(resolution_tag(2560, 1440, 3840, 2160) == ResolutionTag::Qhd);
+	PT_CHECK(resolution_tag(3840, 2160, 3840, 2160) == ResolutionTag::Native);
+	PT_CHECK(resolution_tag(3840, 2160, 5120, 2880) == ResolutionTag::Uhd);
+	PT_CHECK(resolution_tag(1600, 900, 2560, 1440) == ResolutionTag::None);
+	PT_CHECK(resolution_tag(1920, 1080, 1920, 1080) == ResolutionTag::Native); // native wins over the tier
+	const std::vector<std::pair<uint32_t, uint32_t>> offered = {{2560, 1440}, {1920, 1080}, {1280, 720}};
+	PT_CHECK(resolution_index_to_keep(offered, {1920, 1080}, {2560, 1440}) == 1);
+	PT_CHECK(resolution_index_to_keep(offered, {2560, 1440}, {2560, 1440}) == 0); // previous = native: stay native
+	PT_CHECK(resolution_index_to_keep(offered, {1024, 768}, {2560, 1440}) == 0);   // no longer offered
+	PT_CHECK(resolution_index_to_keep(offered, {0, 0}, {2560, 1440}) == 0);        // nothing selected before
+	PT_CHECK(resolution_index_to_keep({}, {1920, 1080}, {2560, 1440}) == 0);
+	PT_CHECK(!has_odd_dimension(1920, 1080));
+	PT_CHECK(has_odd_dimension(1921, 1080) && has_odd_dimension(1920, 1079));
+	std::cout << "[PASS] logic: resolution choice (QA-09b)" << std::endl;
 }
 
 static void test_aspect_fit()
@@ -812,6 +836,7 @@ int main()
 	test_version_compare();
 	test_window_string();
 	test_recording_math();
+	test_resolution_choice();
 	test_aspect_fit();
 	test_game_identity_and_session();
 	test_highlight_rules();

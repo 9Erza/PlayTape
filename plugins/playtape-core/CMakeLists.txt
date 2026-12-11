@@ -166,10 +166,14 @@ target_sources(
     frontend/views/settings/hotkeys_page.cpp
     frontend/views/settings/smart_clips_page.hpp
     frontend/views/settings/smart_clips_page.cpp
+    frontend/views/settings/recording_draft.hpp
+    frontend/views/settings/recording_combo_util.hpp
     frontend/views/settings/recording_page.hpp
     frontend/views/settings/recording_page.cpp
     frontend/views/settings/recording_page_build.cpp
     frontend/views/settings/recording_page_folder.cpp
+    frontend/views/settings/recording_page_load.cpp
+    frontend/views/settings/recording_page_apply.cpp
     frontend/views/clips_view.hpp
     frontend/views/clips_view.cpp
     frontend/views/recent_clip_card.hpp

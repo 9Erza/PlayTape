@@ -50,8 +50,8 @@ void PlayTapeWorkspace::run_first_run_wizard()
 		if (m_recording_page && !c.video_codec.isEmpty()) {
 			const auto display = core::RecordingProfileService::get_primary_display();
 			const auto out = logic::preset_output(c.quality, display.width, display.height);
-			if (!m_recording_page->apply_quick_preset(static_cast<int>(out.width), static_cast<int>(out.height),
-							       out.fps, c.buffer_seconds, c.video_codec)) {
+			if (!m_recording_page->apply_quick_preset({static_cast<int>(out.width), static_cast<int>(out.height),
+							       out.fps, c.buffer_seconds, c.video_codec})) {
 				QMessageBox::warning(this, tr_text("PlayTape.Wizard.QualityTitle", "Jakość nagrań"),
 					tr_text("PlayTape.Wizard.RecordingError", "Nie udało się zastosować ustawień nagrywania. "
 						"Sprawdź ustawienia lub zatrzymaj działające nagrywanie i bufor."));
