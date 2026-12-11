@@ -208,6 +208,19 @@ private:
 	void update_hotkey_labels();
 	void run_first_run_wizard(); // UX-02
 
+	// workspace_views.cpp: the four main views
+	void connect_studio_profile_signals();
+	void connect_studio_source_signals();
+	void connect_studio_scene_signals();
+	void setup_recording_page(QWidget *parent);
+	void setup_audio_page(QWidget *parent);
+	void setup_hotkeys_page(QWidget *parent);
+	void setup_application_page(QWidget *parent);
+	void setup_diagnostics_page(QWidget *parent);
+	void setup_smart_clips_page(QWidget *parent);
+	void on_smart_clips_status_changed(const QString &status, bool enabled);
+	void show_banner(const QString &text);
+
 	// workspace_chrome.cpp: shell construction
 	void setup_notification_banner(QVBoxLayout *main_layout);
 	void setup_crash_banner(QVBoxLayout *main_layout);
