@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-12a.** [PR #197](https://github.com/9Erza/PlayTape/pull/197): `clip_editor_widget.cpp` (CodeScene 5,28 → 10,0) rozbity na budowanie UI i eksport; skróty klawiszowe do `logic/editor_keys` z testami (Linux CI). Testy `test-playtape-core` 0 failures, zrzut Edytor bez zmian poza czasem klipu. **NOT TESTED:** skróty i eksport na żywo.
+
 **2026-12-11 · QA-11a.** [PR #196](https://github.com/9Erza/PlayTape/pull/196): `clip_library_widget.cpp` (CodeScene 5,19 → 10,0) rozbity na budowanie UI, siatkę, zaznaczenie/akcje zbiorcze i helpery dema; bez zmiany zachowania. Wycieczka offscreen: zrzuty Klipy identyczne poza czasami klipów. **NOT TESTED:** duża biblioteka na żywo.
 
 **2026-12-11 · QA-10a.** [PR #195](https://github.com/9Erza/PlayTape/pull/195): `native_video_player.cpp` (CodeScene 4,06 → 9,68) rozbity na `_open.cpp` (otwieranie pliku/dekodera/audio) i `_pipeline.cpp` (wątek dekodujący, seek, kolejki); bez zmiany zachowania. Nowy test na klipie generowanym w teście; `--video-player-only` 0 failures. **NOT TESTED:** realne audio, dekodowanie D3D11, długie klipy.
