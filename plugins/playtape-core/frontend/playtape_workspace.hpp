@@ -204,6 +204,16 @@ private:
 	void update_hotkey_labels();
 	void run_first_run_wizard(); // UX-02
 
+	// workspace_mode.cpp: PlayTape workspace <-> classic OBS window
+	static void enter_playtape_mode();
+	static void leave_playtape_mode();
+	static void set_classic_chrome_visible(bool visible);
+	void adopt_canvas_editor();
+	void release_canvas_editor();
+	QMainWindow *ensure_host_window();
+	void show_host_window();
+	void detach_from_window_frame();
+
 	// workspace_startup.cpp: pieces of initialize()
 	static void connect_screen_signals(QMainWindow *mainWindow);
 	static void connect_shell_signals(QMainWindow *mainWindow, const QStringList &args);

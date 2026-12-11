@@ -9,15 +9,20 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
 | QA-08a | [#184](https://github.com/9Erza/PlayTape/pull/184) | `playtape_workspace.cpp`, nowy `workspace_startup.cpp` | 2,15 → 2,68 (`initialize`: cc 97 → 13, 320 → 75 linii); nowy plik 8,75 | `initialize` rozbite na `connect_*_signals`, `schedule_*` i tablicę flag automatyzacji | `agent-check -TourOffscreen` GREEN, kompilacja z `PLAYTAPE_DEV_TOOLS`, `safeguard` passed |
+| QA-08b | PR-QA08B | `playtape_workspace.cpp`, nowy `workspace_mode.cpp` | 2,68 → (patrz niżej); nowy plik 9,38 | `set_playtape_mode` (cc 43, 132 linie) → `enter/leave_playtape_mode` + 6 krótkich metod (kanwa OBS, okno hosta, pasek/menu/dock) | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | UI-03a | [#183](https://github.com/9Erza/PlayTape/pull/183) | `audio_mixer_card.cpp`, `theme/playtape.qss`, `pt_style.hpp`, `scripts/check-ui-styles.py` | 7,81 → 7,92 | 43 style inline → klasy QSS, `set_pt_class`, zapadka stylów w `agent-check` | `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic |
 
 ## Do zrobienia (kolejność)
 
-1. QA-08b `playtape_workspace.cpp`: `set_playtape_mode` (cc 43), `update_capture_status_ui`, `setup_*`; potem `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06), biblioteka, edytor.
+1. QA-08c `playtape_workspace.cpp`: `update_capture_status_ui`, `setup_*`; potem `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06), biblioteka, edytor.
 2. `clip_index_manager.cpp` (4,44).
 3. QA-07 `capture_state_manager.cpp` (4,59), `replay_controller.cpp` (4,94): najpierw testy decyzji w `logic/`.
 4. `audio_manager.cpp`, `game_profile_manager.cpp`, `update_manager.cpp`, `recording_profile.cpp`.
 5. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
+
+## Uwaga: CI w GitHub
+
+Jedyny workflow (`playtape-logic.yml`) ma filtr `paths` (`logic/**`, locale, `check-locale.py`). PR, który nie dotyka tych ścieżek (np. #183, #184, #185), nie uruchamia żadnej kontroli: to zamierzone (AGENTS.md reguła 10, build Windows tylko lokalnie). Bramką jest `agent-check.ps1` GREEN; brak kontroli GitHub nie jest traktowany jako zaliczenie.
 
 ## Następny krok
 

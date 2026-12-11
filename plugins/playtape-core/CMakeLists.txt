@@ -189,6 +189,7 @@ target_sources(
     frontend/workspace_hotkeys.cpp
     frontend/workspace_first_run.cpp
     frontend/workspace_startup.cpp
+    frontend/workspace_mode.cpp
     frontend/workspace_power_save.cpp
     frontend/minimize_power_save.hpp
     frontend/minimize_power_save.cpp
