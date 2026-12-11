@@ -6,6 +6,7 @@
 #include "config.hpp"
 #include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/ffprobe_output.hpp"
+#include "playtape/logic/grid_layout.hpp"
 
 #include <obs-module.h>
 #include <util/platform.h>
@@ -44,6 +45,57 @@ std::string to_lower_str(std::string s)
 {
 	std::transform(s.begin(), s.end(), s.begin(), ::tolower);
 	return s;
+}
+
+bool matches_source(const ClipMetadata &clip, ClipSourceFilter filter)
+{
+	switch (filter) {
+	case ClipSourceFilter::ManualOnly:
+		return !clip.is_smart_clip;
+	case ClipSourceFilter::SmartOnly:
+		return clip.is_smart_clip;
+	default:
+		return true;
+	}
+}
+
+// game: lower case; empty or "all" means every game.
+bool matches_game(const ClipMetadata &clip, const std::string &game)
+{
+	if (game == ClipIndexManager::kOtherGamesFilter) return clip.game_name.empty();
+	if (game.empty() || game == "all" || game == "wszystkie gry") return true;
+	return to_lower_str(clip.game_name) == game;
+}
+
+// query: lower case; searched in the title (or file name), the file name and the game.
+bool matches_query(const ClipMetadata &clip, const std::string &query)
+{
+	if (query.empty()) return true;
+	const std::string &title = clip.display_title.empty() ? clip.file_name : clip.display_title;
+	for (const std::string *field : {&title, &clip.file_name, &clip.game_name}) {
+		if (to_lower_str(*field).find(query) != std::string::npos) return true;
+	}
+	return false;
+}
+
+// Calendar days, the same grouping as the library headers ("Today", "Yesterday", ...).
+bool matches_date(const ClipMetadata &clip, ClipDateFilter filter, const QDate &today)
+{
+	if (filter == ClipDateFilter::All || clip.created_at <= 0) return true;
+	const QDate day = QDateTime::fromSecsSinceEpoch(clip.created_at).date();
+	const auto group = logic::date_group_for_days_ago(day.daysTo(today));
+	switch (filter) {
+	case ClipDateFilter::Today:
+		return group == logic::DateGroup::Today;
+	case ClipDateFilter::Yesterday:
+		return group == logic::DateGroup::Yesterday;
+	case ClipDateFilter::Last7Days:
+		return group <= logic::DateGroup::LastWeek;
+	case ClipDateFilter::Last30Days:
+		return group <= logic::DateGroup::LastMonth;
+	default:
+		return true;
+	}
 }
 
 } // namespace
@@ -147,65 +199,16 @@ std::vector<ClipMetadata> ClipIndexManager::get_filtered_clips(const ClipFilterO
 	std::lock_guard<std::mutex> lock(mutex_);
 	std::vector<ClipMetadata> result;
 
-	int64_t now_sec = std::chrono::duration_cast<std::chrono::seconds>(
-		std::chrono::system_clock::now().time_since_epoch()).count();
-
-	std::string query_lower = to_lower_str(options.search_query);
-	std::string game_lower = to_lower_str(options.game_filter.empty() ? options.game_name : options.game_filter);
+	const QDate today = QDate::currentDate();
+	const std::string query = to_lower_str(options.search_query);
+	const std::string game = to_lower_str(options.game_filter.empty() ? options.game_name : options.game_filter);
 
 	for (const auto &[id, clip] : clips_by_id_) {
-		if (clip.is_missing) continue;
-		// Favorites filter
-		if (options.favorites_only && !clip.is_favorite) {
-			continue;
+		const bool visible = !clip.is_missing && (!options.favorites_only || clip.is_favorite);
+		if (visible && matches_source(clip, options.source_filter) && matches_game(clip, game) &&
+		    matches_query(clip, query) && matches_date(clip, options.date_filter, today)) {
+			result.push_back(clip);
 		}
-
-		// Source filter (M4-B)
-		if (options.source_filter == ClipSourceFilter::ManualOnly && clip.is_smart_clip) {
-			continue;
-		}
-		if (options.source_filter == ClipSourceFilter::SmartOnly && !clip.is_smart_clip) {
-			continue;
-		}
-
-		// Game filter
-		if (game_lower == kOtherGamesFilter) {
-			if (!clip.game_name.empty()) {
-				continue;
-			}
-		} else if (!game_lower.empty() && game_lower != "all" && game_lower != "wszystkie gry") {
-			if (to_lower_str(clip.game_name) != game_lower) {
-				continue;
-			}
-		}
-
-		// Search query filter
-		if (!query_lower.empty()) {
-			std::string t_low = to_lower_str(clip.display_title.empty() ? clip.file_name : clip.display_title);
-			std::string f_low = to_lower_str(clip.file_name);
-			std::string g_low = to_lower_str(clip.game_name);
-			if (t_low.find(query_lower) == std::string::npos &&
-			    f_low.find(query_lower) == std::string::npos &&
-			    g_low.find(query_lower) == std::string::npos) {
-				continue;
-			}
-		}
-
-		// Date filter
-		if (options.date_filter != ClipDateFilter::All && clip.created_at > 0) {
-			int64_t age_sec = now_sec - clip.created_at;
-			if (options.date_filter == ClipDateFilter::Today) {
-				if (age_sec > 86400 || age_sec < 0) continue;
-			} else if (options.date_filter == ClipDateFilter::Yesterday) {
-				if (age_sec <= 86400 || age_sec > 172800) continue;
-			} else if (options.date_filter == ClipDateFilter::Last7Days) {
-				if (age_sec > 7 * 86400 || age_sec < 0) continue;
-			} else if (options.date_filter == ClipDateFilter::Last30Days) {
-				if (age_sec > 30 * 86400 || age_sec < 0) continue;
-			}
-		}
-
-		result.push_back(clip);
 	}
 
 	sort_clips(result, options.sort_mode);
