@@ -4,6 +4,10 @@
 na bieżące konto, skrót w menu Start, nagrania i klipy lokalnie. Premierę
 planujemy jako prerelease po odbiorze.
 
+**Stan 2026-12-11** Aktualne: [odbiór w 15 minut](release/ALPHA_ACCEPTANCE_CHECKLIST.md) (zastępuje scenariusz
+niżej), [brakujące źródła](release/DEPENDENCY_SOURCES.md), notatki w `release/`. Nowy instalator nie jest jeszcze
+zbudowany.
+
 **Stan 2026-11-29** Poprawiona alfa jest zainstalowana na komputerze właściciela.
 Pakiet zawiera próbniki AMD AMF, NVIDIA NVENC i Intel Quick Sync. Na RX 9070 XT
 potwierdzono rekomendację AV1 w kreatorze, nagranie i 16-sekundową powtórkę

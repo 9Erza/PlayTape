@@ -14,5 +14,8 @@ in the `licenses/` directory of this package. This file is a summary, not a repl
 | zlib, Lua, libdatachannel, librist, SRT, mbedTLS and other bundled dependencies | permissive/GPL-compatible licenses | See the matching directories under `licenses/obs-deps/`. |
 | OBS win-capture hooks | GPL-2.0-or-later | Official OBS 33.0.1 binaries; signatures preserved. |
 
+Source code of the prebuilt dependencies is not part of the PlayTape source archive; versions and upstream
+locations are listed in `docs/playtape/release/DEPENDENCY_SOURCES.md` inside that archive.
+
 If a component is missing from this summary, the license text in `licenses/` takes precedence.
 Report a packaging/licensing problem at https://github.com/9Erza/PlayTape/issues.

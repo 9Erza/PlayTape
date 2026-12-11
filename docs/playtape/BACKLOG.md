@@ -685,6 +685,8 @@ Złożyć instalator, archiwum źródeł i sumy z jednego przebiegu. Skrypt wyda
 ma weryfikować staging z bieżącą instalacją i odrzucać próbę publikacji bez
 pasującego archiwum i manifestu. README i notatki muszą odzwierciedlać faktyczny
 stan pobrania. Odbiór w grze, podpis i publiczny dostęp do źródeł są osobnymi bramkami.
+- 2026-12-11: notatki, odbiór 15 min i lista brakujących źródeł odświeżone. Paczek jeszcze nie zbudowano: brak
+  Inno Setup 6 i archiwum OBS 33.0.1 w `.deps` (instalacja i pobranie wymagają zgody właściciela).
 
 ### REL-13 · Kanał alpha i materiały wydania
 

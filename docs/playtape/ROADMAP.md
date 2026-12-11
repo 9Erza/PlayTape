@@ -54,6 +54,7 @@ Otwarte zostały tylko te pozycje:
 | ⬜ | WIN-02 | Odbiór startu okna, zasobnika i przejścia do Classic (kod jest; zostaje test) | P1 | S | — |
 | ⬜ ❓ | B-01 | Wariant „slim” ([inwentaryzacja](B01_SLIM_INVENTORY.md)); CEF zostaje | P2 | M | DEC-3 |
 | ⬜ | REL-01 | Źródła GPL: repo publiczne ✅ (2026-12-11); otwarte źródła gotowych zależności i link obok instalatora | P1 | — | — |
+| ⬜ | REL-17 | Kandydat 0.20.0-alpha.1: instalator, portable, źródła i SHA-256 z jednego commita (dokumenty gotowe; czeka na Inno Setup 6) | P1 | zgoda właściciela | Windows |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
 | ⬜ ❓ | M11 | Premium jako usługi (tylko po M10), karty w `BACKLOG.md` | P3 | — | DEC-7 |
 
