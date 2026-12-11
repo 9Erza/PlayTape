@@ -168,6 +168,8 @@ target_sources(
     frontend/views/settings/smart_clips_page.cpp
     frontend/views/settings/recording_page.hpp
     frontend/views/settings/recording_page.cpp
+    frontend/views/settings/recording_page_build.cpp
+    frontend/views/settings/recording_page_folder.cpp
     frontend/views/clips_view.hpp
     frontend/views/clips_view.cpp
     frontend/views/recent_clip_card.hpp

@@ -62,6 +62,8 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-09a.** `recording_page.cpp` podzielony na `_build` i `_folder`, konstruktor 358 linii → małe funkcje, limit inline-stylów 184 → 171. Zrzuty strony Nagrywanie identyczne. **NOT TESTED**: wybór folderu i zapis z oknem.
+
 **2026-12-11 · QA-08i.** `playtape_workspace.cpp` 10,0 (start: 2,15): `initialize`/`teardown` rozbite, `should_start_hidden` przyjmuje `StartVisibility`. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: faktyczny start do tray i zamknięcie aplikacji.
 
 **2026-12-11 · QA-08h.** Powiadomienia/banery w `workspace_notifications.cpp`; `eventFilter`, `show_output_error`, `on_toggle_replay_clicked`, `on_notification_clicked` poniżej progu cc; `UiStateSnapshot` zamiast 9 argumentów; usunięte 4 martwe klucze lokalizacji. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: przeciąganie okna za nagłówek, start repleya z oknem.

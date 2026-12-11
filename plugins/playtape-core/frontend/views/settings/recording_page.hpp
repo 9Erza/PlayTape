@@ -9,6 +9,10 @@
 struct config_data;
 
 class QCheckBox;
+class QFrame;
+class QGridLayout;
+class QHBoxLayout;
+class QVBoxLayout;
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -78,6 +82,21 @@ private:
 		unsigned output_fps() const { return custom_video ? static_cast<unsigned>(custom_fps) : fps; }
 		bool operator==(const Draft &other) const;
 	};
+
+	// recording_page_build.cpp: widgets and layout
+	QVBoxLayout *build_scaffold(QVBoxLayout *outer);
+	QFrame *build_recording_card();
+	void build_hardware_badges(QVBoxLayout *layout, QWidget *card);
+	void build_buffer_row(QGridLayout *grid, QWidget *card);
+	void build_video_rows(QGridLayout *grid, QWidget *card);
+	void build_encoder_rows(QGridLayout *grid, QWidget *card);
+	void build_automation_checks(QVBoxLayout *layout, QWidget *card);
+	void build_advanced_section(QVBoxLayout *layout, QWidget *card);
+	void build_action_bar(QVBoxLayout *outer);
+	// recording_page_folder.cpp: output folder and library limit
+	QFrame *build_folder_card();
+	QHBoxLayout *build_folder_row(QWidget *card, const QString &current_path);
+	void build_library_limit_row(QVBoxLayout *layout, QWidget *card);
 
 	Draft read_draft() const;
 	bool has_draft() const;
