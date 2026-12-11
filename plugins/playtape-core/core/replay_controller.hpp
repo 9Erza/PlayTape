@@ -115,6 +115,55 @@ private:
 	void set_state(ReplayState new_state);
 	void notify_listeners();
 
+	// --- start / stop / save (replay_controller.cpp) ---
+	enum class StartAttempt { AlreadyActive, Rejected, Proceed };
+	enum class StopAttempt { Deferred, NothingToStop, Refused, Proceed };
+	enum class SaveAdmission { Accepted, Debounced, Rejected };
+	struct ObsCallResult {
+		bool ok = true;
+		bool unknown = false; // a non-std exception: no message available
+		std::string error;
+	};
+	StartAttempt begin_start(ReplayOwnership initiator);
+	bool start_blocked_by_obs_locked();
+	StopAttempt begin_stop(bool user_forced);
+	ObsCallResult call_obs_guarded(void (*call)(), const char *name);
+	void enter_error_state();
+	SaveAdmission admit_save_request(const std::string &trigger, const std::string &op_id);
+	bool invoke_obs_save();
+	void schedule_save_watchdog();
+
+	// --- OBS frontend and game session events (replay_controller_events.cpp) ---
+	struct FrontendEffects {
+		bool notify = false;
+		bool perform_stop = false;
+		bool stop_forced = false;
+		bool check_game_session = false;
+		bool perform_restart = false;
+		bool restart_start_after = false;
+		ReplayOwnership restart_owner = ReplayOwnership::None;
+		std::function<void()> restart_apply;
+	};
+	void prepare_frontend_event(enum obs_frontend_event event);
+	void apply_frontend_event_locked(enum obs_frontend_event event, FrontendEffects &fx);
+	void run_frontend_effects(const FrontendEffects &fx);
+	void run_settings_restart(const FrontendEffects &fx);
+	void start_for_game_in_front();
+	void on_buffer_starting_locked(FrontendEffects &fx);
+	void on_buffer_started_locked(FrontendEffects &fx);
+	void on_buffer_saving_locked(FrontendEffects &fx);
+	void on_buffer_saved_locked(FrontendEffects &fx);
+	void on_buffer_stopping_locked(FrontendEffects &fx);
+	void on_buffer_stopped_locked(FrontendEffects &fx);
+	void on_loading_finished_locked(FrontendEffects &fx);
+	void on_frontend_refreshed_locked(FrontendEffects &fx);
+	void on_frontend_exit_locked(FrontendEffects &fx);
+	void record_saved_clip_locked();
+	void release_deferred_stop_locked(FrontendEffects &fx);
+	void take_pending_restart_locked(FrontendEffects &fx);
+	void on_game_foreground(const GameSessionInfo &session);
+	void on_game_exited();
+
 	// Grace period timer proc
 	void schedule_stop_grace_period(uint32_t seconds);
 	void cancel_scheduled_stop();
@@ -145,6 +194,7 @@ private:
 	uint64_t save_generation_ = 0;
 
 	void write_buffer_length_to_obs(uint32_t seconds);
+	static void reset_video_and_outputs();
 
 	// R-06: restart flow state (guarded by mutex_).
 	std::function<void()> restart_apply_;

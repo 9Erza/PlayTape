@@ -320,3 +320,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Smart Clips: zaznaczenie zgody pokazuje okno z ostrzeżeniem, domyślny przycisk „Anuluj”; po „Tak” odblokowuje się główny przełącznik.
 - [ ] Konfiguracja ze starszej wersji z włączonymi Smart Clips: po starcie funkcja wyłączona, komunikat pojawia się raz.
 - [ ] Testy SC-08 i inne testy Smart Clips wymagają teraz najpierw tej zgody.
+
+## QA-07b - kontroler Replay Buffer (2026-12-11)
+
+- [ ] Gra w tle → automatyczny start bufora; zapis klipu (F8) działa, w trakcie zapisu drugi skrót jest ignorowany (debounce).
+- [ ] Zamknięcie gry: po okresie karencji bufor się zatrzymuje; z włączonym „zapisz po zakończeniu gry” powstaje klip i dopiero potem stop.
+- [ ] Bufor uruchomiony ręcznie w OBS (poza PlayTape) nie jest zatrzymywany po zamknięciu gry.
+- [ ] Zmiana ustawień nagrywania przy działającym buforze: bufor restartuje się z nowymi ustawieniami; zmiana długości bufora czeka do jego zatrzymania.
+- [ ] Mało miejsca na dysku (< 250 MB) lub nieaktywny bufor: zapis jest odrzucony z komunikatem.
