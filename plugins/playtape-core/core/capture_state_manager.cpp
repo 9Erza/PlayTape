@@ -1,4 +1,5 @@
 #include "capture_state_manager.hpp"
+#include "capture_scene_utils.hpp"
 #include "core_text.hpp"
 #include "game_profile_manager.hpp"
 #include "game_discovery_service.hpp"
@@ -6,23 +7,19 @@
 #include "config.hpp"
 #include "logger.hpp"
 #include "notification_manager.hpp"
-#include "window_string.hpp"
 #include "main_thread.hpp"
 
-#include "playtape/logic/capture_source_plan.hpp"
+#include "playtape/logic/capture_tick.hpp"
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
 #include <obs.h>
 #include <util/platform.h>
-#include <util/dstr.h>
 
 #include <QCoreApplication>
 #include <QTimer>
 
-#include <algorithm>
 #include <chrono>
-#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -43,66 +40,64 @@ int64_t steady_now_ms()
 		.count();
 }
 
-std::string format_window_string(const GameIdentity &identity)
+bool is_counter_strike(const GameIdentity &identity)
 {
-	// OBS window string "title:class:exe" with OBS field encoding (C-02). With an empty
-	// title/class OBS matches on the exe (priority = WINDOW_PRIORITY_EXE).
-	return format_obs_window_string(identity.window_title, identity.window_class, identity.exe_name);
+	return identity.exe_name == "cs2.exe" || identity.extra_id == "730";
 }
 
-// C-03: PlayTape may only modify sources it created. The private settings flag covers
-// the current session; the name prefixes are the persisted marker (OBS does not save
-// private settings in the scene collection) and also adopt sources from older versions.
-constexpr const char *kManagedPrivateKey = "playtape_managed";
-
-bool is_playtape_managed_source(obs_source_t *source)
+std::string game_label(const GameIdentity &identity)
 {
-	if (!source) {
-		return false;
-	}
-
-	obs_data_t *priv = obs_source_get_private_settings(source);
-	if (priv) {
-		const bool managed = obs_data_get_bool(priv, kManagedPrivateKey);
-		obs_data_release(priv);
-		if (managed) {
-			return true;
-		}
-	}
-
-	const char *name = obs_source_get_name(source);
-	if (!name) {
-		return false;
-	}
-	return strncmp(name, "Gra: ", 5) == 0 || strncmp(name, "Okno: ", 6) == 0 || strncmp(name, "Ekran: ", 7) == 0;
+	return identity.game_name.empty() ? identity.exe_name : identity.game_name;
 }
 
-void mark_playtape_managed(obs_source_t *source)
+std::string frameless_message(logic::FramelessAction action)
 {
-	if (!source) {
-		return;
-	}
-	obs_data_t *priv = obs_source_get_private_settings(source);
-	if (priv) {
-		obs_data_set_bool(priv, kManagedPrivateKey, true);
-		obs_data_release(priv);
+	switch (action) {
+	case logic::FramelessAction::CounterStrikeHint:
+		return core_text("PlayTape.Capture.Cs2NoFrames", "Counter-Strike 2: jeśli Game Capture nie przesyła klatek (tryb zaufany VAC), przełącz na Window Capture (WGC).");
+	case logic::FramelessAction::AntiCheatHint:
+		return core_text("PlayTape.Capture.NoFramesAntiCheat", "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.");
+	default:
+		return core_text("PlayTape.Capture.NoFramesMinimized", "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.");
 	}
 }
 
-// Returns a new reference (release with obs_source_release). Prefers the profile scene;
-// the current scene is only a fallback for callers without a profile.
-obs_source_t *get_profile_scene_source(const std::string &scene_name)
+std::string connecting_message()
 {
-	if (!scene_name.empty()) {
-		obs_source_t *source = obs_get_source_by_name(scene_name.c_str());
-		if (source) {
-			return source;
-		}
+	return core_text("PlayTape.Capture.Connecting", "Nawiązywanie połączenia z grą...");
+}
+
+// Priority: game profile length > global setting. Deferred by the controller while the replay
+// buffer is active.
+void activate_game_profile(const GameProfile &profile)
+{
+	Logger::info("Auto-switching to game profile: '" + profile.profile_id + "' (" + profile.game_name + ")");
+	GameProfileManager::instance().apply_profile(profile.profile_id);
+	if (profile.replay_seconds > 0 && profile.replay_seconds != Config::instance().data().replay_buffer_seconds) {
+		ReplayController::instance().apply_buffer_length(profile.replay_seconds);
 	}
-	return obs_frontend_get_current_scene();
+}
+
+// The profile that should run for a detected game: a pinned profile wins over auto-switching.
+GameProfile resolve_session_profile(const GameIdentity &identity)
+{
+	auto &profiles = GameProfileManager::instance();
+	GameProfile profile = profiles.get_or_create_profile_for_game(identity);
+	const std::string active_id = profiles.active_profile_id();
+	if (active_id == profile.profile_id) {
+		return profile;
+	}
+	if (profiles.is_profile_pinned(active_id)) {
+		Logger::info("Active profile '" + active_id + "' is pinned. Retaining pinned profile instead of auto-switching to '" + profile.game_name + "'.");
+		const auto pinned = profiles.find_profile(active_id);
+		return pinned ? *pinned : profile;
+	}
+	activate_game_profile(profile);
+	return profile;
 }
 
 } // namespace
+
 
 CaptureStateManager &CaptureStateManager::instance()
 {
@@ -292,17 +287,9 @@ void CaptureStateManager::apply_automatic_fallback()
 	if (!profile_id.empty()) {
 		GameProfileManager::instance().update_active_capture_method(profile_id, CaptureMethod::WindowCapture);
 	}
-
-	if (!test_mode_ && obs_initialized() && current_session_state_ == GameSessionState::GameRunningForeground) {
-		obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
-		if (scene_source) {
-			if (obs_scene_t *scene = obs_scene_from_source(scene_source)) {
-				ensure_capture_source_in_scene(scene, current_profile_, current_identity_);
-			}
-			obs_source_release(scene_source);
-		}
+	if (!test_mode_ && current_session_state_ == GameSessionState::GameRunningForeground) {
+		sync_scene_source(true);
 	}
-
 	NotificationManager::instance().notify_capture_fallback(game_title);
 }
 
@@ -316,71 +303,13 @@ void CaptureStateManager::set_preferred_method(CaptureMethod method)
 		current_profile_.active_capture_method = method;
 		current_profile_.manual_override = true;
 	}
-
 	if (!current_profile_.profile_id.empty()) {
 		GameProfileManager::instance().update_capture_method(current_profile_.profile_id, method);
 	}
-
 	if (current_session_state_ == GameSessionState::GameRunningForeground) {
-		if (obs_initialized()) {
-			obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
-			if (scene_source) {
-				obs_scene_t *scene = obs_scene_from_source(scene_source);
-				if (scene) {
-					ensure_capture_source_in_scene(scene, current_profile_, current_identity_);
-				}
-				obs_source_release(scene_source);
-			}
-		}
+		sync_scene_source(true);
 	}
-
 	tick();
-}
-
-void CaptureStateManager::set_aspect_ratio_mode(AspectRatioMode mode)
-{
-	{
-		std::lock_guard<std::recursive_mutex> lock(mutex_);
-		status_.aspect_mode = mode;
-		current_profile_.aspect_ratio_mode = mode;
-		current_profile_.manual_override = true;
-	}
-
-	if (!current_profile_.profile_id.empty()) {
-		GameProfileManager::instance().update_aspect_ratio_mode(current_profile_.profile_id, mode);
-	}
-
-	if (obs_initialized()) {
-		obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
-		if (scene_source) {
-			obs_scene_t *scene = obs_scene_from_source(scene_source);
-			if (scene) {
-				obs_sceneitem_t *item = nullptr;
-				// Search our own capture source item (C-03: never touch user sources)
-				obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
-					obs_source_t *s = obs_sceneitem_get_source(i);
-					if (s) {
-						const char *id = obs_source_get_id(s);
-						if (id && logic::is_capture_source_id(id) && is_playtape_managed_source(s)) {
-							*reinterpret_cast<obs_sceneitem_t **>(param) = i;
-							return false;
-						}
-					}
-					return true;
-				}, &item);
-
-				if (item) {
-					obs_source_t *src = obs_sceneitem_get_source(item);
-					if (src) {
-						uint32_t w = obs_source_get_width(src);
-						uint32_t h = obs_source_get_height(src);
-						apply_aspect_ratio_transform(item, mode, w, h);
-					}
-				}
-			}
-			obs_source_release(scene_source);
-		}
-	}
 }
 
 void CaptureStateManager::handle_profile_changed(const GameProfile &profile)
@@ -392,303 +321,215 @@ void CaptureStateManager::handle_profile_changed(const GameProfile &profile)
 	status_.scene_name = profile.scene_name;
 }
 
+// Moves to `state` and tells the listeners (outside the lock).
+void CaptureStateManager::transition_to(CaptureState state, const std::string &diag)
+{
+	CaptureStatus notify_status;
+	bool should_notify = false;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		should_notify = update_state_internal(state, diag, notify_status);
+	}
+	if (should_notify) {
+		notify_listeners(notify_status);
+	}
+}
+
+void CaptureStateManager::on_game_foreground(const GameSessionInfo &session)
+{
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		current_identity_ = session.identity;
+	}
+	const GameProfile profile = resolve_session_profile(session.identity);
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		current_profile_ = profile;
+		status_.method = profile.capture_method;
+		status_.aspect_mode = profile.aspect_ratio_mode;
+		status_.scene_name = profile.scene_name;
+		status_.retry_count = 0;
+	}
+	transition_to(CaptureState::Preparing, connecting_message());
+
+	sync_scene_source(false);
+	// C-04: frame-size polling only while the game is in front.
+	if (!test_mode_) {
+		start_frame_timer();
+	}
+	tick();
+}
+
+void CaptureStateManager::on_game_background()
+{
+	stop_frame_timer();
+	transition_to(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"));
+}
+
+void CaptureStateManager::reset_capture_tracking_locked()
+{
+	status_.width = 0;
+	status_.height = 0;
+	status_.is_hooked = false;
+	status_.retry_count = 0;
+	last_was_hooked_ = false;
+	last_scaled_w_ = 0;
+	last_scaled_h_ = 0;
+}
+
+void CaptureStateManager::on_game_stopped()
+{
+	stop_frame_timer();
+	unwatch_capture_source();
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutex_);
+		reset_capture_tracking_locked();
+	}
+	transition_to(CaptureState::Stopped, core_text("PlayTape.Capture.GameClosed", "Gra została zamknięta"));
+}
+
 void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &session)
 {
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		current_session_state_ = session.state;
 	}
-
 	switch (session.state) {
-	case GameSessionState::GameRunningForeground: {
-		{
-			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			current_identity_ = session.identity;
-		}
-
-		// Resolve or create profile for detected game
-		GameProfile profile = GameProfileManager::instance().get_or_create_profile_for_game(session.identity);
-
-		// Check pin status of currently active profile
-		std::string active_id = GameProfileManager::instance().active_profile_id();
-		bool is_pinned = GameProfileManager::instance().is_profile_pinned(active_id);
-
-		if (is_pinned && active_id != profile.profile_id) {
-			Logger::info("Active profile '" + active_id + "' is pinned. Retaining pinned profile instead of auto-switching to '" + profile.game_name + "'.");
-			auto pinned_prof = GameProfileManager::instance().find_profile(active_id);
-			if (pinned_prof) {
-				profile = *pinned_prof;
-			}
-		} else {
-			// Switch profile if changed
-			if (active_id != profile.profile_id) {
-				Logger::info("Auto-switching to game profile: '" + profile.profile_id + "' (" + profile.game_name + ")");
-				GameProfileManager::instance().apply_profile(profile.profile_id);
-				// Priority: game profile length > global setting. Deferred by the
-				// controller while the replay buffer is active.
-				if (profile.replay_seconds > 0 &&
-				    profile.replay_seconds != Config::instance().data().replay_buffer_seconds) {
-					ReplayController::instance().apply_buffer_length(profile.replay_seconds);
-				}
-			}
-		}
-
-		CaptureStatus notify_status;
-		bool should_notify = false;
-		{
-			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			current_profile_ = profile;
-			status_.method = profile.capture_method;
-			status_.aspect_mode = profile.aspect_ratio_mode;
-			status_.scene_name = profile.scene_name;
-			status_.retry_count = 0;
-			should_notify = update_state_internal(CaptureState::Preparing, core_text("PlayTape.Capture.Connecting", "Nawiązywanie połączenia z grą..."), notify_status);
-		}
-		if (should_notify) {
-			notify_listeners(notify_status);
-		}
-
-		// Ensure native capture source in scene
-		if (obs_initialized()) {
-			obs_source_t *scene_source = obs_get_source_by_name(profile.scene_name.c_str());
-			if (scene_source) {
-				obs_scene_t *scene = obs_scene_from_source(scene_source);
-				if (scene) {
-					ensure_capture_source_in_scene(scene, profile, session.identity);
-				}
-				obs_source_release(scene_source);
-			}
-		}
-
-		// C-04: frame-size polling only while the game is in front.
-		if (!test_mode_) {
-			start_frame_timer();
-		}
-
-		tick();
+	case GameSessionState::GameRunningForeground:
+		on_game_foreground(session);
 		break;
-	}
-
-	case GameSessionState::GameRunningBackground: {
-		stop_frame_timer();
-		CaptureStatus notify_status;
-		bool should_notify = false;
-		{
-			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), notify_status);
-		}
-		if (should_notify) {
-			notify_listeners(notify_status);
-		}
+	case GameSessionState::GameRunningBackground:
+		on_game_background();
 		break;
-	}
-
 	case GameSessionState::GameExited:
-	case GameSessionState::NotRunning: {
-		stop_frame_timer();
-		unwatch_capture_source();
-		CaptureStatus notify_status;
-		bool should_notify = false;
-		{
-			std::lock_guard<std::recursive_mutex> lock(mutex_);
-			status_.width = 0;
-			status_.height = 0;
-			status_.is_hooked = false;
-			status_.retry_count = 0;
-			last_was_hooked_ = false;
-			last_scaled_w_ = 0;
-			last_scaled_h_ = 0;
-			should_notify = update_state_internal(CaptureState::Stopped, core_text("PlayTape.Capture.GameClosed", "Gra została zamknięta"), notify_status);
-		}
-		if (should_notify) {
-			notify_listeners(notify_status);
-		}
+	case GameSessionState::NotRunning:
+		on_game_stopped();
 		break;
-	}
+	default:
+		break; // Candidate / DetectionUnavailable: nothing to do for the capture
 	}
 }
 
-bool CaptureStateManager::ensure_capture_source_in_scene(obs_scene_t *scene,
-                                                        const GameProfile &profile,
-                                                        const GameIdentity &identity)
+// Frames arrive: record the size and keep the source fitted to the canvas.
+bool CaptureStateManager::record_frames_locked(const SourceFrame &frame, CaptureStatus &out_status)
 {
-	if (!scene || !obs_initialized()) {
-		return false;
-	}
+	no_frames_since_ms_ = 0;
+	status_.width = frame.width;
+	status_.height = frame.height;
+	status_.retry_count = 0;
+	status_.is_hooked = true;
+	status_.has_active_frames = true;
+	status_.last_frame_ts = static_cast<uint64_t>(current_epoch_seconds());
+	const char *source_name = obs_source_get_name(frame.source);
+	status_.source_name = source_name ? source_name : "";
+	auto_fit_locked(frame);
 
-	const char *target_id = nullptr;
-	std::string source_name_prefix;
-	switch (profile.capture_method) {
-	case CaptureMethod::GameCapture:
-		target_id = "game_capture";
-		source_name_prefix = "Gra: ";
-		break;
-	case CaptureMethod::WindowCapture:
-		target_id = "window_capture";
-		source_name_prefix = "Okno: ";
-		break;
-	case CaptureMethod::DisplayCapture:
-		target_id = "monitor_capture";
-		source_name_prefix = "Ekran: ";
-		break;
-	}
-
-	std::string window_str = format_window_string(identity);
-	std::string source_name = source_name_prefix + (profile.game_name.empty() ? identity.exe_name : profile.game_name);
-
-	// Find the capture item PlayTape may manage. Foreign capture sources in this scene
-	// are reported but never modified or removed (C-03).
-	std::vector<std::pair<obs_sceneitem_t *, logic::CaptureSourceEntry>> capture_items;
-	obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
-		auto *items = static_cast<std::vector<std::pair<obs_sceneitem_t *, logic::CaptureSourceEntry>> *>(param);
-		obs_source_t *s = obs_sceneitem_get_source(i);
-		if (s) {
-			const char *id = obs_source_get_id(s);
-			if (id && logic::is_capture_source_id(id)) {
-				items->push_back({i, {id, is_playtape_managed_source(s)}});
-			}
-		}
-		return true;
-	}, &capture_items);
-
-	std::vector<logic::CaptureSourceEntry> entries;
-	entries.reserve(capture_items.size());
-	for (const auto &item : capture_items) {
-		entries.push_back(item.second);
-	}
-
-	const logic::CaptureSourcePlan plan = logic::plan_capture_source(entries, target_id);
-	if (plan.foreign_capture_sources > 0) {
-		Logger::info("Scene '" + profile.scene_name + "' also contains " +
-			     std::to_string(plan.foreign_capture_sources) +
-			     " capture source(s) not managed by PlayTape; leaving them untouched.");
-	}
-
-	obs_sceneitem_t *existing_item = plan.managed_index >= 0 ? capture_items[static_cast<size_t>(plan.managed_index)].first : nullptr;
-
-	obs_data_t *settings = obs_data_create();
-
-	if (profile.capture_method == CaptureMethod::GameCapture) {
-		obs_data_set_string(settings, "capture_mode", "window");
-		obs_data_set_string(settings, "window", window_str.c_str());
-		obs_data_set_int(settings, "priority", 2); // WINDOW_PRIORITY_EXE
-		obs_data_set_bool(settings, "anti_cheat_hook", true);
-		obs_data_set_bool(settings, "capture_cursor", true);
-		obs_data_set_int(settings, "hook_rate", 1); // Normal hook rate
-	} else if (profile.capture_method == CaptureMethod::WindowCapture) {
-		obs_data_set_string(settings, "window", window_str.c_str());
-		obs_data_set_int(settings, "priority", 2); // WINDOW_PRIORITY_EXE
-		obs_data_set_int(settings, "method", 2);   // METHOD_WGC (Windows Graphics Capture)
-		obs_data_set_bool(settings, "cursor", true);
-		obs_data_set_bool(settings, "client_area", true);
-		obs_data_set_bool(settings, "compatibility", false);
-	}
-
-	if (existing_item) {
-		obs_source_t *existing_src = obs_sceneitem_get_source(existing_item);
-		if (existing_src) {
-			if (plan.action == logic::CaptureSourcePlan::Action::Reuse) {
-				// Same kind: just update settings
-				mark_playtape_managed(existing_src);
-				watch_capture_source(existing_src);
-				obs_source_update(existing_src, settings);
-				obs_data_release(settings);
-				return true;
-			}
-			// Different kind: remove only our own item and add the new one
-			obs_sceneitem_remove(existing_item);
-		}
-	}
-
-	// Create new native source
-	obs_source_t *new_source = obs_source_create(target_id, source_name.c_str(), settings, nullptr);
-	obs_data_release(settings);
-
-	if (!new_source) {
-		Logger::error("Failed to create OBS source '" + std::string(target_id) + "' for '" + source_name + "'");
-		return false;
-	}
-
-	mark_playtape_managed(new_source);
-	watch_capture_source(new_source);
-
-	obs_sceneitem_t *new_item = obs_scene_add(scene, new_source);
-	if (new_item) {
-		// Move capture item to bottom layer of scene
-		obs_sceneitem_set_order(new_item, OBS_ORDER_MOVE_BOTTOM);
-		obs_video_info ovi;
-		uint32_t init_w = 1920, init_h = 1080;
-		if (obs_get_video_info(&ovi) && ovi.base_width > 0 && ovi.base_height > 0) {
-			init_w = ovi.base_width;
-			init_h = ovi.base_height;
-		}
-		apply_aspect_ratio_transform(new_item, profile.aspect_ratio_mode, init_w, init_h);
-	}
-
-	obs_source_release(new_source);
-	Logger::info("Configured native capture source '" + source_name + "' (" + target_id + ") in scene '" + profile.scene_name + "'");
-	return true;
+	const std::string method = status_.method == CaptureMethod::WindowCapture ? "WGC" : "Hook";
+	return update_state_internal(CaptureState::Capturing,
+				     "Przechwytywanie aktywne: " + std::to_string(frame.width) + "x" +
+					     std::to_string(frame.height) + " (" + method + ")",
+				     out_status);
 }
 
-void CaptureStateManager::apply_aspect_ratio_transform(obs_sceneitem_t *item,
-                                                      AspectRatioMode mode,
-                                                      uint32_t src_w,
-                                                      uint32_t src_h)
+// P0-2 B: fit the source to the OBS canvas on the first hook and whenever the game's size changes.
+void CaptureStateManager::auto_fit_locked(const SourceFrame &frame)
 {
+	logic::AutoFitInput fit;
+	fit.manual_aspect = status_.aspect_mode == AspectRatioMode::Manual;
+	fit.auto_fit_enabled = current_profile_.auto_fit_mode;
+	fit.was_hooked = last_was_hooked_;
+	fit.last_width = last_scaled_w_;
+	fit.last_height = last_scaled_h_;
+	fit.width = frame.width;
+	fit.height = frame.height;
+	if (!logic::needs_auto_fit(fit)) {
+		return;
+	}
+	apply_aspect_ratio_transform(frame.item, status_.aspect_mode, frame.width, frame.height);
+	last_scaled_w_ = frame.width;
+	last_scaled_h_ = frame.height;
+	last_was_hooked_ = true;
+	Logger::info("CaptureStateManager: Auto-fitted game source (" + std::to_string(frame.width) + "x" +
+		     std::to_string(frame.height) + ") with mode: " + aspect_ratio_mode_to_string(status_.aspect_mode));
+}
+
+// No frames yet: count the ticks, decide between the grace period, the WGC fallback (C-01) and a hint.
+CaptureStateManager::TickOutcome CaptureStateManager::tick_frameless_locked(CaptureStatus &out_status)
+{
+	status_.retry_count++;
+	status_.has_active_frames = false;
+	status_.is_hooked = false;
+	last_was_hooked_ = false;
+	last_scaled_w_ = 0;
+	last_scaled_h_ = 0;
+
+	// The tick rate depends on the UI timer, so the fallback is time-based. Allowed while
+	// buffering, never during a save.
+	const int64_t now_ms = steady_now_ms();
+	if (no_frames_since_ms_ == 0) {
+		no_frames_since_ms_ = now_ms;
+	}
+	logic::FramelessInput input;
+	input.retry_count = static_cast<int>(status_.retry_count);
+	input.game_capture = status_.method == CaptureMethod::GameCapture;
+	input.counter_strike = is_counter_strike(current_identity_);
+	input.fallback_due = should_fallback_to_window_capture(status_.method, current_profile_.manual_override,
+							       now_ms - no_frames_since_ms_,
+							       ReplayController::instance().save_operation_state());
+	const logic::FramelessAction action = logic::decide_frameless_action(input);
+	switch (action) {
+	case logic::FramelessAction::FallbackToWindowCapture:
+		return {false, true};
+	case logic::FramelessAction::Connecting:
+		return {update_state_internal(CaptureState::Preparing, connecting_message(), out_status), false};
+	default:
+		return {update_state_internal(CaptureState::CaptureFailed, frameless_message(action), out_status), false};
+	}
+}
+
+CaptureStateManager::TickOutcome CaptureStateManager::tick_with_item_locked(obs_sceneitem_t *item,
+									    CaptureStatus &out_status)
+{
+	obs_source_t *source = obs_sceneitem_get_source(item);
+	watch_capture_source(source);
+	const SourceFrame frame{item, source, obs_source_get_width(source), obs_source_get_height(source)};
+	if (frame.width > 0 && frame.height > 0) {
+		return {record_frames_locked(frame, out_status), false};
+	}
+	return tick_frameless_locked(out_status);
+}
+
+CaptureStateManager::TickOutcome CaptureStateManager::tick_foreground_locked(CaptureStatus &out_status)
+{
+	if (!obs_initialized()) {
+		return {};
+	}
+	ProfileScene scene(current_profile_.scene_name, true);
+	if (!scene.get()) {
+		return {};
+	}
+	obs_sceneitem_t *item = find_managed_capture_item(scene.get());
 	if (!item) {
-		return;
+		const std::string msg = core_text("PlayTape.Capture.PreparingSource", "Przygotowywanie źródła przechwytywania...");
+		return {update_state_internal(CaptureState::Preparing, msg, out_status), false};
 	}
+	return tick_with_item_locked(item, out_status);
+}
 
-	if (mode == AspectRatioMode::Manual) {
-		// User has manual control over transform, do not overwrite
-		return;
+CaptureStateManager::TickOutcome CaptureStateManager::evaluate_tick_locked(CaptureStatus &out_status)
+{
+	if (current_session_state_ != GameSessionState::GameRunningForeground) {
+		no_frames_since_ms_ = 0; // only count frameless time while the game is in front
 	}
-
-	float canvas_w = 1920.0f;
-	float canvas_h = 1080.0f;
-
-	if (obs_initialized()) {
-		obs_video_info ovi;
-		if (obs_get_video_info(&ovi)) {
-			canvas_w = static_cast<float>(ovi.base_width);
-			canvas_h = static_cast<float>(ovi.base_height);
-		}
+	switch (current_session_state_) {
+	case GameSessionState::NotRunning:
+	case GameSessionState::GameExited:
+		return {update_state_internal(CaptureState::NotDetected, core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry"), out_status), false};
+	case GameSessionState::GameRunningBackground:
+		return {update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), out_status), false};
+	default:
+		return tick_foreground_locked(out_status);
 	}
-
-	if (src_w == 0) src_w = static_cast<uint32_t>(canvas_w);
-	if (src_h == 0) src_h = static_cast<uint32_t>(canvas_h);
-
-	// Apply crop if configured
-	if (current_profile_.crop_left > 0 || current_profile_.crop_top > 0 ||
-	    current_profile_.crop_right > 0 || current_profile_.crop_bottom > 0) {
-		struct obs_sceneitem_crop crop = {
-			current_profile_.crop_left,
-			current_profile_.crop_top,
-			current_profile_.crop_right,
-			current_profile_.crop_bottom
-		};
-		obs_sceneitem_set_crop(item, &crop);
-		float eff_w = static_cast<float>(src_w) - static_cast<float>(crop.left + crop.right);
-		float eff_h = static_cast<float>(src_h) - static_cast<float>(crop.top + crop.bottom);
-		if (eff_w > 0.0f) src_w = static_cast<uint32_t>(eff_w);
-		if (eff_h > 0.0f) src_h = static_cast<uint32_t>(eff_h);
-	} else {
-		struct obs_sceneitem_crop crop = {0, 0, 0, 0};
-		obs_sceneitem_set_crop(item, &crop);
-	}
-
-	const logic::FitTransform fit = logic::compute_fit_transform(mode, canvas_w, canvas_h, src_w, src_h);
-	if (!fit.apply) {
-		return;
-	}
-
-	vec2 pos = {fit.pos_x, fit.pos_y};
-	vec2 scale = {fit.scale_x, fit.scale_y};
-
-	obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_NONE);
-	obs_sceneitem_set_pos(item, &pos);
-	obs_sceneitem_set_scale(item, &scale);
-	obs_frontend_save();
 }
 
 void CaptureStateManager::tick()
@@ -696,124 +537,17 @@ void CaptureStateManager::tick()
 	if (test_mode_) {
 		return;
 	}
-
 	CaptureStatus notify_status;
-	bool should_notify = false;
-
+	TickOutcome outcome;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
-
-		if (current_session_state_ != GameSessionState::GameRunningForeground) {
-			no_frames_since_ms_ = 0; // only count frameless time while the game is in front
-		}
-
-		if (current_session_state_ == GameSessionState::NotRunning ||
-		    current_session_state_ == GameSessionState::GameExited) {
-			should_notify = update_state_internal(CaptureState::NotDetected, core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry"), notify_status);
-		} else if (current_session_state_ == GameSessionState::GameRunningBackground) {
-			should_notify = update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), notify_status);
-		} else if (obs_initialized()) {
-			obs_source_t *scene_source = get_profile_scene_source(current_profile_.scene_name);
-			if (scene_source) {
-				obs_scene_t *scene = obs_scene_from_source(scene_source);
-				if (scene) {
-					obs_sceneitem_t *capture_item = nullptr;
-					obs_scene_enum_items(scene, [](obs_scene_t *, obs_sceneitem_t *i, void *param) {
-						obs_source_t *s = obs_sceneitem_get_source(i);
-						if (s) {
-							const char *id = obs_source_get_id(s);
-							if (id && logic::is_capture_source_id(id) &&
-							    is_playtape_managed_source(s)) {
-								*reinterpret_cast<obs_sceneitem_t **>(param) = i;
-								return false;
-							}
-						}
-						return true;
-					}, &capture_item);
-
-					if (!capture_item) {
-						should_notify = update_state_internal(CaptureState::Preparing, core_text("PlayTape.Capture.PreparingSource", "Przygotowywanie źródła przechwytywania..."), notify_status);
-					} else {
-						obs_source_t *src = obs_sceneitem_get_source(capture_item);
-						watch_capture_source(src);
-						uint32_t w = obs_source_get_width(src);
-						uint32_t h = obs_source_get_height(src);
-
-						if (w > 0 && h > 0) {
-							// Active frames acquired
-							no_frames_since_ms_ = 0;
-							status_.width = w;
-							status_.height = h;
-							status_.retry_count = 0;
-							status_.is_hooked = true;
-							status_.has_active_frames = true;
-							status_.last_frame_ts = static_cast<uint64_t>(current_epoch_seconds());
-							status_.source_name = obs_source_get_name(src);
-
-							// P0-2 B: Dynamic Game Source Auto-Fit to OBS Canvas
-							// Automatically calculate scale and center position when game dimensions change or on first hook
-							if (status_.aspect_mode != AspectRatioMode::Manual && current_profile_.auto_fit_mode) {
-								if (last_scaled_w_ != w || last_scaled_h_ != h || !last_was_hooked_) {
-									apply_aspect_ratio_transform(capture_item, status_.aspect_mode, w, h);
-									last_scaled_w_ = w;
-									last_scaled_h_ = h;
-									last_was_hooked_ = true;
-									Logger::info("CaptureStateManager: Auto-fitted game source (" +
-									             std::to_string(w) + "x" + std::to_string(h) + ") with mode: " +
-									             aspect_ratio_mode_to_string(status_.aspect_mode));
-								}
-							}
-
-							std::string method_str = (status_.method == CaptureMethod::WindowCapture) ? "WGC" : "Hook";
-							should_notify = update_state_internal(CaptureState::Capturing,
-							                 "Przechwytywanie aktywne: " + std::to_string(w) + "x" + std::to_string(h) + " (" + method_str + ")", notify_status);
-						} else {
-							// No frames yet
-							status_.retry_count++;
-							status_.has_active_frames = false;
-							status_.is_hooked = false;
-							last_was_hooked_ = false;
-							last_scaled_w_ = 0;
-							last_scaled_h_ = 0;
-
-							// C-01: time-based fallback to Window Capture (tick rate depends on the UI
-							// timer). Allowed while buffering, never during a save.
-							const int64_t now_ms = steady_now_ms();
-							if (no_frames_since_ms_ == 0) {
-								no_frames_since_ms_ = now_ms;
-							}
-							if (should_fallback_to_window_capture(
-								    status_.method, current_profile_.manual_override,
-								    now_ms - no_frames_since_ms_,
-								    ReplayController::instance().save_operation_state())) {
-								obs_source_release(scene_source);
-								apply_automatic_fallback();
-								return;
-							}
-
-							if (status_.retry_count <= 6) { // ~3 seconds grace
-								should_notify = update_state_internal(CaptureState::Preparing, core_text("PlayTape.Capture.Connecting", "Nawiązywanie połączenia z grą..."), notify_status);
-							} else {
-								std::string msg;
-								if (status_.method == CaptureMethod::GameCapture &&
-								    (current_identity_.exe_name == "cs2.exe" || current_identity_.extra_id == "730")) {
-									msg = core_text("PlayTape.Capture.Cs2NoFrames", "Counter-Strike 2: jeśli Game Capture nie przesyła klatek (tryb zaufany VAC), przełącz na Window Capture (WGC).");
-								} else if (status_.method == CaptureMethod::GameCapture) {
-									msg = core_text("PlayTape.Capture.NoFramesAntiCheat", "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.");
-								} else {
-									msg = core_text("PlayTape.Capture.NoFramesMinimized", "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.");
-								}
-								should_notify = update_state_internal(CaptureState::CaptureFailed, msg, notify_status);
-							}
-						}
-					}
-				}
-				obs_source_release(scene_source);
-			}
-		}
+		outcome = evaluate_tick_locked(notify_status);
 	}
-
-	if (should_notify) {
+	if (outcome.fallback) {
+		apply_automatic_fallback();
+		return;
+	}
+	if (outcome.notify) {
 		notify_listeners(notify_status);
 	}
 }
@@ -834,35 +568,61 @@ void CaptureStateManager::inject_state(CaptureState state, uint32_t width, uint3
 	}
 }
 
+bool CaptureStateManager::status_would_change(CaptureState state, const std::string &diag) const
+{
+	if (status_.state != state) return true;
+	if (diag.empty()) return false;
+	return status_.diagnostic_message != diag;
+}
+
+// N-02: losing a capture that was working is worth a notification; a game that never hooked
+// (or a normal exit) is not. Notices are debounced.
+void CaptureStateManager::notify_capture_lost_locked()
+{
+	const int64_t now = current_epoch_seconds();
+	if (!logic::capture_lost_notice_due(now, last_capture_lost_notify_s_)) {
+		return;
+	}
+	last_capture_lost_notify_s_ = now;
+	const std::string game = game_label(current_identity_);
+	post_to_main([game]() { NotificationManager::instance().notify_capture_lost(game); });
+}
+
+void CaptureStateManager::track_capture_session_locked(CaptureState state)
+{
+	switch (state) {
+	case CaptureState::Capturing:
+		had_capture_this_session_ = true;
+		break;
+	case CaptureState::Stopped:
+	case CaptureState::NotDetected:
+		had_capture_this_session_ = false;
+		break;
+	case CaptureState::CaptureFailed:
+		if (had_capture_this_session_ && status_.state != CaptureState::CaptureFailed) {
+			notify_capture_lost_locked();
+		}
+		break;
+	default:
+		break;
+	}
+}
+
 bool CaptureStateManager::update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status)
 {
-	// N-02: losing a capture that was working is worth a notification; a game that never hooked
-	// (or a normal exit) is not.
-	if (state == CaptureState::Capturing) {
-		had_capture_this_session_ = true;
-	} else if (state == CaptureState::Stopped || state == CaptureState::NotDetected) {
-		had_capture_this_session_ = false;
-	} else if (state == CaptureState::CaptureFailed && status_.state != CaptureState::CaptureFailed &&
-		   had_capture_this_session_) {
-		const int64_t now = current_epoch_seconds();
-		if (now - last_capture_lost_notify_s_ >= 60) {
-			last_capture_lost_notify_s_ = now;
-			const std::string game = current_identity_.game_name.empty() ? current_identity_.exe_name
-										   : current_identity_.game_name;
-			post_to_main([game]() { NotificationManager::instance().notify_capture_lost(game); });
-		}
+	track_capture_session_locked(state);
+	if (!status_would_change(state, diag)) {
+		return false;
 	}
-	if (status_.state != state || (!diag.empty() && status_.diagnostic_message != diag)) {
-		status_.state = state;
-		if (!diag.empty()) {
-			status_.diagnostic_message = diag;
-		}
-		status_.last_status_change_epoch = current_epoch_seconds();
-		out_status = status_;
-		return true;
+	status_.state = state;
+	if (!diag.empty()) {
+		status_.diagnostic_message = diag;
 	}
-	return false;
+	status_.last_status_change_epoch = current_epoch_seconds();
+	out_status = status_;
+	return true;
 }
+
 
 void CaptureStateManager::add_status_listener(void *subscriber, CaptureStateCallback cb)
 {

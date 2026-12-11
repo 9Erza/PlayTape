@@ -320,3 +320,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Smart Clips: zaznaczenie zgody pokazuje okno z ostrzeżeniem, domyślny przycisk „Anuluj”; po „Tak” odblokowuje się główny przełącznik.
 - [ ] Konfiguracja ze starszej wersji z włączonymi Smart Clips: po starcie funkcja wyłączona, komunikat pojawia się raz.
 - [ ] Testy SC-08 i inne testy Smart Clips wymagają teraz najpierw tej zgody.
+
+## QA-07a - maszyna stanów przechwytywania (2026-12-11)
+
+- [ ] Uruchom grę (Game Capture): stan przechodzi Przygotowanie → Przechwytywanie, rozdzielczość i źródło w scenie OBS bez duplikatów; po Alt+Tab „Gra w tle”, po powrocie znów przechwytywanie.
+- [ ] Gra, która nie przesyła klatek przez ~8 s: automatyczny przełącznik na Window Capture (WGC) i powiadomienie; w trakcie zapisu powtórki przełączenia nie ma.
+- [ ] Zmiana rozdzielczości gry w trakcie: źródło dopasowuje się do kanwy (auto-fit); w trybie ręcznym transformacja nie jest nadpisywana.
+- [ ] Zamknięcie gry: stan „Gra została zamknięta”; po utracie działającego przechwytywania pojawia się powiadomienie (nie częściej niż raz na minutę).
