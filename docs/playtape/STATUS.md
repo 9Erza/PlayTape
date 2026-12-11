@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · UX-29.** PR #173: na stronie głównej przy działającym buforze przycisk „Studio” ma osobny rząd, napisy nie są już ucięte przy 1280×720.
+`agent-check -TourOffscreen` GREEN, zrzuty obejrzane. Okno węższe niż 1280: **NOT TESTED**.
+
 **2026-12-11 · UI-04.** PR #172: Smart Clips jako funkcja eksperymentalna (DEC-9): ostrzeżenie i zgoda `smart_clips_experimental_ack`; bez niej nic nie nasłuchuje,
 filtr i linia na stronie głównej wyszarzone, stare włączenie wyłączane z jednorazowym komunikatem; usunięte zdanie „bezpieczne dla anticheatów”.
 `agent-check -TourOffscreen` GREEN, 60 PNG (w tym okno potwierdzenia i komunikat migracji). Kliknięcie w żywym oknie: **NOT TESTED**.
