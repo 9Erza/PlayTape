@@ -58,6 +58,11 @@ private:
 	void load_built_in_exclusions();
 	void load_built_in_known_games();
 
+	// Both expect mutex_ to be held.
+	const CatalogGameEntry *find_installed_game(const std::wstring &norm_path, const std::string &lower_exe) const;
+	const CatalogGameEntry *find_packaged_game(const std::wstring &exe_path, const std::wstring &norm_path,
+	                                           std::string_view package_family) const;
+
 	mutable std::mutex mutex_;
 	std::unordered_set<std::string> built_in_exclusions_;
 	std::unordered_set<std::string> custom_exclusions_;

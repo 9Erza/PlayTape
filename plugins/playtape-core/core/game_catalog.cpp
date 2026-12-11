@@ -53,6 +53,114 @@ std::wstring query_registry_string(HKEY root, const wchar_t *sub_key, const wcha
 	return L"";
 }
 
+std::wstring find_steam_root()
+{
+	const std::tuple<HKEY, const wchar_t *, const wchar_t *> locations[] = {
+		{HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath"},
+		{HKEY_LOCAL_MACHINE, L"SOFTWARE\\Valve\\Steam", L"InstallPath"},
+		{HKEY_LOCAL_MACHINE, L"SOFTWARE\\WOW6432Node\\Valve\\Steam", L"InstallPath"},
+	};
+	for (const auto &[hive, key, value] : locations) {
+		const std::wstring path = query_registry_string(hive, key, value);
+		if (!path.empty()) return path;
+	}
+	// Fallback: the common standard location.
+	const std::wstring standard = L"C:\\Program Files (x86)\\Steam";
+	return fs::exists(standard) ? standard : std::wstring();
+}
+
+std::string read_text(const fs::path &path)
+{
+	std::ifstream file(path);
+	return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+void add_library(std::vector<fs::path> &libraries, const fs::path &library)
+{
+	if (!fs::exists(library)) return;
+	const bool known = std::any_of(libraries.begin(), libraries.end(),
+				       [&](const fs::path &other) { return fs::equivalent(other, library); });
+	if (!known) libraries.push_back(library);
+}
+
+// The Steam folder itself plus every library listed in libraryfolders.vdf.
+std::vector<fs::path> steam_library_paths(const fs::path &steam_dir)
+{
+	std::vector<fs::path> libraries{steam_dir};
+	const auto content = read_text(steam_dir / "steamapps" / "libraryfolders.vdf");
+	for (const auto &[key, value] : parse_vdf_key_values(content)) {
+		if (key == "path" && !value.empty()) add_library(libraries, to_path(value)); // L-12: VDF values are UTF-8
+	}
+	return libraries;
+}
+
+bool is_steam_manifest(const fs::directory_entry &entry)
+{
+	return entry.is_regular_file() && to_utf8(entry.path().filename()).rfind("appmanifest_", 0) == 0 &&
+	       entry.path().extension() == ".acf";
+}
+
+// Empty for incomplete manifests and for Steam tools that are not games.
+std::optional<CatalogGameEntry> read_steam_manifest(const fs::path &manifest, const fs::path &apps_dir)
+{
+	std::string app_id;
+	std::string name;
+	std::string install_dir;
+	for (const auto &[key, value] : parse_vdf_key_values(read_text(manifest))) {
+		if (key == "appid") app_id = value;
+		else if (key == "name") name = value;
+		else if (key == "installdir") install_dir = value;
+	}
+
+	// Steamworks Common Redistributables, SteamVR, Wallpaper Engine
+	static const std::set<std::string> non_game_app_ids = {"228980", "250820", "431960"};
+	const bool complete = !app_id.empty() && !name.empty() && !install_dir.empty();
+	if (!complete || non_game_app_ids.count(app_id) > 0) return std::nullopt;
+
+	CatalogGameEntry game;
+	game.name = name;
+	game.install_dir = GameCatalog::normalize_path((apps_dir / "common" / to_path(install_dir)).wstring()); // L-12
+	game.source = GameSource::Steam;
+	game.extra_id = app_id;
+	return game;
+}
+
+void scan_steam_library(const fs::path &library, std::vector<CatalogGameEntry> &games)
+{
+	const fs::path apps_dir = library / "steamapps";
+	std::error_code ec;
+	for (const auto &entry : fs::directory_iterator(apps_dir, ec)) {
+		if (!is_steam_manifest(entry)) continue;
+		if (auto game = read_steam_manifest(entry.path(), apps_dir)) games.push_back(std::move(*game));
+	}
+}
+
+// path and dir are normalized (lower case, forward slashes, no trailing slash).
+bool is_inside(const std::wstring &path, const std::wstring &dir)
+{
+	if (dir.empty() || path.rfind(dir, 0) != 0) return false;
+	return path.size() == dir.size() || path[dir.size()] == L'/' || dir.back() == L'/';
+}
+
+bool has_exe(const CatalogGameEntry &game, const std::string &lower_exe)
+{
+	return !game.exe_name.empty() && game.exe_name == lower_exe;
+}
+
+template<typename Predicate>
+const CatalogGameEntry *find_game(const std::vector<CatalogGameEntry> &games, Predicate matches)
+{
+	const auto found = std::find_if(games.begin(), games.end(), matches);
+	return found == games.end() ? nullptr : &*found;
+}
+
+void assign_identity(const CatalogGameEntry &game, GameIdentity &identity)
+{
+	identity.game_name = game.name;
+	identity.source = game.source;
+	identity.extra_id = game.extra_id;
+}
+
 } // namespace
 
 std::wstring GameCatalog::normalize_path(const std::wstring &path)
@@ -278,110 +386,14 @@ bool GameCatalog::refresh_steam_games(const std::wstring &steam_root)
 {
 	steam_games_.clear();
 
-	std::wstring steam_path = steam_root;
-	if (steam_path.empty()) {
-		steam_path = query_registry_string(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath");
-	}
-	if (steam_path.empty()) {
-		steam_path = query_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Valve\\Steam", L"InstallPath");
-	}
-	if (steam_path.empty()) {
-		steam_path = query_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\WOW6432Node\\Valve\\Steam", L"InstallPath");
-	}
-	if (steam_path.empty()) {
-		// Fallback check common standard location
-		if (fs::exists(L"C:\\Program Files (x86)\\Steam")) {
-			steam_path = L"C:\\Program Files (x86)\\Steam";
-		}
-	}
-
+	const std::wstring steam_path = steam_root.empty() ? find_steam_root() : steam_root;
 	if (steam_path.empty()) {
 		Logger::info("Steam installation not detected on this system.");
 		return false;
 	}
 
-	fs::path steam_dir(steam_path);
-	fs::path vdf_path = steam_dir / "steamapps" / "libraryfolders.vdf";
-
-	std::vector<fs::path> library_paths;
-	library_paths.push_back(steam_dir);
-
-	if (fs::exists(vdf_path)) {
-		std::ifstream file(to_path(vdf_path));
-		if (file.is_open()) {
-			std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-			auto kvs = parse_vdf_key_values(content);
-			for (const auto &[key, val] : kvs) {
-				if (key == "path" && !val.empty()) {
-					fs::path lib_path = to_path(val); // L-12: VDF values are UTF-8
-					if (fs::exists(lib_path)) {
-						bool already = false;
-						for (const auto &p : library_paths) {
-							if (fs::equivalent(p, lib_path)) {
-								already = true;
-								break;
-							}
-						}
-						if (!already) {
-							library_paths.push_back(lib_path);
-						}
-					}
-				}
-			}
-		}
-	}
-
-	// Scan appmanifest_*.acf in each library folder
-	for (const auto &lib : library_paths) {
-		fs::path apps_dir = lib / "steamapps";
-		if (!fs::exists(apps_dir)) {
-			continue;
-		}
-
-		std::error_code ec;
-		for (const auto &entry : fs::directory_iterator(apps_dir, ec)) {
-			if (!entry.is_regular_file()) {
-				continue;
-			}
-			std::string filename = to_utf8(entry.path().filename());
-			if (filename.rfind("appmanifest_", 0) != 0 || entry.path().extension() != ".acf") {
-				continue;
-			}
-
-			std::ifstream file(entry.path());
-			if (!file.is_open()) {
-				continue;
-			}
-			std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-			auto kvs = parse_vdf_key_values(content);
-
-			std::string app_id;
-			std::string name;
-			std::string install_dir;
-
-			for (const auto &[k, v] : kvs) {
-				if (k == "appid") {
-					app_id = v;
-				} else if (k == "name") {
-					name = v;
-				} else if (k == "installdir") {
-					install_dir = v;
-				}
-			}
-
-			// Filter out Steamworks Common Redistributables, SteamVR, Wallpaper Engine and empty manifests
-			static const std::set<std::string> non_game_app_ids = {"228980", "250820", "431960"};
-			if (!app_id.empty() && !name.empty() && !install_dir.empty() &&
-			    non_game_app_ids.find(app_id) == non_game_app_ids.end()) {
-				fs::path full_install_path = apps_dir / "common" / to_path(install_dir); // L-12
-				CatalogGameEntry game;
-				game.name = name;
-				game.install_dir = normalize_path(full_install_path.wstring());
-				game.source = GameSource::Steam;
-				game.extra_id = app_id;
-				steam_games_.push_back(std::move(game));
-			}
-		}
+	for (const auto &library : steam_library_paths(fs::path(steam_path))) {
+		scan_steam_library(library, steam_games_);
 	}
 
 	Logger::info("Discovered " + std::to_string(steam_games_.size()) + " Steam games in library.");
@@ -600,116 +612,76 @@ void GameCatalog::add_manual_game(const std::string &name, const std::wstring &p
 	manual_games_.push_back(std::move(entry));
 }
 
+const CatalogGameEntry *GameCatalog::find_installed_game(const std::wstring &norm_path,
+							  const std::string &lower_exe) const
+{
+	// 1. Manual custom games win, then Steam, Epic and the other launchers (D-01b).
+	const auto exe_or_dir = [&](const CatalogGameEntry &g) {
+		return has_exe(g, lower_exe) || is_inside(norm_path, g.install_dir);
+	};
+	if (const auto *game = find_game(manual_games_, exe_or_dir)) return game;
+	const auto in_dir = [&](const CatalogGameEntry &g) { return is_inside(norm_path, g.install_dir); };
+	if (const auto *game = find_game(steam_games_, in_dir)) return game;
+	if (const auto *game = find_game(epic_games_, exe_or_dir)) return game;
+	return find_game(launcher_games_, exe_or_dir);
+}
+
+// A registered package is not enough: its game config must name this executable.
+const CatalogGameEntry *GameCatalog::find_packaged_game(const std::wstring &exe_path, const std::wstring &norm_path,
+							 std::string_view package_family) const
+{
+	if (logic::package_identity_name(package_family).empty() || exe_path.empty()) {
+		return nullptr;
+	}
+	const std::wstring key = norm_path + L"\n" + std::wstring(package_family.begin(), package_family.end());
+	auto match = xbox_matches_.find(key);
+	if (match == xbox_matches_.end()) {
+		if (xbox_matches_.size() >= 128) xbox_matches_.clear();
+		match = xbox_matches_.emplace(key, match_packaged_game(exe_path, package_family)).first;
+	}
+	return match->second ? &*match->second : nullptr;
+}
+
 bool GameCatalog::match_game(const std::wstring &exe_path,
                             const std::string &exe_name,
                             const std::string &window_title,
                             GameIdentity &out_identity,
                             std::string_view package_family) const
 {
-	std::string lower_exe = to_lower_utf8(exe_name);
-	std::wstring norm_path = normalize_path(exe_path);
-
 	// Exclusions take precedence
 	if (is_excluded(exe_path, exe_name)) {
 		return false;
 	}
 
+	const std::string lower_exe = to_lower_utf8(exe_name);
+	const std::wstring norm_path = normalize_path(exe_path);
 	std::lock_guard<std::mutex> lock(mutex_);
 
-	// 1. Check manual custom games
-	for (const auto &g : manual_games_) {
-		if (!g.exe_name.empty() && g.exe_name == lower_exe) {
-			out_identity.game_name = g.name;
-			out_identity.source = GameSource::ManualCustom;
-			out_identity.extra_id = g.extra_id;
-			return true;
-		}
-		if (!g.install_dir.empty() && norm_path.rfind(g.install_dir, 0) == 0) {
-			out_identity.game_name = g.name;
-			out_identity.source = GameSource::ManualCustom;
-			out_identity.extra_id = g.extra_id;
-			return true;
-		}
+	if (const auto *game = find_installed_game(norm_path, lower_exe)) {
+		assign_identity(*game, out_identity);
+		return true;
 	}
 
-	// 2. Check Steam games by install directory prefix
-	for (const auto &g : steam_games_) {
-		if (!g.install_dir.empty()) {
-			// Prefix match: exe_path starts with install_dir
-			if (norm_path.rfind(g.install_dir + L"/", 0) == 0 || norm_path == g.install_dir) {
-				out_identity.game_name = g.name;
-				out_identity.source = GameSource::Steam;
-				out_identity.extra_id = g.extra_id;
-				return true;
-			}
+	if (const auto *game = find_packaged_game(exe_path, norm_path, package_family)) {
+		assign_identity(*game, out_identity);
+		if (out_identity.game_name.empty()) {
+			out_identity.game_name = !window_title.empty()
+							 ? window_title
+							 : std::string(logic::package_identity_name(package_family));
 		}
+		return true;
 	}
 
-	// 3. Check Epic Games by install directory or launch executable
-	for (const auto &g : epic_games_) {
-		if (!g.install_dir.empty()) {
-			if (norm_path.rfind(g.install_dir + L"/", 0) == 0 || norm_path == g.install_dir) {
-				out_identity.game_name = g.name;
-				out_identity.source = GameSource::EpicGames;
-				out_identity.extra_id = g.extra_id;
-				return true;
-			}
-		}
-		if (!g.exe_name.empty() && g.exe_name == lower_exe) {
-			out_identity.game_name = g.name;
-			out_identity.source = GameSource::EpicGames;
-			out_identity.extra_id = g.extra_id;
-			return true;
-		}
+	// Known games list
+	const auto *known = find_game(known_games_, [&](const CatalogGameEntry &g) { return g.exe_name == lower_exe; });
+	// D-02: javaw.exe is used by many Java tools; only Minecraft windows count.
+	const bool other_java = lower_exe == "javaw.exe" && to_lower_utf8(window_title).rfind("minecraft", 0) != 0;
+	if (!known || other_java) {
+		return false;
 	}
-
-	// 3b. D-01b: GOG / Ubisoft Connect by install directory or exe
-	for (const auto &g : launcher_games_) {
-		const bool in_dir = !g.install_dir.empty() &&
-				    (norm_path.rfind(g.install_dir + L"/", 0) == 0 || norm_path == g.install_dir);
-		if (in_dir || (!g.exe_name.empty() && g.exe_name == lower_exe)) {
-			out_identity.game_name = g.name;
-			out_identity.source = g.source;
-			out_identity.extra_id = g.extra_id;
-			return true;
-		}
-	}
-
-	// A registered package is not enough: match its game config and executable.
-	const auto package_name = logic::package_identity_name(package_family);
-	if (!package_name.empty() && !exe_path.empty()) {
-		const std::wstring key = norm_path + L"\n" + std::wstring(package_family.begin(), package_family.end());
-		auto match = xbox_matches_.find(key);
-		if (match == xbox_matches_.end()) {
-			if (xbox_matches_.size() >= 128) xbox_matches_.clear();
-			match = xbox_matches_.emplace(key, match_packaged_game(exe_path, package_family)).first;
-		}
-		if (match->second) {
-			const auto &game = *match->second;
-			out_identity.game_name = !game.name.empty() ? game.name :
-						 !window_title.empty() ? window_title : std::string(package_name);
-			out_identity.source = game.source;
-			out_identity.extra_id = game.extra_id;
-			return true;
-		}
-	}
-
-	// 4. Check known games list
-	for (const auto &g : known_games_) {
-		if (g.exe_name == lower_exe) {
-			// D-02: javaw.exe is used by many Java tools; only Minecraft windows count.
-			if (lower_exe == "javaw.exe" &&
-			    to_lower_utf8(window_title).rfind("minecraft", 0) != 0) {
-				return false;
-			}
-			out_identity.game_name = g.name;
-			out_identity.source = GameSource::KnownList;
-			out_identity.extra_id = g.extra_id;
-			return true;
-		}
-	}
-
-	return false;
+	assign_identity(*known, out_identity);
+	out_identity.source = GameSource::KnownList;
+	return true;
 }
 
 size_t GameCatalog::total_game_count() const
