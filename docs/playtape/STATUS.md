@@ -62,6 +62,9 @@ Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
 `**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
 Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
 
+**2026-12-11 · QA-03.** Audyt CodeScene: parser i formatter skrótów jako tabele zamiast łańcucha `if` (Code Health 5,8 → 7,6), zachowanie bez zmian,
+nowe testy aliasów i błędnych wpisów. `agent-check` GREEN. Skróty w grze: **NOT TESTED**.
+
 **2026-12-11 · QA-01.** `AGENTS.md`: obowiązkowe bramy CodeScene CodeHealth (przed zmianą, po zmianie, przed commitem i PR), bez
 refaktoryzacji upstreamu dla metryk. `verify_installation` 6/6. Tylko dokumentacja.
 
