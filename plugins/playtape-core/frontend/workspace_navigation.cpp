@@ -9,7 +9,13 @@
 #include "../core/config.hpp"
 #include "../core/logger.hpp"
 
+#include <obs-frontend-api.h>
+#include <util/bmem.h>
+
+#include <QDir>
+#include <QFileInfo>
 #include <QMainWindow>
+#include <QStandardPaths>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <string>
@@ -62,7 +68,7 @@ void PlayTapeWorkspace::update_nav_rail(WorkspaceTab tab)
 
 // Preview rendering and audio peak meters only run on the Studio tab (saves CPU and GPU).
 // The preview is opt-in for every visit: it never stays enabled in the background.
-void PlayTapeWorkspace::apply_studio_visibility(bool studio)
+void PlayTapeWorkspace::apply_studio_tab_state(bool studio)
 {
 	if (auto *mixer = audio_mixer()) {
 		mixer->set_meter_updates_enabled(studio);
@@ -104,7 +110,7 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 	update_nav_rail(tab);
 	m_header_view_title->setText(view_title(tab));
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
-	apply_studio_visibility(tab == WorkspaceTab::Studio);
+	apply_studio_tab_state(tab == WorkspaceTab::Studio);
 	refresh_tab_content(tab);
 }
 
@@ -113,6 +119,23 @@ void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
 	if (m_clip_editor_widget) {
 		m_clip_editor_widget->load_clip(file_path);
 		switch_tab(WorkspaceTab::ClipEditor);
+	}
+}
+
+// F6 and --tab-editor: opens the newest recording of the OBS output folder, or the empty editor.
+void PlayTapeWorkspace::open_newest_recording_in_editor()
+{
+	char *rec_path_c = obs_frontend_get_current_record_output_path();
+	QString rec_path = rec_path_c ? QString::fromUtf8(rec_path_c) : QString();
+	if (rec_path_c) bfree(rec_path_c);
+	if (rec_path.isEmpty() || !QDir(rec_path).exists()) {
+		rec_path = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
+	}
+	const QFileInfoList files = QDir(rec_path).entryInfoList({"*.mp4", "*.mkv"}, QDir::Files, QDir::Time);
+	if (files.isEmpty()) {
+		switch_tab(WorkspaceTab::ClipEditor);
+	} else {
+		open_clip_editor(files.first().absoluteFilePath());
 	}
 }
 
