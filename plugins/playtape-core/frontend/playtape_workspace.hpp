@@ -9,6 +9,7 @@
 
 #include "../core/capture_state_manager.hpp"
 #include "../core/replay_models.hpp"
+#include "ui_state_snapshot.hpp"
 
 class QMainWindow;
 class QVBoxLayout;
@@ -94,16 +95,7 @@ public:
 	void show_and_activate_window();
 
 	// M4-F.2 Synchronized UI State Presenter
-	void apply_ui_state_snapshot(
-		bool active_game,
-		const QString &game_title,
-		const QString &game_exe,
-		uint32_t pid,
-		const QString &duration_str,
-		const QString &profile_name,
-		playtape::core::CaptureState capture_state,
-		const QString &capture_details,
-		playtape::ReplayState replay_state);
+	void apply_ui_state_snapshot(const UiStateSnapshot &snapshot);
 	void set_preview_dynamic_overlay_visible(bool visible);
 	// UI-02: while on, the status timer leaves the state from apply_ui_state_snapshot() alone (--ui-tour).
 	void set_fixture_mode(bool on);
@@ -198,6 +190,7 @@ private:
 	void setup_settings_view();
 
 	void update_game_status_ui();
+	void set_game_pill(bool active, const QString &title);
 	void update_game_pill(const GameSessionInfo &session);
 	void update_games_page_session(const GameSessionInfo &session);
 	void update_capture_status_ui();
@@ -229,6 +222,12 @@ private:
 	QPushButton *create_header_menu_button();
 	void create_hidden_header_controls();
 	void install_tab_shortcuts();
+	bool confirm_start_without_sources();
+	void report_replay_start_failure();
+	void show_library_cleaned(const QString &saved_text, const QString &clip_path, int moved);
+	void style_banner(bool is_error);
+	bool is_header_or_direct_child(const QWidget *widget) const;
+	bool is_caption_click(QObject *watched, QEvent *event) const;
 
 	// workspace_navigation.cpp: tabs and the Studio preview
 	void open_newest_recording_in_editor();

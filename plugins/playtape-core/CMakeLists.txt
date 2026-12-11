@@ -195,6 +195,7 @@ target_sources(
     frontend/workspace_scenes.cpp
     frontend/workspace_chrome.cpp
     frontend/workspace_views.cpp
+    frontend/workspace_notifications.cpp
     frontend/workspace_power_save.cpp
     frontend/minimize_power_save.hpp
     frontend/minimize_power_save.cpp

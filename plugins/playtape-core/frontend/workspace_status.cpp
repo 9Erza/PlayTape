@@ -11,6 +11,7 @@
 #include "../core/game_discovery_service.hpp"
 #include "../core/game_profile_manager.hpp"
 #include "../core/game_session.hpp"
+#include "../core/hotkey_manager.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/service_manager.hpp"
 
@@ -41,14 +42,20 @@ struct CapturePill {
 	QString style;
 };
 
+// " [1920x1080]" while the size is known.
+QString size_suffix(const core::CaptureStatus &status)
+{
+	if (status.width == 0) return QString();
+	return QString(" [%1x%2]").arg(status.width).arg(status.height);
+}
+
 CapturePill capture_pill(const core::CaptureStatus &status)
 {
 	switch (status.state) {
 	case core::CaptureState::Capturing:
-		return {QString("●  %1 [%2x%3]")
+		return {QString("●  %1%2")
 				.arg(tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny"))
-				.arg(status.width)
-				.arg(status.height),
+				.arg(size_suffix(status)),
 			kPillOk};
 	case core::CaptureState::Preparing:
 		return {QString("◌  %1").arg(tr_text("PlayTape.CaptureState.Preparing", "Obraz: Łączenie...")), kPillBusy};
@@ -125,15 +132,19 @@ ReplayState without_stale_buffering(ReplayState state, bool fixture_mode, Replay
 
 } // namespace
 
-void PlayTapeWorkspace::update_game_pill(const GameSessionInfo &session)
+void PlayTapeWorkspace::set_game_pill(bool active, const QString &title)
 {
-	const bool active = session.has_active_game();
-	const QString title = QString::fromStdString(
-		session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name);
 	m_game_status_pill->setVisible(active);
 	m_game_status_pill->setText(active ? "●  " + title : "○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
 	m_game_status_pill->setToolTip(active ? title : QString());
 	m_game_status_pill->setStyleSheet((active ? kPillOk : kPillIdle) + kPillShape);
+}
+
+void PlayTapeWorkspace::update_game_pill(const GameSessionInfo &session)
+{
+	set_game_pill(session.has_active_game(),
+		      QString::fromStdString(session.identity.game_name.empty() ? session.identity.exe_name
+										 : session.identity.game_name));
 }
 
 // The games page offers an unrecognised foreground game only while no known game runs.
@@ -216,6 +227,33 @@ void PlayTapeWorkspace::apply_replay_state_ui(ReplayState state)
 	}
 	m_auto_replay_toggle_btn->setChecked(ServiceManager::instance().replay_controller().is_auto_replay_enabled());
 	m_preview_toggle_btn->setChecked(Config::instance().data().preview_enabled);
+	update_window_title();
+}
+
+// UI-02 / M4-F.2: the same widgets as the live updates, fed from an injected state (--ui-tour fixtures).
+void PlayTapeWorkspace::apply_ui_state_snapshot(const UiStateSnapshot &snapshot)
+{
+	set_game_pill(snapshot.active_game, snapshot.game_title);
+
+	core::CaptureStatus capture;
+	capture.state = snapshot.capture_state;
+	const CapturePill pill = capture_pill(capture);
+	if (m_capture_status_pill) {
+		m_capture_status_pill->setText(pill.text);
+		m_capture_status_pill->setStyleSheet(pill.style);
+	}
+
+	if (m_games_view_page) m_games_view_page->apply_snapshot(snapshot);
+	apply_replay_state_ui(snapshot.replay_state); // header pill and buttons follow the injected state
+
+	const QString hotkey = QString::fromStdString(
+		core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay));
+	if (m_header_hotkey_badge) m_header_hotkey_badge->setText(hotkey);
+	if (m_save_replay_btn) {
+		m_save_replay_btn->setText(hotkey.isEmpty()
+						   ? QString(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"))
+						   : QString(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)")).arg(hotkey));
+	}
 	update_window_title();
 }
 

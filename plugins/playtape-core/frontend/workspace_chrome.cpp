@@ -23,6 +23,9 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QMainWindow>
+#include <QMouseEvent>
+#include <QWindow>
+#include "workspace_window_frame.hpp"
 #include <QMenu>
 #include <QPushButton>
 #include <QShortcut>
@@ -395,6 +398,43 @@ void PlayTapeWorkspace::apply_studio_visibility()
 	if (m_games_view_page) {
 		m_games_view_page->set_studio_available(true);
 	}
+}
+
+bool PlayTapeWorkspace::is_header_or_direct_child(const QWidget *widget) const
+{
+	return widget == m_header_frame || widget->parentWidget() == m_header_frame;
+}
+
+// A left press or double click on the header outside its buttons: the custom title bar of the host window.
+bool PlayTapeWorkspace::is_caption_click(QObject *watched, QEvent *event) const
+{
+	const auto type = event->type();
+	if (type != QEvent::MouseButtonPress && type != QEvent::MouseButtonDblClick) return false;
+	const auto *mouse = static_cast<QMouseEvent *>(event);
+	const auto *widget = qobject_cast<QWidget *>(watched);
+	if (mouse->button() != Qt::LeftButton) return false;
+	if (!widget || !m_header_frame) return false;
+	if (!is_header_or_direct_child(widget)) return false;
+	return is_workspace_caption_point(m_header_frame, widget->mapTo(m_header_frame, mouse->position().toPoint()));
+}
+
+bool PlayTapeWorkspace::eventFilter(QObject *watched, QEvent *event)
+{
+	if (watched == m_header_frame && event->type() == QEvent::WinIdChange) {
+		sync_workspace_caption_window(m_header_frame);
+	}
+	if (!is_caption_click(watched, event)) return QWidget::eventFilter(watched, event);
+
+	QWidget *host = m_header_frame->window();
+#ifdef _WIN32
+	if (!host->property("playtapeCustomFrame").toBool()) return QWidget::eventFilter(watched, event);
+#endif
+	if (event->type() == QEvent::MouseButtonDblClick) {
+		if (host->isMaximized()) host->showNormal();
+		else host->showMaximized();
+		return true;
+	}
+	return host->windowHandle() && host->windowHandle()->startSystemMove();
 }
 
 } // namespace playtape::frontend
