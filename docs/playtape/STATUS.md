@@ -59,7 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-12 · QA-19a.** PR-QA19A: `encoder_manager.cpp` uproszczony, usunięty martwy generator profilu OBS.
+**2026-12-12 · QA-19a.** [#208](https://github.com/9Erza/PlayTape/pull/208): `encoder_manager.cpp` uproszczony, usunięty martwy generator profilu OBS.
 `agent-check.ps1 -TourOffscreen` GREEN, wykrywanie enkoderów w logu bez zmian. **NOT TESTED**: karty NVIDIA i Intel.
 
 **2026-12-12 · QA-18a.** [#207](https://github.com/9Erza/PlayTape/pull/207): `plugin_main.cpp` — start interfejsu rozbity na małe funkcje, bez zmian zachowania.
