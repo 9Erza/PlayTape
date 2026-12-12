@@ -208,7 +208,7 @@ void RecordingSettingsPage::fill_resolution_combo(const core::DisplayInfo &displ
 	const QPoint previous = m_res_combo->currentData().toPoint();
 	m_res_combo->clear();
 
-	const auto offered = core::RecordingProfileService::get_standard_resolutions(display.width, display.height);
+	const auto offered = playtape::logic::get_standard_resolutions(display.width, display.height);
 	for (const auto &res : offered) {
 		const QString label = QString("%1 × %2").arg(res.first).arg(res.second) +
 				      tag_suffix(logic::resolution_tag(res.first, res.second, display.width, display.height));

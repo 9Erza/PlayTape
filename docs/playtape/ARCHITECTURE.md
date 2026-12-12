@@ -36,7 +36,7 @@ Zasady:
 | `core/core_text.hpp`, `frontend/tr_text.hpp` | Teksty UI z `data/locale/*.ini` |
 | `core/path_utils.hpp` | `to_path` / `to_utf8`: ścieżki UTF-8 ↔ `std::filesystem` |
 | `core/replay_controller.*`, `replay_models.hpp` | Bufor powtórek: start/stop z sesją gry, zapis, watchdog, długość w `basic.ini` |
-| `core/recording_profile.*`, `encoder_manager.*`, `obs_profile_migration.*` | Ustawienia nagrywania i enkodera w profilu OBS |
+| `core/recording_profile.*`, `display_detection.cpp`, `encoder_manager.*`, `obs_profile_migration.*` | Ustawienia nagrywania i enkodera w profilu OBS |
 | `core/game_discovery_service.*`, `game_catalog.*`, `game_identity.hpp`, `game_session.hpp`, `xbox_game_manifest.*` | Wykrywanie gier (WinEvent + uzgadnianie w tle), katalogi launcherów |
 | `core/game_profile_manager.*`, `game_profile_storage.*`, `game_profile_match.*`, `game_profile.hpp` | Profile przechwytywania per gra |
 | `core/capture_state_manager.*` | Własne źródła przechwytywania, fallback Game → Window, sygnały `hooked/unhooked` |

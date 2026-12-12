@@ -55,6 +55,7 @@ target_sources(
     core/encoder_manager.cpp
     core/recording_profile.hpp
     core/recording_profile.cpp
+    core/display_detection.cpp
     core/clip_export_service.hpp
     core/clip_export_service.cpp
     core/playtape_version.hpp
