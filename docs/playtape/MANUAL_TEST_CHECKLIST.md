@@ -213,6 +213,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] **ED-01a:** w edytorze kliknij „-5s”, potem Spacja (pauza/odtwarzanie), J/K/L, `,` `.` (klatka).
 - [ ] **AU-03:** mikrofon i dźwięk gry są w nagranym klipie (źródła audio PlayTape są teraz prywatne).
 - [ ] **UX-07a:** w grze Shift+F8 → w bibliotece klip „… (30 s)” ok. 30 s, pełny zapis w Koszu (nie usunięty na stałe).
+- [ ] **QA-28a:** folder klipów na pendrivie (dysk bez Kosza), „zachowaj ostatnie 30 s”, Shift+F8 w grze → powstaje krótki klip, a **pełny zapis zostaje na dysku**; na zwykłym dysku usuwanie klipu z biblioteki nadal przenosi go do Kosza.
 - [ ] **L-02a:** klip zapisany w grze ma nazwę „<gra> RRRR-MM-DD GG-mm-ss.mp4”.
 - [ ] **L-06:** edytor → „Discord (do 10 MB)” → plik < 10 MB, „Kopiuj plik” → Ctrl+V w Discordzie.
 - [ ] **D-01a:** gra spoza Steam/Epic (np. z własnego launchera) na pełnym ekranie → Alt+Tab do PlayTape → pytanie „Czy to gra?” → „To gra — nagrywaj” startuje bufor; przy następnym uruchomieniu gra wykrywana od razu. Pełnoekranowy film w przeglądarce nie powinien wywołać pytania (przeglądarki są wykluczone).

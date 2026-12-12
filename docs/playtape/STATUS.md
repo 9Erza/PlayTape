@@ -47,8 +47,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk), #217 (pendrive: bez niego
-  „zachowaj ostatnie N s” może na dysku bez Kosza trwale usunąć pełny zapis — zmergować przed alfą).
+- **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk).
 - **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (następne w planie UI: reszta UI-05, potem UI-06).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
@@ -65,6 +64,9 @@ Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
 **2026-12-12 · QA-29a.** [#218](https://github.com/9Erza/PlayTape/pull/218): strona główna (`games_view.cpp`) uporządkowana przed UI-05, bez zmian wyglądu.
 `agent-check.ps1 -TourOffscreen` GREEN, zrzuty porównane.
+
+**2026-12-12 · QA-28a.** [PR #217](https://github.com/9Erza/PlayTape/pull/217) (zmergowany decyzją właściciela, 🧪 czeka na test): usuwanie nie może już trwale skasować nagrania na dysku bez Kosza (automatyczne przycinanie i zapasowa ścieżka powłoki).
+`agent-check.ps1` GREEN. **NOT TESTED**: dysk bez Kosza (pendrive).
 
 **2026-12-12 · QA-27a.** [#216](https://github.com/9Erza/PlayTape/pull/216): raport diagnostyczny ma poprawny JSON, nie zostawia nazwiska z nazwy profilu Windows, nie obiecuje nieistniejącego `obs_current.log` i eksportuje się pod trudnymi nazwami.
 `agent-check.ps1` GREEN. **NOT TESTED**: eksport z okna aplikacji.
