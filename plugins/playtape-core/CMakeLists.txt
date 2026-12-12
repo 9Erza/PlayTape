@@ -41,6 +41,10 @@ target_sources(
     core/game_profile.hpp
     core/game_profile_manager.hpp
     core/game_profile_manager.cpp
+    core/game_profile_storage.hpp
+    core/game_profile_storage.cpp
+    core/game_profile_match.hpp
+    core/game_profile_match.cpp
     core/capture_state_manager.hpp
     core/window_string.hpp
     core/path_utils.hpp
