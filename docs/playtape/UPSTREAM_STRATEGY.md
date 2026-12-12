@@ -5,12 +5,14 @@
 PlayTape jest forkiem oficjalnego projektu **OBS Studio** (`obsproject/obs-studio`).
 Aby zachować pełną stabilność i możliwość łatwej aktualizacji silnika, przyjęto ścisłe zasady zarządzania gałęziami i śledzenia zmian z upstreamu.
 
-### Informacje o bazie M0:
+### Baza
 - **Oficjalne źródło**: `https://github.com/obsproject/obs-studio.git`
 - **Nazwa zdalnego repozytorium upstream**: `upstream`
 - **Wersja bazowa (Tag)**: `33.0.1`
 - **Commit bazowy**: `65c320b46e1af5c7a555161aea6182cdf7a8c524`
 - **Gałąź deweloperska PlayTape**: `main`
+- Lokalnie: `git remote add upstream https://github.com/obsproject/obs-studio.git`
+- Zmiany względem OBS: `git diff --stat 65c320b HEAD -- . ':!plugins/playtape-core' ':!docs'`
 
 ---
 
@@ -31,16 +33,6 @@ Podstawową przyczyną problemów z utrzymaniem forków oprogramowania open-sour
 ## 3. Procedura Aktualizacji Silnika (Upstream Tracking)
 
 W momencie wydania nowej stabilnej wersji OBS Studio (np. `33.1.0` lub `34.0.0`), procedura aktualizacji przebiega wg poniższego schematu:
-
-```
-[ upstream/33.0.1 ] ───────────────────────────> [ upstream/33.1.0 ]
-         │                                               │
-         ▼ (Fork baseline)                               │
-   [ PlayTape M0 ]                                       │
-         │                                               │
-         ▼ (PlayTape Commits / Plugins / Custom UI)      │
-   [ PlayTape main ] ◄───────── (Git Merge / Rebase) ────┘
-```
 
 ### Instrukcja krok po kroku:
 1. **Pobranie nowych tagów i gałęzi z upstreamu**:
