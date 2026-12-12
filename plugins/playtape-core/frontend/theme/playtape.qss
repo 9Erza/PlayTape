@@ -332,6 +332,19 @@ QFrame#PlayTapeDashboardDetails QPushButton.PlayTapeDashboardLink {
     padding-left: 0;
 }
 
+QPushButton.PlayTapeChip {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 11px;
+    color: @textSecondary@;
+    font-size: 12px;
+    padding: 3px 10px;
+}
+
+QPushButton.PlayTapeChip:hover, QPushButton.PlayTapeChip:focus {
+    border-color: #CAB8FF;
+}
+
 QLabel.PlayTapeDashboardMeta {
     color: @textSecondary@;
     font-size: 12px;

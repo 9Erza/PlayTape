@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · UI-05 (część).** [#219](https://github.com/9Erza/PlayTape/pull/219): strona główna ma tytuł „Nagrywam ostatnie N s” i chipy ustawień; plakietka w nagłówku ukryta na tej stronie.
+`agent-check.ps1 -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo.
+
 **2026-12-12 · QA-29a.** [#218](https://github.com/9Erza/PlayTape/pull/218): strona główna (`games_view.cpp`) uporządkowana przed UI-05, bez zmian wyglądu.
 `agent-check.ps1 -TourOffscreen` GREEN, zrzuty porównane.
 

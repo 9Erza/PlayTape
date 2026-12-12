@@ -100,6 +100,9 @@ public:
 	// Sets health and both summaries from the other fields.
 	static void assess_health(UnifiedRecordingDiagnostics &diag);
 
+	// The folder clips are saved to (the default when none is set).
+	static std::string recordings_folder();
+
 	// Helper to calculate free disk space for a given directory in GB
 	static double get_free_disk_space_gb(const std::string &path);
 

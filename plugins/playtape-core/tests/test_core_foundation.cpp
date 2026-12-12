@@ -853,6 +853,45 @@ static void check_mixer_follows_screen(playtape::frontend::StudioView &studio)
 	PT_CHECK(!mixer->meter_updates_active());
 }
 
+// UX-29: Studio sits below the buffer buttons, so save and stop keep the card width to themselves.
+// (Headless test fonts are far wider than the app's, so text widths are checked on the tour PNGs.)
+static void check_home_button_rows()
+{
+	playtape::frontend::GamesView games;
+	games.set_replay_state(playtape::ReplayState::Buffering, 60);
+	games.resize(1040, 664); // the content area of a 1280x720 window
+	games.show();
+	QCoreApplication::processEvents();
+	const auto *save = games.findChild<QPushButton *>("PlayTapeDashboardSave");
+	const auto *manual = games.findChild<QPushButton *>("PlayTapeManualReplay");
+	const auto *studio = games.findChild<QPushButton *>("PlayTapeDashboardStudio");
+	PT_CHECK(save && manual && studio);
+	if (save && manual && studio) {
+		PT_CHECK(save->y() == manual->y());
+		PT_CHECK(studio->y() > manual->geometry().bottom());
+	}
+	std::cout << "[PASS] UX-29 home button rows" << std::endl;
+}
+
+// UI-05: the chips open the recording settings and the title says how much is being recorded.
+static void check_home_chips()
+{
+	playtape::frontend::GamesView games;
+	int opened = 0;
+	QObject::connect(&games, &playtape::frontend::GamesView::open_settings_requested, &games,
+			 [&opened]() { ++opened; });
+	games.set_replay_state(playtape::ReplayState::Buffering, 95);
+	auto *buffer = games.findChild<QPushButton *>("PlayTapeChipBuffer");
+	PT_CHECK(buffer && buffer->text() == QStringLiteral("95 s"));
+	bool says_length = false;
+	for (const auto *label : games.findChildren<QLabel *>("PlayTapeCaptureTitle")) {
+		says_length = says_length || label->text().contains("95");
+	}
+	PT_CHECK(says_length);
+	buffer->click();
+	PT_CHECK(opened == 1);
+}
+
 int main(int argc, char *argv[])
 {
 	configure_headless_qt();
@@ -1389,24 +1428,8 @@ int main(int argc, char *argv[])
 			PT_CHECK(opened);
 		}
 	}
-	// UX-29: Studio sits below the buffer buttons, so save and stop keep the card width to themselves.
-	// (Headless test fonts are far wider than the app's, so text widths are checked on the tour PNGs.)
-	{
-		playtape::frontend::GamesView games;
-		games.set_replay_state(playtape::ReplayState::Buffering, 60);
-		games.resize(1040, 664); // the content area of a 1280x720 window
-		games.show();
-		QCoreApplication::processEvents();
-		const auto *save = games.findChild<QPushButton *>("PlayTapeDashboardSave");
-		const auto *manual = games.findChild<QPushButton *>("PlayTapeManualReplay");
-		const auto *studio = games.findChild<QPushButton *>("PlayTapeDashboardStudio");
-		PT_CHECK(save && manual && studio);
-		if (save && manual && studio) {
-			PT_CHECK(save->y() == manual->y());
-			PT_CHECK(studio->y() > manual->geometry().bottom());
-		}
-		std::cout << "[PASS] UX-29 home button rows" << std::endl;
-	}
+	check_home_button_rows();
+	check_home_chips();
 	{
 		playtape::frontend::GamesView games;
 		auto *save_button = games.findChild<QPushButton *>("PlayTapeDashboardSave");

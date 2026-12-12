@@ -23,7 +23,7 @@ i obejrzenie `scratch\ui-tour\*.png` (1280×720 i 1920×1080); czego tour nie po
 | — | 🧪 [#173](https://github.com/9Erza/PlayTape/pull/173) | UX-29 | Ucięte przyciski na stronie głównej przy 1280×720 w stanie „bufor działa” | P1 | S | Windows | — |
 | 3 | ✅ [#183](https://github.com/9Erza/PlayTape/pull/183) | UI-03a | Tokeny projektu w `playtape.qss` + skrypt liczący style inline i kolory (zapadka jak `check-ui-literals`) | P0 | M | Windows | UI-02 |
 | 4 | 🧪 [#172](https://github.com/9Erza/PlayTape/pull/172) | UI-04 | Smart Clips jako funkcja eksperymentalna: widoczne, wyszarzone, włączane w ustawieniach z ostrzeżeniem (DEC-9) | P1 | S | Windows | — |
-| 5 | ⬜ | UI-05 | Strona główna: żywy stan bufora, ostatni klip z miniaturą, chipy zamiast tekstu, układ na 1920×1080 | P1 | M | Windows | UI-03a |
+| 5 | ⬜ (część: [#219](https://github.com/9Erza/PlayTape/pull/219)) | UI-05 | Strona główna: żywy stan bufora, ostatni klip z miniaturą, chipy zamiast tekstu, układ na 1920×1080 | P1 | M | Windows | UI-03a |
 | 6 | ⬜ | UI-06 | Biblioteka: duże miniatury, grupy „Dziś/Wczoraj”, pasek akcji tylko przy zaznaczaniu, prostsze filtry | P1 | L | Windows | UI-02, UI-03a |
 | 7 | ⬜ | UI-07 | Odtwarzacz i edytor: skróty klawiszowe, pasek miniatur na osi, gotowe presety eksportu, pusty stan z ostatnimi klipami | P1 | L | Windows | UI-06 |
 | 8 | ⬜ | UI-08 | Ustawienia: polskie nagłówki (bez Title Case), sekcje „Zaawansowane”, pasek Zastosuj tylko przy zmianach | P2 | M | Windows | UI-03a |

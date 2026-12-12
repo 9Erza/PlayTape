@@ -4,6 +4,7 @@
 #include "core/encoder_manager.hpp"
 #include "core/game_profile_manager.hpp"
 #include "core/hotkey_manager.hpp"
+#include "core/recording_diagnostics.hpp"
 #include "core/replay_controller.hpp"
 #include "core/service_manager.hpp"
 #include "frontend/encoder_label.hpp"
@@ -95,15 +96,18 @@ QString scaling_note(const OutputVideo &video)
 		.arg(QString::number(factor, 'f', 2));
 }
 
-QString encoder_line()
+QString gpu_name()
 {
-	const OutputVideo video = output_video();
-	return tr_text("PlayTape.Games.EncoderLineFull", "Enkoder wideo: %1 • %2x%3 @ %4 FPS%5")
-		.arg(recording_encoder_label())
-		.arg(video.width)
-		.arg(video.height)
-		.arg(video.fps)
-		.arg(scaling_note(video));
+	return QString::fromStdString(logic::short_gpu_name(EncoderManager::instance().get_primary_gpu_name()));
+}
+
+QPushButton *make_chip(QWidget *parent, const char *name)
+{
+	auto *chip = new QPushButton(parent);
+	chip->setObjectName(name);
+	chip->setProperty("class", "PlayTapeChip");
+	chip->setCursor(Qt::PointingHandCursor);
+	return chip;
 }
 
 // Banner colours by capture state: green while capturing, red on failure, amber otherwise.
@@ -451,6 +455,48 @@ void GamesView::build_candidate_row(QVBoxLayout *empty_layout)
 	empty_layout->addWidget(m_candidate_row);
 }
 
+// Recording settings at a glance; every chip opens them.
+QHBoxLayout *GamesView::build_chips(QWidget *details)
+{
+	auto *row = new QHBoxLayout();
+	row->setSpacing(6);
+	m_encoder_chip = make_chip(details, "PlayTapeChipEncoder");
+	m_video_chip = make_chip(details, "PlayTapeChipVideo");
+	m_buffer_chip = make_chip(details, "PlayTapeChipBuffer");
+	m_disk_chip = make_chip(details, "PlayTapeChipDisk");
+	for (QPushButton *chip : {m_encoder_chip, m_video_chip, m_buffer_chip, m_disk_chip}) {
+		connect(chip, &QPushButton::clicked, this, &GamesView::open_settings_requested);
+		row->addWidget(chip);
+	}
+	row->addStretch(1);
+	return row;
+}
+
+void GamesView::update_video_chips()
+{
+	const OutputVideo video = output_video();
+	m_encoder_chip->setText(recording_encoder_label());
+	m_encoder_chip->setToolTip(gpu_name());
+	m_video_chip->setText(QString("%1p%2").arg(video.height).arg(video.fps));
+	m_video_chip->setToolTip(QString("%1x%2 %3").arg(video.width).arg(video.height).arg(scaling_note(video)).trimmed());
+}
+
+// Disk queries are not free: only when the page is built or shown and after a new clip.
+void GamesView::update_disk_chip()
+{
+	const double free_gb = core::RecordingDiagnosticsService::get_free_disk_space_gb(
+		core::RecordingDiagnosticsService::recordings_folder());
+	m_disk_chip->setVisible(free_gb > 0.0);
+	m_disk_chip->setText(tr_text("PlayTape.Games.ChipFree", "%1 GB wolne").arg(static_cast<qulonglong>(free_gb)));
+}
+
+void GamesView::showEvent(QShowEvent *event)
+{
+	QWidget::showEvent(event);
+	update_video_chips();
+	update_disk_chip();
+}
+
 // The lower strip exposes technical details and their settings at a glance.
 QFrame *GamesView::build_details(QWidget *content)
 {
@@ -475,20 +521,11 @@ QFrame *GamesView::build_details(QWidget *content)
 	connect(audio_button, &QPushButton::clicked, this, &GamesView::open_audio_settings_requested);
 	details_layout->addWidget(audio_button, 0, 1, Qt::AlignLeft);
 
-	m_game_encoder_lbl = new QLabel(tr_text("PlayTape.Games.EncoderLine", "Enkoder wideo: %1").arg(recording_encoder_label()), details);
-	m_game_encoder_lbl->setProperty("class", "PlayTapeDashboardMeta");
-	m_game_encoder_lbl->setWordWrap(true);
-	details_layout->addWidget(m_game_encoder_lbl, 1, 0);
+	details_layout->addLayout(build_chips(details), 1, 0);
 	m_game_audio_status_lbl = new QLabel(details);
 	m_game_audio_status_lbl->setProperty("class", "PlayTapeDashboardMeta");
 	m_game_audio_status_lbl->setWordWrap(true);
 	details_layout->addWidget(m_game_audio_status_lbl, 1, 1);
-
-	const QString gpu = QString::fromStdString(logic::short_gpu_name(EncoderManager::instance().get_primary_gpu_name()));
-	auto *gpu_label = new QLabel(gpu, details);
-	gpu_label->setProperty("class", "PlayTapeDashboardMeta");
-	gpu_label->setVisible(!gpu.isEmpty());
-	details_layout->addWidget(gpu_label, 2, 0);
 
 	m_game_smart_status_lbl = new QLabel(details);
 	m_game_smart_status_lbl->setWordWrap(true);
@@ -526,7 +563,7 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 	uint32_t dur = Config::instance().data().replay_buffer_seconds;
 	set_replay_state(ServiceManager::instance().replay_controller().state(), dur);
 	set_hotkey(dur, hotkey_text(core::PlayTapeHotkeyId::SaveReplay));
-	m_game_encoder_lbl->setText(encoder_line());
+	update_video_chips();
 }
 
 void GamesView::show_game_audio(const QString &exe)
@@ -591,7 +628,10 @@ void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 	const auto kind = current_replay_status_kind(state);
 	const bool auto_on = ServiceManager::instance().replay_controller().is_auto_replay_enabled();
 
-	m_idle_title->setText(replay_activity_title(state));
+	const bool recording = state == ReplayState::Buffering || state == ReplayState::ExternallyControlled;
+	m_idle_title->setText(recording ? tr_text("PlayTape.Games.RecordingLast", "Nagrywam ostatnie %1 s").arg(duration_sec)
+					: replay_activity_title(state));
+	m_buffer_chip->setText(tr_text("PlayTape.Dashboard.Seconds", "%1 s").arg(duration_sec));
 	m_idle_title->setToolTip(replay_status_line(kind, duration_sec));
 	m_buffer_duration->setText(tr_text("PlayTape.Dashboard.Seconds", "%1 s").arg(duration_sec));
 	m_buffer_start->setText(tr_text("PlayTape.Dashboard.BufferStart", "−%1 s").arg(duration_sec));
@@ -695,6 +735,7 @@ void GamesView::refresh_recent_clip()
 	if (m_recent_clip_widget) {
 		m_recent_clip_widget->refresh();
 	}
+	update_disk_chip();
 }
 
 void GamesView::apply_snapshot(const UiStateSnapshot &snapshot)
