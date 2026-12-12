@@ -1,7 +1,6 @@
 # PlayTape — Architektura
 
-> Aktualizacja: 2026-12-10 (DOC-01, audyt A-5). Mapa kodu dla agenta: gdzie co jest i jakie zasady
-> obowiązują. Szczegóły historyczne (M1–M5) są w raportach `archive/M*_*.md`.
+Mapa kodu: gdzie co jest i jakie zasady obowiązują.
 
 ## Warstwy
 
@@ -52,7 +51,7 @@ Zasady:
 | `core/update_manager.*`, `release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
 | `platform/windows/` | `game_process_monitor`, `autostart_manager`, `single_instance_manager`, `platform_win` |
 | `frontend/playtape_main_window.*`, `workspace_window_frame.*`, `window_caption_buttons.*` | Okno PlayTape i własny pasek tytułu (OBSBasic jest ukryty) |
-| `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (< 3 000 linii po A-02b, **nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp`, start (sygnały, flagi `--tab-*`/demo) w `workspace_startup.cpp`, przełączanie klasyczny/PlayTape w `workspace_mode.cpp`, pigułki stanu w `workspace_status.cpp`, zakładki i podgląd Studio w `workspace_navigation.cpp`, sceny i źródła OBS w `workspace_scenes.cpp`, budowa powłoki (szyna, nagłówek, banery) w `workspace_chrome.cpp`, widoki główne i strony ustawień w `workspace_views.cpp`, banery i powiadomienia w `workspace_notifications.cpp`, oszczędzanie (zasobnik, minimalizacja: `minimize_power_save.*`) w `workspace_power_save.cpp` |
+| `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (**nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp`, start (sygnały, flagi `--tab-*`/demo) w `workspace_startup.cpp`, przełączanie klasyczny/PlayTape w `workspace_mode.cpp`, pigułki stanu w `workspace_status.cpp`, zakładki i podgląd Studio w `workspace_navigation.cpp`, sceny i źródła OBS w `workspace_scenes.cpp`, budowa powłoki (szyna, nagłówek, banery) w `workspace_chrome.cpp`, widoki główne i strony ustawień w `workspace_views.cpp`, banery i powiadomienia w `workspace_notifications.cpp`, oszczędzanie (zasobnik, minimalizacja: `minimize_power_save.*`) w `workspace_power_save.cpp` |
 | `frontend/views/` | Widoki: `games_view`, `clips_view`, `studio_view` (+ `studio_source_actions`, `studio_scene_dialog`, `selected_source_card`), `recent_clip_card`, `project_links_footer` |
 | `frontend/views/settings/` | Strony Ustawień: nagrywanie, dźwięk, aplikacja, skróty, Smart Clips, diagnostyka |
 | `frontend/clip_library_widget.*`, `clip_card_widget.*`, `clip_preview_cache.*`, `game_icon_cache.*` | Biblioteka klipów, karty, miniatury |
@@ -86,6 +85,15 @@ Zasady:
    i folder gry, ikona gry (hook z frontendu), rejestracja w `ClipIndexManager` (od razu), `ffprobe` w tle, znacznik
    i krótki klip po analizie, limit biblioteki, toast i dźwięk, sprawdzenie dysku. Workspace pokazuje tylko baner.
 4. Wyjście z gry → zatrzymanie bufora (opcjonalny auto-zapis), podsumowanie sesji.
+
+## Decyzje techniczne
+
+- **Dekodowanie sprzętowe w odtwarzaczu (PERF-02):** D3D11VA tylko dla AV1 o powierzchni ≥ 2560×1440; ramka wraca do
+  CPU i jest skalowana w wątku roboczym. Pomiar 2026-11-29 (klip syntetyczny 4K AV1, Ryzen 7 7800X3D): ładowanie
+  201 ms, seek 710 ms; H.264 4K szybciej programowo (64 / 140 ms). `PLAYTAPE_DISABLE_HWDECODE=1` wymusza software,
+  `PLAYTAPE_FORCE_HWDECODE=1` sprzęt (diagnostyka). Benchmark: `test-playtape-core.exe --video-benchmark`.
+- **Wątki serwisów:** publiczne API `core/` tylko na wątku głównym Qt (R-04).
+- **Studio** jest stałym elementem nawigacji (STUDIO-01); podgląd włącza się tylko na czas wizyty.
 
 ## Konfiguracja
 
