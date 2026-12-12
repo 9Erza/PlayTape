@@ -14,6 +14,7 @@ class QComboBox;
 class QFrame;
 class QLabel;
 class QPushButton;
+class QVBoxLayout;
 
 namespace playtape::frontend {
 
@@ -58,6 +59,20 @@ private slots:
 	void on_pin_clicked();
 
 private:
+	void build_active_card(QWidget *capture);
+	void build_capture_controls(QVBoxLayout *active_layout);
+	void build_capture_actions(QVBoxLayout *active_layout);
+	void build_idle_card(QWidget *capture);
+	QFrame *build_buffer_readout();
+	void build_idle_actions(QVBoxLayout *empty_layout);
+	void build_candidate_row(QVBoxLayout *empty_layout);
+	QFrame *build_details(QWidget *content);
+	void show_game_audio(const QString &exe);
+	void show_game_audio_waiting();
+	void show_capture_banner(const QString &message, core::CaptureState state);
+	void update_idle_buttons(ReplayState state);
+	void update_game_buttons(ReplayState state);
+
 	QFrame *m_game_active_card = nullptr;
 	QLabel *m_game_title_label = nullptr;
 	QLabel *m_game_details_label = nullptr;
