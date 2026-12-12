@@ -87,29 +87,6 @@ void ClipLibraryWidget::select_source_filter_for_demo(int index)
 	on_source_filter_changed(id);
 }
 
-void ClipLibraryWidget::show_search_no_results_state_for_demo(const QString &query)
-{
-	clear_grid_layout(true);
-	m_card_widgets.clear();
-	m_matching_clips.clear();
-	if (m_search_input) {
-		m_search_input->blockSignals(true);
-		m_search_input->setText(query);
-		m_search_input->blockSignals(false);
-	}
-	m_visible_count_label->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(0).arg(8));
-	m_size_label->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(1.2, 0, 'f', 1));
-	m_empty_state_frame->setVisible(true);
-	m_empty_state_capture_btn->hide();
-	m_empty_state_title->setText(tr_text("PlayTape.Clips.NoMatchTitle", "Nie znaleziono nagrań"));
-	m_empty_state_desc->setText(tr_text(
-		"PlayTape.Clips.NoMatchText",
-		"Żadne nagranie nie spełnia wprowadzonych kryteriów wyszukiwania lub aktywnych filtrów.\nSpróbuj zmienić zapytanie lub zresetuj aktywne filtry."));
-	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(true);
-	if (m_load_more_btn) m_load_more_btn->setVisible(false);
-	if (m_grid_container) m_grid_container->setMinimumHeight(0);
-}
-
 void ClipLibraryWidget::populate_fixture_clips_for_demo(int count)
 {
 	clear_grid_layout(true);

@@ -5,7 +5,6 @@
 #include <QFrame>
 
 class QCheckBox;
-class QComboBox;
 class QLabel;
 class QPushButton;
 
@@ -17,7 +16,7 @@ class DiagnosticsSettingsPage : public QFrame {
 public:
 	explicit DiagnosticsSettingsPage(QWidget *parent = nullptr);
 
-	// Refreshes the 5-domain diagnostics cards (called from the workspace UI timer).
+	// Refreshes the 5-domain diagnostics cards (on show and from the workspace UI timer).
 	void refresh();
 	void simulate_update_found();
 	void export_diagnostics_dialog();
@@ -25,14 +24,15 @@ public:
 signals:
 	void notification_requested(const QString &text);
 
+protected:
+	void showEvent(QShowEvent *event) override;
+
 private slots:
-	void on_update_channel_changed(int index);
 	void on_check_updates_clicked();
 	void on_export_diagnostics_clicked();
 	void on_open_logs_clicked();
 
 private:
-	QComboBox *m_update_channel_combo = nullptr;
 	QPushButton *m_check_updates_btn = nullptr;
 	QPushButton *m_apply_update_btn = nullptr;
 	QCheckBox *m_update_on_start_check = nullptr;

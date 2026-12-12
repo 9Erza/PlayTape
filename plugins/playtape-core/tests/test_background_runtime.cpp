@@ -209,13 +209,13 @@ void run_background_runtime_tests()
 
 		// R-08: one low-disk warning per game session (process).
 		Config::instance().data().notify_on_low_disk = true;
-		PT_CHECK(nm.warn_session_disk_space(101, 1, 100, 200, "C:\\"));
-		PT_CHECK(!nm.warn_session_disk_space(101, 1, 100, 200, "C:\\")); // same session
-		PT_CHECK(nm.warn_session_disk_space(101, 2, 100, 200, "C:\\"));  // reused PID, new process
-		PT_CHECK(!nm.warn_session_disk_space(102, 1, 200, 200, "C:\\")); // enough space
-		PT_CHECK(!nm.warn_session_disk_space(102, 1, 0, 200, "C:\\"));   // only checked at session start
+		PT_CHECK(nm.warn_session_disk_space(101, 1, {100, 200}, "C:\\"));
+		PT_CHECK(!nm.warn_session_disk_space(101, 1, {100, 200}, "C:\\")); // same session
+		PT_CHECK(nm.warn_session_disk_space(101, 2, {100, 200}, "C:\\"));  // reused PID, new process
+		PT_CHECK(!nm.warn_session_disk_space(102, 1, {200, 200}, "C:\\")); // enough space
+		PT_CHECK(!nm.warn_session_disk_space(102, 1, {0, 200}, "C:\\"));   // only checked at session start
 		Config::instance().data().notify_on_low_disk = false;
-		PT_CHECK(!nm.warn_session_disk_space(103, 1, 100, 200, "C:\\"));
+		PT_CHECK(!nm.warn_session_disk_space(103, 1, {100, 200}, "C:\\"));
 		Config::instance().data().notify_on_low_disk = true;
 		nm.check_session_disk_space(104, 1); // test mode: no OBS calls
 

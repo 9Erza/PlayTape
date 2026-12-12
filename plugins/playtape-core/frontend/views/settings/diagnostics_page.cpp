@@ -3,7 +3,6 @@
 #include "core/diagnostics_service.hpp"
 #include "core/playtape_version.hpp"
 #include "core/recording_diagnostics.hpp"
-#include "core/update_manager.hpp"
 #include "core/config.hpp"
 #include "core/release_check.hpp"
 #include "frontend/diagnostic_export_dialog.hpp"
@@ -26,6 +25,88 @@
 
 namespace playtape::frontend {
 
+namespace {
+
+using core::HealthLevel;
+
+QString badge(const QString &domain, HealthLevel level, const QString &text)
+{
+	QString color = "#94a3b8"; // idle/gray
+	QString tag = "IDLE";
+	if (level == HealthLevel::Healthy) {
+		color = "#4ade80"; // green
+		tag = "OK";
+	} else if (level == HealthLevel::Warning) {
+		color = "#facc15"; // yellow
+		tag = tr_text("PlayTape.Diag.TagWarning", "OSTRZEŻENIE");
+	} else if (level == HealthLevel::Error) {
+		color = "#f87171"; // red
+		tag = tr_text("PlayTape.Diag.TagError", "BŁĄD");
+	}
+	return QString("<b>%1</b>: <span style='color:%2; font-weight:600;'>[%3]</span> %4")
+		.arg(domain, color, tag, text);
+}
+
+QString game_badge(const core::GameProcessDiagnostics &game)
+{
+	const QString domain = tr_text("PlayTape.Diag.Game", "Proces gry");
+	if (!game.is_running) {
+		return badge(domain, HealthLevel::Idle,
+			     tr_text("PlayTape.Diag.GameWaiting", "Czeka na uruchomienie gry"));
+	}
+	return badge(domain, HealthLevel::Healthy,
+		     QString("%1 (PID: %2)").arg(QString::fromStdString(game.game_name), QString::number(game.pid)));
+}
+
+QString source_badge(const core::UnifiedRecordingDiagnostics &diag)
+{
+	const QString domain = tr_text("PlayTape.Diag.Source", "Źródło wideo");
+	const auto &source = diag.source;
+	if (source.has_active_frames) {
+		return badge(domain, HealthLevel::Healthy,
+			     QString("%1x%2 @ %3 FPS (%4)")
+				     .arg(QString::number(source.width), QString::number(source.height),
+					  QString::number(source.fps), QString::fromStdString(source.source_name)));
+	}
+	if (diag.game.is_running) {
+		return badge(domain, HealthLevel::Error,
+			     tr_text("PlayTape.Diag.SourceNoFrames", "Brak klatek wideo z procesu gry!"));
+	}
+	return badge(domain, HealthLevel::Idle,
+		     tr_text("PlayTape.Diag.SourceReady", "Przechwytywanie gry gotowe"));
+}
+
+QString composition_badge(const core::CompositionDiagnostics &composition)
+{
+	return badge(tr_text("PlayTape.Diag.Composition", "Kompozycja"), HealthLevel::Healthy,
+		     QString("%1x%2 @ %3 FPS (%4)")
+			     .arg(QString::number(composition.canvas_width), QString::number(composition.canvas_height),
+				  QString::number(composition.fps), QString::fromStdString(composition.scene_name)));
+}
+
+QString replay_badge(const core::ReplayDiagnostics &replay)
+{
+	const QString domain = tr_text("PlayTape.Diag.Replay", "Bufor powtórek");
+	if (replay.state != playtape::ReplayState::Buffering) {
+		return badge(domain, HealthLevel::Idle,
+			     tr_text("PlayTape.Diag.ReplayReady", "Gotowy do uruchomienia"));
+	}
+	return badge(domain, HealthLevel::Healthy,
+		     tr_text("PlayTape.Diag.ReplayActive", "Aktywny (%1 s, limit pamięci %2 MB)")
+			     .arg(QString::number(replay.buffer_seconds), QString::number(replay.memory_limit_mb)));
+}
+
+QString disk_badge(const core::FileSaveDiagnostics &save)
+{
+	return badge(tr_text("PlayTape.Diag.Disk", "Zapis i dysk"),
+		     save.free_disk_space_gb > 2.0 ? HealthLevel::Healthy : HealthLevel::Warning,
+		     tr_text("PlayTape.Diag.DiskFree", "Wolne miejsce: %1 GB (%2)")
+			     .arg(QString::number(save.free_disk_space_gb, 'f', 1),
+				  QString::fromStdString(save.target_folder)));
+}
+
+} // namespace
+
 DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(parent)
 {
 	setProperty("class", "PlayTapeCard");
@@ -43,25 +124,8 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
 	layout->addWidget(desc);
 
-	// Update row: channel combo, check button, apply button
+	// Update row: check on start, check now, open the release page
 	auto *upd_row = new QHBoxLayout();
-	auto *channel_lbl = new QLabel(tr_text("PlayTape.Settings.ChannelLabel", "Kanał aktualizacji:"), this);
-	channel_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 130px;");
-	upd_row->addWidget(channel_lbl);
-	channel_lbl->setVisible(false); // REL-04: one channel (GitHub Releases), no channel picker
-
-	m_update_channel_combo = new QComboBox(this);
-	m_update_channel_combo->addItem(
-		tr_text("PlayTape.Settings.ChannelStable", "Stable (Zalecany - Oficjalne wydania)"), "stable");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelBeta", "Beta (Wczesny dostęp do nowości)"),
-					"beta");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelDev", "Development (Najnowsze kompilacje)"),
-					"dev");
-	m_update_channel_combo->setCurrentIndex(0);
-	connect(m_update_channel_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&DiagnosticsSettingsPage::on_update_channel_changed);
-	upd_row->addWidget(m_update_channel_combo, 1);
-	m_update_channel_combo->setVisible(false);
 	m_update_on_start_check = new QCheckBox(
 		tr_text("PlayTape.Update.OnStart", "Sprawdzaj przy starcie (raz dziennie, tylko powiadomienie)"), this);
 	m_update_on_start_check->setChecked(Config::instance().data().update_check_on_start);
@@ -109,27 +173,24 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	auto *domains_grid = new QGridLayout();
 	domains_grid->setSpacing(8);
 
-	auto make_badge = [this](const QString &initial) {
-		auto *label = new QLabel(initial, this);
+	// Filled by refresh(), which runs whenever the page is shown.
+	auto make_badge = [this]() {
+		auto *label = new QLabel(this);
 		label->setWordWrap(true);
 		label->setStyleSheet(
 			"background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
 		return label;
 	};
 
-	m_diag_game_lbl = make_badge("Proces gry: Czeka na uruchomienie gry");
+	m_diag_game_lbl = make_badge();
 	domains_grid->addWidget(m_diag_game_lbl, 0, 0);
-
-	m_diag_source_lbl = make_badge(tr_text("PlayTape.Diag.SourceInit", "Źródło wideo: OBS Game Capture gotowe"));
+	m_diag_source_lbl = make_badge();
 	domains_grid->addWidget(m_diag_source_lbl, 0, 1);
-
-	m_diag_comp_lbl = make_badge("Kompozycja: 1920x1080 @ 60 FPS (Scena poprawna)");
+	m_diag_comp_lbl = make_badge();
 	domains_grid->addWidget(m_diag_comp_lbl, 1, 0);
-
-	m_diag_replay_lbl = make_badge("Replay Buffer: Gotowy (60s bufor)");
+	m_diag_replay_lbl = make_badge();
 	domains_grid->addWidget(m_diag_replay_lbl, 1, 1);
-
-	m_diag_disk_lbl = make_badge(tr_text("PlayTape.Diag.DiskInit", "Zapis i dysk: Dostępne miejsce > 2 GB"));
+	m_diag_disk_lbl = make_badge();
 	domains_grid->addWidget(m_diag_disk_lbl, 2, 0, 1, 2);
 
 	layout->addLayout(domains_grid);
@@ -153,17 +214,6 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 
 	btn_row->addStretch(1);
 	layout->addLayout(btn_row);
-}
-
-void DiagnosticsSettingsPage::on_update_channel_changed(int index)
-{
-	auto channel = static_cast<core::UpdateChannel>(index);
-	core::PlayTapeUpdateManager::instance().set_channel(channel);
-	m_update_status_lbl->setStyleSheet(
-		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-	m_update_status_lbl->setText(
-		QString(tr_text("PlayTape.Diag.ChannelChanged", "Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.")).arg(m_update_channel_combo->currentText()));
-	m_apply_update_btn->setEnabled(false);
 }
 
 void DiagnosticsSettingsPage::show_release_check_result(int result, const QString &version, const QString &url,
@@ -232,67 +282,20 @@ void DiagnosticsSettingsPage::on_open_logs_clicked()
 	QDesktopServices::openUrl(QUrl::fromLocalFile(log_dir));
 }
 
+void DiagnosticsSettingsPage::showEvent(QShowEvent *event)
+{
+	QFrame::showEvent(event);
+	refresh();
+}
+
 void DiagnosticsSettingsPage::refresh()
 {
-	auto diag = core::RecordingDiagnosticsService::instance().query_current_status();
-
-	auto format_badge = [](const QString &domain, core::HealthLevel level, const QString &text) -> QString {
-		QString color = "#94a3b8"; // idle/gray
-		QString tag = "IDLE";
-		if (level == core::HealthLevel::Healthy) {
-			color = "#4ade80"; // green
-			tag = "OK";
-		} else if (level == core::HealthLevel::Warning) {
-			color = "#facc15"; // yellow
-			tag = tr_text("PlayTape.Diag.TagWarning", "OSTRZEŻENIE");
-		} else if (level == core::HealthLevel::Error) {
-			color = "#f87171"; // red
-			tag = tr_text("PlayTape.Diag.TagError", "BŁĄD");
-		}
-		return QString("<b>%1</b>: <span style='color:%2; font-weight:600;'>[%3]</span> %4")
-			.arg(domain, color, tag, text);
-	};
-
-	// 1. Game process
-	QString game_text = diag.game.is_running
-		? QString("%1 (PID: %2)").arg(QString::fromStdString(diag.game.game_name), QString::number(diag.game.pid))
-		: "Czeka na uruchomienie gry";
-	auto game_level = diag.game.is_running ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
-	m_diag_game_lbl->setText(format_badge("Proces gry", game_level, game_text));
-
-	// 2. Video source
-	QString source_text = diag.source.has_active_frames
-		? QString("%1x%2 @ %3 FPS (%4)")
-			  .arg(QString::number(diag.source.width), QString::number(diag.source.height),
-			       QString::number(diag.source.fps), QString::fromStdString(diag.source.source_name))
-		: (diag.game.is_running ? "Brak klatek wideo z procesu gry!" : "OBS Game Capture gotowe");
-	auto source_level = diag.source.has_active_frames
-		? core::HealthLevel::Healthy
-		: (diag.game.is_running ? core::HealthLevel::Error : core::HealthLevel::Idle);
-	m_diag_source_lbl->setText(format_badge(tr_text("PlayTape.Diag.Source", "Źródło wideo"), source_level, source_text));
-
-	// 3. Composition
-	QString comp_text = QString("%1x%2 @ 60 FPS (%3)")
-				    .arg(QString::number(diag.composition.canvas_width),
-					 QString::number(diag.composition.canvas_height),
-					 QString::fromStdString(diag.composition.scene_name));
-	m_diag_comp_lbl->setText(format_badge("Kompozycja", core::HealthLevel::Healthy, comp_text));
-
-	// 4. Replay buffer
-	QString replay_text = (diag.replay.state == playtape::ReplayState::Buffering)
-		? QString("Aktywny (%1s bufor, szacowane: %2 MB)")
-			  .arg(QString::number(diag.replay.buffer_seconds), QString::number(diag.replay.memory_usage_mb))
-		: "Gotowy do uruchomienia";
-	auto replay_level =
-		(diag.replay.state == playtape::ReplayState::Buffering) ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
-	m_diag_replay_lbl->setText(format_badge("Replay Buffer", replay_level, replay_text));
-
-	// 5. Disk and file save
-	QString disk_text = QString("Wolne miejsce: %1 GB (%2)")
-				    .arg(QString::number(diag.save.free_disk_space_gb, 'f', 1),
-					 QString::fromStdString(diag.save.target_folder));
-	auto disk_level = (diag.save.free_disk_space_gb > 2.0) ? core::HealthLevel::Healthy : core::HealthLevel::Warning;
-	m_diag_disk_lbl->setText(format_badge("Zapis i dysk", disk_level, disk_text));
+	const auto diag = core::RecordingDiagnosticsService::instance().query_current_status();
+	m_diag_game_lbl->setText(game_badge(diag.game));
+	m_diag_source_lbl->setText(source_badge(diag));
+	m_diag_comp_lbl->setText(composition_badge(diag.composition));
+	m_diag_replay_lbl->setText(replay_badge(diag.replay));
+	m_diag_disk_lbl->setText(disk_badge(diag.save));
 }
 
 void DiagnosticsSettingsPage::simulate_update_found()

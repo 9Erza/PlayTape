@@ -21,7 +21,6 @@ public:
 
 	const core::ClipMetadata &metadata() const { return m_meta; }
 	std::string clip_id() const { return m_meta.id; }
-	bool is_selected() const { return m_selected; }
 	void set_selection_mode(bool enabled);
 	void set_selected(bool selected);
 	void update_thumbnail(const QString &thumb_path);

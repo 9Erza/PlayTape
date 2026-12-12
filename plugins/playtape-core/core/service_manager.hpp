@@ -16,7 +16,6 @@ class ClipIndexManager;
 class DiagnosticsService;
 class RecordingDiagnosticsService;
 class CrashRecoveryManager;
-class PlayTapeUpdateManager;
 class SmartClipManager;
 }
 
@@ -41,7 +40,6 @@ public:
 	core::DiagnosticsService &diagnostics_service();
 	core::RecordingDiagnosticsService &recording_diagnostics();
 	core::CrashRecoveryManager &crash_recovery_manager();
-	core::PlayTapeUpdateManager &update_manager();
 	core::SmartClipManager &smart_clip_manager();
 
 private:

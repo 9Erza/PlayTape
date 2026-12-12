@@ -5,13 +5,188 @@
 #include "replay_controller.hpp"
 #include "game_profile_manager.hpp"
 #include "config.hpp"
+#include "encoder_manager.hpp"
+#include <obs.h>
+#include <obs-frontend-api.h>
+#include <util/config-file.h>
+
+#include <filesystem>
+#include <string_view>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #endif
-#include <filesystem>
 
 namespace playtape::core {
+
+namespace {
+
+struct Summary {
+	const char *key;
+	const char *pl;
+	const char *en;
+};
+
+void set_health(UnifiedRecordingDiagnostics &diag, HealthLevel level, const Summary &summary)
+{
+	diag.health = level;
+	diag.status_summary_pl = core_text(summary.key, summary.pl);
+	diag.status_summary_en = summary.en;
+}
+
+// Never "all healthy" while the replay runs without a confirmed game picture.
+void assess_active_replay(UnifiedRecordingDiagnostics &diag)
+{
+	if (!diag.game.is_running) {
+		set_health(diag, HealthLevel::Idle,
+			   {"PlayTape.Diag.SumBufferWaiting", "Bufor powtórek aktywny w tle — oczekiwanie na grę.",
+			    "Replay buffer standing by in background — waiting for game."});
+		return;
+	}
+	if (!diag.source.has_active_frames) {
+		set_health(diag, HealthLevel::Error,
+			   {"PlayTape.Diag.SumNoFrames",
+			    "Ostrzeżenie: Bufor powtórek aktywny, ale brak dopływu klatek wideo z gry!",
+			    "Warning: Replay buffer active, but no video frame feed from game!"});
+		return;
+	}
+	const double free_gb = diag.save.free_disk_space_gb;
+	const bool low_disk = free_gb > 0.0 && free_gb < 2.0;
+	if (low_disk) {
+		set_health(diag, HealthLevel::Warning,
+			   {"PlayTape.Diag.SumLowDisk",
+			    "Ostrzeżenie: Niski poziom wolnego miejsca na dysku (< 2 GB)!",
+			    "Warning: Low disk space for recordings (< 2 GB)!"});
+		return;
+	}
+	set_health(diag, HealthLevel::Healthy,
+		   {"PlayTape.Diag.SumAllGood", "Wszystkie systemy sprawne: gra wykryta, obraz i powtórka aktywne.",
+		    "All systems healthy: game detected, video feed and replay active."});
+}
+
+void assess_idle_replay(UnifiedRecordingDiagnostics &diag)
+{
+	if (!diag.game.is_running) {
+		set_health(diag, HealthLevel::Idle,
+			   {"PlayTape.Diag.SumIdle", "Stan gotowości — brak aktywnej gry.", "Ready — no game running."});
+		return;
+	}
+	if (!diag.source.has_active_frames) {
+		set_health(diag, HealthLevel::Warning,
+			   {"PlayTape.Diag.SumGameDetected",
+			    "Gra wykryta — oczekiwanie na podłączenie przechwytywania...",
+			    "Game detected — waiting for capture hook..."});
+		return;
+	}
+	set_health(diag, HealthLevel::Idle,
+		   {"PlayTape.Diag.SumCapturing", "Gra przechwytywana — bufor powtórek czuwa w gotowości.",
+		    "Game captured — replay buffer ready."});
+}
+
+void fill_game(GameProcessDiagnostics &game)
+{
+	const auto &session = GameDiscoveryService::instance().current_session();
+	game.is_running = session.has_active_game();
+	if (!game.is_running) {
+		return;
+	}
+	const auto &identity = session.identity;
+	game.game_name = identity.game_name.empty() ? identity.exe_name : identity.game_name;
+	game.pid = identity.pid;
+	game.window_title = identity.window_title;
+	game.is_foreground = session.state == GameSessionState::GameRunningForeground;
+	if (const auto profile = GameProfileManager::instance().find_profile_for_game(identity)) {
+		game.profile_id = profile->profile_id;
+		game.profile_name = profile->game_name;
+	}
+}
+
+// The canvas OBS is really rendering; the defaults stay when OBS is not running (tests).
+void fill_canvas(CompositionDiagnostics &composition)
+{
+	obs_video_info video;
+	if (!obs_initialized() || !obs_get_video_info(&video)) {
+		return;
+	}
+	composition.canvas_width = video.base_width;
+	composition.canvas_height = video.base_height;
+	if (video.fps_den > 0) {
+		composition.fps = video.fps_num / video.fps_den;
+	}
+}
+
+void fill_source_and_composition(UnifiedRecordingDiagnostics &diag)
+{
+	const auto &status = CaptureStateManager::instance().status();
+	diag.source.method = status.method;
+	diag.source.source_name = status.source_name;
+	diag.source.is_hooked = status.is_hooked;
+	diag.source.has_active_frames = status.has_active_frames;
+	diag.source.width = status.width;
+	diag.source.height = status.height;
+	diag.source.fps = status.fps;
+	diag.source.diagnostic_msg = status.diagnostic_message;
+
+	diag.composition.scene_name = status.scene_name.empty() ? "PlayTape-Composer" : status.scene_name;
+	diag.composition.scene_items_count = status.is_hooked ? 1 : 0;
+	diag.composition.preview_enabled = Config::instance().data().preview_enabled;
+	fill_canvas(diag.composition);
+}
+
+uint64_t replay_memory_limit_mb()
+{
+	config_t *profile = obs_initialized() ? obs_frontend_get_profile_config() : nullptr;
+	if (!profile) {
+		return 0;
+	}
+	const char *mode = config_get_string(profile, "Output", "Mode");
+	const bool advanced = mode && std::string_view(mode) == "Advanced";
+	return config_get_uint(profile, advanced ? "AdvOut" : "SimpleOutput", "RecRBSize");
+}
+
+void fill_replay(ReplayDiagnostics &replay)
+{
+	const auto &controller = ReplayController::instance();
+	replay.state = controller.state();
+	replay.ownership = controller.ownership();
+	if (const auto encoder = EncoderManager::instance().current_recording_encoder()) {
+		replay.encoder_name = encoder->display_name;
+	}
+	replay.buffer_seconds = Config::instance().data().replay_buffer_seconds;
+	replay.memory_limit_mb = replay_memory_limit_mb();
+}
+
+std::string recordings_folder()
+{
+	std::string folder = Config::instance().data().recordings_path;
+	if (!folder.empty()) {
+		return folder;
+	}
+#ifdef _WIN32
+	wchar_t user_profile[MAX_PATH] = {0};
+	GetEnvironmentVariableW(L"USERPROFILE", user_profile, MAX_PATH);
+	return to_utf8(to_path(user_profile) / "Videos" / "PlayTape");
+#else
+	return "./Videos/PlayTape";
+#endif
+}
+
+void fill_save(FileSaveDiagnostics &save)
+{
+	const auto &controller = ReplayController::instance();
+	save.target_folder = recordings_folder();
+	save.free_disk_space_gb = RecordingDiagnosticsService::get_free_disk_space_gb(save.target_folder);
+	const auto last_clip = controller.last_saved_clip();
+	save.last_save_time_str = last_clip.timestamp_str;
+	save.last_saved_file_path = last_clip.path;
+	save.last_save_succeeded = controller.state() != ReplayState::Error;
+	save.errors_count = save.last_save_succeeded ? 0 : 1;
+}
+
+} // namespace
 
 RecordingDiagnosticsService &RecordingDiagnosticsService::instance()
 {
@@ -25,26 +200,10 @@ double RecordingDiagnosticsService::get_free_disk_space_gb(const std::string &pa
 		return 0.0;
 	}
 
-#ifdef _WIN32
-	ULARGE_INTEGER free_bytes_available;
-	ULARGE_INTEGER total_bytes;
-	ULARGE_INTEGER total_free_bytes;
-
-	std::wstring wpath = to_path(path).wstring();
-	if (GetDiskFreeSpaceExW(wpath.c_str(), &free_bytes_available, &total_bytes, &total_free_bytes)) {
-		double bytes = static_cast<double>(free_bytes_available.QuadPart);
-		return bytes / (1024.0 * 1024.0 * 1024.0);
-	}
-#endif
-
+	// 0.0 means unknown (e.g. the drive is not connected).
 	std::error_code ec;
-	auto space = std::filesystem::space(to_path(path), ec);
-	if (!ec) {
-		double bytes = static_cast<double>(space.available);
-		return bytes / (1024.0 * 1024.0 * 1024.0);
-	}
-
-	return 0.0;
+	const auto space = std::filesystem::space(closest_existing(to_path(path)), ec);
+	return ec ? 0.0 : static_cast<double>(space.available) / (1024.0 * 1024.0 * 1024.0);
 }
 
 UnifiedRecordingDiagnostics RecordingDiagnosticsService::query_current_status() const
@@ -54,121 +213,30 @@ UnifiedRecordingDiagnostics RecordingDiagnosticsService::query_current_status() 
 	}
 
 	UnifiedRecordingDiagnostics diag;
-
-	// 1. Game Process
-	const auto &session = GameDiscoveryService::instance().current_session();
-	diag.game.is_running = session.has_active_game();
-	if (diag.game.is_running) {
-		diag.game.game_name = session.identity.game_name.empty() ? session.identity.exe_name : session.identity.game_name;
-		diag.game.pid = session.identity.pid;
-		diag.game.window_title = session.identity.window_title;
-		diag.game.is_foreground = (session.state == GameSessionState::GameRunningForeground);
-
-		auto prof = GameProfileManager::instance().find_profile_for_game(session.identity);
-		if (prof) {
-			diag.game.profile_id = prof->profile_id;
-			diag.game.profile_name = prof->game_name;
-		}
-	}
-
-	// 2. Video Source
-	const auto &cap_status = CaptureStateManager::instance().status();
-	diag.source.method = cap_status.method;
-	diag.source.source_name = cap_status.source_name;
-	diag.source.is_hooked = cap_status.is_hooked;
-	diag.source.has_active_frames = cap_status.has_active_frames;
-	diag.source.width = cap_status.width;
-	diag.source.height = cap_status.height;
-	diag.source.fps = cap_status.fps;
-	diag.source.diagnostic_msg = cap_status.diagnostic_message;
-
-	// 3. Composition
-	diag.composition.scene_name = cap_status.scene_name.empty() ? "PlayTape-Composer" : cap_status.scene_name;
-	diag.composition.scene_items_count = cap_status.is_hooked ? 1 : 0;
-	diag.composition.canvas_width = 1920;
-	diag.composition.canvas_height = 1080;
-	diag.composition.preview_enabled = Config::instance().data().preview_enabled;
-
-	// 4. Replay
-	const auto &rc = ReplayController::instance();
-	diag.replay.state = rc.state();
-	diag.replay.ownership = rc.ownership();
-	diag.replay.encoder_name = "AV1 Hardware Encoder (AMF/NVENC/QSV)";
-	diag.replay.codec_name = "AV1 / Hybrid MP4";
-	diag.replay.buffer_seconds = Config::instance().data().replay_buffer_seconds;
-	diag.replay.estimated_bitrate_kbps = 15000;
-	// Buffer approx: 15 Mbps * duration / 8
-	diag.replay.memory_usage_mb = static_cast<uint64_t>((diag.replay.estimated_bitrate_kbps * diag.replay.buffer_seconds) / (8 * 1024));
-
-	// 5. File Save
-	std::string rec_path = Config::instance().data().recordings_path;
-	if (rec_path.empty()) {
-#ifdef _WIN32
-		wchar_t userprofile[MAX_PATH] = {0};
-		GetEnvironmentVariableW(L"USERPROFILE", userprofile, MAX_PATH);
-		rec_path = to_utf8((to_path(userprofile) / "Videos" / "PlayTape"));
-#else
-		rec_path = "./Videos/PlayTape";
-#endif
-	}
-	diag.save.target_folder = rec_path;
-	diag.save.free_disk_space_gb = get_free_disk_space_gb(rec_path);
-	auto last_clip = rc.last_saved_clip();
-	diag.save.last_save_time_str = last_clip.timestamp_str;
-	diag.save.last_saved_file_path = last_clip.path;
-	diag.save.last_save_succeeded = (rc.state() != ReplayState::Error);
-	diag.save.errors_count = (rc.state() == ReplayState::Error) ? 1 : 0;
-
-	// 6. Aggregate Health Logic
-	// CRITICAL RULE: "Nie pokazuj 'wszystko działa', jeżeli Replay jest aktywny, ale nie ma potwierdzonego obrazu gry."
-	bool replay_is_active = (diag.replay.state == ReplayState::Buffering ||
-				 diag.replay.state == ReplayState::Starting ||
-				 diag.replay.state == ReplayState::Saving);
-
-	if (diag.replay.state == ReplayState::Error) {
-		diag.health = HealthLevel::Error;
-		diag.status_summary_pl = core_text("PlayTape.Diag.SumEncoderError", "Błąd enkodera lub bufora powtórek!");
-		diag.status_summary_en = "Replay buffer or encoder error!";
-	} else if (replay_is_active) {
-		if (diag.game.is_running && !diag.source.has_active_frames) {
-			// Game is detected, replay is running, but frames are NOT confirmed!
-			diag.health = HealthLevel::Error;
-			diag.status_summary_pl = core_text("PlayTape.Diag.SumNoFrames", "Ostrzeżenie: Bufor powtórek aktywny, ale brak dopływu klatek wideo z gry!");
-			diag.status_summary_en = "Warning: Replay buffer active, but no video frame feed from game!";
-		} else if (diag.game.is_running && diag.source.has_active_frames) {
-			if (diag.save.free_disk_space_gb > 0.0 && diag.save.free_disk_space_gb < 2.0) {
-				diag.health = HealthLevel::Warning;
-				diag.status_summary_pl = core_text("PlayTape.Diag.SumLowDisk", "Ostrzeżenie: Niski poziom wolnego miejsca na dysku (< 2 GB)!");
-				diag.status_summary_en = "Warning: Low disk space for recordings (< 2 GB)!";
-			} else {
-				diag.health = HealthLevel::Healthy;
-				diag.status_summary_pl = core_text("PlayTape.Diag.SumAllGood", "Wszystkie systemy sprawne: gra wykryta, obraz i powtórka aktywne.");
-				diag.status_summary_en = "All systems healthy: game detected, video feed and replay active.";
-			}
-		} else {
-			// Replay active in background, waiting for game
-			diag.health = HealthLevel::Idle;
-			diag.status_summary_pl = core_text("PlayTape.Diag.SumBufferWaiting", "Bufor powtórek aktywny w tle — oczekiwanie na grę.");
-			diag.status_summary_en = "Replay buffer standing by in background — waiting for game.";
-		}
-	} else {
-		// Replay idle
-		if (diag.game.is_running && !diag.source.has_active_frames) {
-			diag.health = HealthLevel::Warning;
-			diag.status_summary_pl = core_text("PlayTape.Diag.SumGameDetected", "Gra wykryta — oczekiwanie na podłączenie przechwytywania...");
-			diag.status_summary_en = "Game detected — waiting for capture hook...";
-		} else if (diag.game.is_running && diag.source.has_active_frames) {
-			diag.health = HealthLevel::Idle;
-			diag.status_summary_pl = core_text("PlayTape.Diag.SumCapturing", "Gra przechwytywana — bufor powtórek czuwa w gotowości.");
-			diag.status_summary_en = "Game captured — replay buffer ready.";
-		} else {
-			diag.health = HealthLevel::Idle;
-			diag.status_summary_pl = core_text("PlayTape.Diag.SumIdle", "Stan gotowości — brak aktywnej gry.");
-			diag.status_summary_en = "Ready — no game running.";
-		}
-	}
-
+	fill_game(diag.game);
+	fill_source_and_composition(diag);
+	fill_replay(diag.replay);
+	fill_save(diag.save);
+	assess_health(diag);
 	return diag;
+}
+
+void RecordingDiagnosticsService::assess_health(UnifiedRecordingDiagnostics &diag)
+{
+	const ReplayState state = diag.replay.state;
+	if (state == ReplayState::Error) {
+		set_health(diag, HealthLevel::Error,
+			   {"PlayTape.Diag.SumEncoderError", "Błąd enkodera lub bufora powtórek!",
+			    "Replay buffer or encoder error!"});
+		return;
+	}
+	const bool replay_is_active = state == ReplayState::Buffering || state == ReplayState::Starting ||
+				      state == ReplayState::Saving;
+	if (replay_is_active) {
+		assess_active_replay(diag);
+	} else {
+		assess_idle_replay(diag);
+	}
 }
 
 } // namespace playtape::core

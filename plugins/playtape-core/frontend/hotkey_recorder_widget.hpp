@@ -19,7 +19,6 @@ public:
 
 	void set_current_combo(const QString &combo);
 	QString current_combo() const { return m_combo; }
-	bool is_recording() const { return m_recording; }
 
 signals:
 	void combo_recorded(const QString &combo);

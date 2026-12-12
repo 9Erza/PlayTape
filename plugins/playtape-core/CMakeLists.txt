@@ -41,6 +41,10 @@ target_sources(
     core/game_profile.hpp
     core/game_profile_manager.hpp
     core/game_profile_manager.cpp
+    core/game_profile_storage.hpp
+    core/game_profile_storage.cpp
+    core/game_profile_match.hpp
+    core/game_profile_match.cpp
     core/capture_state_manager.hpp
     core/window_string.hpp
     core/path_utils.hpp
@@ -53,6 +57,7 @@ target_sources(
     core/encoder_manager.cpp
     core/recording_profile.hpp
     core/recording_profile.cpp
+    core/display_detection.cpp
     core/clip_export_service.hpp
     core/clip_export_service.cpp
     core/playtape_version.hpp
@@ -80,8 +85,6 @@ target_sources(
     core/crash_recovery_manager.cpp
     core/diagnostic_bundle_service.hpp
     core/diagnostic_bundle_service.cpp
-    core/update_manager.hpp
-    core/update_manager.cpp
     core/release_check.hpp
     core/release_check.cpp
     core/game_event.hpp
