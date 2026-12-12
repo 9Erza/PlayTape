@@ -3,7 +3,6 @@
 #include "core/diagnostics_service.hpp"
 #include "core/playtape_version.hpp"
 #include "core/recording_diagnostics.hpp"
-#include "core/update_manager.hpp"
 #include "core/config.hpp"
 #include "core/release_check.hpp"
 #include "frontend/diagnostic_export_dialog.hpp"
@@ -43,25 +42,8 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
 	layout->addWidget(desc);
 
-	// Update row: channel combo, check button, apply button
+	// Update row: check on start, check now, open the release page
 	auto *upd_row = new QHBoxLayout();
-	auto *channel_lbl = new QLabel(tr_text("PlayTape.Settings.ChannelLabel", "Kanał aktualizacji:"), this);
-	channel_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 130px;");
-	upd_row->addWidget(channel_lbl);
-	channel_lbl->setVisible(false); // REL-04: one channel (GitHub Releases), no channel picker
-
-	m_update_channel_combo = new QComboBox(this);
-	m_update_channel_combo->addItem(
-		tr_text("PlayTape.Settings.ChannelStable", "Stable (Zalecany - Oficjalne wydania)"), "stable");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelBeta", "Beta (Wczesny dostęp do nowości)"),
-					"beta");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelDev", "Development (Najnowsze kompilacje)"),
-					"dev");
-	m_update_channel_combo->setCurrentIndex(0);
-	connect(m_update_channel_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&DiagnosticsSettingsPage::on_update_channel_changed);
-	upd_row->addWidget(m_update_channel_combo, 1);
-	m_update_channel_combo->setVisible(false);
 	m_update_on_start_check = new QCheckBox(
 		tr_text("PlayTape.Update.OnStart", "Sprawdzaj przy starcie (raz dziennie, tylko powiadomienie)"), this);
 	m_update_on_start_check->setChecked(Config::instance().data().update_check_on_start);
@@ -153,17 +135,6 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 
 	btn_row->addStretch(1);
 	layout->addLayout(btn_row);
-}
-
-void DiagnosticsSettingsPage::on_update_channel_changed(int index)
-{
-	auto channel = static_cast<core::UpdateChannel>(index);
-	core::PlayTapeUpdateManager::instance().set_channel(channel);
-	m_update_status_lbl->setStyleSheet(
-		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-	m_update_status_lbl->setText(
-		QString(tr_text("PlayTape.Diag.ChannelChanged", "Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.")).arg(m_update_channel_combo->currentText()));
-	m_apply_update_btn->setEnabled(false);
 }
 
 void DiagnosticsSettingsPage::show_release_check_result(int result, const QString &version, const QString &url,
