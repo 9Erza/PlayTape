@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <fstream>
 #include <vector>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include "../core/diagnostics_service.hpp"
 #include "../core/recording_diagnostics.hpp"
@@ -211,13 +213,27 @@ static void check_bundle_ignores_inherited_module_path()
 
 	const QByteArray previous = qgetenv("PSModulePath");
 	qputenv("PSModulePath", QByteArray::fromStdString((root / "modules").string()));
-	const fs::path zip = root / "O'Brien.zip";
+	// A typographic quote ends a PowerShell literal too; cmd.exe would expand %TEMP%.
+	const fs::path zip = root / fs::path(u8"O'Brien \u2019 %TEMP%.zip");
 	std::string err;
 	const bool exported = core::DiagnosticBundleService::instance().export_bundle(core::to_utf8(zip), false, err);
 	qputenv("PSModulePath", previous);
 
 	PT_CHECK(exported);
 	PT_CHECK(fs::exists(zip));
+}
+
+// The report stays valid JSON for Windows paths and quotes, without the user's name.
+static void check_health_report_json()
+{
+	core::UnifiedRecordingDiagnostics diag;
+	diag.game.game_name = "Say \"hi\" \\ bye";
+	diag.save.target_folder = "C:\\Users\\Jan Kowalski\\Videos";
+
+	const std::string json = core::DiagnosticBundleService::health_report_json(diag);
+	const QJsonObject root = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
+	PT_CHECK(root["game"].toObject()["name"].toString() == QString::fromStdString(diag.game.game_name));
+	PT_CHECK(root["save"].toObject()["target_folder"].toString() == "C:\\Users\\<user>\\Videos");
 }
 
 void test_diagnostic_bundle_service()
@@ -246,6 +262,7 @@ void test_diagnostic_bundle_service()
 	fs::remove(tmp_zip);
 
 	check_bundle_ignores_inherited_module_path();
+	check_health_report_json();
 
 	std::cout << "[PASS] DiagnosticBundleService preview and zip generation" << std::endl;
 }
