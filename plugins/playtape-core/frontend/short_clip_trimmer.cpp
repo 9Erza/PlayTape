@@ -13,6 +13,28 @@
 
 namespace playtape::frontend {
 
+namespace {
+
+// The short clip exists: the full-length original goes to the Recycle Bin, and only when Windows
+// will really keep it there (an automatic step must never delete a recording for good).
+void recycle_original(const QString &clip_path)
+{
+	const std::string path = clip_path.toStdString();
+	const auto size = static_cast<uint64_t>(QFileInfo(clip_path).size());
+	if (!core::ClipIndexManager::recycle_bin_accepts(path, size)) {
+		Logger::warning("UX-07a: no Recycle Bin for " + path + ", keeping the full clip too.");
+		return;
+	}
+	auto &index = core::ClipIndexManager::instance();
+	if (auto original = index.get_clip_by_path(path)) {
+		index.delete_clip(original->id, true);
+	} else {
+		core::ClipIndexManager::move_to_recycle_bin(path);
+	}
+}
+
+} // namespace
+
 bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_seconds, int keep_seconds,
 				     const GameIdentity &identity, double mark_seconds_before_end)
 {
@@ -69,12 +91,7 @@ bool trim_saved_clip_to_last_seconds(const QString &clip_path, double duration_s
 						 core::ClipIndexManager::instance().add_or_update_clip(marked);
 					 }
 				 });
-				 // The short clip exists: the full-length original goes to the Recycle Bin (never deleted).
-				 if (auto original = index.get_clip_by_path(clip_path.toStdString())) {
-					 index.delete_clip(original->id, true);
-				 } else {
-					 core::ClipIndexManager::move_to_recycle_bin(clip_path.toStdString());
-				 }
+				 recycle_original(clip_path);
 				 Logger::info("UX-07a: kept the last seconds as " + target.toStdString());
 			 });
 	QObject::connect(proc, &QProcess::errorOccurred, proc, [proc, target](QProcess::ProcessError) {

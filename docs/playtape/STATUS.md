@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-28a.** PR-QA28A (otwarty, czeka na test): usuwanie nie może już trwale skasować nagrania na dysku bez Kosza (automatyczne przycinanie i zapasowa ścieżka powłoki).
+`agent-check.ps1` GREEN. **NOT TESTED**: dysk bez Kosza (pendrive).
+
 **2026-12-12 · QA-27a.** [#216](https://github.com/9Erza/PlayTape/pull/216): raport diagnostyczny ma poprawny JSON, nie zostawia nazwiska z nazwy profilu Windows, nie obiecuje nieistniejącego `obs_current.log` i eksportuje się pod trudnymi nazwami.
 `agent-check.ps1` GREEN. **NOT TESTED**: eksport z okna aplikacji.
 
