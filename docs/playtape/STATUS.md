@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-20a.** [#209](https://github.com/9Erza/PlayTape/pull/209): czytnik JSON (dane z CS2, ffprobe, GitHuba) uproszczony, z nowymi testami błędnych danych.
+`agent-check.ps1` GREEN. **NOT TESTED**: nic nie wymaga gry.
+
 **2026-12-12 · QA-19a.** [#208](https://github.com/9Erza/PlayTape/pull/208): `encoder_manager.cpp` uproszczony, usunięty martwy generator profilu OBS.
 `agent-check.ps1 -TourOffscreen` GREEN, wykrywanie enkoderów w logu bez zmian. **NOT TESTED**: karty NVIDIA i Intel.
 
