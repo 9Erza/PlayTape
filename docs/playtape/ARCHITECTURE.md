@@ -39,7 +39,7 @@ Zasady:
 | `core/recording_profile.*`, `display_detection.cpp`, `encoder_manager.*`, `obs_profile_migration.*` | Ustawienia nagrywania i enkodera w profilu OBS |
 | `core/game_discovery_service.*`, `game_catalog.*`, `game_identity.hpp`, `game_session.hpp`, `xbox_game_manifest.*` | Wykrywanie gier (WinEvent + uzgadnianie w tle), katalogi launcherów |
 | `core/game_profile_manager.*`, `game_profile_storage.*`, `game_profile_match.*`, `game_profile.hpp` | Profile przechwytywania per gra |
-| `core/capture_state_manager.*` | Własne źródła przechwytywania, fallback Game → Window, sygnały `hooked/unhooked` |
+| `core/capture_state_manager.*`, `capture_state_scene.cpp`, `capture_scene_utils.*` | Maszyna stanów przechwytywania (`tick`), fallback Game → Window, sygnały `hooked/unhooked`; własne źródła w scenie OBS (`_scene`, `ProfileScene`); decyzje w `logic/capture_tick` |
 | `core/audio_manager.*` | Kanały audio PlayTape 10–12 i migracja starych źródeł |
 | `core/hotkey_manager.*` | Skróty (wywołania z wątku hotkeyów OBS → `post_to_main`) |
 | `core/clip_index_manager.*`, `clip_index_{scan,thumbnails,cleanup,recycle}.cpp`, `clip_metadata.*` | Indeks biblioteki (`QSaveFile`); skan i `ffprobe` w tle (`_scan`), miniatury (`_thumbnails`), usuwanie i limit rozmiaru (`_cleanup`), Kosz (`_recycle`, `recycle_bin_accepts()`) |

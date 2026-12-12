@@ -147,8 +147,45 @@ private:
 	CaptureStateManager(const CaptureStateManager &) = delete;
 	CaptureStateManager &operator=(const CaptureStateManager &) = delete;
 
+	// --- state machine (capture_state_manager.cpp) ---
+	struct TickOutcome {
+		bool notify = false;   // out_status changed: tell the listeners
+		bool fallback = false; // switch Game Capture to Window Capture (C-01)
+	};
+	struct SourceFrame {
+		obs_sceneitem_t *item = nullptr;
+		obs_source_t *source = nullptr;
+		uint32_t width = 0;
+		uint32_t height = 0;
+	};
+	TickOutcome evaluate_tick_locked(CaptureStatus &out_status);
+	TickOutcome tick_foreground_locked(CaptureStatus &out_status);
+	TickOutcome tick_with_item_locked(obs_sceneitem_t *item, CaptureStatus &out_status);
+	TickOutcome tick_frameless_locked(CaptureStatus &out_status);
+	bool record_frames_locked(const SourceFrame &frame, CaptureStatus &out_status);
+	void auto_fit_locked(const SourceFrame &frame);
+	void on_game_foreground(const GameSessionInfo &session);
+	void on_game_background();
+	void on_game_stopped();
+	void transition_to(CaptureState state, const std::string &diag);
+	void reset_capture_tracking_locked();
+	bool status_would_change(CaptureState state, const std::string &diag) const;
+	void track_capture_session_locked(CaptureState state);
+	void notify_capture_lost_locked();
 	bool update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status);
 	void apply_automatic_fallback();
+
+	// --- OBS scene (capture_state_scene.cpp) ---
+	struct NewCaptureSource {
+		const char *type_id = nullptr;
+		std::string name;
+		std::string scene_name;
+		obs_data_t *settings = nullptr; // owned by the caller
+	};
+	void sync_scene_source(bool fallback_to_current);
+	bool reuse_capture_item(obs_sceneitem_t *item, obs_data_t *settings);
+	bool reuse_or_remove_item(obs_sceneitem_t *existing, bool same_kind, obs_data_t *settings);
+	bool add_capture_source(obs_scene_t *scene, const NewCaptureSource &source, AspectRatioMode mode);
 	void notify_listeners(const CaptureStatus &status);
 
 	// C-04: react to game_capture/window_capture "hooked"/"unhooked" signals and poll the

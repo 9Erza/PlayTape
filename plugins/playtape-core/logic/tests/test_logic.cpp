@@ -21,6 +21,7 @@
 #include "playtape/logic/obs_video_settings.hpp"
 #include "playtape/logic/quality_preset.hpp"
 #include "playtape/logic/recording_math.hpp"
+#include "playtape/logic/capture_tick.hpp"
 #include "playtape/logic/editor_keys.hpp"
 #include "playtape/logic/resolution_choice.hpp"
 #include "playtape/logic/replay_status.hpp"
@@ -153,6 +154,58 @@ static EditorKeyState editor_with_clip()
 	EditorKeyState state;
 	state.has_clip = true;
 	return state;
+}
+
+static void test_frameless_action()
+{
+	using namespace playtape::logic;
+	FramelessInput in;
+	in.retry_count = 1;
+	PT_CHECK(decide_frameless_action(in) == FramelessAction::Connecting);
+	in.retry_count = kFramelessGraceTicks;
+	PT_CHECK(decide_frameless_action(in) == FramelessAction::Connecting); // the grace period includes tick 6
+	in.retry_count = kFramelessGraceTicks + 1;
+	PT_CHECK(decide_frameless_action(in) == FramelessAction::MinimizedHint);
+	in.game_capture = true;
+	PT_CHECK(decide_frameless_action(in) == FramelessAction::AntiCheatHint);
+	in.counter_strike = true;
+	PT_CHECK(decide_frameless_action(in) == FramelessAction::CounterStrikeHint);
+	in.counter_strike = false;
+	in.fallback_due = true; // wins over everything, also inside the grace period
+	in.retry_count = 0;
+	PT_CHECK(decide_frameless_action(in) == FramelessAction::FallbackToWindowCapture);
+}
+
+static void test_auto_fit_trigger()
+{
+	using namespace playtape::logic;
+	AutoFitInput in;
+	in.auto_fit_enabled = true;
+	in.last_width = in.width = 1920;
+	in.last_height = in.height = 1080;
+	in.was_hooked = true;
+	PT_CHECK(!needs_auto_fit(in)); // same size, already fitted
+	in.was_hooked = false;
+	PT_CHECK(needs_auto_fit(in));  // first hook
+	in.was_hooked = true;
+	in.width = 1280;
+	PT_CHECK(needs_auto_fit(in));  // width changed
+	in.width = 1920;
+	in.height = 720;
+	PT_CHECK(needs_auto_fit(in));  // height changed
+	in.manual_aspect = true;
+	PT_CHECK(!needs_auto_fit(in)); // the user owns the transform
+	in.manual_aspect = false;
+	in.auto_fit_enabled = false;
+	PT_CHECK(!needs_auto_fit(in));
+}
+
+static void test_capture_lost_debounce()
+{
+	using namespace playtape::logic;
+	PT_CHECK(capture_lost_notice_due(1000, 0));
+	PT_CHECK(!capture_lost_notice_due(1000, 1000 - kCaptureLostDebounceSec + 1));
+	PT_CHECK(capture_lost_notice_due(1000, 1000 - kCaptureLostDebounceSec));
 }
 
 static void test_editor_key_steps()
@@ -910,6 +963,9 @@ int main()
 	test_editor_key_steps();
 	test_editor_key_playback();
 	test_editor_key_exit();
+	test_frameless_action();
+	test_auto_fit_trigger();
+	test_capture_lost_debounce();
 	test_aspect_fit();
 	test_game_identity_and_session();
 	test_highlight_rules();
