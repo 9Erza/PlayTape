@@ -48,7 +48,7 @@ Zasady:
 | `core/notification_manager.*` | Toasty, dźwięki, zasobnik |
 | `core/clip_save_pipeline.*` | Potok po zapisie klipu (A-02b): nazwa/folder, rejestracja, znacznik, krótki klip, limit, powiadomienie |
 | `core/diagnostics_service.*`, `recording_diagnostics.*`, `diagnostic_bundle_service.*`, `crash_recovery_manager.*`, `logger.*` | Diagnostyka, paczka diagnostyczna, wykrycie awarii |
-| `core/update_manager.*`, `release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
+| `core/release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
 | `platform/windows/` | `game_process_monitor`, `autostart_manager`, `single_instance_manager`, `platform_win` |
 | `frontend/playtape_main_window.*`, `workspace_window_frame.*`, `window_caption_buttons.*` | Okno PlayTape i własny pasek tytułu (OBSBasic jest ukryty) |
 | `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (**nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp`, start (sygnały, flagi `--tab-*`/demo) w `workspace_startup.cpp`, przełączanie klasyczny/PlayTape w `workspace_mode.cpp`, pigułki stanu w `workspace_status.cpp`, zakładki i podgląd Studio w `workspace_navigation.cpp`, sceny i źródła OBS w `workspace_scenes.cpp`, budowa powłoki (szyna, nagłówek, banery) w `workspace_chrome.cpp`, widoki główne i strony ustawień w `workspace_views.cpp`, banery i powiadomienia w `workspace_notifications.cpp`, oszczędzanie (zasobnik, minimalizacja: `minimize_power_save.*`) w `workspace_power_save.cpp` |

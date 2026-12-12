@@ -7,6 +7,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
+| QA-16a | PR-QA16A | `core/update_manager.cpp` (**6,76 → usunięty**), `diagnostics_page.cpp` | martwy kod po usuniętym instalatorze aktualizacji (REL-04b): parser własnego manifestu (cc 23), weryfikacja SHA-256, blokady instalacji, ukryty wybór kanału; bez wywołań w aplikacji | sprawdzanie aktualizacji bez zmian (`release_check` + `logic::is_newer_version`); klucz `update_channel` w konfiguracji zostaje | `agent-check -TourOffscreen` GREEN, zrzut Diagnostyki bez zmian, safeguard + analyze_change_set passed |
 | QA-15a | [#203](https://github.com/9Erza/PlayTape/pull/203) | `core/game_profile_manager.cpp` (**6,01 → 9,68**), nowe `game_profile_storage.cpp` (10), `game_profile_match.cpp` (10) | `initialize` cc 23/114 linii i `find_profile_for_game` cc 30, zagnieżdżenie 5 → wczytanie, zapis i dopasowanie w osobnych plikach; 6 podobnych `update_*` → `modify_profile` | **naprawiony use-after-free** przy przeniesionej grze (odczyt usuniętego wpisu mapy), test regresji; usunięte nieużywane `load`, `find_profile_by_scene`, `update_crop_settings`; testy zgodności `profiles.json` (wszystkie pola, stary format, kopia `.tmp`) napisane przed zmianą | `agent-check` GREEN, safeguard + analyze_change_set passed |
 | QA-08a | [#184](https://github.com/9Erza/PlayTape/pull/184) | `playtape_workspace.cpp`, nowy `workspace_startup.cpp` | 2,15 → 2,68 (`initialize`: cc 97 → 13, 320 → 75 linii); nowy plik 8,75 | `initialize` rozbite na `connect_*_signals`, `schedule_*` i tablicę flag automatyzacji | `agent-check -TourOffscreen` GREEN, kompilacja z `PLAYTAPE_DEV_TOOLS`, `safeguard` passed |
 | QA-13a | [#198](https://github.com/9Erza/PlayTape/pull/198) | `core/clip_index_manager.cpp` (**4,44 → 9,68**, 1278 → ~500 linii), nowe `clip_index_scan.cpp` (skan + kolejka ffprobe), `clip_index_thumbnails.cpp`, `clip_index_cleanup.cpp`, `clip_index_recycle.cpp` | `scan_directory` cc 26, `request_thumbnail` 22, `enforce_size_limit_async` 15, `start_next_probes` 14, `delete_clips` 14, `sort_clips` 13, `recycle_bin_accepts` 9 → małe funkcje; sortowanie tablicą `kSortRules`; `SmartClipEvent` zamiast 8 argumentów `register_smart_clip`; `ThumbnailJob` | zachowanie bez zmian; 2 drobne poprawki: powiadomienie o istniejącej miniaturze poza mutexem (brak ryzyka deadlocka z listenerem), `errorOccurred` miniatur tylko dla `FailedToStart` (bez podwójnego zwalniania slotu po crashu) | `agent-check -TourOffscreen` GREEN (testy biblioteki: skan, kolejka probe, usuwanie, limit rozmiaru); safeguard + analyze_change_set passed; **NOT TESTED**: Kosz Windows na prawdziwej bibliotece, duże foldery |
@@ -29,7 +30,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 1. W otwartych PR, czekają na test właściciela: `capture_state_manager.cpp` (#199), `replay_controller.cpp` (#200),
    `audio_manager.cpp` (#201).
-2. `update_manager.cpp` (6,76), `recording_profile.cpp` (6,95).
+2. `recording_profile.cpp` (6,95).
 3. `plugin_main.cpp`: `setup_playtape_ui` (116 linii).
 4. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
 
