@@ -42,8 +42,13 @@ private slots:
 	void poll_api();
 
 private:
+	QNetworkReply *get_local(const char *resource);
 	void poll_events();
 	void poll_active_player();
+	void read_events(QNetworkReply *reply);
+	void read_active_player(QNetworkReply *reply);
+	void process_event(const QJsonObject &event, int64_t now_ms);
+	void emit_event(const GameEvent &event);
 
 	int poll_interval_ms_ = 1000;
 	std::atomic<bool> is_running_{false};
