@@ -59,7 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-12 · QA-16a.** PR-QA16A: usunięty martwy `update_manager` (własny manifest, SHA-256, ukryty wybór kanału po REL-04b);
+**2026-12-12 · QA-16a.** [#204](https://github.com/9Erza/PlayTape/pull/204): usunięty martwy `update_manager` (własny manifest, SHA-256, ukryty wybór kanału po REL-04b);
 sprawdzanie aktualizacji działa jak dotąd. `agent-check.ps1 -TourOffscreen` GREEN.
 
 **2026-12-12 · QA-15a.** [PR #203](https://github.com/9Erza/PlayTape/pull/203): `game_profile_manager.cpp` 6,01 → 9,68 (zapis i dopasowanie profili w osobnych plikach).
