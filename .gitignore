@@ -51,4 +51,3 @@ build-aux/flatpak-github-action-modified-*
 # PlayTape root files
 !README.md
 !AGENTS.md
-!CLAUDE.md

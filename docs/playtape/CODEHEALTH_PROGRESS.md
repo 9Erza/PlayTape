@@ -1,7 +1,6 @@
 # Postęp refaktoryzacji CodeHealth (etap II, od 2026-12-11)
 
-Dokument roboczy: pozwala wznowić pracę po kompakcji kontekstu. Raport audytu i bazowe oceny:
-[`AUDIT_2026-12-11_CODEHEALTH.md`](AUDIT_2026-12-11_CODEHEALTH.md). Zasady: `AGENTS.md` → „Code Health”.
+Dokument roboczy, dopóki trwa refaktoryzacja; pozwala wznowić pracę. Bazowe oceny są na końcu. Zasady: `AGENTS.md` → „Code Health”.
 Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_score` (CodeScene MCP, lokalnie), nie ocena całego repo.
 
 ## Zrobione
@@ -27,18 +26,40 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 ## Do zrobienia (kolejność)
 
-1. `recording_page.cpp` (3,28), `native_video_player.cpp` (4,06; `load` cc 41), `clip_library_widget.cpp` (5,19), `clip_editor_widget.cpp` (5,28). `playtape_workspace.cpp` jest zamknięty (10,0). `plugin_main.cpp` `setup_playtape_ui` (116 linii) po QA-08.
-2. `clip_index_manager.cpp` (4,44).
-3. QA-07 `capture_state_manager.cpp` (4,59), `replay_controller.cpp` (4,94): najpierw testy decyzji w `logic/`.
-4. `audio_manager.cpp`, `game_profile_manager.cpp`, `update_manager.cpp`, `recording_profile.cpp`.
-5. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
+1. W otwartych PR, czekają na test właściciela: `capture_state_manager.cpp` (#199), `replay_controller.cpp` (#200),
+   `audio_manager.cpp` (#201).
+2. `game_profile_manager.cpp` (6,01), `update_manager.cpp` (6,76), `recording_profile.cpp` (6,95).
+3. `plugin_main.cpp`: `setup_playtape_ui` (116 linii).
+4. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
 
 ## Uwaga: CI w GitHub
 
-Jedyny workflow (`playtape-logic.yml`) ma filtr `paths` (`logic/**`, locale, `check-locale.py`). PR, który nie dotyka tych ścieżek (np. #183, #184, #185), nie uruchamia żadnej kontroli: to zamierzone (AGENTS.md reguła 10, build Windows tylko lokalnie). Bramką jest `agent-check.ps1` GREEN; brak kontroli GitHub nie jest traktowany jako zaliczenie.
-
-## Następny krok
-
-Zobacz pierwszy wiersz „Do zrobienia”.
+Jedyny workflow (`playtape-logic.yml`) ma filtr `paths` (`logic/**`, locale, `check-locale.py`). PR, który nie dotyka tych ścieżek (np. #183, #184, #185), nie uruchamia żadnej kontroli: to zamierzone (`AGENTS.md`, „Git and GitHub workflow”; build Windows tylko lokalnie). Bramką jest `agent-check.ps1` GREEN; brak kontroli GitHub nie jest traktowany jako zaliczenie.
 
 **Known tour flake (observed during QA-08g):** one `-TourOffscreen` run showed the replay pill as "Błąd konfiguracji" on the Games page; a re-run of identical code was normal. The replay controller can reach `Error` in the OBS-less tour before the screenshot (timing). Treat one-off differences in header/status text as flake only after re-running.
+
+## Baza (audyt CodeScene 2026-12-11)
+
+`analyze_change_set` względem bazy OBS `65c320b`: uwagi w 131 plikach autorskich (Complex Method 90, Complex
+Conditional 72, Large Method 65, Bumpy Road 51) — dług utrzymaniowy, nie lista błędów. Najniższe oceny na starcie:
+
+| Plik | Ocena bazowa |
+|---|---|
+| `frontend/playtape_workspace.cpp` | 2,15 |
+| `frontend/views/settings/recording_page.cpp` | 3,28 |
+| `core/clip_index_manager.cpp` | 3,87 |
+| `frontend/native_video_player.cpp` | 4,06 |
+| `core/capture_state_manager.cpp` | 4,59 |
+| `core/replay_controller.cpp` | 4,94 |
+| `core/audio_manager.cpp` | 5,17 |
+| `frontend/clip_library_widget.cpp` | 5,19 |
+| `frontend/clip_editor_widget.cpp` | 5,28 |
+| `core/game_catalog.cpp` | 5,41 (→ 8,15, QA-05) |
+| `core/hotkey_manager.cpp` | 5,80 (→ 7,61, QA-03) |
+| `core/game_profile_manager.cpp` | 6,01 |
+| `core/update_manager.cpp` | 6,76 |
+| `core/recording_profile.cpp` | 6,95 |
+| `core/lol_api_provider.cpp` | 7,91 |
+| `frontend/obs_frontend_gateway.cpp` | 7,97 (`event_to_string` to płaska tabela, zostawiona) |
+
+Świadomie nieruszone: duże funkcje testowe (bramka pilnuje, żeby nie rosły; nowe przypadki idą do osobnych funkcji).
