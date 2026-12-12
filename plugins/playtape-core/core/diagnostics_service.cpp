@@ -158,7 +158,9 @@ std::string DiagnosticsService::sanitize_text(std::string_view text)
 #ifdef _WIN32
 	// Anonymize user profile names in Windows paths
 	// e.g. "C:\Users\username\..." or "C:/Users/username/..."
-	static const std::regex user_regex(R"(([a-zA-Z]:[/\\][uU]sers[/\\])([^/\\\s"']+))");
+	// A name followed by a separator may contain spaces ("Jan Kowalski").
+	static const std::regex user_regex(
+		R"(([a-zA-Z]:[/\\]+[uU]sers[/\\]+)([^/\\":*?<>|\r\n]+(?=[/\\])|[^/\\\s"']+))");
 	res = std::regex_replace(res, user_regex, "$1<user>");
 #endif
 

@@ -6,44 +6,176 @@
 #include "crash_recovery_manager.hpp"
 #include "playtape_version.hpp"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+
 #include <chrono>
 #include <fstream>
 #include <sstream>
 #include <filesystem>
-#include <iomanip>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 namespace playtape::core {
 
-#ifdef _WIN32
 namespace {
 
-// Single-quoted PowerShell literal; a quote inside it is doubled (e.g. a folder "O'Brien").
-std::wstring ps_literal(const std::wstring &text)
+namespace fs = std::filesystem;
+
+QString qstr(const std::string &text)
 {
-	std::wstring quoted = L"'";
-	for (const wchar_t ch : text) {
-		quoted += ch;
-		if (ch == L'\'') quoted += ch;
-	}
-	return quoted + L"'";
+	return QString::fromStdString(text);
 }
 
-// L-05b: wide command line so non-ASCII paths survive regardless of the ANSI code page.
+void write_text(const fs::path &file, const QByteArray &content)
+{
+	std::ofstream out(file, std::ios::binary);
+	out.write(content.constData(), content.size());
+}
+
+void write_json(const fs::path &file, const QJsonObject &root)
+{
+	write_text(file, QJsonDocument(root).toJson());
+}
+
+std::vector<fs::path> crash_report_files()
+{
+	std::vector<fs::path> files;
+	std::error_code ec;
+	const fs::path crash_dir = to_path(CrashRecoveryManager::instance().crash_directory());
+	for (const auto &entry : fs::directory_iterator(crash_dir, ec)) {
+		if (entry.is_regular_file()) {
+			files.push_back(entry.path());
+		}
+	}
+	return files;
+}
+
+void write_system_info(const fs::path &staging)
+{
+	write_json(staging / "system_info.json",
+		   {{"product", "PlayTape"},
+		    {"version", playtape::version()},
+		    {"commit", playtape::commit_hash()},
+		    {"build_config", playtape::build_config()},
+		    {"build_date", playtape::build_date()},
+		    {"os", "Windows 11 x64"},
+		    {"session_id", qstr(DiagnosticsService::instance().session_id())}});
+}
+
+void write_sanitized_log(const fs::path &staging)
+{
+	std::ofstream out(staging / "diagnostics.log");
+	std::ifstream in(to_path(DiagnosticsService::instance().current_log_path()));
+	if (!in.is_open()) {
+		out << "# Diagnostics log was not yet created on disk.\n";
+		return;
+	}
+	std::string line;
+	while (std::getline(in, line)) {
+		out << DiagnosticsService::sanitize_text(line) << "\n";
+	}
+}
+
+void write_breadcrumbs(const fs::path &staging)
+{
+	QJsonArray breadcrumbs;
+	for (const std::string &crumb : DiagnosticsService::instance().get_breadcrumbs(50)) {
+		breadcrumbs.append(qstr(crumb));
+	}
+	write_json(staging / "recent_errors.json", {{"breadcrumbs", breadcrumbs}});
+}
+
+void copy_crash_reports(const fs::path &staging)
+{
+	std::error_code ec;
+	const fs::path target = staging / "crashes";
+	fs::create_directories(target, ec);
+	for (const fs::path &file : crash_report_files()) {
+		fs::copy_file(file, target / file.filename(), fs::copy_options::overwrite_existing, ec);
+	}
+}
+
+#ifdef _WIN32
+// Single-quoted PowerShell literal. PowerShell treats the typographic quotes as quotes too, and
+// each of them is escaped by doubling (e.g. a folder "O'Brien").
+QString ps_literal(const fs::path &path)
+{
+	QString quoted = "'";
+	for (const QChar ch : QString::fromStdWString(path.wstring())) {
+		quoted += ch;
+		const bool is_quote = ch == u'\'' || (ch.unicode() >= 0x2018 && ch.unicode() <= 0x201B);
+		if (is_quote) {
+			quoted += ch;
+		}
+	}
+	return quoted + "'";
+}
+
+// Returns the PowerShell exit code. No cmd.exe in between, so "%" in a path stays as it is.
 // QA-06: Windows PowerShell must load its own modules, not whatever PSModulePath it inherited
 // (a PowerShell 7 parent makes Compress-Archive fail to load).
-std::wstring compress_command(const std::wstring &source, const std::wstring &destination)
+int compress_folder(const fs::path &folder, const fs::path &zip)
 {
-	return L"powershell -NoProfile -NonInteractive -Command \"$env:PSModulePath = $PSHOME + '\\Modules'; "
-	       L"Compress-Archive -Path " +
-	       ps_literal(source) + L" -DestinationPath " + ps_literal(destination) + L" -Force\"";
+	const QString script = "$env:PSModulePath = $PSHOME + '\\Modules'; Compress-Archive -Path " +
+			       ps_literal(folder / "*") + " -DestinationPath " + ps_literal(zip) + " -Force";
+	QProcess powershell;
+	powershell.start("powershell", {"-NoProfile", "-NonInteractive", "-Command", script});
+	if (!powershell.waitForFinished(120000)) {
+		return -1;
+	}
+	return powershell.exitCode();
+}
+#else
+// Stand-in for non-Windows test builds.
+int compress_folder(const fs::path &, const fs::path &zip)
+{
+	write_text(zip, "ZIP_BUNDLE_MOCK");
+	return 0;
+}
+#endif
+
+fs::path make_staging_folder()
+{
+	std::error_code ec;
+	fs::path temp_dir = fs::temp_directory_path(ec);
+	if (ec) {
+		temp_dir = to_path(".");
+	}
+	const auto now_ns = std::chrono::steady_clock::now().time_since_epoch().count();
+	const fs::path staging = temp_dir / ("playtape_diag_" + std::to_string(now_ns));
+	fs::create_directories(staging, ec);
+	return ec ? fs::path() : staging;
 }
 
 } // namespace
-#endif
+
+std::string DiagnosticBundleService::health_report_json(const UnifiedRecordingDiagnostics &diag)
+{
+	const QJsonObject game{{"running", diag.game.is_running},
+			       {"name", qstr(diag.game.game_name)},
+			       {"pid", static_cast<qint64>(diag.game.pid)},
+			       {"profile", qstr(diag.game.profile_name)}};
+	const QJsonObject source{{"method", capture_method_to_string(diag.source.method)},
+				 {"hooked", diag.source.is_hooked},
+				 {"has_active_frames", diag.source.has_active_frames},
+				 {"width", static_cast<qint64>(diag.source.width)},
+				 {"height", static_cast<qint64>(diag.source.height)}};
+	const QJsonObject replay{{"state", replay_state_to_string(diag.replay.state)},
+				 {"buffer_seconds", static_cast<qint64>(diag.replay.buffer_seconds)},
+				 {"encoder", qstr(diag.replay.encoder_name)}};
+	const QJsonObject save{
+		{"target_folder", qstr(DiagnosticsService::sanitize_text(diag.save.target_folder))},
+		{"free_disk_space_gb", diag.save.free_disk_space_gb}};
+	const QJsonObject root{{"health", health_level_to_string(diag.health)},
+			       {"summary_pl", qstr(diag.status_summary_pl)},
+			       {"summary_en", qstr(diag.status_summary_en)},
+			       {"game", game},
+			       {"source", source},
+			       {"replay", replay},
+			       {"save", save}};
+	return QJsonDocument(root).toJson().toStdString();
+}
 
 DiagnosticBundleService &DiagnosticBundleService::instance()
 {
@@ -95,23 +227,18 @@ DiagnosticExportPreview DiagnosticBundleService::prepare_preview(bool include_cr
 
 	// File list
 	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileSystemInfo", "system_info.json (Konfiguracja sprzętowa i wersja)"));
-	prev.file_entries.push_back("health_report.json (5-domenowy stan przechwytywania)");
+	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileHealth", "health_report.json (stan przechwytywania w 5 obszarach)"));
 	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileLog", "diagnostics.log (Zanonimizowane logi zdarzeń)"));
-	prev.file_entries.push_back("obs_current.log (Zanonimizowany log silnika)");
 	prev.file_entries.push_back(core_text("PlayTape.DiagBundle.FileErrors", "recent_errors.json (Ostatnie błędy i ścieżka breadcrumbs)"));
 
 	size_t estimated = 128 * 1024; // Base estimate ~128 KB for JSONs + logs
 
 	if (include_crash_dumps) {
-		std::string crash_dir = CrashRecoveryManager::instance().crash_directory();
-		std::error_code ec;
-		if (std::filesystem::exists(to_path(crash_dir), ec)) {
-			for (const auto &entry : std::filesystem::directory_iterator(to_path(crash_dir), ec)) {
-				if (entry.is_regular_file()) {
-					prev.file_entries.push_back("crashes/" + to_utf8(entry.path().filename()));
-					estimated += entry.file_size(ec);
-				}
-			}
+		for (const auto &file : crash_report_files()) {
+			std::error_code ec;
+			const auto size = std::filesystem::file_size(file, ec);
+			prev.file_entries.push_back("crashes/" + to_utf8(file.filename()));
+			estimated += ec ? 0 : static_cast<size_t>(size);
 		}
 	}
 
@@ -128,153 +255,31 @@ bool DiagnosticBundleService::export_bundle(const std::string &destination_zip_p
 		return false;
 	}
 
-	// 1. Create a staging directory in TEMP
-	std::error_code ec;
-	std::filesystem::path temp_dir = std::filesystem::temp_directory_path(ec);
-	if (ec) {
-		temp_dir = to_path(".");
-	}
-
-	auto now_ns = std::chrono::steady_clock::now().time_since_epoch().count();
-	std::filesystem::path staging = temp_dir / ("playtape_diag_" + std::to_string(now_ns));
-	std::filesystem::create_directories(staging, ec);
-	if (ec) {
+	const fs::path staging = make_staging_folder();
+	if (staging.empty()) {
 		error_msg = core_text("PlayTape.DiagBundle.TempDirFailed", "Nie udało się utworzyć tymczasowego katalogu przygotowawczego.");
 		return false;
 	}
 
-	// 2. Write system_info.json
-	{
-		std::filesystem::path p = staging / "system_info.json";
-		std::ofstream f(to_path(p));
-		if (f.is_open()) {
-			f << "{\n"
-			  << "  \"product\": \"PlayTape\",\n"
-			  << "  \"version\": \"" << playtape::version() << "\",\n"
-			  << "  \"commit\": \"" << playtape::commit_hash() << "\",\n"
-			  << "  \"build_config\": \"" << playtape::build_config() << "\",\n"
-			  << "  \"build_date\": \"" << playtape::build_date() << "\",\n"
-			  << "  \"os\": \"Windows 11 x64\",\n"
-			  << "  \"session_id\": \"" << DiagnosticsService::instance().session_id() << "\"\n"
-			  << "}\n";
-		}
-	}
-
-	// 3. Write health_report.json
-	{
-		auto diag = RecordingDiagnosticsService::instance().query_current_status();
-		std::filesystem::path p = staging / "health_report.json";
-		std::ofstream f(to_path(p));
-		if (f.is_open()) {
-			f << "{\n"
-			  << "  \"health\": \"" << health_level_to_string(diag.health) << "\",\n"
-			  << "  \"summary_pl\": \"" << diag.status_summary_pl << "\",\n"
-			  << "  \"summary_en\": \"" << diag.status_summary_en << "\",\n"
-			  << "  \"game\": {\n"
-			  << "    \"running\": " << (diag.game.is_running ? "true" : "false") << ",\n"
-			  << "    \"name\": \"" << diag.game.game_name << "\",\n"
-			  << "    \"pid\": " << diag.game.pid << ",\n"
-			  << "    \"profile\": \"" << diag.game.profile_name << "\"\n"
-			  << "  },\n"
-			  << "  \"source\": {\n"
-			  << "    \"method\": \"" << capture_method_to_string(diag.source.method) << "\",\n"
-			  << "    \"hooked\": " << (diag.source.is_hooked ? "true" : "false") << ",\n"
-			  << "    \"has_active_frames\": " << (diag.source.has_active_frames ? "true" : "false") << ",\n"
-			  << "    \"width\": " << diag.source.width << ",\n"
-			  << "    \"height\": " << diag.source.height << "\n"
-			  << "  },\n"
-			  << "  \"replay\": {\n"
-			  << "    \"state\": \"" << replay_state_to_string(diag.replay.state) << "\",\n"
-			  << "    \"buffer_seconds\": " << diag.replay.buffer_seconds << ",\n"
-			  << "    \"encoder\": \"" << diag.replay.encoder_name << "\"\n"
-			  << "  },\n"
-			  << "  \"save\": {\n"
-			  << "    \"target_folder\": \"" << DiagnosticsService::sanitize_text(diag.save.target_folder) << "\",\n"
-			  << "    \"free_disk_space_gb\": " << diag.save.free_disk_space_gb << "\n"
-			  << "  }\n"
-			  << "}\n";
-		}
-	}
-
-	// 4. Anonymized diagnostics.log
-	{
-		std::string src_diag = DiagnosticsService::instance().current_log_path();
-		std::filesystem::path p = staging / "diagnostics.log";
-		std::ofstream out(to_path(p));
-		if (out.is_open()) {
-			if (std::filesystem::exists(to_path(src_diag), ec)) {
-				std::ifstream in(to_path(src_diag));
-				std::string line;
-				while (std::getline(in, line)) {
-					out << DiagnosticsService::sanitize_text(line) << "\n";
-				}
-			} else {
-				out << "# Diagnostics log was not yet created on disk.\n";
-			}
-		}
-	}
-
-	// 5. Anonymized recent_errors.json & breadcrumbs
-	{
-		auto breadcrumbs = DiagnosticsService::instance().get_breadcrumbs(50);
-		auto records = DiagnosticsService::instance().get_recent_records(50);
-
-		std::filesystem::path p = staging / "recent_errors.json";
-		std::ofstream f(to_path(p));
-		if (f.is_open()) {
-			f << "{\n  \"breadcrumbs\": [\n";
-			for (size_t i = 0; i < breadcrumbs.size(); ++i) {
-				std::string escaped;
-				for (char c : breadcrumbs[i]) {
-					if (c == '"') escaped += "\\\"";
-					else if (c == '\\') escaped += "\\\\";
-					else escaped += c;
-				}
-				f << "    \"" << escaped << "\"" << (i + 1 < breadcrumbs.size() ? "," : "") << "\n";
-			}
-			f << "  ]\n}\n";
-		}
-	}
-
-	// 6. Include crash reports if requested
+	write_system_info(staging);
+	write_text(staging / "health_report.json",
+		   QByteArray::fromStdString(
+			   health_report_json(RecordingDiagnosticsService::instance().query_current_status())));
+	write_sanitized_log(staging);
+	write_breadcrumbs(staging);
 	if (include_crash_dumps) {
-		std::string crash_dir = CrashRecoveryManager::instance().crash_directory();
-		if (std::filesystem::exists(to_path(crash_dir), ec)) {
-			std::filesystem::path target_crashes = staging / "crashes";
-			std::filesystem::create_directories(target_crashes, ec);
-
-			for (const auto &entry : std::filesystem::directory_iterator(to_path(crash_dir), ec)) {
-				if (entry.is_regular_file()) {
-					std::filesystem::copy_file(entry.path(), target_crashes / entry.path().filename(),
-								   std::filesystem::copy_options::overwrite_existing, ec);
-				}
-			}
-		}
+		copy_crash_reports(staging);
 	}
 
-	// 7. Compress staging to destination_zip_path using PowerShell Compress-Archive
-	std::filesystem::path out_zip = to_path(destination_zip_path);
-	if (std::filesystem::exists(out_zip, ec)) {
-		std::filesystem::remove(out_zip, ec);
-	}
-
-#ifdef _WIN32
-	const std::wstring ps_cmd = compress_command(staging.wstring() + L"\\*", out_zip.wstring());
-
-	int res = _wsystem(ps_cmd.c_str());
-	if (res != 0 && !std::filesystem::exists(out_zip, ec)) {
-		error_msg = core_text_arg("PlayTape.DiagBundle.ZipFailed", "Błąd kompresji archiwum diagnostycznego (kod %1).", std::to_string(res));
-		std::filesystem::remove_all(staging, ec);
+	std::error_code ec;
+	const fs::path out_zip = to_path(destination_zip_path);
+	fs::remove(out_zip, ec);
+	const int exit_code = compress_folder(staging, out_zip);
+	fs::remove_all(staging, ec);
+	if (exit_code != 0 && !fs::exists(out_zip, ec)) {
+		error_msg = core_text_arg("PlayTape.DiagBundle.ZipFailed", "Błąd kompresji archiwum diagnostycznego (kod %1).", std::to_string(exit_code));
 		return false;
 	}
-#else
-	// Mock/fallback for non-Windows test
-	std::ofstream dummy(to_path(destination_zip_path));
-	dummy << "ZIP_BUNDLE_MOCK";
-	dummy.close();
-#endif
-
-	std::filesystem::remove_all(staging, ec);
 
 	DiagnosticsService::instance().info("DiagnosticBundle", "ExportSuccessful",
 					   "Diagnostic report exported to " + destination_zip_path);

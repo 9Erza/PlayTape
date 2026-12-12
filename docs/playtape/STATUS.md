@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-27a.** PR-QA27A: raport diagnostyczny ma poprawny JSON, nie zostawia nazwiska z nazwy profilu Windows, nie obiecuje nieistniejącego `obs_current.log` i eksportuje się pod trudnymi nazwami.
+`agent-check.ps1` GREEN. **NOT TESTED**: eksport z okna aplikacji.
+
 **2026-12-12 · QA-26a.** [#215](https://github.com/9Erza/PlayTape/pull/215): ukryty mikser dźwięku nie jest już odświeżany co sekundę (wyliczanie urządzeń audio poza ekranem); odświeża się przy pokazaniu.
 `agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: pomiar CPU, fizyczny mikrofon.
 
