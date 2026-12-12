@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-22a.** PR-QA22A: naprawiony crash eksportu, gdy ffmpeg nie może się uruchomić (np. blokada antywirusa); `clip_export_service.cpp` rozbity.
+`agent-check.ps1` GREEN (nowy test odtwarzał crash przed poprawką). **NOT TESTED**: eksport na żywo w aplikacji.
+
 **2026-12-12 · QA-21a.** [#210](https://github.com/9Erza/PlayTape/pull/210): powiadomienia (dźwięki, toasty, dymki, ostrzeżenie o miejscu) uporządkowane bez zmian zachowania.
 `agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: dźwięki i dymki na żywo.
 
