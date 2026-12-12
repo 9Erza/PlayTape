@@ -65,7 +65,7 @@
 #include "../frontend/workspace_window_frame.hpp"
 #include "../platform/windows/platform_win.hpp"
 #include "test_game_discovery.hpp"
-#include "test_replay_controller.hpp"
+#include "test_replay_decisions.hpp"
 
 namespace playtape::tests {
 void run_encoder_defaults_tests();
@@ -1526,7 +1526,7 @@ int main(int argc, char *argv[])
 	playtape::tests::run_game_discovery_tests();
 
 	// Run Replay Controller tests (M1-C)
-	playtape::tests::run_replay_controller_tests();
+	playtape::tests::run_replay_tests();
 
 	// Run Production Defaults & Encoder tests (M1-D)
 	playtape::tests::run_encoder_defaults_tests();

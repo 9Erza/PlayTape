@@ -33,7 +33,11 @@ target_sources(
     core/game_discovery_service.cpp
     core/replay_models.hpp
     core/replay_controller.hpp
+    core/replay_decisions.hpp
     core/replay_controller.cpp
+    core/replay_controller_config.cpp
+    core/replay_controller_events.cpp
+    core/replay_decisions.cpp
     core/obs_profile_migration.cpp
     core/main_thread.cpp
     core/service_manager.hpp
@@ -378,6 +382,7 @@ add_executable(
   tests/test_core_foundation.cpp
   tests/test_game_discovery.cpp
   tests/test_replay_controller.cpp
+  tests/test_replay_decisions.cpp
   tests/test_encoder_defaults.cpp
   tests/test_game_profiles.cpp
   tests/test_capture_state.cpp
