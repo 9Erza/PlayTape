@@ -159,25 +159,10 @@ void fill_replay(ReplayDiagnostics &replay)
 	replay.memory_limit_mb = replay_memory_limit_mb();
 }
 
-std::string recordings_folder()
-{
-	std::string folder = Config::instance().data().recordings_path;
-	if (!folder.empty()) {
-		return folder;
-	}
-#ifdef _WIN32
-	wchar_t user_profile[MAX_PATH] = {0};
-	GetEnvironmentVariableW(L"USERPROFILE", user_profile, MAX_PATH);
-	return to_utf8(to_path(user_profile) / "Videos" / "PlayTape");
-#else
-	return "./Videos/PlayTape";
-#endif
-}
-
 void fill_save(FileSaveDiagnostics &save)
 {
 	const auto &controller = ReplayController::instance();
-	save.target_folder = recordings_folder();
+	save.target_folder = RecordingDiagnosticsService::recordings_folder();
 	save.free_disk_space_gb = RecordingDiagnosticsService::get_free_disk_space_gb(save.target_folder);
 	const auto last_clip = controller.last_saved_clip();
 	save.last_save_time_str = last_clip.timestamp_str;
@@ -192,6 +177,21 @@ RecordingDiagnosticsService &RecordingDiagnosticsService::instance()
 {
 	static RecordingDiagnosticsService s_instance;
 	return s_instance;
+}
+
+std::string RecordingDiagnosticsService::recordings_folder()
+{
+	std::string folder = Config::instance().data().recordings_path;
+	if (!folder.empty()) {
+		return folder;
+	}
+#ifdef _WIN32
+	wchar_t user_profile[MAX_PATH] = {0};
+	GetEnvironmentVariableW(L"USERPROFILE", user_profile, MAX_PATH);
+	return to_utf8(to_path(user_profile) / "Videos" / "PlayTape");
+#else
+	return "./Videos/PlayTape";
+#endif
 }
 
 double RecordingDiagnosticsService::get_free_disk_space_gb(const std::string &path)

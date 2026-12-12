@@ -152,6 +152,8 @@ właściciela. `release.ps1` bez `-Publish` niczego nie wysyła.
 
 | Obszar | Stan |
 |---|---|
+| [#217](https://github.com/9Erza/PlayTape/pull/217): utrata nagrania na dysku bez Kosza | **Otwarte — blokuje**; test na pendrivie (`MANUAL_TEST_CHECKLIST.md`, QA-28a) i merge |
+| #199, #200, #201 (refaktor przechwytywania, bufora, dźwięku) | Otwarte, niezmergowane; nie blokują kandydata z obecnego `main` |
 | Pakiety z jednego commita | Czeka na Inno Setup 6 i zgodę na pobranie archiwum OBS |
 | Odbiór właściciela, gry, GPU Intel/NVIDIA | **NOT TESTED** |
 | Źródła gotowych zależności | **Otwarte** |

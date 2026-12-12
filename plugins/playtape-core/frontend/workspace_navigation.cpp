@@ -108,6 +108,9 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 		m_clip_editor_widget->unload_clip();
 	}
 	update_nav_rail(tab);
+	if (m_replay_status_pill) {
+		m_replay_status_pill->setVisible(tab != WorkspaceTab::Games); // the page itself shows the state
+	}
 	m_header_view_title->setText(view_title(tab));
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
 	apply_studio_tab_state(tab == WorkspaceTab::Studio);

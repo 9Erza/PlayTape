@@ -7,6 +7,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
+| QA-29a | [#218](https://github.com/9Erza/PlayTape/pull/218) | `frontend/views/games_view.cpp` (7.08 → 10.0) | konstruktor (272 linie) podzielony na budowanie sekcji; baner przechwytywania, linia enkodera i stan dźwięku w jednym miejscu | bez zmian wyglądu | zrzuty strony głównej przed/po identyczne (poza godziną klipu); `agent-check -TourOffscreen` GREEN, safeguard + analyze_change_set passed |
 | QA-28a | [PR #217](https://github.com/9Erza/PlayTape/pull/217) | `clip_index_recycle.cpp`, `short_clip_trimmer.cpp` | **naprawione**: automatyczne „zachowaj ostatnie N s” mogło na dysku bez Kosza trwale usunąć pełny oryginał; zapasowe usuwanie przez powłokę też | na zwykłym dysku bez zmian; inaczej plik zostaje | `agent-check` GREEN, safeguard + analyze_change_set passed; 🧪 **czeka na test na pendrivie, PR niezmergowany** |
 | QA-27a | [#216](https://github.com/9Erza/PlayTape/pull/216) | `diagnostic_bundle_service.cpp` (8.54 → 10.0), `diagnostics_service.cpp` | **naprawione**: `health_report.json` był niepoprawnym JSON-em dla ścieżek Windows; z nazwy „Jan Kowalski” w ścieżce zostawało nazwisko; lista zawartości obiecywała `obs_current.log`, którego w paczce nie ma; cudzysłów typograficzny lub `%X%` w ścieżce ZIP psuły eksport (bez `cmd.exe`, bez okna konsoli) | zawartość paczki bez zmian | testy: JSON z cudzysłowem i ścieżką, eksport pod trudną nazwą; `agent-check` GREEN, safeguard + analyze_change_set passed |
 | QA-26a | [#215](https://github.com/9Erza/PlayTape/pull/215) | `audio_mixer_card.cpp`, `playtape_workspace.cpp` | wydajność: mikser ukryty poza kartą Studio nie jest już odświeżany co sekundę (przy wybranym mikrofonie oznaczało to wyliczanie urządzeń audio); odświeża się przy pokazaniu | bez zmian w tym, co widać | test: zmiana przy ukrytym mikserze widoczna po pokazaniu; `agent-check -TourOffscreen` GREEN, safeguard + analyze_change_set passed |
@@ -38,13 +39,22 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 | QA-08b | [#185](https://github.com/9Erza/PlayTape/pull/185) | `playtape_workspace.cpp`, nowy `workspace_mode.cpp` | 2,68 → (patrz niżej); nowy plik 9,38 | `set_playtape_mode` (cc 43, 132 linie) → `enter/leave_playtape_mode` + 6 krótkich metod (kanwa OBS, okno hosta, pasek/menu/dock) | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | UI-03a | [#183](https://github.com/9Erza/PlayTape/pull/183) | `audio_mixer_card.cpp`, `theme/playtape.qss`, `pt_style.hpp`, `scripts/check-ui-styles.py` | 7,81 → 7,92 | 43 style inline → klasy QSS, `set_pt_class`, zapadka stylów w `agent-check` | `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic |
 
+## Stan po etapie (pomiar 2026-12-12)
+
+`code_health_score` wszystkich 322 plików `.cpp/.hpp` wtyczki i skryptów; 243 dostały ocenę (reszta to nagłówki bez
+kodu). **10,0:** 126 · **9–10:** 60 · **8–9:** 26 · **7–8:** 19 · **poniżej 7:** 12. To ocena kodu PlayTape, nie forka OBS.
+
 ## Do zrobienia (kolejność)
 
-1. W otwartych PR, czekają na test właściciela: `capture_state_manager.cpp` (#199), `replay_controller.cpp` (#200),
-   `audio_manager.cpp` (#201).
-2. (zrobione: profile gier, aktualizacje, profil nagrywania).
-3. (zrobione: `plugin_main.cpp`).
-4. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
+1. PR czekające na test właściciela: #199 (`capture_state_manager.cpp` 4,59), #200 (`replay_controller.cpp` 4,94),
+   #201 (`audio_manager.cpp` 5,17), #217 (dysk bez Kosza).
+2. Poniżej 7 poza otwartymi PR: `studio_source_actions.cpp` 5,94 i `composition_doctor.cpp` 5,97 (żywe operacje na
+   scenie OBS — refaktor wymaga testu w aplikacji), `foundation_dock.cpp` 5,96 (stary dok diagnostyczny trybu OBS;
+   usunięcie to decyzja właściciela), `smart_clip_manager.cpp` 6,4 (funkcja nieużywana), `ui_tour.cpp` 6,55
+   (narzędzie deweloperskie), `clip_timeline_widget.cpp` 6,87 i `workspace_hotkeys.cpp` 6,89 (następne do
+   refaktoryzacji; razem z UI-07).
+3. Testy: `test_core_foundation.cpp` 3,88 i `test_clip_library.cpp` 6,04 — długie funkcje; nowe przypadki idą do
+   osobnych funkcji.
 
 ## Uwaga: CI w GitHub
 

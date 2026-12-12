@@ -12,8 +12,10 @@
 
 class QComboBox;
 class QFrame;
+class QHBoxLayout;
 class QLabel;
 class QPushButton;
+class QVBoxLayout;
 
 namespace playtape::frontend {
 
@@ -52,12 +54,32 @@ signals:
 	void recent_play_requested(const QString &file_path);
 	void recent_edit_requested(const QString &file_path);
 
+protected:
+	void showEvent(QShowEvent *event) override;
+
 private slots:
 	void on_method_changed(int index);
 	void on_aspect_changed(int index);
 	void on_pin_clicked();
 
 private:
+	void build_active_card(QWidget *capture);
+	void build_capture_controls(QVBoxLayout *active_layout);
+	void build_capture_actions(QVBoxLayout *active_layout);
+	void build_idle_card(QWidget *capture);
+	QFrame *build_buffer_readout();
+	void build_idle_actions(QVBoxLayout *empty_layout);
+	void build_candidate_row(QVBoxLayout *empty_layout);
+	QFrame *build_details(QWidget *content);
+	QHBoxLayout *build_chips(QWidget *details);
+	void update_video_chips();
+	void update_disk_chip();
+	void show_game_audio(const QString &exe);
+	void show_game_audio_waiting();
+	void show_capture_banner(const QString &message, core::CaptureState state);
+	void update_idle_buttons(ReplayState state);
+	void update_game_buttons(ReplayState state);
+
 	QFrame *m_game_active_card = nullptr;
 	QLabel *m_game_title_label = nullptr;
 	QLabel *m_game_details_label = nullptr;
@@ -84,7 +106,10 @@ private:
 	QFrame *m_candidate_row = nullptr;
 	QLabel *m_candidate_label = nullptr;
 
-	QLabel *m_game_encoder_lbl = nullptr;
+	QPushButton *m_encoder_chip = nullptr;
+	QPushButton *m_video_chip = nullptr;
+	QPushButton *m_buffer_chip = nullptr;
+	QPushButton *m_disk_chip = nullptr;
 	QLabel *m_game_audio_status_lbl = nullptr;
 	QLabel *m_game_smart_status_lbl = nullptr;
 
