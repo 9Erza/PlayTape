@@ -61,6 +61,8 @@ Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
 **2026-12-12 · DOC-02.** [PR #202](https://github.com/9Erza/PlayTape/pull/202): Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
 
+**2026-12-11 · QA-14a.** [PR #201](https://github.com/9Erza/PlayTape/pull/201) (**niezmergowany, czeka na test audio**): `audio_manager.cpp` (CodeScene 5,17 → 9,68) rozbity na źródła i filtry; czyste reguły audio w `logic` z testami. agent-check GREEN. **NOT TESTED:** mikrofon, dźwięk gry i systemowy na sprzęcie.
+
 **2026-12-11 · QA-13a.** [PR #198](https://github.com/9Erza/PlayTape/pull/198): `clip_index_manager.cpp` (CodeScene 4,44 → 9,68) rozbity na skan/probe, miniatury, sprzątanie i Kosz; `register_smart_clip` przyjmuje `SmartClipEvent`. Testy 0 failures, zachowanie bez zmian (2 drobne poprawki współbieżności). **NOT TESTED:** Kosz i skan na realnej bibliotece.
 
 **2026-12-11 · QA-12a.** [PR #197](https://github.com/9Erza/PlayTape/pull/197): `clip_editor_widget.cpp` (CodeScene 5,28 → 10,0) rozbity na budowanie UI i eksport; skróty klawiszowe do `logic/editor_keys` z testami (Linux CI). Testy `test-playtape-core` 0 failures, zrzut Edytor bez zmian poza czasem klipu. **NOT TESTED:** skróty i eksport na żywo.

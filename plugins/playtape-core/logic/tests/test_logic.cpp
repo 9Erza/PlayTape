@@ -2,6 +2,8 @@
 #include "pt_check.hpp"
 #include "playtape/logic/aspect_fit.hpp"
 #include "playtape/logic/audio_channels.hpp"
+#include <cmath>
+#include <string_view>
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/disk_space.hpp"
@@ -387,6 +389,30 @@ static void test_audio_channels()
 	PT_CHECK(!is_playtape_audio_source_name("Desktop Audio"));
 	PT_CHECK(!is_playtape_audio_source_name("PlayTape")); // no space: user source
 	std::cout << "[PASS] logic: audio channels (AU-01)" << std::endl;
+}
+
+static void test_audio_rules()
+{
+	PT_CHECK(std::string_view(playtape::logic::mic_filter_name("limiter_filter")) == "PlayTape_Limiter");
+	PT_CHECK(std::string_view(playtape::logic::mic_filter_name("noise_gate_filter")) == "PlayTape_NoiseGate");
+	PT_CHECK(playtape::logic::mic_filter_name("unknown") == nullptr);
+
+	const auto standard = playtape::logic::mixer_routing(false);
+	PT_CHECK(standard.game == 1 && standard.mic == 1 && standard.system == 1);
+	const auto multi = playtape::logic::mixer_routing(true);
+	PT_CHECK(multi.game == 3 && multi.mic == 5 && multi.system == 1);
+
+	PT_CHECK(playtape::logic::sanitize_level_db(-12.5f) == -12.5f);
+	PT_CHECK(playtape::logic::sanitize_level_db(-90.0f) == -60.0f);
+	PT_CHECK(playtape::logic::sanitize_level_db(-INFINITY) == -60.0f);
+	PT_CHECK(playtape::logic::sanitize_level_db(NAN) == -60.0f);
+	PT_CHECK(playtape::logic::is_clipping_peak(-0.1f) && !playtape::logic::is_clipping_peak(-3.0f));
+
+	PT_CHECK(playtape::logic::hotkey_muted_state(true, false, true) == 0);
+	PT_CHECK(playtape::logic::hotkey_muted_state(true, false, false) == 1);
+	PT_CHECK(playtape::logic::hotkey_muted_state(false, true, true) == 1);
+	PT_CHECK(playtape::logic::hotkey_muted_state(false, true, false) == 0);
+	PT_CHECK(playtape::logic::hotkey_muted_state(false, false, true) == -1);
 }
 
 static void test_encoder_selection()
@@ -915,6 +941,7 @@ int main()
 	test_highlight_rules();
 	test_capture_source_plan();
 	test_audio_channels();
+	test_audio_rules();
 	test_encoder_selection();
 	test_replay_status();
 	test_obs_video_settings();
