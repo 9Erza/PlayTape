@@ -20,7 +20,6 @@ public:
 	explicit AudioMixerCard(QWidget *parent = nullptr);
 	~AudioMixerCard() override = default;
 
-	bool is_collapsed() const { return m_collapsed; }
 	void set_collapsed(bool collapsed);
 	bool meter_updates_active() const;
 

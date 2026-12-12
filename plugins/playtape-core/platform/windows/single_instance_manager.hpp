@@ -23,9 +23,6 @@ public:
 	// Cleanly shut down IPC server and release mutex
 	void shutdown();
 
-	bool is_primary_instance() const { return m_is_primary; }
-	bool is_listening() const { return m_server && m_server->isListening(); }
-
 	// Message identifier for Win32 backup activation
 	static UINT get_activate_window_message();
 

@@ -112,7 +112,6 @@ public slots:
 	void refresh_status();
 	void show_output_error(bool replay, bool starting, int code);
 	void show_smart_clips_notice(); // DEC-9 migration, also shown by the UI tour
-	void style_source_dialog(QDialog *dialog);
 	void refresh_sources_list();
 	void refresh_clips_library();
 	void refresh_profiles_list();
@@ -165,7 +164,6 @@ private slots:
 	void on_source_order_down_clicked();
 
 	void on_clips_open_folder_clicked();
-	void on_clips_refresh_clicked();
 
 	void handle_replay_saved_feedback();
 	void on_notification_close_clicked();
@@ -181,7 +179,6 @@ private slots:
 	// M4-A Diagnostics & Safe Updates Slots
 	void on_crash_details_clicked();
 	void on_crash_dismiss_clicked();
-	void on_crash_open_folder_clicked();
 
 	// M4-E Recording Engine & Profiles Slots
 

@@ -31,9 +31,6 @@ public:
 
 	qint64 duration() const { return m_duration_ms; }
 	qint64 position() const { return m_position_ms; }
-	qint64 in_point() const { return m_in_ms; }
-	qint64 out_point() const { return m_out_ms; }
-	qint64 highlight_marker() const { return m_highlight_marker_ms; }
 
 	void load_filmstrip(const QString &clip_path, qint64 duration_ms);
 	void clear_filmstrip();
