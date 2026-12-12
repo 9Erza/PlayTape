@@ -59,7 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-12 · QA-24a.** PR-QA24A: usunięty martwy kod (funkcje bez żadnego wywołania, ok. 290 linii).
+**2026-12-12 · QA-24a.** [#213](https://github.com/9Erza/PlayTape/pull/213): usunięty martwy kod (funkcje bez żadnego wywołania, ok. 290 linii).
 `agent-check.ps1 -TourOffscreen` GREEN.
 
 **2026-12-12 · QA-23a.** [#212](https://github.com/9Erza/PlayTape/pull/212): dostawca zdarzeń LoL uporządkowany; spóźniona odpowiedź po zatrzymaniu nie wywołuje już zdarzeń ponownie.
