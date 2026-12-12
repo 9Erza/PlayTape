@@ -17,7 +17,7 @@
 
 | # | Krok | Oczekiwany wynik |
 |---|---|---|
-| A1 | `test-playtape-core.exe` (po T-01) | Kod wyjścia 0, „0 failures” |
+| A1 | `test-playtape-core.exe` | Kod wyjścia 0, „0 failures” |
 | A2 | Start aplikacji | Okno PlayTape, brak okien OBS, brak komunikatów o aktualizacji OBS |
 | A3 | Uruchom CS2 (lub inną grę z biblioteki Steam) | W ciągu ~5 s: stan „Aktywna gra”, bufor „Aktywny” |
 | A4 | Graj 1–2 min, naciśnij skrót zapisu | Klip w bibliotece; długość ≈ ustawiona długość bufora; (po UX-01) słychać dźwięk |
@@ -56,7 +56,7 @@
 | **Właściwości i filtry źródeł** | UX-14e | W przenośnym profilu otwórz właściwości obrazu, kamery i nakładki. Otwórz filtry, dodaj filtr, zmień parametr i sprawdź Tab, Enter oraz Esc. Powtórz w Classic | Okna PlayTape mają własną ikonę, kontrast i widoczny fokus. Zapis, anulowanie, podgląd i edycja filtra działają. Classic używa standardowych okien. |
 | **Przyciski scen w małym oknie** | STUDIO-02 | W Studio ustaw 1280×720, następnie sprawdź skalowanie Windows 125%. Tabem przejdź z listy scen do plusa i menu. Otwórz je Spacją i zamknij Esc. Otwórz menu także prawym przyciskiem na liście | Ikony mieszczą się, fokus jest widoczny, oba wejścia pokazują te same opcje. Usuń scenę jest nieaktywne przy jednej scenie. |
 | **Stan źródła w Studio** | STUDIO-03 | W Studio zaznacz źródło o długiej nazwie, ukryj je i zablokuj. Powtórz dla 1280×720, fizycznego DPI 125% i obu języków | Typ, widoczność i blokada są w całości czytelne. Właściwości, filtry i narzędzia transformacji mieszczą się w karcie. |
-| **FPS / frametime** | P-01 | Metoda z `M5B_REAL_WORLD_STABILITY.md`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
+| **FPS / frametime** | P-01 | `scripts/measure-fps.ps1`, 3×60 s: bez PlayTape / z buforem | Tabela avg FPS, 1% low, p99 frametime do `STATUS.md` |
 | **Przewijanie 4K** | PERF-01a | Otwórz klip 4K AV1 i 4K H.264 w edytorze; przeciągaj suwak, używaj J/K/L i skoków do IN/OUT | UI nie zamarza podczas seeku; klatka AV1 dochodzi w ~1 s, H.264 szybciej; dźwięk wznawia się od nowej pozycji, bez resztek poprzedniej |
 | **Odtwarzanie 4K** | PERF-01b | Otwórz klip 4K AV1 w edytorze, odtwórz z dźwiękiem, wstrzymaj i wznów, a w trakcie odtwarzania przewiń i kliknij inne elementy UI | Obraz i dźwięk bez zacięć, UI reaguje natychmiast także podczas seeku, dźwięk zsynchronizowany z obrazem |
 | **4K AV1 sprzętowo** | PERF-02 | Otwórz 4K AV1 w edytorze i sprawdź badge „sprzętowo”; odtwórz, przewiń, porównaj z `PLAYTAPE_DISABLE_HWDECODE=1`; sprawdź CPU w Menedżerze zadań | Dekoder sprzętowy aktywny, seek zauważalnie szybszy, pamięć i CPU niższe; po wyłączeniu działa ścieżka software bez błędów |
@@ -180,7 +180,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ## P-01a / P-01 — pomiar FPS (dopisane przez agenta)
 - [ ] Uruchom `scripts/measure-fps.ps1 -PresentMonPath <ścieżka> -ProcessName cs2.exe -Seconds 60 -Label "..."`; dostajesz CSV i Markdown z avg FPS, 1% low, p99 frametime.
-- [ ] Wykonaj 3 przebiegi wg `M5B_REAL_WORLD_STABILITY.md` i wpisz wyniki do `STATUS.md`.
+- [ ] Wykonaj 3 przebiegi (bez PlayTape / bufor AV1 / bufor H.264) i wpisz wyniki do `STATUS.md`.
 
 ## AU-02 — podwójny dźwięk (dopisane przez agenta)
 - [ ] Włącz dźwięk systemu w Ustawieniach → Dźwięk: widoczne ostrzeżenie o podwójnym dźwięku; po wyłączeniu znika.

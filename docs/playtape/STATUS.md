@@ -1,10 +1,10 @@
 # PlayTape — Stan projektu (STATUS)
 
-> Pierwszy dokument dla nowego agenta lub człowieka wracającego do projektu. Krótki z założenia:
-> tu jest **stan dziś** i dziennik bieżącego miesiąca. Starsze wpisy: [`archive/STATUS_2026-11.md`](archive/STATUS_2026-11.md)
-> (szukaj po ID zadania). Co robić dalej: [`ROADMAP.md`](ROADMAP.md) → „Plan UI 2026-12”.
+> Stan dziś i dziennik bieżącego miesiąca. Co robić dalej: [`ROADMAP.md`](ROADMAP.md).
+> Starsze dzienniki i raporty są w historii Git (`git log -p -- docs/playtape/STATUS.md`;
+> wpisy z listopada: `git show dbe14ea7b:docs/playtape/archive/STATUS_2026-11.md`).
 
-**Ostatnia aktualizacja:** 2026-12-10 (plan UI)
+**Ostatnia aktualizacja:** 2026-12-12
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (publiczne), gałąź `main`. CI: `playtape-logic.yml`
@@ -47,20 +47,19 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **Kolejność pracy:** tabela „Plan UI 2026-12” w [`ROADMAP.md`](ROADMAP.md). Następne wolne zadania:
-  UI-03a.
+- **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk).
+- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (następne w planie UI: UI-05).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
   (szczegóły w `AGENTS.md`).
-- `playtape_workspace.cpp` ma 2 961 linii; nowe widoki i strony w osobnych plikach.
 - `/wd4244` dla `libobs/obs-properties.c` (BUILD-01) usunąć po poprawce w upstream OBS.
 
 ## Dziennik zmian (2026-12)
 
-Najnowsze na górze. Jeden akapit na zadanie, maks. ~5 linii:
-`**data · ID.** [PR #n](https://github.com/9Erza/PlayTape/pull/n): co zmieniono. Co sprawdzono (build/testy). Czego nie sprawdzono: **NOT TESTED**.`
-Na początku nowego miesiąca przenieś wpisy poprzedniego do `archive/STATUS_<rok>-<miesiąc>.md`.
+Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
+
+**2026-12-12 · DOC-02.** [PR #202](https://github.com/9Erza/PlayTape/pull/202): Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
 
 **2026-12-11 · QA-07b.** [PR #200](https://github.com/9Erza/PlayTape/pull/200) (**niezmergowany, czeka na test w grze**): `replay_controller.cpp` (CodeScene 4,94 → 9,68) rozbity na start/stop/zapis, zdarzenia OBS i konfigurację; decyzje w `replay_decisions` z testami. Testy 0 failures (jeden test czasu `register_ms < 50` raz zawiódł pod obciążeniem, 3 powtórki OK). **NOT TESTED:** zapis i start bufora w grze.
 
@@ -100,7 +99,7 @@ w `agent-check` pilnują, by liczba stylów inline tylko malała (197). `agent-c
 **2026-12-11 · QA-06.** [PR #182](https://github.com/9Erza/PlayTape/pull/182): eksport diagnostyki ładuje moduły Windows PowerShell niezależnie od `PSModulePath`; apostrof w ścieżce
 nie psuje polecenia. Test, `agent-check` GREEN, test także z `pwsh` pod bash. Klik w żywym oknie: **NOT TESTED**.
 
-**2026-12-11 · QA-02.** [`AUDIT_2026-12-11_CODEHEALTH.md`](AUDIT_2026-12-11_CODEHEALTH.md): przegląd CodeScene kodu autorskiego, karty QA-06…08.
+**2026-12-11 · QA-02.** audyt CodeScene (baza w [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md)): przegląd CodeScene kodu autorskiego, karty QA-06…08.
 Tylko dokumentacja.
 
 **2026-12-11 · QA-05.** Katalog gier: skan Steam i dopasowanie gry rozbite na małe funkcje (Code Health 5,4 → 8,2); folder gry nie łapie już
@@ -140,7 +139,7 @@ galeria `scratch\ui-tour\index.html`. `agent-check -TourOffscreen` GREEN, 55 PNG
 jako funkcja eksperymentalna, włączana w ustawieniach po ostrzeżeniu. Karta UI-04 przepisana. Tylko dokumentacja.
 
 **2026-12-10 · Plan UI.** [PR #168](https://github.com/9Erza/PlayTape/pull/168): nowy „Plan UI 2026-12” (15 kart UI-02…UI-15, UX-28, DEC-9)
-z przeglądu zrzutów touru; plan 2026-12 przeniesiony do `archive/ROADMAP_2026-12.md`. Tylko dokumentacja.
+z przeglądu zrzutów touru; poprzedni plan zamknięty. Tylko dokumentacja.
 
 **2026-12-10 · DEV-05.** [PR #167](https://github.com/9Erza/PlayTape/pull/167): tour nie otwiera już okien Właściwości/Filtry z OBS (ich rodzicem było
 ukryte okno OBS, nie dostawały atrybutu „poza ekranem”, a zrzut i tak się nie udawał). Zostały zrzuty okien PlayTape.
@@ -186,8 +185,8 @@ jest mniej niż bitrate × długość bufora × 3 (min. 250 MB). Nowa karta L-13
 Toast w grze: **NOT TESTED**.
 
 **2026-12-10 · DOC-01.** [PR #157](https://github.com/9Erza/PlayTape/pull/157): `STATUS.md` skrócony do stanu
-i dziennika miesiąca (stare wpisy w `archive/STATUS_2026-11.md`), `ROADMAP.md` bez zrobionej listy „Next up”
-i bez zamkniętych etapów M6–M12 (`archive/ROADMAP_2026-11.md`, numeracja poprawiona), nowa mapa kodu
+i dziennika miesiąca, `ROADMAP.md` bez zrobionej listy „Next up”
+i bez zamkniętych etapów M6–M12 (numeracja poprawiona), nowa mapa kodu
 w `ARCHITECTURE.md`, krótszy `AGENTS.md`. Tylko dokumenty; linki sprawdzone skryptem.
 
 **2026-12-10 · BUILD-01.** [PR #156](https://github.com/9Erza/PlayTape/pull/156): świeży `cmake --preset windows-x64`
@@ -208,20 +207,16 @@ rejestracja 25 ms. Build i testy PASS. Zapis w grze: **NOT TESTED**.
 (zawiera #142–#150) scalone do `main`, bez tagu i GitHub Release. Pełny build, `test-playtape-core`, logika
 i locale PASS. Aplikacja i `-Tour`: **NOT RUN**.
 
-**2026-12-10 · Audyt + T-08.** [PR #152](https://github.com/9Erza/PlayTape/pull/152): [`AUDIT_2026-12-10.md`](AUDIT_2026-12-10.md)
+**2026-12-10 · Audyt + T-08.** [PR #152](https://github.com/9Erza/PlayTape/pull/152): audyt 2026-12-10
 i „Plan 2026-12” w `ROADMAP.md`; CI ma drugi job z `-Werror` i sanitizerami. Logika PASS (g++, clang++,
 ASan/UBSan), locale PASS.
 
 ## Historia wersji
 
-| Wersja | Data | Etap | Raport |
-|---|---|---|---|
-| 0.20.0-alpha.1 | 2026-11-29 | REL-09..17: kandydat alfy, instalator i archiwum źródeł zweryfikowane statycznie; publikacja NO-GO (odbiór na czystym Windows, REL-01, REL-02) | [ALPHA_RELEASE_MATERIALS.md](ALPHA_RELEASE_MATERIALS.md) |
-| 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator, weryfikacja PASS | [PR #83](https://github.com/9Erza/PlayTape/pull/83) |
-| 0.18.2 | 2026-11-14 | M5-F: profile przechwytywania per gra, 4:3 stretched, responsywny UI Gier | [`archive/M5F_*`](archive/M5F_CAPTURE_AND_LAYOUT_FIXES.md) |
-| 0.18.1 | 2026-11-14 | M5-E: start bez safe mode, auto-fit Studio, domyślne ustawienia ekranu | [`archive/M5E_*`](archive/M5E_CRITICAL_RUNTIME_FIXES.md) |
-| 0.18.0 | 2026-11-14 | M5-D: głęboki audyt kodu | [`archive/M5D_*`](archive/M5D_DEEP_CODE_AUDIT.md) |
-| 0.17.x | 2026-11-14 | M5-A–C: domknięcie produktu, stabilność, Windows shell, multi-monitor | `archive/M5A_*`, `M5B_*`, `M5C_*` |
-| 0.15–0.16 | 2026-11-13/14 | M4-E–F: silnik nagrywania, profile kodowania, redesign UI | `archive/M4E_*`, `M4F*_*` |
-| 0.10–0.14 | 2026-11-13 | M3-F–M4-D: instalator, diagnostyka, aktualizacje, smart clips | `archive/M3F_*`, `M4A_*`–`M4D_*` |
-| < 0.10 | 2026-11-11/12 | M0–M3-E: fundament, wykrywanie gier, replay, workspace, audio, klipy, tray | `archive/M1A_*`–`M3E_*` |
+| Wersja | Data | Zawartość |
+|---|---|---|
+| 0.20.0-alpha.1 | 2026-11-29 | REL-09..17: kandydat alfy; publikacja NO-GO (odbiór na czystym Windows, REL-01, REL-02), [materiały](release/RELEASE.md) |
+| 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator ([PR #83](https://github.com/9Erza/PlayTape/pull/83)) |
+| 0.15–0.18 | 2026-11-13/14 | Silnik nagrywania, profile kodowania, redesign UI, stabilność, profile per gra |
+| 0.10–0.14 | 2026-11-13 | Instalator, diagnostyka, aktualizacje, Smart Clips |
+| < 0.10 | 2026-11-11/12 | Fundament, wykrywanie gier, replay, workspace, audio, klipy, tray |
