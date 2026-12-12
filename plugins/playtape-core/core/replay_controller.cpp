@@ -1130,7 +1130,7 @@ void ReplayController::write_buffer_length_to_obs(uint32_t seconds)
 			const bool cbr = std::string(config_get_string(cfg, "SimpleOutput", "RecQuality")
 							     ? config_get_string(cfg, "SimpleOutput", "RecQuality")
 							     : "") == "Stream";
-			const uint32_t memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+			const uint32_t memory_mb = playtape::logic::calculate_recommended_replay_memory_mb(
 				seconds, cbr ? bitrate : 0,
 				cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP, width ? width : 1920,
 				height ? height : 1080, fps ? fps : 60);

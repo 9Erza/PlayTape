@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-17a.** [#206](https://github.com/9Erza/PlayTape/pull/206): `recording_profile.cpp` rozbity (zapis ustawień do profilu OBS, wykrywanie monitorów osobno).
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: kilka monitorów na żywo.
+
 **2026-12-12 · L-14.** [#205](https://github.com/9Erza/PlayTape/pull/205): Diagnostyka nie pokazuje już „0.0 GB” i ostrzeżenia, gdy folder klipów jeszcze nie istnieje
 (mierzony jest najbliższy istniejący folder; test). `agent-check.ps1` GREEN.
 
