@@ -59,7 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-12 · QA-23a.** PR-QA23A: dostawca zdarzeń LoL uporządkowany; spóźniona odpowiedź po zatrzymaniu nie wywołuje już zdarzeń ponownie.
+**2026-12-12 · QA-23a.** [#212](https://github.com/9Erza/PlayTape/pull/212): dostawca zdarzeń LoL uporządkowany; spóźniona odpowiedź po zatrzymaniu nie wywołuje już zdarzeń ponownie.
 `agent-check.ps1` GREEN. **NOT TESTED**: prawdziwy mecz.
 
 **2026-12-12 · QA-22a.** [#211](https://github.com/9Erza/PlayTape/pull/211): naprawiony crash eksportu, gdy ffmpeg nie może się uruchomić (np. blokada antywirusa); `clip_export_service.cpp` rozbity.
