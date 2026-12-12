@@ -7,6 +7,7 @@
 #include "playtape/logic/export_recovery.hpp"
 #include <functional>
 #include <cstdint>
+#include <utility>
 
 namespace playtape::core {
 
@@ -34,6 +35,7 @@ struct ClipExportOptions {
 	bool cap_bitrate = false;    // L-06: hard cap (-maxrate/-bufsize) so size-limited presets fit
 	uint64_t max_output_bytes = 0; // REL-11: 0 = no limit; checked on the finished temp file
 	QString custom_video_encoder; // optional override
+	QString custom_ffmpeg;        // optional override; default: the bundled ffmpeg
 };
 
 class ClipExportService : public QObject {
@@ -83,6 +85,14 @@ private slots:
 
 private:
 	bool start_export_internal(const ClipExportOptions &options);
+	// None when ffmpeg may be started.
+	std::pair<logic::ExportFailureKind, QString> preflight(const ClipExportOptions &options,
+							       const QString &ffmpeg_bin) const;
+	bool launch_ffmpeg(const QString &ffmpeg_bin);
+	// ffmpeg ended well: check the size limit and put the file in place.
+	void publish_output();
+	void handle_encode_failure();
+	logic::ExportFailureContext failure_context() const;
 	bool fail_export(logic::ExportFailureKind kind, const QString &message);
 	void cleanup_temp_file();
 
