@@ -59,9 +59,13 @@ public:
 	// R-08: warns before the first save when the recordings drive cannot hold a few replays.
 	// Checked once per game process; later calls for the same session do nothing.
 	void check_session_disk_space(uint32_t pid, uint64_t creation_time);
+	struct DiskBudget {
+		uint64_t free_bytes = 0;
+		uint64_t required_bytes = 0;
+	};
 	// Decision part of the check (also used by tests). Returns true when it warned.
-	bool warn_session_disk_space(uint32_t pid, uint64_t creation_time, uint64_t free_bytes,
-				     uint64_t required_bytes, const std::string &folder_path);
+	bool warn_session_disk_space(uint32_t pid, uint64_t creation_time, const DiskBudget &disk,
+				     const std::string &folder_path);
 
 	const std::string &last_saved_clip_path() const { return m_last_saved_clip_path; }
 
@@ -93,7 +97,15 @@ private:
 	bool m_test_mode = false;
 	QSoundEffect *m_saved_sound = nullptr;
 	QSoundEffect *m_error_sound = nullptr;
-	void ensure_sounds();
+	void play_sound(QSoundEffect *&effect, bool enabled);
+
+	bool tray_visible() const;
+	// What a click on the last tray balloon opens.
+	void set_click_action(const char *type, const std::string &target);
+	void show_balloon(const QString &title, const QString &message, QSystemTrayIcon::MessageIcon icon,
+			  int milliseconds);
+	void request_toast(ushort glyph, const QString &text);
+	void announce_low_session_disk(const QString &message, const std::string &folder_path);
 
 	std::chrono::steady_clock::time_point m_last_disk_warn_time{};
 	std::set<std::pair<uint32_t, uint64_t>> m_disk_checked_sessions; // R-08: (pid, creation time)

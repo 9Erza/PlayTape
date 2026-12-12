@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-21a.** PR-QA21A: powiadomienia (dźwięki, toasty, dymki, ostrzeżenie o miejscu) uporządkowane bez zmian zachowania.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: dźwięki i dymki na żywo.
+
 **2026-12-12 · QA-20a.** [#209](https://github.com/9Erza/PlayTape/pull/209): czytnik JSON (dane z CS2, ffprobe, GitHuba) uproszczony, z nowymi testami błędnych danych.
 `agent-check.ps1` GREEN. **NOT TESTED**: nic nie wymaga gry.
 
