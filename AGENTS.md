@@ -132,6 +132,11 @@ the UI tour: `docs/playtape/DEVELOPMENT.md`.
 6. Check CI. Then **merge it yourself** (`gh pr merge <n> --repo 9Erza/PlayTape --merge`) and pull `main`.
 7. An unrelated bug: new card in `BACKLOG.md` and row in `ROADMAP.md`; not in this PR.
 
+Branch hygiene: a work branch is temporary. After its PR merges, GitHub deletes the remote branch; delete the local
+one with `git branch -d` (it refuses unmerged work) and run `git fetch --prune` regularly. Keep `main`, protected or
+in-use branches (worktrees, releases) and every branch of an open PR. Don't keep branches only as history of finished
+work, and never merge an old branch just to be able to delete it; ask the owner about unmerged ones.
+
 Never force-push `main` or reset away others' work; don't commit `build_x64/`, `dist/`, `scratch/`, `.deps/`.
 The only GitHub workflow is `.github/workflows/playtape-logic.yml` (path-filtered; a PR may have no checks, which
 is not a pass). Don't restore upstream workflows or add Windows ones without an owner decision.
