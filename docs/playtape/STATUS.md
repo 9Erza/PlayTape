@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · L-14.** PR-FIXDISK: Diagnostyka nie pokazuje już „0.0 GB” i ostrzeżenia, gdy folder klipów jeszcze nie istnieje
+(mierzony jest najbliższy istniejący folder; test). `agent-check.ps1` GREEN.
+
 **2026-12-12 · QA-16a.** [#204](https://github.com/9Erza/PlayTape/pull/204): usunięty martwy `update_manager` (własny manifest, SHA-256, ukryty wybór kanału po REL-04b);
 sprawdzanie aktualizacji działa jak dotąd. `agent-check.ps1 -TourOffscreen` GREEN.
 

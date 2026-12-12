@@ -6,9 +6,6 @@
 #include "game_profile_manager.hpp"
 #include "config.hpp"
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
 #include <filesystem>
 
 namespace playtape::core {
@@ -25,26 +22,10 @@ double RecordingDiagnosticsService::get_free_disk_space_gb(const std::string &pa
 		return 0.0;
 	}
 
-#ifdef _WIN32
-	ULARGE_INTEGER free_bytes_available;
-	ULARGE_INTEGER total_bytes;
-	ULARGE_INTEGER total_free_bytes;
-
-	std::wstring wpath = to_path(path).wstring();
-	if (GetDiskFreeSpaceExW(wpath.c_str(), &free_bytes_available, &total_bytes, &total_free_bytes)) {
-		double bytes = static_cast<double>(free_bytes_available.QuadPart);
-		return bytes / (1024.0 * 1024.0 * 1024.0);
-	}
-#endif
-
+	// 0.0 means unknown (e.g. the drive is not connected).
 	std::error_code ec;
-	auto space = std::filesystem::space(to_path(path), ec);
-	if (!ec) {
-		double bytes = static_cast<double>(space.available);
-		return bytes / (1024.0 * 1024.0 * 1024.0);
-	}
-
-	return 0.0;
+	const auto space = std::filesystem::space(closest_existing(to_path(path)), ec);
+	return ec ? 0.0 : static_cast<double>(space.available) / (1024.0 * 1024.0 * 1024.0);
 }
 
 UnifiedRecordingDiagnostics RecordingDiagnosticsService::query_current_status() const
