@@ -467,13 +467,8 @@ void NotificationManager::check_session_disk_space(uint32_t pid, uint64_t creati
 		return;
 	}
 
-	// The folder may not exist before the first save: measure its closest existing parent.
 	std::error_code ec;
-	std::filesystem::path existing = to_path(folder);
-	while (existing.has_relative_path() && !std::filesystem::exists(existing, ec)) {
-		existing = existing.parent_path();
-	}
-	const auto space = std::filesystem::space(existing, ec);
+	const auto space = std::filesystem::space(closest_existing(to_path(folder)), ec);
 	if (ec) {
 		return; // unknown free space (e.g. drive not connected): do not guess
 	}

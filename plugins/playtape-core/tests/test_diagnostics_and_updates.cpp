@@ -140,6 +140,8 @@ void test_unicode_paths()
 
 	// RecordingDiagnostics: free disk space on a Unicode directory
 	PT_CHECK(core::RecordingDiagnosticsService::get_free_disk_space_gb(root_utf8) > 0.0);
+	// The clips folder does not exist before the first save: the drive still has space.
+	PT_CHECK(core::RecordingDiagnosticsService::get_free_disk_space_gb(root_utf8 + "\\not\\created") > 0.0);
 
 	// CrashRecoveryManager: config dir, sentinel and ack file under a Unicode path
 	{
