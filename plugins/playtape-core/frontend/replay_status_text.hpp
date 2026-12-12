@@ -82,16 +82,4 @@ inline QString replay_activity_title(ReplayState state)
 	}
 }
 
-// "Save hotkey: Alt+0 — saves the last 120 s"
-inline QString save_hotkey_line(uint32_t duration_sec)
-{
-	QString save = hotkey_text(core::PlayTapeHotkeyId::SaveReplay);
-	if (save.isEmpty()) {
-		save = tr_text("PlayTape.ReplayStatus.NoHotkey", "nie ustawiono");
-	}
-	return tr_text("PlayTape.ReplayStatus.HotkeyLine", "Skrót zapisu: %1 — zapisze ostatnie %2 s")
-		.arg(save)
-		.arg(duration_sec);
-}
-
 } // namespace playtape::frontend

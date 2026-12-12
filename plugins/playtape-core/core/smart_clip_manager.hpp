@@ -30,11 +30,6 @@ public:
 	void set_test_mode(bool test_mode);
 	bool is_test_mode() const { return test_mode_; }
 
-	// Provider management
-	CS2GameEventProvider *cs2_provider() const { return cs2_provider_.get(); }
-	LoLGameEventProvider *lol_provider() const { return lol_provider_.get(); }
-	Dota2GameEventProvider *dota2_provider() const { return dota2_provider_.get(); }
-
 	// Session handling
 	void handle_game_session_changed(const playtape::GameSessionInfo &session);
 

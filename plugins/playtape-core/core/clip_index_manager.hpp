@@ -110,7 +110,6 @@ public:
 	int delete_clips(const std::vector<std::string> &ids, std::vector<std::string> *failed_ids = nullptr);
 	bool remove_from_index(const std::string &id);
 	bool remove_clip(const std::string &id) { return remove_from_index(id); }
-	void verify_clip_files();
 	static void sort_clips(std::vector<ClipMetadata> &clips, ClipSortMode mode);
 
 	// Ingestion & Scanning

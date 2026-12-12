@@ -876,11 +876,6 @@ void PlayTapeWorkspace::on_clips_open_folder_clicked()
 	}
 }
 
-void PlayTapeWorkspace::on_clips_refresh_clicked()
-{
-	refresh_clips_library();
-}
-
 // M4-E Recording Engine & Profiles Slots
 void PlayTapeWorkspace::on_composition_doctor_clicked()
 {
@@ -955,12 +950,6 @@ void PlayTapeWorkspace::set_dynamic_test_pattern_enabled(bool enabled)
 	m_studio_view->set_dynamic_test_pattern_enabled(enabled);
 }
 
-void PlayTapeWorkspace::style_source_dialog(QDialog *dialog)
-{
-	dialog->setWindowIcon(qApp->windowIcon());
-	dialog->setStyleSheet(get_source_dialog_stylesheet());
-}
-
 // M3-E Background Runtime & System Tray Implementations
 
 void PlayTapeWorkspace::show_and_activate_window()
@@ -990,16 +979,6 @@ void PlayTapeWorkspace::on_crash_dismiss_clicked()
 		m_crash_recovery_banner->setVisible(false);
 	}
 	core::CrashRecoveryManager::instance().acknowledge_crash();
-}
-
-void PlayTapeWorkspace::on_crash_open_folder_clicked()
-{
-	auto crash_dir = QString::fromStdString(core::CrashRecoveryManager::instance().crash_directory());
-	if (crash_dir.isEmpty() || !QDir(crash_dir).exists()) {
-		crash_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/PlayTape/crashes";
-		QDir().mkpath(crash_dir);
-	}
-	QDesktopServices::openUrl(QUrl::fromLocalFile(crash_dir));
 }
 
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)

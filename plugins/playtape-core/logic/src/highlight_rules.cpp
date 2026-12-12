@@ -213,31 +213,6 @@ void HighlightRulesEngine::add_or_update_rule(const HighlightRule &rule)
 	rules_[rule.id] = rule;
 }
 
-std::optional<HighlightRule> HighlightRulesEngine::get_rule(const std::string &id) const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	auto it = rules_.find(id);
-	if (it != rules_.end()) {
-		return it->second;
-	}
-	return std::nullopt;
-}
-
-std::vector<HighlightRule> HighlightRulesEngine::get_rules_for_game(const std::string &game_name) const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	std::vector<HighlightRule> result;
-	for (const auto &[id, r] : rules_) {
-		if (r.game_name.empty() || r.game_name == game_name) {
-			result.push_back(r);
-		}
-	}
-	std::sort(result.begin(), result.end(), [](const HighlightRule &a, const HighlightRule &b) {
-		return a.priority > b.priority;
-	});
-	return result;
-}
-
 std::vector<HighlightRule> HighlightRulesEngine::get_all_rules() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);

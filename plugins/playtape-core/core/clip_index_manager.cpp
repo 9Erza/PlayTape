@@ -143,7 +143,6 @@ constexpr SortRule kSortRules[] = {
 	{ClipSortMode::NameAsc, title_ascending},    {ClipSortMode::NameDesc, title_descending},
 };
 
-
 void apply_game_identity(ClipMetadata &meta, const GameIdentity &identity)
 {
 	// Use the game name even if the process is gone (pid == 0), e.g. the game exited
@@ -273,15 +272,6 @@ void ClipIndexManager::sort_clips(std::vector<ClipMetadata> &result, ClipSortMod
 			std::sort(result.begin(), result.end(), rule.less);
 			return;
 		}
-	}
-}
-
-
-void ClipIndexManager::verify_clip_files()
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	for (auto &[id, clip] : clips_by_id_) {
-		clip.is_missing = !QFileInfo::exists(QString::fromStdString(clip.file_path));
 	}
 }
 
@@ -470,7 +460,6 @@ ClipMetadata ClipIndexManager::register_exported_clip(const std::string &file_pa
 	finish_registration(meta);
 	return meta;
 }
-
 
 ClipMetadata ClipIndexManager::basic_file_info(const std::string &file_path)
 {

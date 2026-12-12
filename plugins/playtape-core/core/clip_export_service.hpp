@@ -56,7 +56,6 @@ public:
 	bool has_retryable_export() const;
 	bool retry_last_export();
 	void clear_failed_export();
-	logic::ExportFailureKind last_failure_kind() const { return m_last_failure_kind; }
 
 	// Atomic commit: replaces an existing output only after the new file is complete.
 	static bool commit_export_file(const QString &temp_path, const QString &final_path,
