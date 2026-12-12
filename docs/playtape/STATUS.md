@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-26a.** [#215](https://github.com/9Erza/PlayTape/pull/215): ukryty mikser dźwięku nie jest już odświeżany co sekundę (wyliczanie urządzeń audio poza ekranem); odświeża się przy pokazaniu.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: pomiar CPU, fizyczny mikrofon.
+
 **2026-12-12 · QA-25a.** [#214](https://github.com/9Erza/PlayTape/pull/214): diagnostyka pokazuje prawdziwy enkoder, kanwę i limit bufora (wcześniej wartości na sztywno), karty są tłumaczone, a zapytania nie działają, gdy strony nie widać.
 `agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: aktywny bufor na żywo.
 

@@ -419,7 +419,8 @@ void PlayTapeWorkspace::refresh_status()
 		m_diagnostics_page->refresh();
 	}
 	m_smart_clips_page->refresh_state();
-	if (auto *mixer = audio_mixer()) {
+	// Checking a chosen microphone enumerates the audio devices: only for a mixer on screen.
+	if (auto *mixer = audio_mixer(); mixer && mixer->isVisible()) {
 		mixer->refresh_mixer_state();
 	}
 }
