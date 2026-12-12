@@ -354,6 +354,7 @@ bool AudioMixerCard::meter_updates_active() const
 void AudioMixerCard::showEvent(QShowEvent *event)
 {
 	QFrame::showEvent(event);
+	refresh_mixer_state(); // the workspace timer skips a mixer that is not on screen
 	// UX-22c: meters refresh only while the mixer is actually on screen.
 	if (!m_collapsed) {
 		m_meter_timer->start(40);

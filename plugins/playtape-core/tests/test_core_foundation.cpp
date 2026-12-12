@@ -33,6 +33,7 @@
 #include <QVBoxLayout>
 #include <obs-module.h>
 #include "../core/clip_export_service.hpp"
+#include "../core/audio_manager.hpp"
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
 #include "../core/main_thread.hpp"
@@ -832,6 +833,26 @@ static void run_studio_empty_layout_checks()
 	studio.hide();
 }
 
+// UX-22c: meters run only while Studio is on screen; the mixer catches up when it is shown.
+static void check_mixer_follows_screen(playtape::frontend::StudioView &studio)
+{
+	auto &audio = playtape::core::AudioManager::instance();
+	auto *mixer = studio.audio_mixer();
+	PT_CHECK(!mixer->meter_updates_active());
+
+	const float previous_volume = audio.get_game_audio_volume();
+	audio.set_game_audio_volume(1.5f); // changed while hidden
+	studio.show();
+	QCoreApplication::processEvents();
+	PT_CHECK(mixer->meter_updates_active());
+	PT_CHECK(mixer->findChildren<QSlider *>().value(0)->value() == 150);
+	audio.set_game_audio_volume(previous_volume);
+
+	studio.hide();
+	QCoreApplication::processEvents();
+	PT_CHECK(!mixer->meter_updates_active());
+}
+
 int main(int argc, char *argv[])
 {
 	configure_headless_qt();
@@ -1133,14 +1154,7 @@ int main(int argc, char *argv[])
 		studio.refresh_profile_tooltip();
 		PT_CHECK(combo->toolTip() == QStringLiteral("Counter-Strike 2 (PlayTape - Counter-Strike 2)"));
 
-		// UX-22c: meters run only while Studio is on screen, and stop when hidden.
-		PT_CHECK(!studio.audio_mixer()->meter_updates_active());
-		studio.show();
-		QCoreApplication::processEvents();
-		PT_CHECK(studio.audio_mixer()->meter_updates_active());
-		studio.hide();
-		QCoreApplication::processEvents();
-		PT_CHECK(!studio.audio_mixer()->meter_updates_active());
+		check_mixer_follows_screen(studio);
 	}
 
 	// QA-01: every settings control can receive keyboard focus (Tab traversal).
