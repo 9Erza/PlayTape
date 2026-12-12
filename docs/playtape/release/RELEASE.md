@@ -1,11 +1,39 @@
-# PlayTape 0.20.0-alpha.1 - materiały wydania
+# PlayTape 0.20.0-alpha.1 — wydanie
 
-**Status:** przygotowane, **nieopublikowane**. Publikacja, tag i podpis wymagają decyzji właściciela.
-**Wersja:** `0.20.0-alpha.1` (Windows 11 x64, GitHub Prerelease)
-**Kandydat:** pliki w `dist/`; commit i suma źródeł w `PlayTape-0.20.0-alpha.1-SOURCE_MANIFEST.md`.
-[Odbiór w 15 minut](release/ALPHA_ACCEPTANCE_CHECKLIST.md) · [brakujące źródła zależności](release/DEPENDENCY_SOURCES.md) · [dowody z 2026-11](release/ALPHA_EVIDENCE_2026-11.md)
+**Status:** przygotowane, **nieopublikowane**. Publikacja, tag, podpis, zmiana widoczności i płatne usługi wymagają
+decyzji właściciela. Cel: jeden instalator Windows 11 x64 na bieżące konto, skrót w menu Start, nagrania lokalnie,
+publikacja jako GitHub Prerelease po odbiorze.
 
-[Plan wydania i krótki odbiór właściciela](INITIAL_RELEASE_PLAN.md)
+[Odbiór w 15 minut](ALPHA_ACCEPTANCE_CHECKLIST.md) · [brakujące źródła zależności](DEPENDENCY_SOURCES.md) ·
+[notki licencyjne paczki](THIRD_PARTY_NOTICES.md)
+
+## Bramy i kolejność
+
+| Etap | Zadanie | Kryterium |
+| --- | --- | --- |
+| 1 | Kandydat (REL-17) | Jeden sprawdzony commit, jeden instalator x64, źródła z tego samego commita, manifest SHA-256 |
+| 2 | Odbiór właściciela | Lista w 15 minut; w grze innej niż CS2, integracja CS2 wyłączona |
+| 3 | Sprzęt i regresje | Sprzętowe H.264 i drugi dostawca GPU; niesprawdzone konfiguracje w ograniczeniach |
+| 4 | Źródła (REL-01) i podpis (REL-02) | Komplet źródeł zależności, podpisana aplikacja i instalator, przeliczone sumy |
+| 5 | Publikacja po zatwierdzeniu | Tag `v0.20.0-alpha.1`, notatki PL/EN, pobranie bez logowania; potem README i erza.studio |
+
+Build, testy syntetyczne i test na fizycznym Windows to osobne dowody. Zmiana kodu lub podpisu = nowe artefakty
+i powtórka testów w obszarze zmiany. Błąd startu, utrata nagrania, niedziałający eksport albo brak źródeł wstrzymują
+publikację. Testy agenta nie dotykają CS2 (procesów, plików, GSI) ani profilu i nagrań właściciela.
+
+## Dotychczasowe dowody (starsze kandydaty, 2026-11; tych pakietów nie ma już w `dist/`)
+
+- Instalacja, deinstalacja i aktualizacja `0.19.0-m12` → `0.20.0-alpha.1` na fizycznym Windows 11: **PASS**.
+- Zainstalowany EXE: `--ui-tour` PL/EN, syntetyczne nagranie i powtórka (AV1 + AAC, RX 9070 XT), eksport 10/50 MB
+  z widgetu z programowym enkoderem zapasowym: **PASS**.
+- Zwykły start przez skrót, kreator, nagranie z gry, skrót globalny, NVIDIA i Intel: **NOT TESTED**.
+
+## Po pierwszej alfie
+
+1. Zgłoszenia o pierwszym uruchomieniu, zapisie klipów, audio i aktualizacji.
+2. Pomiar wpływu bufora (frametime, CPU, RAM) przy 720p30 i 1080p60 na AMD, NVIDIA i Intel.
+3. Stany błędów w Przechwytywaniu, Bibliotece i Edytorze; skalowanie 100% i 125%.
+4. Beta po stabilnym odbiorze na kilku konfiguracjach.
 
 ## 1. Co jest w paczce
 
@@ -53,7 +81,7 @@ tag `v0.20.0-alpha.1`, archiwum źródeł PlayTape i OBS z przypiętymi submodu�
 dystrybuowanych zależności. Przed publikacją sprawdzić linki bez logowania.
 
 Archiwum zawiera przypięte submoduły. Lista bibliotek bez dołączonych źródeł (otwarta część REL-01):
-[release/DEPENDENCY_SOURCES.md](release/DEPENDENCY_SOURCES.md).
+[DEPENDENCY_SOURCES.md](DEPENDENCY_SOURCES.md).
 
 ## 4. Podpis i SHA-256
 
@@ -95,8 +123,8 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algori
 
 ## 6. Notatki i komunikacja
 
-- Notatki PL: [release/0.20.0-alpha.1_NOTES_PL.md](release/0.20.0-alpha.1_NOTES_PL.md)
-- Notatki EN: [release/0.20.0-alpha.1_NOTES_EN.md](release/0.20.0-alpha.1_NOTES_EN.md)
+- Notatki PL: [0.20.0-alpha.1_NOTES_PL.md](0.20.0-alpha.1_NOTES_PL.md)
+- Notatki EN: [0.20.0-alpha.1_NOTES_EN.md](0.20.0-alpha.1_NOTES_EN.md)
 - README: po otrzymaniu działającego URL podmienić główną akcję na instalator i dodać
   sekcję „Alpha download”; do tego czasu nie linkować nieistniejącego wydania.
 - Błędy: GitHub Issues w `9Erza/PlayTape`; załączyć log z Ustawienia → Diagnostyka →

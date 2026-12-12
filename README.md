@@ -31,7 +31,7 @@ PlayTape is a standalone Windows app for game recording and instant replays. Sav
 
 Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDIA NVENC**, **AMD AMF**, or **Intel Quick Sync**. The wizard recommends **AV1**, then **HEVC**, then **H.264** based on detected support. Hardware H.264 offers the widest playback compatibility.
 
-**Po polsku:** pierwsza alfa jest w odbiorze. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. [Plan wydania (PL)](docs/playtape/INITIAL_RELEASE_PLAN.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
+**Po polsku:** pierwsza alfa jest w odbiorze. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
 
 ## From replay to finished clip
 

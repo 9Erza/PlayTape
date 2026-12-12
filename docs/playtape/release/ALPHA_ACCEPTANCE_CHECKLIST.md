@@ -1,7 +1,7 @@
 # PlayTape 0.20.0-alpha.1 - odbiór w 15 minut
 
 Dla właściciela, kiedy zdecyduje się testować. Do tego czasu wszystko poniżej: **NOT TESTED**.
-Gra nie jest potrzebna. Dowody z wcześniejszych kandydatów: [ALPHA_EVIDENCE_2026-11.md](ALPHA_EVIDENCE_2026-11.md).
+Gra nie jest potrzebna. Plan i wcześniejsze dowody: [RELEASE.md](RELEASE.md).
 
 **Znane przed odbiorem:** instalator i `PlayTape.exe` są **niepodpisane** (REL-02), SmartScreen może ostrzec.
 Źródła gotowych zależności nie są jeszcze kompletne ([DEPENDENCY_SOURCES.md](DEPENDENCY_SOURCES.md)).
