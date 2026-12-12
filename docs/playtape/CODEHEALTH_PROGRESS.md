@@ -38,13 +38,22 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 | QA-08b | [#185](https://github.com/9Erza/PlayTape/pull/185) | `playtape_workspace.cpp`, nowy `workspace_mode.cpp` | 2,68 → (patrz niżej); nowy plik 9,38 | `set_playtape_mode` (cc 43, 132 linie) → `enter/leave_playtape_mode` + 6 krótkich metod (kanwa OBS, okno hosta, pasek/menu/dock) | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | UI-03a | [#183](https://github.com/9Erza/PlayTape/pull/183) | `audio_mixer_card.cpp`, `theme/playtape.qss`, `pt_style.hpp`, `scripts/check-ui-styles.py` | 7,81 → 7,92 | 43 style inline → klasy QSS, `set_pt_class`, zapadka stylów w `agent-check` | `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic |
 
+## Stan po etapie (pomiar 2026-12-12)
+
+`code_health_score` wszystkich 322 plików `.cpp/.hpp` wtyczki i skryptów; 243 dostały ocenę (reszta to nagłówki bez
+kodu). **10,0:** 126 · **9–10:** 60 · **8–9:** 26 · **7–8:** 19 · **poniżej 7:** 12. To ocena kodu PlayTape, nie forka OBS.
+
 ## Do zrobienia (kolejność)
 
-1. W otwartych PR, czekają na test właściciela: `capture_state_manager.cpp` (#199), `replay_controller.cpp` (#200),
-   `audio_manager.cpp` (#201).
-2. (zrobione: profile gier, aktualizacje, profil nagrywania).
-3. (zrobione: `plugin_main.cpp`).
-4. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
+1. PR czekające na test właściciela: #199 (`capture_state_manager.cpp` 4,59), #200 (`replay_controller.cpp` 4,94),
+   #201 (`audio_manager.cpp` 5,17), #217 (dysk bez Kosza).
+2. Poniżej 7 poza otwartymi PR: `studio_source_actions.cpp` 5,94 i `composition_doctor.cpp` 5,97 (żywe operacje na
+   scenie OBS — refaktor wymaga testu w aplikacji), `foundation_dock.cpp` 5,96 (stary dok diagnostyczny trybu OBS;
+   usunięcie to decyzja właściciela), `smart_clip_manager.cpp` 6,4 (funkcja nieużywana), `ui_tour.cpp` 6,55
+   (narzędzie deweloperskie), `clip_timeline_widget.cpp` 6,87 i `workspace_hotkeys.cpp` 6,89 (następne do
+   refaktoryzacji; razem z UI-07).
+3. Testy: `test_core_foundation.cpp` 3,88 i `test_clip_library.cpp` 6,04 — długie funkcje; nowe przypadki idą do
+   osobnych funkcji.
 
 ## Uwaga: CI w GitHub
 
