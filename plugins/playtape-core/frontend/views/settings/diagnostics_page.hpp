@@ -16,13 +16,16 @@ class DiagnosticsSettingsPage : public QFrame {
 public:
 	explicit DiagnosticsSettingsPage(QWidget *parent = nullptr);
 
-	// Refreshes the 5-domain diagnostics cards (called from the workspace UI timer).
+	// Refreshes the 5-domain diagnostics cards (on show and from the workspace UI timer).
 	void refresh();
 	void simulate_update_found();
 	void export_diagnostics_dialog();
 
 signals:
 	void notification_requested(const QString &text);
+
+protected:
+	void showEvent(QShowEvent *event) override;
 
 private slots:
 	void on_check_updates_clicked();

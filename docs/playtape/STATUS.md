@@ -59,6 +59,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-25a.** [#214](https://github.com/9Erza/PlayTape/pull/214): diagnostyka pokazuje prawdziwy enkoder, kanwę i limit bufora (wcześniej wartości na sztywno), karty są tłumaczone, a zapytania nie działają, gdy strony nie widać.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: aktywny bufor na żywo.
+
 **2026-12-12 · QA-24a.** [#213](https://github.com/9Erza/PlayTape/pull/213): usunięty martwy kod (funkcje bez żadnego wywołania, ok. 290 linii).
 `agent-check.ps1 -TourOffscreen` GREEN.
 

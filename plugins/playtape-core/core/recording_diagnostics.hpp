@@ -56,6 +56,7 @@ struct CompositionDiagnostics {
 	size_t scene_items_count = 0;
 	uint32_t canvas_width = 1920;
 	uint32_t canvas_height = 1080;
+	uint32_t fps = 60;
 	bool preview_enabled = true;
 };
 
@@ -63,10 +64,8 @@ struct ReplayDiagnostics {
 	ReplayState state = ReplayState::Idle;
 	ReplayOwnership ownership = ReplayOwnership::None;
 	std::string encoder_name;
-	std::string codec_name;
 	uint32_t buffer_seconds = 60;
-	uint32_t estimated_bitrate_kbps = 15000;
-	uint64_t memory_usage_mb = 0;
+	uint64_t memory_limit_mb = 0; // RecRBSize of the active profile; 0 = unknown
 };
 
 struct FileSaveDiagnostics {
@@ -97,6 +96,9 @@ public:
 	static RecordingDiagnosticsService &instance();
 
 	UnifiedRecordingDiagnostics query_current_status() const;
+
+	// Sets health and both summaries from the other fields.
+	static void assess_health(UnifiedRecordingDiagnostics &diag);
 
 	// Helper to calculate free disk space for a given directory in GB
 	static double get_free_disk_space_gb(const std::string &path);
