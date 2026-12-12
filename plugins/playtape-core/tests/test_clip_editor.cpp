@@ -25,8 +25,65 @@ namespace fs = std::filesystem;
 using namespace playtape;
 using namespace playtape::core;
 
+namespace {
+
+// A process that cannot start (blocked or damaged ffmpeg) must fail the export once, not crash.
+void check_unstartable_ffmpeg()
+{
+	const QTemporaryDir directory;
+	QFile source(directory.filePath("source.mp4"));
+	PT_CHECK(source.open(QIODevice::WriteOnly) && source.write("x", 1) == 1);
+	source.close();
+
+	ClipExportOptions options;
+	options.source_path = source.fileName();
+	options.destination_path = directory.filePath("out.mp4");
+	options.out_point_ms = 1000;
+	options.custom_ffmpeg = directory.filePath("no_such_ffmpeg.exe");
+
+	ClipExportService service;
+	int failures = 0;
+	int kind = -1;
+	QObject::connect(&service, &ClipExportService::export_failed, &service,
+			 [&](int failure_kind, const QString &, bool) {
+				 kind = failure_kind;
+				 ++failures;
+			 });
+	PT_CHECK(!service.start_export(options));
+	PT_CHECK(failures == 1);
+	PT_CHECK(kind == static_cast<int>(logic::ExportFailureKind::FfmpegMissing));
+	PT_CHECK(!service.is_exporting());
+}
+
+// Test 1: timestamp formatting and parsing.
+void check_timestamps()
+{
+	PT_CHECK(ClipExportService::format_time_hms_ms(0) == "00:00:00.000");
+	PT_CHECK(ClipExportService::format_time_hms_ms(1500) == "00:00:01.500");
+	PT_CHECK(ClipExportService::format_time_hms_ms(65432) == "00:01:05.432");
+	PT_CHECK(ClipExportService::format_time_hms_ms(3661123) == "01:01:01.123");
+
+	PT_CHECK(ClipExportService::parse_time_hms_ms("00:00:00.000") == 0);
+	PT_CHECK(ClipExportService::parse_time_hms_ms("00:00:01.500") == 1500);
+	PT_CHECK(ClipExportService::parse_time_hms_ms("00:01:05.432") == 65432);
+	PT_CHECK(ClipExportService::parse_time_hms_ms("01:01:01.123") == 3661123);
+	PT_CHECK(ClipExportService::parse_time_hms_ms("05:30.000") == 330000);
+	PT_CHECK(ClipExportService::parse_time_hms_ms("12.500") == 12500);
+
+	// Invariant roundtrip
+	qint64 test_ms = 789456;
+	QString formatted = ClipExportService::format_time_hms_ms(test_ms);
+	PT_CHECK(ClipExportService::parse_time_hms_ms(formatted) == test_ms);
+
+	std::cout << "[PASS] Test 1: Timestamp formatting and parsing roundtrip verified" << std::endl;
+}
+
+} // namespace
+
 void run_clip_editor_tests()
 {
+	check_unstartable_ffmpeg();
+
 	std::cout << "\n=== Running M3-A Clip Editor & Timeline Tests ===" << std::endl;
 
 	// UX-18: common edit actions are reachable by Tab without taking focus on pointer clicks.
@@ -42,27 +99,7 @@ void run_clip_editor_tests()
 		PT_CHECK(retry->text().size() <= 24);
 	}
 
-	// Test 1: Timestamp Formatting & Parsing
-	{
-		PT_CHECK(ClipExportService::format_time_hms_ms(0) == "00:00:00.000");
-		PT_CHECK(ClipExportService::format_time_hms_ms(1500) == "00:00:01.500");
-		PT_CHECK(ClipExportService::format_time_hms_ms(65432) == "00:01:05.432");
-		PT_CHECK(ClipExportService::format_time_hms_ms(3661123) == "01:01:01.123");
-
-		PT_CHECK(ClipExportService::parse_time_hms_ms("00:00:00.000") == 0);
-		PT_CHECK(ClipExportService::parse_time_hms_ms("00:00:01.500") == 1500);
-		PT_CHECK(ClipExportService::parse_time_hms_ms("00:01:05.432") == 65432);
-		PT_CHECK(ClipExportService::parse_time_hms_ms("01:01:01.123") == 3661123);
-		PT_CHECK(ClipExportService::parse_time_hms_ms("05:30.000") == 330000);
-		PT_CHECK(ClipExportService::parse_time_hms_ms("12.500") == 12500);
-
-		// Invariant roundtrip
-		qint64 test_ms = 789456;
-		QString formatted = ClipExportService::format_time_hms_ms(test_ms);
-		PT_CHECK(ClipExportService::parse_time_hms_ms(formatted) == test_ms);
-
-		std::cout << "[PASS] Test 1: Timestamp formatting and parsing roundtrip verified" << std::endl;
-	}
+	check_timestamps();
 
 	// Test 2: Destination & Temp Path Generation with Collision Protection
 	{

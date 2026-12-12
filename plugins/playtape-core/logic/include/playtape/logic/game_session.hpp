@@ -17,46 +17,6 @@ enum class GameSessionState {
 	DetectionUnavailable
 };
 
-inline const char *game_session_state_to_string(GameSessionState state)
-{
-	switch (state) {
-	case GameSessionState::NotRunning:
-		return "NotRunning";
-	case GameSessionState::Candidate:
-		return "Candidate";
-	case GameSessionState::GameRunningForeground:
-		return "GameRunningForeground";
-	case GameSessionState::GameRunningBackground:
-		return "GameRunningBackground";
-	case GameSessionState::GameExited:
-		return "GameExited";
-	case GameSessionState::DetectionUnavailable:
-		return "DetectionUnavailable";
-	default:
-		return "Unknown";
-	}
-}
-
-inline const char *game_session_state_to_locale_key(GameSessionState state)
-{
-	switch (state) {
-	case GameSessionState::NotRunning:
-		return "PlayTape.SessionState.NotRunning";
-	case GameSessionState::Candidate:
-		return "PlayTape.SessionState.Candidate";
-	case GameSessionState::GameRunningForeground:
-		return "PlayTape.SessionState.Foreground";
-	case GameSessionState::GameRunningBackground:
-		return "PlayTape.SessionState.Background";
-	case GameSessionState::GameExited:
-		return "PlayTape.SessionState.Exited";
-	case GameSessionState::DetectionUnavailable:
-		return "PlayTape.SessionState.Unavailable";
-	default:
-		return "PlayTape.Status.None";
-	}
-}
-
 struct GameSessionInfo {
 	GameIdentity identity;
 	GameSessionState state = GameSessionState::NotRunning;

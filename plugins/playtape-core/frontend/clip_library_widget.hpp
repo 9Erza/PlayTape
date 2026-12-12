@@ -41,7 +41,6 @@ public:
 	// DEC-9: the Smart Clips filter stays greyed out until the feature is acknowledged.
 	void set_smart_clips_unlocked(bool unlocked);
 	void reset_filters();
-	void show_search_no_results_state_for_demo(const QString &query = "__no_clips_found_demo_query__");
 	void populate_fixture_clips_for_demo(int count);
 	bool verify_grid_geometries(QString *error_out = nullptr) const;
 	bool grab_preview_for_tour(const QString &path);

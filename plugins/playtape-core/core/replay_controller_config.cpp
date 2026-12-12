@@ -98,7 +98,7 @@ uint32_t recommended_memory_mb(config_t *cfg, uint32_t seconds)
 	const uint32_t fps = non_zero_or(config_get_uint(cfg, "Video", "FPSNum"), 60);
 	const bool cbr = records_with_stream_quality(cfg);
 	const uint32_t bitrate = static_cast<uint32_t>(config_get_uint(cfg, "SimpleOutput", "VBitrate"));
-	return core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+	return playtape::logic::calculate_recommended_replay_memory_mb(
 		seconds, cbr ? bitrate : 0, cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP, width, height, fps);
 }
 

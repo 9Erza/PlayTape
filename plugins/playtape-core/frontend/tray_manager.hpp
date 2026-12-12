@@ -23,7 +23,6 @@ public:
 	void restore_from_tray();
 	void toggle_visibility();
 
-	bool is_hidden_to_tray() const { return m_hidden_to_tray; }
 	bool is_initialized() const { return m_initialized; }
 
 	QSystemTrayIcon *tray_icon() { return m_tray_icon; }

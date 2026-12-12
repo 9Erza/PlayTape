@@ -1248,9 +1248,9 @@ int main(int argc, char *argv[])
 		}
 
 		playtape::HardwareEncoder software{"x264", "obs_x264", "Software (x264)",
-			playtape::GpuVendor::Unknown, false, false, false, true, true};
+			playtape::GpuVendor::Unknown, false, false, false, true};
 		playtape::HardwareEncoder hardware{"amd", "h264_texture_amf", "AMD AMF H.264",
-			playtape::GpuVendor::AMD, false, false, true, true, true};
+			playtape::GpuVendor::AMD, false, false, true, true};
 		PT_CHECK(encoder_label(software, "x264") == QStringLiteral("Software (x264)"));
 		PT_CHECK(encoder_label(std::nullopt, "custom_enc") == QStringLiteral("custom_enc"));
 		PT_CHECK(!encoder_label(std::nullopt, "").isEmpty());

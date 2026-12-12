@@ -8,6 +8,56 @@
 
 namespace playtape::logic {
 
+namespace {
+
+int hex_digit(char c)
+{
+	const std::string_view digits = "0123456789abcdef";
+	const char lower = (c >= 'A' && c <= 'F') ? static_cast<char>(c - 'A' + 'a') : c;
+	const size_t value = digits.find(lower);
+	return value == std::string_view::npos ? -1 : static_cast<int>(value);
+}
+
+bool is_high_surrogate(uint32_t cp)
+{
+	return cp >= 0xD800 && cp <= 0xDBFF;
+}
+
+bool is_low_surrogate(uint32_t cp)
+{
+	return cp >= 0xDC00 && cp <= 0xDFFF;
+}
+
+void append_utf8(std::string &out, uint32_t cp)
+{
+	const auto tail = [&out, cp](int shift) { out += static_cast<char>(0x80 | ((cp >> shift) & 0x3F)); };
+	if (cp < 0x80) {
+		out += static_cast<char>(cp);
+	} else if (cp < 0x800) {
+		out += static_cast<char>(0xC0 | (cp >> 6));
+		tail(0);
+	} else if (cp < 0x10000) {
+		out += static_cast<char>(0xE0 | (cp >> 12));
+		tail(6);
+		tail(0);
+	} else {
+		out += static_cast<char>(0xF0 | (cp >> 18));
+		tail(12);
+		tail(6);
+		tail(0);
+	}
+}
+
+// Classic locale: the decimal separator never depends on the system language.
+bool to_finite_double(std::string_view text, double &value)
+{
+	std::istringstream stream{std::string(text)};
+	stream.imbue(std::locale::classic());
+	return (stream >> value) && std::isfinite(value);
+}
+
+} // namespace
+
 class JsonReader {
 public:
 	explicit JsonReader(std::string_view text) : text_(text) {}
@@ -25,10 +75,12 @@ public:
 	}
 
 private:
+	// '\0' at the end; no rule accepts it.
+	char peek() const { return pos_ < text_.size() ? text_[pos_] : '\0'; }
+
 	void skip_space()
 	{
-		while (pos_ < text_.size() &&
-		       (text_[pos_] == ' ' || text_[pos_] == '\t' || text_[pos_] == '\r' || text_[pos_] == '\n')) {
+		while (std::string_view(" \t\r\n").find(peek()) != std::string_view::npos && pos_ < text_.size()) {
 			++pos_;
 		}
 	}
@@ -54,25 +106,16 @@ private:
 	bool read_value(JsonValue &out, int depth)
 	{
 		skip_space();
-		if (pos_ >= text_.size()) {
-			return false;
-		}
-		switch (text_[pos_]) {
+		switch (peek()) {
 		case '{':
-			return depth < JsonValue::kMaxDepth && read_object(out, depth + 1);
 		case '[':
-			return depth < JsonValue::kMaxDepth && read_array(out, depth + 1);
+			return depth < JsonValue::kMaxDepth && read_container(out, depth + 1);
 		case '"':
 			out.type_ = JsonValue::Type::String;
 			return read_string(out.string_);
 		case 't':
-			out.type_ = JsonValue::Type::Bool;
-			out.bool_ = true;
-			return consume_word("true");
 		case 'f':
-			out.type_ = JsonValue::Type::Bool;
-			out.bool_ = false;
-			return consume_word("false");
+			return read_bool(out);
 		case 'n':
 			out.type_ = JsonValue::Type::Null;
 			return consume_word("null");
@@ -81,59 +124,63 @@ private:
 		}
 	}
 
-	bool read_object(JsonValue &out, int depth)
+	bool read_bool(JsonValue &out)
 	{
-		out.type_ = JsonValue::Type::Object;
-		++pos_; // '{'
-		skip_space();
-		if (consume('}')) {
-			return true;
-		}
-		for (;;) {
-			skip_space();
-			std::string key;
-			if (pos_ >= text_.size() || text_[pos_] != '"' || !read_string(key)) {
-				return false;
-			}
-			skip_space();
-			JsonValue value;
-			if (!consume(':') || !read_value(value, depth)) {
-				return false;
-			}
-			out.keys_.push_back(std::move(key));
-			out.items_.push_back(std::move(value));
-			skip_space();
-			if (consume('}')) {
-				return true;
-			}
-			if (!consume(',')) {
-				return false;
-			}
-		}
+		out.type_ = JsonValue::Type::Bool;
+		out.bool_ = peek() == 't';
+		return consume_word(out.bool_ ? "true" : "false");
 	}
 
-	bool read_array(JsonValue &out, int depth)
+	bool read_container(JsonValue &out, int depth)
 	{
-		out.type_ = JsonValue::Type::Array;
+		if (consume('{')) {
+			out.type_ = JsonValue::Type::Object;
+			return read_list('}', [&] { return read_member(out, depth); });
+		}
 		++pos_; // '['
+		out.type_ = JsonValue::Type::Array;
+		return read_list(']', [&] { return read_element(out, depth); });
+	}
+
+	// Comma-separated entries up to `close`; a trailing comma is rejected by read_entry.
+	template<typename ReadEntry> bool read_list(char close, ReadEntry read_entry)
+	{
 		skip_space();
-		if (consume(']')) {
+		if (consume(close)) {
 			return true;
 		}
-		for (;;) {
-			JsonValue value;
-			if (!read_value(value, depth)) {
+		do {
+			if (!read_entry()) {
 				return false;
 			}
-			out.items_.push_back(std::move(value));
 			skip_space();
-			if (consume(']')) {
-				return true;
-			}
-			if (!consume(',')) {
-				return false;
-			}
+		} while (consume(','));
+		return consume(close);
+	}
+
+	bool read_element(JsonValue &out, int depth)
+	{
+		JsonValue value;
+		if (!read_value(value, depth)) {
+			return false;
 		}
+		out.items_.push_back(std::move(value));
+		return true;
+	}
+
+	bool read_member(JsonValue &out, int depth)
+	{
+		skip_space();
+		std::string key;
+		if (peek() != '"' || !read_string(key)) {
+			return false;
+		}
+		skip_space();
+		if (!consume(':') || !read_element(out, depth)) {
+			return false;
+		}
+		out.keys_.push_back(std::move(key));
+		return true;
 	}
 
 	bool read_hex4(uint32_t &out)
@@ -143,38 +190,13 @@ private:
 		}
 		out = 0;
 		for (int i = 0; i < 4; ++i) {
-			const char c = text_[pos_++];
-			out <<= 4;
-			if (c >= '0' && c <= '9') {
-				out |= static_cast<uint32_t>(c - '0');
-			} else if (c >= 'a' && c <= 'f') {
-				out |= static_cast<uint32_t>(c - 'a' + 10);
-			} else if (c >= 'A' && c <= 'F') {
-				out |= static_cast<uint32_t>(c - 'A' + 10);
-			} else {
+			const int digit = hex_digit(text_[pos_++]);
+			if (digit < 0) {
 				return false;
 			}
+			out = (out << 4) | static_cast<uint32_t>(digit);
 		}
 		return true;
-	}
-
-	static void append_utf8(std::string &out, uint32_t cp)
-	{
-		if (cp < 0x80) {
-			out += static_cast<char>(cp);
-		} else if (cp < 0x800) {
-			out += static_cast<char>(0xC0 | (cp >> 6));
-			out += static_cast<char>(0x80 | (cp & 0x3F));
-		} else if (cp < 0x10000) {
-			out += static_cast<char>(0xE0 | (cp >> 12));
-			out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
-			out += static_cast<char>(0x80 | (cp & 0x3F));
-		} else {
-			out += static_cast<char>(0xF0 | (cp >> 18));
-			out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
-			out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
-			out += static_cast<char>(0x80 | (cp & 0x3F));
-		}
 	}
 
 	bool read_escape(std::string &out)
@@ -182,40 +204,48 @@ private:
 		if (pos_ >= text_.size()) {
 			return false;
 		}
-		switch (text_[pos_++]) {
-		case '"': out += '"'; return true;
-		case '\\': out += '\\'; return true;
-		case '/': out += '/'; return true;
-		case 'b': out += '\b'; return true;
-		case 'f': out += '\f'; return true;
-		case 'n': out += '\n'; return true;
-		case 'r': out += '\r'; return true;
-		case 't': out += '\t'; return true;
-		case 'u': break;
-		default: return false;
+		const char code = text_[pos_++];
+		if (code == 'u') {
+			return read_unicode_escape(out);
 		}
-
-		uint32_t cp = 0;
-		if (!read_hex4(cp)) {
+		const std::string_view codes = "\"\\/bfnrt";
+		const std::string_view values = "\"\\/\b\f\n\r\t";
+		const size_t index = codes.find(code);
+		if (index == std::string_view::npos) {
 			return false;
 		}
-		if (cp >= 0xD800 && cp <= 0xDBFF && text_.substr(pos_, 2) == "\\u") {
-			const size_t before_low = pos_;
-			pos_ += 2;
-			uint32_t low = 0;
-			if (!read_hex4(low)) {
-				return false;
-			}
-			if (low >= 0xDC00 && low <= 0xDFFF) {
-				cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
-			} else {
-				pos_ = before_low; // not a pair: read the second escape on its own
-			}
+		out += values[index];
+		return true;
+	}
+
+	// Joins a following low surrogate; any other escape is left to be read on its own.
+	bool join_surrogate_pair(uint32_t &cp)
+	{
+		if (!is_high_surrogate(cp) || text_.substr(pos_, 2) != "\\u") {
+			return true;
 		}
-		if (cp >= 0xD800 && cp <= 0xDFFF) {
-			cp = 0xFFFD; // lone surrogate
+		const size_t before_low = pos_;
+		pos_ += 2;
+		uint32_t low = 0;
+		if (!read_hex4(low)) {
+			return false;
 		}
-		append_utf8(out, cp);
+		if (is_low_surrogate(low)) {
+			cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+		} else {
+			pos_ = before_low;
+		}
+		return true;
+	}
+
+	bool read_unicode_escape(std::string &out)
+	{
+		uint32_t cp = 0;
+		if (!read_hex4(cp) || !join_surrogate_pair(cp)) {
+			return false;
+		}
+		const bool lone_surrogate = is_high_surrogate(cp) || is_low_surrogate(cp);
+		append_utf8(out, lone_surrogate ? 0xFFFD : cp);
 		return true;
 	}
 
@@ -228,55 +258,62 @@ private:
 			if (c == '"') {
 				return true;
 			}
-			if (static_cast<unsigned char>(c) < 0x20) {
-				return false;
-			}
-			if (c != '\\') {
-				out += c;
-			} else if (!read_escape(out)) {
+			if (!read_character(c, out)) {
 				return false;
 			}
 		}
 		return false; // truncated
 	}
 
-	size_t skip_digits()
+	bool read_character(char c, std::string &out)
+	{
+		if (static_cast<unsigned char>(c) < 0x20) {
+			return false;
+		}
+		if (c == '\\') {
+			return read_escape(out);
+		}
+		out += c;
+		return true;
+	}
+
+	bool skip_digits()
 	{
 		const size_t begin = pos_;
-		while (pos_ < text_.size() && text_[pos_] >= '0' && text_[pos_] <= '9') {
+		while (peek() >= '0' && peek() <= '9') {
 			++pos_;
 		}
-		return pos_ - begin;
+		return pos_ != begin;
+	}
+
+	bool skip_integer()
+	{
+		consume('-');
+		return consume('0') || skip_digits();
+	}
+
+	bool skip_fraction() { return !consume('.') || skip_digits(); }
+
+	bool skip_exponent()
+	{
+		if (!consume('e') && !consume('E')) {
+			return true;
+		}
+		if (!consume('+')) {
+			consume('-');
+		}
+		return skip_digits();
 	}
 
 	bool read_number(JsonValue &out)
 	{
 		const size_t begin = pos_;
-		consume('-');
-		if (!consume('0') && skip_digits() == 0) {
-			return false;
-		}
-		if (consume('.') && skip_digits() == 0) {
-			return false;
-		}
-		if (consume('e') || consume('E')) {
-			if (!consume('+')) {
-				consume('-');
-			}
-			if (skip_digits() == 0) {
-				return false;
-			}
-		}
-		// Classic locale: the decimal separator never depends on the system language.
-		std::istringstream stream{std::string(text_.substr(begin, pos_ - begin))};
-		stream.imbue(std::locale::classic());
-		double value = 0.0;
-		if (!(stream >> value) || !std::isfinite(value)) {
+		const bool shaped = skip_integer() && skip_fraction() && skip_exponent();
+		if (!shaped) {
 			return false;
 		}
 		out.type_ = JsonValue::Type::Number;
-		out.number_ = value;
-		return true;
+		return to_finite_double(text_.substr(begin, pos_ - begin), out.number_);
 	}
 
 	std::string_view text_;
@@ -321,10 +358,12 @@ double JsonValue::as_double(double fallback) const
 
 int JsonValue::as_int(int fallback) const
 {
-	if (type_ != Type::Number || number_ < INT_MIN || number_ > INT_MAX || number_ != std::trunc(number_)) {
+	if (type_ != Type::Number) {
 		return fallback;
 	}
-	return static_cast<int>(number_);
+	const bool in_range = number_ >= INT_MIN && number_ <= INT_MAX;
+	const bool whole = number_ == std::trunc(number_);
+	return in_range && whole ? static_cast<int>(number_) : fallback;
 }
 
 const std::string &JsonValue::as_string() const

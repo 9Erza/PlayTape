@@ -59,6 +59,42 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-12 · QA-25a.** [#214](https://github.com/9Erza/PlayTape/pull/214): diagnostyka pokazuje prawdziwy enkoder, kanwę i limit bufora (wcześniej wartości na sztywno), karty są tłumaczone, a zapytania nie działają, gdy strony nie widać.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: aktywny bufor na żywo.
+
+**2026-12-12 · QA-24a.** [#213](https://github.com/9Erza/PlayTape/pull/213): usunięty martwy kod (funkcje bez żadnego wywołania, ok. 290 linii).
+`agent-check.ps1 -TourOffscreen` GREEN.
+
+**2026-12-12 · QA-23a.** [#212](https://github.com/9Erza/PlayTape/pull/212): dostawca zdarzeń LoL uporządkowany; spóźniona odpowiedź po zatrzymaniu nie wywołuje już zdarzeń ponownie.
+`agent-check.ps1` GREEN. **NOT TESTED**: prawdziwy mecz.
+
+**2026-12-12 · QA-22a.** [#211](https://github.com/9Erza/PlayTape/pull/211): naprawiony crash eksportu, gdy ffmpeg nie może się uruchomić (np. blokada antywirusa); `clip_export_service.cpp` rozbity.
+`agent-check.ps1` GREEN (nowy test odtwarzał crash przed poprawką). **NOT TESTED**: eksport na żywo w aplikacji.
+
+**2026-12-12 · QA-21a.** [#210](https://github.com/9Erza/PlayTape/pull/210): powiadomienia (dźwięki, toasty, dymki, ostrzeżenie o miejscu) uporządkowane bez zmian zachowania.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: dźwięki i dymki na żywo.
+
+**2026-12-12 · QA-20a.** [#209](https://github.com/9Erza/PlayTape/pull/209): czytnik JSON (dane z CS2, ffprobe, GitHuba) uproszczony, z nowymi testami błędnych danych.
+`agent-check.ps1` GREEN. **NOT TESTED**: nic nie wymaga gry.
+
+**2026-12-12 · QA-19a.** [#208](https://github.com/9Erza/PlayTape/pull/208): `encoder_manager.cpp` uproszczony, usunięty martwy generator profilu OBS.
+`agent-check.ps1 -TourOffscreen` GREEN, wykrywanie enkoderów w logu bez zmian. **NOT TESTED**: karty NVIDIA i Intel.
+
+**2026-12-12 · QA-18a.** [#207](https://github.com/9Erza/PlayTape/pull/207): `plugin_main.cpp` — start interfejsu rozbity na małe funkcje, bez zmian zachowania.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: okno odzyskiwania po nieudanym starcie.
+
+**2026-12-12 · QA-17a.** [#206](https://github.com/9Erza/PlayTape/pull/206): `recording_profile.cpp` rozbity (zapis ustawień do profilu OBS, wykrywanie monitorów osobno).
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: kilka monitorów na żywo.
+
+**2026-12-12 · L-14.** [#205](https://github.com/9Erza/PlayTape/pull/205): Diagnostyka nie pokazuje już „0.0 GB” i ostrzeżenia, gdy folder klipów jeszcze nie istnieje
+(mierzony jest najbliższy istniejący folder; test). `agent-check.ps1` GREEN.
+
+**2026-12-12 · QA-16a.** [#204](https://github.com/9Erza/PlayTape/pull/204): usunięty martwy `update_manager` (własny manifest, SHA-256, ukryty wybór kanału po REL-04b);
+sprawdzanie aktualizacji działa jak dotąd. `agent-check.ps1 -TourOffscreen` GREEN.
+
+**2026-12-12 · QA-15a.** [PR #203](https://github.com/9Erza/PlayTape/pull/203): `game_profile_manager.cpp` 6,01 → 9,68 (zapis i dopasowanie profili w osobnych plikach).
+Naprawiony use-after-free przy rozpoznaniu gry przeniesionej do innego folderu (test regresji). `agent-check.ps1` GREEN.
+
 **2026-12-12 · DOC-02.** [PR #202](https://github.com/9Erza/PlayTape/pull/202): Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
 
 **2026-12-11 · QA-07b.** [PR #200](https://github.com/9Erza/PlayTape/pull/200) (**niezmergowany, czeka na test w grze**): `replay_controller.cpp` (CodeScene 4,94 → 9,68) rozbity na start/stop/zapis, zdarzenia OBS i konfigurację; decyzje w `replay_decisions` z testami. Testy 0 failures (jeden test czasu `register_ms < 50` raz zawiódł pod obciążeniem, 3 powtórki OK). **NOT TESTED:** zapis i start bufora w grze.

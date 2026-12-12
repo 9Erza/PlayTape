@@ -8,7 +8,7 @@
 #include "../core/recording_diagnostics.hpp"
 #include "../core/crash_recovery_manager.hpp"
 #include "../core/diagnostic_bundle_service.hpp"
-#include "../core/update_manager.hpp"
+#include "playtape/logic/version_compare.hpp"
 #include "../core/release_check.hpp"
 #include "../core/config.hpp"
 #include "../core/path_utils.hpp"
@@ -18,6 +18,30 @@
 namespace fs = std::filesystem;
 
 namespace playtape::tests {
+
+void check_health_assessment()
+{
+	using core::HealthLevel;
+	core::UnifiedRecordingDiagnostics diag;
+	const auto health = [&diag]() {
+		core::RecordingDiagnosticsService::assess_health(diag);
+		return diag.health;
+	};
+
+	PT_CHECK(health() == HealthLevel::Idle);
+	diag.game.is_running = true;
+	PT_CHECK(health() == HealthLevel::Warning); // game found, not captured yet
+	diag.replay.state = playtape::ReplayState::Buffering;
+	PT_CHECK(health() == HealthLevel::Error); // recording without a game picture
+	diag.source.has_active_frames = true;
+	diag.save.free_disk_space_gb = 100.0;
+	PT_CHECK(health() == HealthLevel::Healthy);
+	diag.save.free_disk_space_gb = 1.0;
+	PT_CHECK(health() == HealthLevel::Warning);
+	diag.replay.state = playtape::ReplayState::Error;
+	PT_CHECK(health() == HealthLevel::Error);
+	PT_CHECK(!diag.status_summary_pl.empty() && !diag.status_summary_en.empty());
+}
 
 void test_diagnostics_service()
 {
@@ -82,20 +106,7 @@ void test_recording_diagnostics()
 	// Test 3: STRICT INVARIANT
 	// If Replay is active, but video source has NO confirmed active frames,
 	// overall health MUST NOT be Healthy (must be Error or Warning).
-	core::UnifiedRecordingDiagnostics mock;
-	mock.game.is_running = true;
-	mock.game.game_name = "Mock Game";
-	mock.source.has_active_frames = false; // Missing video feed!
-	mock.replay.state = playtape::ReplayState::Buffering;
-
-	rec_diag.set_mock_status(mock);
-	// In mock mode, we test how aggregate health behaves
-	// Specifically, test query with mock
-	auto query_mock = rec_diag.query_current_status();
-	PT_CHECK(query_mock.source.has_active_frames == false);
-	PT_CHECK(query_mock.replay.state == playtape::ReplayState::Buffering);
-
-	rec_diag.clear_mock();
+	check_health_assessment();
 
 	std::cout << "[PASS] RecordingDiagnosticsService 5 domains and strict capture invariant" << std::endl;
 }
@@ -140,6 +151,8 @@ void test_unicode_paths()
 
 	// RecordingDiagnostics: free disk space on a Unicode directory
 	PT_CHECK(core::RecordingDiagnosticsService::get_free_disk_space_gb(root_utf8) > 0.0);
+	// The clips folder does not exist before the first save: the drive still has space.
+	PT_CHECK(core::RecordingDiagnosticsService::get_free_disk_space_gb(root_utf8 + "\\not\\created") > 0.0);
 
 	// CrashRecoveryManager: config dir, sentinel and ack file under a Unicode path
 	{
@@ -175,16 +188,8 @@ void test_unicode_paths()
 		idx.initialize(); // back to the default test index for later suites
 	}
 
-	// L-05b: update SHA-256 verification and diagnostic bundle export under a Unicode path
+	// L-05b: diagnostic bundle export under a Unicode path
 	{
-		const fs::path file = root / fs::path(u8"aktualizacja_ść.bin");
-		{
-			std::ofstream f(file, std::ios::binary);
-			f << "abc";
-		}
-		PT_CHECK(core::PlayTapeUpdateManager::verify_file_sha256(
-			core::to_utf8(file), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
-
 		const fs::path zip = root / fs::path(u8"paczka_łąka.zip");
 		std::string err;
 		PT_CHECK(core::DiagnosticBundleService::instance().export_bundle(core::to_utf8(zip), false, err));
@@ -245,68 +250,6 @@ void test_diagnostic_bundle_service()
 	std::cout << "[PASS] DiagnosticBundleService preview and zip generation" << std::endl;
 }
 
-void test_update_manager()
-{
-	std::cout << "Testing PlayTapeUpdateManager (M4-A)..." << std::endl;
-
-	auto &um = core::PlayTapeUpdateManager::instance();
-	um.initialize();
-
-	// Test 1: Semver comparison
-	PT_CHECK(core::PlayTapeUpdateManager::is_newer_version("0.12.0", 1200, "0.11.0", 1100));
-	PT_CHECK(!core::PlayTapeUpdateManager::is_newer_version("0.10.0", 1000, "0.11.0", 1100)); // Downgrade rejected!
-	PT_CHECK(!core::PlayTapeUpdateManager::is_newer_version("0.11.0", 1100, "0.11.0", 1100)); // Same rejected
-
-	// Test 2: Manifest Parsing & Channel
-	std::string sample_manifest = R"({
-		"schema_version": 1,
-		"product": "PlayTape",
-		"channel": "stable",
-		"version": "0.12.0",
-		"build_number": 1200,
-		"min_os_version": "10.0.19041",
-		"architecture": "x64",
-		"release_date": "2026-12-01",
-		"changelog_pl": "Nowy panel diagnostyczny i automatyczne aktualizacje.",
-		"changelog_en": "New diagnostics panel and safe updates.",
-		"portable_package": {
-			"url": "file:///C:/dist/PlayTape-0.12.0-win-x64-portable.zip",
-			"filename": "PlayTape-0.12.0-win-x64-portable.zip",
-			"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-			"size_bytes": 45000000
-		}
-	})";
-
-	core::UpdateManifest manifest;
-	std::string parse_err;
-	auto status = um.parse_manifest(sample_manifest, manifest, parse_err);
-	PT_CHECK(status == core::UpdateCheckStatus::UpdateAvailable);
-	PT_CHECK(manifest.version == "0.12.0");
-	PT_CHECK(manifest.channel == core::UpdateChannel::Stable);
-	PT_CHECK(manifest.architecture == "x64");
-	PT_CHECK(manifest.portable_package.size_bytes == 45000000);
-
-	// Test 3: Replay / Clip Export Safety Lock
-	std::string reason;
-	PT_CHECK(um.can_apply_update(reason)); // Idle state allows update
-
-	um.set_test_active_replay(true);
-	PT_CHECK(!um.can_apply_update(reason)); // Blocked by active replay!
-	PT_CHECK(reason.find("powtórek") != std::string::npos);
-
-	um.set_test_active_replay(false);
-	PT_CHECK(um.can_apply_update(reason));
-
-	um.set_test_active_export(true);
-	PT_CHECK(!um.can_apply_update(reason)); // Blocked by active export!
-	PT_CHECK(reason.find("eksport") != std::string::npos || reason.find("Export") != std::string::npos);
-
-	um.set_test_active_export(false);
-	PT_CHECK(um.can_apply_update(reason));
-
-	std::cout << "[PASS] PlayTapeUpdateManager semver, downgrade rejection, manifest parser & safety locks" << std::endl;
-}
-
 static void test_release_check()
 {
 	using namespace playtape::core;
@@ -321,7 +264,7 @@ static void test_release_check()
 	PT_CHECK(parse_github_release(ok, info, err));
 	PT_CHECK(info.version == "99.0.0");
 	PT_CHECK(info.url == "https://github.com/9Erza/PlayTape/releases/tag/v99.0.0");
-	PT_CHECK(PlayTapeUpdateManager::is_newer_version(info.version, 0, "0.18.2-m5f", 1));
+	PT_CHECK(logic::is_newer_version(info.version, 0, "0.18.2-m5f", 1));
 
 	PT_CHECK(!parse_github_release(R"({"tag_name":"v1.0.0","html_url":"https://github.com/x","prerelease":true})", info, err));
 	PT_CHECK(!parse_github_release(R"({"tag_name":"v1.0.0","html_url":"https://evil.example/x"})", info, err));
@@ -342,7 +285,6 @@ void run_diagnostics_and_updates_tests()
 	test_crash_recovery_manager();
 	test_unicode_paths();
 	test_diagnostic_bundle_service();
-	test_update_manager();
 
 	std::cout << "==========================================" << std::endl;
 	std::cout << "All M4-A Diagnostics & Updates tests PASSED!" << std::endl;

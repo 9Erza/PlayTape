@@ -19,10 +19,6 @@ public:
 	// (the "playtapeCustomFrame" property set by set_workspace_window_frame).
 	void set_window(QWidget *window);
 
-	QToolButton *minimize_button() const { return m_minimize; }
-	QToolButton *maximize_button() const { return m_maximize; }
-	QToolButton *close_button() const { return m_close; }
-
 protected:
 	bool eventFilter(QObject *watched, QEvent *event) override;
 
