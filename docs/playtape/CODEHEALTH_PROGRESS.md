@@ -7,6 +7,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
+| QA-18a | PR-QA18A | `plugin_main.cpp` (**8,13 → 10,0**) | `setup_playtape_ui` (116 linii, cc 20, zagnieżdżenie 4) → dok, okno odzyskiwania, pokazanie okna i test crash jako osobne funkcje; usunięte dwie kopie pokazywania okna i komunikatu z logami | bez zmian zachowania | `agent-check -TourOffscreen` GREEN (start wtyczki), kompilacja z `PLAYTAPE_DEV_TOOLS=ON`, safeguard + analyze_change_set passed; **NOT TESTED**: okno odzyskiwania po błędzie startu |
 | QA-17a | [#206](https://github.com/9Erza/PlayTape/pull/206) | `core/recording_profile.cpp` (**6,95 → 10,0**), nowy `display_detection.cpp` (10) | `save_settings` cc 29 → plan wartości, zapis i cofnięcie osobno; `detect_displays` cc 10/zagnieżdżenie 4 → małe funkcje; usunięte przekaźniki do `logic/` i nieużywane pola (`dpi_scale` wymagał ładowania `shcore.dll` na monitor) | zachowanie zapisu profilu bez zmian; nowy test trybu Advanced | `agent-check -TourOffscreen` GREEN, safeguard + analyze_change_set passed; **NOT TESTED**: wiele monitorów na żywo |
 | QA-16a | [#204](https://github.com/9Erza/PlayTape/pull/204) | `core/update_manager.cpp` (**6,76 → usunięty**), `diagnostics_page.cpp` | martwy kod po usuniętym instalatorze aktualizacji (REL-04b): parser własnego manifestu (cc 23), weryfikacja SHA-256, blokady instalacji, ukryty wybór kanału; bez wywołań w aplikacji | sprawdzanie aktualizacji bez zmian (`release_check` + `logic::is_newer_version`); klucz `update_channel` w konfiguracji zostaje | `agent-check -TourOffscreen` GREEN, zrzut Diagnostyki bez zmian, safeguard + analyze_change_set passed |
 | QA-15a | [#203](https://github.com/9Erza/PlayTape/pull/203) | `core/game_profile_manager.cpp` (**6,01 → 9,68**), nowe `game_profile_storage.cpp` (10), `game_profile_match.cpp` (10) | `initialize` cc 23/114 linii i `find_profile_for_game` cc 30, zagnieżdżenie 5 → wczytanie, zapis i dopasowanie w osobnych plikach; 6 podobnych `update_*` → `modify_profile` | **naprawiony use-after-free** przy przeniesionej grze (odczyt usuniętego wpisu mapy), test regresji; usunięte nieużywane `load`, `find_profile_by_scene`, `update_crop_settings`; testy zgodności `profiles.json` (wszystkie pola, stary format, kopia `.tmp`) napisane przed zmianą | `agent-check` GREEN, safeguard + analyze_change_set passed |
@@ -32,7 +33,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 1. W otwartych PR, czekają na test właściciela: `capture_state_manager.cpp` (#199), `replay_controller.cpp` (#200),
    `audio_manager.cpp` (#201).
 2. (zrobione: profile gier, aktualizacje, profil nagrywania).
-3. `plugin_main.cpp`: `setup_playtape_ui` (116 linii).
+3. (zrobione: `plugin_main.cpp`).
 4. Pozostałe pliki z audytu (131), wydajność, bezpieczeństwo, końcowy audyt i wpływ na alfę.
 
 ## Uwaga: CI w GitHub
