@@ -47,8 +47,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk).
-- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (następne w planie UI: UI-05).
+- **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk), #217 (pendrive: bez niego
+  „zachowaj ostatnie N s” może na dysku bez Kosza trwale usunąć pełny zapis — zmergować przed alfą).
+- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (następne w planie UI: reszta UI-05, potem UI-06).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
