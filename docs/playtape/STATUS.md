@@ -59,7 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-12 · DOC-02.** Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
+**2026-12-12 · DOC-02.** [PR #202](https://github.com/9Erza/PlayTape/pull/202): Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
 
 **2026-12-11 · QA-13a.** [PR #198](https://github.com/9Erza/PlayTape/pull/198): `clip_index_manager.cpp` (CodeScene 4,44 → 9,68) rozbity na skan/probe, miniatury, sprzątanie i Kosz; `register_smart_clip` przyjmuje `SmartClipEvent`. Testy 0 failures, zachowanie bez zmian (2 drobne poprawki współbieżności). **NOT TESTED:** Kosz i skan na realnej bibliotece.
 
