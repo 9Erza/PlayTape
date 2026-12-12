@@ -414,7 +414,8 @@ void PlayTapeWorkspace::refresh_status()
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
-	if (m_diagnostics_page) {
+	// Disk, encoder and profile queries are wasted while the page is not on screen.
+	if (m_diagnostics_page && m_diagnostics_page->isVisible()) {
 		m_diagnostics_page->refresh();
 	}
 	m_smart_clips_page->refresh_state();

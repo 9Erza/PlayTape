@@ -19,6 +19,30 @@ namespace fs = std::filesystem;
 
 namespace playtape::tests {
 
+void check_health_assessment()
+{
+	using core::HealthLevel;
+	core::UnifiedRecordingDiagnostics diag;
+	const auto health = [&diag]() {
+		core::RecordingDiagnosticsService::assess_health(diag);
+		return diag.health;
+	};
+
+	PT_CHECK(health() == HealthLevel::Idle);
+	diag.game.is_running = true;
+	PT_CHECK(health() == HealthLevel::Warning); // game found, not captured yet
+	diag.replay.state = playtape::ReplayState::Buffering;
+	PT_CHECK(health() == HealthLevel::Error); // recording without a game picture
+	diag.source.has_active_frames = true;
+	diag.save.free_disk_space_gb = 100.0;
+	PT_CHECK(health() == HealthLevel::Healthy);
+	diag.save.free_disk_space_gb = 1.0;
+	PT_CHECK(health() == HealthLevel::Warning);
+	diag.replay.state = playtape::ReplayState::Error;
+	PT_CHECK(health() == HealthLevel::Error);
+	PT_CHECK(!diag.status_summary_pl.empty() && !diag.status_summary_en.empty());
+}
+
 void test_diagnostics_service()
 {
 	std::cout << "Testing DiagnosticsService (M4-A)..." << std::endl;
@@ -82,20 +106,7 @@ void test_recording_diagnostics()
 	// Test 3: STRICT INVARIANT
 	// If Replay is active, but video source has NO confirmed active frames,
 	// overall health MUST NOT be Healthy (must be Error or Warning).
-	core::UnifiedRecordingDiagnostics mock;
-	mock.game.is_running = true;
-	mock.game.game_name = "Mock Game";
-	mock.source.has_active_frames = false; // Missing video feed!
-	mock.replay.state = playtape::ReplayState::Buffering;
-
-	rec_diag.set_mock_status(mock);
-	// In mock mode, we test how aggregate health behaves
-	// Specifically, test query with mock
-	auto query_mock = rec_diag.query_current_status();
-	PT_CHECK(query_mock.source.has_active_frames == false);
-	PT_CHECK(query_mock.replay.state == playtape::ReplayState::Buffering);
-
-	rec_diag.clear_mock();
+	check_health_assessment();
 
 	std::cout << "[PASS] RecordingDiagnosticsService 5 domains and strict capture invariant" << std::endl;
 }
