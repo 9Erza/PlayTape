@@ -9,6 +9,8 @@
 #include <QString>
 
 class QCheckBox;
+class QKeyEvent;
+class QKeyEvent;
 
 #include "../core/clip_metadata.hpp"
 
@@ -57,6 +59,7 @@ protected:
 	void mousePressEvent(QMouseEvent *event) override;
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseDoubleClickEvent(QMouseEvent *event) override;
+	void keyPressEvent(QKeyEvent *event) override;
 	bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:

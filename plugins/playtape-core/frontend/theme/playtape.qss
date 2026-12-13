@@ -1163,6 +1163,21 @@ QPushButton.PlayTapeClipAction:hover {
     border-color: @strokeHover@;
 }
 
+/* AP-04 clip card badges/states (moved from inline styles in clip_card_widget.cpp) */
+#PlayTapeClipArt { border-radius: 7px; background: transparent; }
+QCheckBox#PlayTapeClipSelect { background-color: rgba(10, 9, 20, 0.85); border: 1px solid rgba(183, 156, 255, 0.35); border-radius: 6px; padding: 4px 6px; }
+QCheckBox#PlayTapeClipSelect::indicator { width: 16px; height: 16px; }
+QCheckBox#PlayTapeClipSelect::indicator:unchecked { background: @canvas@; border: 1px solid @textMuted@; border-radius: 4px; }
+QCheckBox#PlayTapeClipSelect::indicator:checked { background: @accentStrong@; border: 1px solid @accent@; border-radius: 4px; }
+QLabel.PlayTapeClipBadgeExport { background-color: @accentStrong@; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+QLabel.PlayTapeClipBadgeSmart { background-color: @accentStrong@; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+QLabel.PlayTapeClipBadgeCodec { background-color: rgba(10, 9, 20, 0.8); color: @textSecondary@; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+QLabel.PlayTapeClipBadgeDuration { background-color: rgba(10, 9, 20, 0.85); color: @text@; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+QPushButton#PlayTapeClipFav { background-color: rgba(10, 9, 20, 0.75); border: 1px solid rgba(183, 156, 255, 0.25); border-radius: 13px; }
+QPushButton#PlayTapeClipFav:hover { background-color: rgba(10, 9, 20, 0.95); border: 1px solid @warning@; }
+QPushButton#PlayTapeClipFav[favorite="true"] { background-color: rgba(245, 181, 68, 0.25); border: 1px solid @warning@; }
+QFrame#PlayTapeClipCard:focus { border-color: @accent@; }
+
 /* Clip editor */
 QFrame#PlayTapeEditorScreen,
 QFrame#PlayTapeEditorTimeline,

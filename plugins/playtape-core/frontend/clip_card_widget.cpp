@@ -23,6 +23,7 @@
 #include <QFile>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QKeyEvent>
 
 #include <algorithm>
 
@@ -33,6 +34,7 @@ ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *pare
 	, m_meta(metadata)
 {
 	setObjectName("PlayTapeClipCard");
+	setFocusPolicy(Qt::StrongFocus); // AP-04: keyboard-focusable card (focus ring in QSS)
 	setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
 	setup_ui();
@@ -127,7 +129,6 @@ void ClipCardWidget::setup_ui()
 	m_thumb_label->setMouseTracking(true);
 	m_thumb_label->installEventFilter(this);
 	m_thumb_label->setAlignment(Qt::AlignCenter);
-	m_thumb_label->setStyleSheet("border-radius: 7px; background: transparent;");
 	thumb_layout->addWidget(m_thumb_label);
 
 	// Top overlay container inside thumbnail
@@ -137,25 +138,12 @@ void ClipCardWidget::setup_ui()
 	m_select_check = new QCheckBox(m_thumb_container);
 	m_select_check->setObjectName("PlayTapeClipSelect");
 	m_select_check->setToolTip(tr_text("PlayTape.Clips.SelectOne", "Zaznacz ten klip do akcji zbiorczych"));
-	m_select_check->setStyleSheet(
-		"QCheckBox { background-color: rgba(13, 16, 23, 0.85); border: 1px solid rgba(255,255,255,0.18);"
-		" border-radius: 6px; padding: 4px 6px; }"
-		"QCheckBox::indicator { width: 16px; height: 16px; }"
-		"QCheckBox::indicator:unchecked { background: #0D1017; border: 1px solid #8390A5; border-radius: 4px; }"
-		"QCheckBox::indicator:checked { background: #8178FF; border: 1px solid #A79FFF; border-radius: 4px; }");
 	m_select_check->setVisible(false);
 	connect(m_select_check, &QCheckBox::toggled, this, &ClipCardWidget::on_selection_check_toggled);
 	top_overlay->addWidget(m_select_check);
 
 	m_export_badge = new QLabel(tr_text("PlayTape.Clips.ExportBadge", "EKSPORT"), m_thumb_container);
-	m_export_badge->setStyleSheet(
-		"background-color: rgba(0, 229, 255, 0.85);"
-		"color: #081318;"
-		"font-size: 10px;"
-		"font-weight: 800;"
-		"padding: 2px 6px;"
-		"border-radius: 4px;"
-	);
+	m_export_badge->setProperty("class", "PlayTapeClipBadgeExport");
 	m_export_badge->setVisible(false);
 	top_overlay->addWidget(m_export_badge);
 	m_missing_badge = new QLabel(tr_text("PlayTape.Clips.BadgeMissing", "Brak pliku"), m_thumb_container);
@@ -163,35 +151,18 @@ void ClipCardWidget::setup_ui()
 	top_overlay->addWidget(m_missing_badge);
 
 	m_smart_badge = new QLabel("⚡ SMART", m_thumb_container);
-	m_smart_badge->setStyleSheet(
-		"background-color: rgba(168, 85, 247, 0.9);"
-		"color: #ffffff;"
-		"font-size: 10px;"
-		"font-weight: 800;"
-		"padding: 2px 6px;"
-		"border-radius: 4px;"
-	);
+	m_smart_badge->setProperty("class", "PlayTapeClipBadgeSmart");
 	m_smart_badge->setVisible(false);
 	top_overlay->addWidget(m_smart_badge);
 
 	top_overlay->addStretch(1);
 
 	m_fav_btn = new QPushButton(m_thumb_container);
-	m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8390A5")));
+	m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8B87AD")));
 	m_fav_btn->setFixedSize(26, 26);
 	m_fav_btn->setCursor(Qt::PointingHandCursor);
 	m_fav_btn->setToolTip(tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych"));
-	m_fav_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: rgba(13, 16, 23, 0.75);"
-		"  border: 1px solid rgba(255, 255, 255, 0.1);"
-		"  border-radius: 13px;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: rgba(13, 16, 23, 0.95);"
-		"  border: 1px solid #facc15;"
-		"}"
-	);
+	m_fav_btn->setObjectName("PlayTapeClipFav");
 	connect(m_fav_btn, &QPushButton::clicked, this, &ClipCardWidget::on_favorite_clicked);
 	top_overlay->addWidget(m_fav_btn);
 
@@ -200,27 +171,13 @@ void ClipCardWidget::setup_ui()
 	bottom_overlay->setContentsMargins(6, 0, 6, 6);
 
 	m_codec_badge = new QLabel(m_thumb_container);
-	m_codec_badge->setStyleSheet(
-		"background-color: rgba(15, 17, 21, 0.8);"
-		"color: #cbd5e1;"
-		"font-size: 10px;"
-		"font-weight: 700;"
-		"padding: 2px 6px;"
-		"border-radius: 4px;"
-	);
+	m_codec_badge->setProperty("class", "PlayTapeClipBadgeCodec");
 	bottom_overlay->addWidget(m_codec_badge);
 
 	bottom_overlay->addStretch(1);
 
 	m_duration_badge = new QLabel(m_thumb_container);
-	m_duration_badge->setStyleSheet(
-		"background-color: rgba(0, 0, 0, 0.85);"
-		"color: #ffffff;"
-		"font-size: 11px;"
-		"font-weight: 700;"
-		"padding: 2px 6px;"
-		"border-radius: 4px;"
-	);
+	m_duration_badge->setProperty("class", "PlayTapeClipBadgeDuration");
 	bottom_overlay->addWidget(m_duration_badge);
 
 	// Overlay parent placement
@@ -259,7 +216,7 @@ void ClipCardWidget::setup_ui()
 
 	m_play_btn = new QPushButton(tr_text("PlayTape.Clips.Play", "Odtwórz"), this);
 	m_play_btn->setObjectName("PlayTapeClipPlay");
-	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#C4B8F5")));
+	m_play_btn->setIcon(IconHelper::play_icon(12, QColor("#B79CFF")));
 	m_play_btn->setProperty("class", "PlayTapeClipAction");
 	m_play_btn->setFixedHeight(30);
 	connect(m_play_btn, &QPushButton::clicked, this, &ClipCardWidget::on_play_clicked);
@@ -267,14 +224,14 @@ void ClipCardWidget::setup_ui()
 
 	m_edit_btn = new QPushButton(tr_text("PlayTape.Clips.Edit", "Edytuj"), this);
 	m_edit_btn->setObjectName("PlayTapeClipEdit");
-	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#E2E8F0")));
+	m_edit_btn->setIcon(IconHelper::scissors_icon(12, QColor("#F3F1FF")));
 	m_edit_btn->setProperty("class", "PlayTapeClipAction");
 	m_edit_btn->setFixedHeight(30);
 	connect(m_edit_btn, &QPushButton::clicked, this, &ClipCardWidget::on_edit_clicked);
 	btn_row->addWidget(m_edit_btn, 1);
 
 	m_menu_btn = new QPushButton(this);
-	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#8995A9")));
+	m_menu_btn->setIcon(IconHelper::more_vert_icon(14, QColor("#8F8AB0")));
 	m_menu_btn->setFixedSize(32, 30);
 	m_menu_btn->setProperty("class", "PlayTapeClipAction");
 	m_menu_btn->setToolTip(tr_text("PlayTape.Clips.MoreOptions", "Więcej opcji..."));
@@ -334,32 +291,14 @@ void ClipCardWidget::refresh_display()
 		m_smart_badge->setVisible(false);
 	}
 
-	// Favorite button styling
-	if (m_meta.is_favorite) {
-		m_fav_btn->setIcon(IconHelper::star_icon(true, 14, QColor("#FACC15")));
-		m_fav_btn->setStyleSheet(
-			"QPushButton {"
-			"  background-color: rgba(234, 179, 8, 0.25);"
-			"  border: 1px solid #FACC15;"
-			"  border-radius: 13px;"
-			"}"
-		);
-		m_fav_btn->setToolTip(tr_text("PlayTape.Clips.Unfavorite", "Usuń z ulubionych"));
-	} else {
-		m_fav_btn->setIcon(IconHelper::star_icon(false, 14, QColor("#8390A5")));
-		m_fav_btn->setStyleSheet(
-			"QPushButton {"
-			"  background-color: rgba(13, 16, 23, 0.75);"
-			"  border: 1px solid rgba(255, 255, 255, 0.1);"
-			"  border-radius: 13px;"
-			"}"
-			"QPushButton:hover {"
-			"  background-color: rgba(13, 16, 23, 0.95);"
-			"  border: 1px solid #FACC15;"
-			"}"
-		);
-		m_fav_btn->setToolTip(tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych"));
-	}
+	// Favorite button state by QSS class property (AP-04).
+	m_fav_btn->setIcon(IconHelper::star_icon(m_meta.is_favorite, 14,
+						m_meta.is_favorite ? QColor("#F5B544") : QColor("#8B87AD")));
+	m_fav_btn->setProperty("favorite", m_meta.is_favorite);
+	m_fav_btn->style()->unpolish(m_fav_btn);
+	m_fav_btn->style()->polish(m_fav_btn);
+	m_fav_btn->setToolTip(m_meta.is_favorite ? tr_text("PlayTape.Clips.Unfavorite", "Usuń z ulubionych")
+						 : tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych"));
 
 	// Thumbnail
 	QString current_thumb = QString::fromStdString(m_meta.thumbnail_path);
@@ -385,13 +324,13 @@ void ClipCardWidget::refresh_display()
 		QPainter p(&placeholder);
 		p.setRenderHint(QPainter::Antialiasing);
 		QLinearGradient grad(0, 0, placeholder.width(), placeholder.height());
-		grad.setColorAt(0, QColor("#17151E"));
-		grad.setColorAt(1, QColor("#252031"));
+		grad.setColorAt(0, QColor("#171233"));
+		grad.setColorAt(1, QColor("#211A4D"));
 		p.setBrush(grad);
-		p.setPen(QPen(QColor("#373340"), 1));
+		p.setPen(QPen(QColor("#332B63"), 1));
 		p.drawRoundedRect(placeholder.rect().adjusted(1, 1, -1, -1), 6, 6);
 
-		QPixmap icon_pm = IconHelper::film_icon(32, QColor("#75658D")).pixmap(32, 32);
+		QPixmap icon_pm = IconHelper::film_icon(32, QColor("#8F8AB0")).pixmap(32, 32);
 		p.drawPixmap((placeholder.width() - 32) / 2, (placeholder.height() - 32) / 2, icon_pm);
 	}
 	set_still_thumbnail(placeholder);
@@ -531,15 +470,30 @@ void ClipCardWidget::on_more_menu_requested()
 	}
 }
 
+void ClipCardWidget::keyPressEvent(QKeyEvent *event)
+{
+	static const Qt::Key activate_keys[] = {Qt::Key_Return, Qt::Key_Enter, Qt::Key_Space};
+	const bool activate = std::find(std::begin(activate_keys), std::end(activate_keys), event->key()) !=
+			  std::end(activate_keys);
+	if (activate && !m_meta.is_missing) {
+		emit play_requested(QString::fromStdString(m_meta.file_path));
+		event->accept();
+		return;
+	}
+	QFrame::keyPressEvent(event);
+}
+
 void ClipCardWidget::mousePressEvent(QMouseEvent *event)
 {
 	if (event->button() == Qt::LeftButton &&
 	    (m_selection_mode || (event->modifiers() & Qt::ControlModifier))) {
+		setFocus(Qt::MouseFocusReason);
 		emit selection_toggled(QString::fromStdString(m_meta.id), !m_selected);
 		event->accept();
 		return;
 	}
 	if (event->button() == Qt::LeftButton) {
+		setFocus(Qt::MouseFocusReason);
 		m_press_pos = event->position().toPoint();
 		m_press_active = true;
 	}
