@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · AP-08b.** [#236](https://github.com/9Erza/PlayTape/pull/236): audyt DPI/EN tourami offscreen (EN przez hook locale, DPI przez `QT_SCALE_FACTOR` z wymuszonymi rozmiarami) — bez ucięć w żadnym z trzech rozmiarów; raport końcowy programu A+ w `C:\PlayTapeDesign\ImplementationReview\RAPORT-KONCOWY.md`. `agent-check -TourOffscreen` GREEN. Program A+ (AP-01…AP-08b) zamknięty; PR-y #199/#200/#201 nadal otwarte do testów sprzętowych właściciela. **NOT TESTED**: okno na żywo, prawdziwe gry/sprzęt.
+
 **2026-12-14 · AP-08a.** [#235](https://github.com/9Erza/PlayTape/pull/235): tour obejmuje 1024×640 (101 PNG); nagłówek przechwytywania zawęża się poniżej 1180px zamiast przelewać (pigułki ustępują, tytuł z tooltipem), suwaki odtwarzacza i kreatora mają stałe wysokości (puste sizeHint w platformie minimalnej). `agent-check -TourOffscreen` GREEN, rendery kompaktowe obejrzane. **NOT TESTED**: okno na żywo 1024×640, DPI/EN (AP-08b).
 
 **2026-12-14 · AP-07c.** [#234](https://github.com/9Erza/PlayTape/pull/234): dialogi/menu/toasty/banery w języku A+ — dialog usuwania na klasach globalnych (czerwony primary pierwszy), menu na globalnych regułach QMenu, banery na klasach ptBanner*, mechaniczna podmiana starej palety we wszystkich dialogach. `agent-check -TourOffscreen` GREEN (UI STYLES 82→54), zrzuty dialogów obejrzane. **NOT TESTED**: dialogi w oknie na żywo, DPI.
