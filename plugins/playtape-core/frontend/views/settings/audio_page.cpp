@@ -2,6 +2,7 @@
 
 #include "core/audio_manager.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/pt_style.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -44,7 +45,7 @@ QHBoxLayout *make_volume_row(QWidget *parent, QSlider *&slider, QSpinBox *&spin,
 QLabel *make_section_header(const char *key, const char *fallback, QWidget *parent)
 {
 	auto *label = new QLabel(tr_text(key, fallback), parent);
-	label->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	set_pt_class(label, "ptSectionTitle");
 	return label;
 }
 
@@ -75,12 +76,12 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	m_game_status_label = new QLabel(
 		QString::fromStdString(core::AudioManager::instance().get_game_audio_status_text()), game_card);
 	m_game_status_label->setWordWrap(true);
-	m_game_status_label->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(m_game_status_label, "ptInfoText");
 	game_layout->addWidget(m_game_status_label);
 
 	auto *game_volume_row = new QHBoxLayout();
 	auto *game_volume_lbl = new QLabel(tr_text("PlayTape.Audio.Volume", "Głośność:"), game_card);
-	game_volume_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	set_pt_class(game_volume_lbl, "ptFieldLabel"); game_volume_lbl->setMinimumWidth(140);
 	game_volume_row->addWidget(game_volume_lbl);
 	game_volume_row->addLayout(make_volume_row(game_card, m_game_volume_slider, m_game_volume_spin,
 						   static_cast<int>(std::lround(
@@ -96,7 +97,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 			"Dźwięk jest przechwytywany z procesu gry i trafia do klipu jako osobne źródło."),
 		game_card);
 	game_hint->setWordWrap(true);
-	game_hint->setStyleSheet("color: #64748b; font-size: 11px;");
+	set_pt_class(game_hint, "ptCaptionDim");
 	game_layout->addWidget(game_hint);
 	connect(m_game_volume_spin, &QSpinBox::valueChanged, this, &AudioSettingsPage::on_game_volume_changed);
 	form_layout->addWidget(game_card);
@@ -110,7 +111,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *mic_dev_row = new QHBoxLayout();
 	auto *mic_dev_lbl = new QLabel(tr_text("PlayTape.Settings.MicDevice", "Urządzenie mikrofonu:"), mic_card);
-	mic_dev_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	set_pt_class(mic_dev_lbl, "ptFieldLabel"); mic_dev_lbl->setMinimumWidth(140);
 	mic_dev_row->addWidget(mic_dev_lbl);
 
 	m_mic_device_combo = new QComboBox(mic_card);
@@ -131,7 +132,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *mic_volume_row = new QHBoxLayout();
 	auto *mic_volume_lbl = new QLabel(tr_text("PlayTape.Audio.Volume", "Głośność:"), mic_card);
-	mic_volume_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	set_pt_class(mic_volume_lbl, "ptFieldLabel"); mic_volume_lbl->setMinimumWidth(140);
 	mic_volume_row->addWidget(mic_volume_lbl);
 	mic_volume_row->addLayout(make_volume_row(mic_card, m_mic_volume_slider, m_mic_volume_spin,
 						  static_cast<int>(std::lround(
@@ -145,7 +146,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	auto *mic_hotkey_row = new QHBoxLayout();
 	auto *mic_hotkey_lbl =
 		new QLabel(tr_text("PlayTape.Settings.MicHotkeyMode", "Tryb skrótu mikrofonu:"), mic_card);
-	mic_hotkey_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	set_pt_class(mic_hotkey_lbl, "ptFieldLabel"); mic_hotkey_lbl->setMinimumWidth(140);
 	mic_hotkey_row->addWidget(mic_hotkey_lbl);
 
 	m_mic_hotkey_combo = new QComboBox(mic_card);
@@ -202,7 +203,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *system_volume_row = new QHBoxLayout();
 	auto *system_volume_lbl = new QLabel(tr_text("PlayTape.Audio.Volume", "Głośność:"), system_card);
-	system_volume_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	set_pt_class(system_volume_lbl, "ptFieldLabel"); system_volume_lbl->setMinimumWidth(140);
 	system_volume_row->addWidget(system_volume_lbl);
 	system_volume_row->addLayout(make_volume_row(system_card, m_system_volume_slider, m_system_volume_spin,
 						     static_cast<int>(std::lround(
@@ -219,7 +220,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 			"Uwaga: dźwięk systemu zawiera też dźwięk gry, więc gra może być nagrana dwa razy "
 			"(głośniej / efekt phasingu). Zostaw tylko dźwięk gry albo wyłącz dźwięk systemu."),
 		system_card);
-	m_double_audio_warning->setStyleSheet("color: #facc15; font-size: 11px; font-weight: 600;");
+	set_pt_class(m_double_audio_warning, "ptWarnText");
 	m_double_audio_warning->setWordWrap(true);
 	m_double_audio_warning->setVisible(m_system_audio_box->isChecked());
 	system_layout->addWidget(m_double_audio_warning);
@@ -240,7 +241,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *track_row = new QHBoxLayout();
 	auto *track_lbl = new QLabel(tr_text("PlayTape.Settings.AudioTrackMode", "Tryb ścieżek audio:"), track_card);
-	track_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 140px;");
+	set_pt_class(track_lbl, "ptFieldLabel"); track_lbl->setMinimumWidth(140);
 	track_row->addWidget(track_lbl);
 
 	m_audio_track_combo = new QComboBox(track_card);

@@ -7,6 +7,7 @@
 #include "core/encoder_manager.hpp"
 #include "frontend/encoder_label.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/pt_style.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 
 #include <QCheckBox>
@@ -25,17 +26,6 @@ namespace playtape::frontend {
 
 namespace {
 
-const char *kFieldLabelStyle = "color: #cbd5e1; font-weight: 600; font-size: 12px;";
-const char *kWideFieldLabelStyle = "color: #cbd5e1; font-weight: 600; font-size: 12px; min-width: 150px;";
-const char *kCardHeaderStyle = "font-weight: 700; color: #ffffff; font-size: 14px;";
-const char *kHintStyle = "color: #64748b; font-size: 11px;";
-const char *kInfoBadgeStyle =
-	"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 12px; color: #38bdf8; font-size: 11px; font-weight: 600;";
-const char *kGpuBadgeStyle =
-	"background-color: #161922; border: 1px solid #232838; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px; font-weight: 600;";
-const char *kEncoderBadgeStyle =
-	"background-color: #064e3b; border: 1px solid #047857; border-radius: 4px; padding: 6px 10px; color: #34d399; font-size: 11px; font-weight: 600;";
-const char *kAdvancedBoxStyle = "background-color: #131620; border: 1px solid #232838; border-radius: 6px; padding: 10px;";
 
 constexpr int kComboMaxWidth = 480;
 
@@ -43,7 +33,7 @@ constexpr int kComboMaxWidth = 480;
 QLabel *add_field_label(QGridLayout *grid, int row, const QString &text, QWidget *parent)
 {
 	auto *label = new QLabel(text, parent);
-	label->setStyleSheet(kFieldLabelStyle);
+	set_pt_class(label, "ptFieldLabel");
 	grid->addWidget(label, row, 0);
 	return label;
 }
@@ -60,7 +50,7 @@ QLabel *make_hint(const QString &text, QWidget *parent)
 {
 	auto *hint = new QLabel(text, parent);
 	hint->setWordWrap(true);
-	hint->setStyleSheet(kHintStyle);
+	set_pt_class(hint, "ptCaptionDim");
 	return hint;
 }
 
@@ -120,7 +110,7 @@ QVBoxLayout *RecordingSettingsPage::build_scaffold(QVBoxLayout *outer)
 	scroll->setFrameShape(QFrame::NoFrame);
 	// Opaque viewport: otherwise a shorter page can reveal stale pixels from
 	// the previously selected settings category at the bottom of the stack.
-	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: #0D1017; border: none; }");
+	scroll->setObjectName("PlayTapeSettingsScroll");
 	outer->addWidget(scroll, 1);
 
 	auto *page = new QWidget(scroll);
@@ -153,7 +143,7 @@ QFrame *RecordingSettingsPage::build_recording_card()
 	layout->setSpacing(14);
 
 	auto *header = new QLabel(tr_text("PlayTape.Rec.MainHeader", "Główne Parametry Nagrywania i Enkoderów"), card);
-	header->setStyleSheet(kCardHeaderStyle);
+	set_pt_class(header, "ptSectionTitle");
 	layout->addWidget(header);
 	build_hardware_badges(layout, card);
 
@@ -171,7 +161,7 @@ QFrame *RecordingSettingsPage::build_recording_card()
 
 	m_ram_calc_lbl = new QLabel(
 		tr_text("PlayTape.Rec.RamInitial", "Szacowane zużycie RAM bufora: ~256 MB (dynamicznie przydzielane)"), card);
-	m_ram_calc_lbl->setStyleSheet(kInfoBadgeStyle);
+	set_pt_class(m_ram_calc_lbl, "ptDiagBox");
 	layout->addWidget(m_ram_calc_lbl);
 
 	build_automation_checks(layout, card);
@@ -193,13 +183,13 @@ void RecordingSettingsPage::build_hardware_badges(QVBoxLayout *layout, QWidget *
 	const std::string gpu_name = EncoderManager::instance().get_primary_gpu_name();
 	m_hardware_gpu_label = new QLabel(QString::fromStdString("GPU: " + gpu_name), card);
 	m_hardware_gpu_label->setVisible(!gpu_name.empty());
-	m_hardware_gpu_label->setStyleSheet(kGpuBadgeStyle);
+	set_pt_class(m_hardware_gpu_label, "ptDiagBox");
 	row->addWidget(m_hardware_gpu_label);
 
 	m_hardware_encoder_label =
 		new QLabel(tr_text("PlayTape.Rec.EncoderPrefix", "Enkoder: ") + recording_encoder_label(), card);
 	m_hardware_encoder_label->setObjectName(QStringLiteral("PlayTapeRecordingEncoderBadge"));
-	m_hardware_encoder_label->setStyleSheet(kEncoderBadgeStyle);
+	set_pt_class(m_hardware_encoder_label, "ptDiagBoxOk");
 	row->addWidget(m_hardware_encoder_label);
 
 	m_use_hardware_btn = new QPushButton(card);
@@ -241,7 +231,7 @@ void RecordingSettingsPage::build_buffer_row(QGridLayout *grid, QWidget *card)
 void RecordingSettingsPage::build_video_rows(QGridLayout *grid, QWidget *card)
 {
 	auto *display_label = add_field_label(grid, 1, tr_text("PlayTape.Rec.SourceDisplay", "Ekran źródłowy:"), card);
-	display_label->setStyleSheet(kWideFieldLabelStyle); // keeps the first column from shrinking
+	set_pt_class(display_label, "ptFieldLabel"); display_label->setMinimumWidth(150); // keeps the first column from shrinking
 	m_display_combo = add_field_combo(grid, 1, card);
 	connect(m_display_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
 		&RecordingSettingsPage::on_display_changed);
@@ -330,12 +320,12 @@ void RecordingSettingsPage::build_advanced_section(QVBoxLayout *layout, QWidget 
 {
 	m_advanced_toggle = new QCheckBox(
 		tr_text("PlayTape.Rec.Advanced", "Włącz zaawansowane parametry enkodera i skalowania (dla ekspertów)"), card);
-	m_advanced_toggle->setStyleSheet("font-weight: 700; color: #a855f7; margin-top: 6px;");
+	set_pt_class(m_advanced_toggle, "ptAccentLink");
 	connect(m_advanced_toggle, &QCheckBox::toggled, this, &RecordingSettingsPage::on_advanced_toggled);
 	layout->addWidget(m_advanced_toggle);
 
 	m_advanced_container = new QWidget(card);
-	m_advanced_container->setStyleSheet(kAdvancedBoxStyle);
+	set_pt_class(m_advanced_container, "ptAdvancedBox");
 	m_advanced_container->setVisible(false);
 	auto *adv = new QGridLayout(m_advanced_container);
 	adv->setSpacing(10);
