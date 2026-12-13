@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-06b.** [#230](https://github.com/9Erza/PlayTape/pull/230): Studio w układzie 3-kolumnowym mocka AP6 — sceny i źródła w lewej karcie (przycisk „+ Nowa scena" w karcie), duży podgląd w środku z podpisem sceny pod spodem, panel „Wybrane źródło" z kontrolkami warstw po prawej; pasek profilu zostaje na górze, banner o upstream pominięty. `agent-check -TourOffscreen` GREEN (72 PNG), zrzuty obejrzane. **NOT TESTED**: podgląd OBS na żywo, DPI, reflow kompaktowy (AP-08).
+
 **2026-12-13 · AP-06a.** [#229](https://github.com/9Erza/PlayTape/pull/229): mikser audio jako osobna strona (zakładka Mixer, mock AP5) — karty kanałów Gra/Mikrofon/System z żywymi pikami i segmentowym miernikiem A+, timer metrów tylko na stronach Studio/Mikser; Studio odzyskuje wysokość podglądu. `agent-check -TourOffscreen` GREEN (72 PNG, krok mixer), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi urządzeniami audio, DPI 125%/150%.
 
 **2026-12-13 · AP-05b.** [#228](https://github.com/9Erza/PlayTape/pull/228): edytor klipów A+ — oś czasu na pełną szerokość podglądu i inspektora (mock AP4), paleta A+ i perforacja taśmy w malowaniu osi, przycisk momentu kluczowego Smart Clip w inspektorze, kroki touru `editor-exporting`/`editor-error` na istniejących hookach demo. `agent-check -TourOffscreen` GREEN (70 PNG), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi nagraniami, DPI 125%/150%.
