@@ -10,6 +10,8 @@
 #include <QFrame>
 #include <QLabel>
 #include <QScrollArea>
+#include <QStackedWidget>
+#include <QToolButton>
 
 namespace playtape::frontend {
 
@@ -128,6 +130,34 @@ void ClipLibraryWidget::build_header(QVBoxLayout *root)
 	connect(m_select_mode_btn, &QPushButton::toggled, this, &ClipLibraryWidget::on_selection_mode_toggled);
 	row->addWidget(m_select_mode_btn);
 
+	// AP-04b: grid/list view toggle (grid remains the default for players).
+	m_view_mode_group = new QButtonGroup(this);
+	m_view_mode_group->setObjectName("PlayTapeLibraryViewModeGroup");
+	m_view_grid_btn = new QToolButton(this);
+	m_view_grid_btn->setObjectName("PlayTapeLibraryViewGrid");
+	m_view_grid_btn->setIcon(IconHelper::grid_icon(16, QColor("#B79CFF")));
+	m_view_grid_btn->setIconSize(QSize(16, 16));
+	m_view_grid_btn->setFixedSize(34, 30);
+	m_view_grid_btn->setCheckable(true);
+	m_view_grid_btn->setChecked(true);
+	m_view_grid_btn->setProperty("class", "PlayTapeViewToggle");
+	m_view_grid_btn->setToolTip(tr_text("PlayTape.Clips.ViewGrid", "Widok siatki"));
+	m_view_grid_btn->setAccessibleName(m_view_grid_btn->toolTip());
+	m_view_mode_group->addButton(m_view_grid_btn, 0);
+	row->addWidget(m_view_grid_btn);
+	m_view_list_btn = new QToolButton(this);
+	m_view_list_btn->setObjectName("PlayTapeLibraryViewList");
+	m_view_list_btn->setIcon(IconHelper::list_icon(16, QColor("#B79CFF")));
+	m_view_list_btn->setIconSize(QSize(16, 16));
+	m_view_list_btn->setFixedSize(34, 30);
+	m_view_list_btn->setCheckable(true);
+	m_view_list_btn->setProperty("class", "PlayTapeViewToggle");
+	m_view_list_btn->setToolTip(tr_text("PlayTape.Clips.ViewList", "Widok listy"));
+	m_view_list_btn->setAccessibleName(m_view_list_btn->toolTip());
+	m_view_mode_group->addButton(m_view_list_btn, 1);
+	row->addWidget(m_view_list_btn);
+	connect(m_view_mode_group, &QButtonGroup::idClicked, this, &ClipLibraryWidget::on_view_mode_changed);
+
 	root->addLayout(row);
 }
 
@@ -157,6 +187,7 @@ QHBoxLayout *ClipLibraryWidget::build_category_row(QWidget *parent)
 	}
 
 	m_source_group = new QButtonGroup(parent);
+	m_source_group->setObjectName("PlayTapeLibrarySourceGroup");
 	m_source_group->addButton(m_cat_all_btn, static_cast<int>(core::ClipSourceFilter::All));
 	m_source_group->addButton(m_cat_smart_btn, static_cast<int>(core::ClipSourceFilter::SmartOnly));
 	m_source_group->addButton(m_cat_manual_btn, static_cast<int>(core::ClipSourceFilter::ManualOnly));
@@ -292,6 +323,8 @@ void ClipLibraryWidget::build_grid_area(QVBoxLayout *root)
 	m_scroll_area->setFrameShape(QFrame::NoFrame);
 	m_scroll_area->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
 
+	// AP-04b: grid and list pages in one stack; the empty state lives in the grid page.
+	m_view_stack = new QStackedWidget(m_scroll_area);
 	m_grid_container = new QWidget();
 	auto *container_layout = new QVBoxLayout(m_grid_container);
 	container_layout->setContentsMargins(0, 0, 0, 0);
@@ -299,19 +332,27 @@ void ClipLibraryWidget::build_grid_area(QVBoxLayout *root)
 	install_fresh_grid_layout();
 
 	build_empty_state(container_layout);
+	container_layout->addStretch(1);
+	m_view_stack->addWidget(m_grid_container);
 
-	m_load_more_btn = make_button(tr_text("PlayTape.Clips.LoadMore", "Pokaż więcej nagrań..."), m_grid_container,
-				      "PlayTapeSecondaryBtn");
+	m_list_container = new QWidget();
+	m_list_layout = new QVBoxLayout(m_list_container);
+	m_list_layout->setContentsMargins(0, 0, 0, 0);
+	m_list_layout->setSpacing(8);
+	m_list_layout->setAlignment(Qt::AlignTop);
+	m_view_stack->addWidget(m_list_container);
+
+	m_load_more_btn = make_button(tr_text("PlayTape.Clips.LoadMore", "Pokaż więcej nagrań..."), this,
+				    "PlayTapeSecondaryBtn");
 	m_load_more_btn->setVisible(false);
 	connect(m_load_more_btn, &QPushButton::clicked, [this]() {
 		m_visible_limit += kLibraryPageSize;
 		apply_filters_and_rebuild_grid();
 	});
-	container_layout->addWidget(m_load_more_btn, 0, Qt::AlignCenter);
 
-	container_layout->addStretch(1);
-	m_scroll_area->setWidget(m_grid_container);
+	m_scroll_area->setWidget(m_view_stack);
 	root->addWidget(m_scroll_area, 1);
+	root->addWidget(m_load_more_btn, 0, Qt::AlignCenter);
 }
 
 void ClipLibraryWidget::build_empty_state(QVBoxLayout *container_layout)

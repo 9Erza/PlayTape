@@ -133,6 +133,48 @@ QIcon IconHelper::zap_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::grid_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+	const float cell = s * 0.34f;
+	const float gap = s * 0.12f;
+	const float x0 = (s - 2 * cell - gap) / 2;
+	for (int row = 0; row < 2; ++row) {
+		for (int col = 0; col < 2; ++col) {
+			p.drawRoundedRect(QRectF(x0 + col * (cell + gap), x0 + row * (cell + gap), cell, cell),
+						  s * 0.06f, s * 0.06f);
+		}
+	}
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::list_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(color);
+	const float rows[] = {0.26f, 0.50f, 0.74f};
+	for (const float ry : rows) {
+		p.drawEllipse(QPointF(s * 0.22f, s * ry), s * 0.045f, s * 0.045f);
+		p.drawLine(QPointF(s * 0.36f, s * ry), QPointF(s * 0.88f, s * ry));
+	}
+
+	p.end();
+	return QIcon(pm);
+}
+
 QIcon IconHelper::film_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);

@@ -75,6 +75,33 @@ static void check_date_filters_follow_calendar_days()
 	}
 }
 
+static void run_library_list_view_checks()
+{
+	// AP-04b: list view rows reuse the same fixtures/model and play signal.
+	playtape::frontend::ClipLibraryWidget library;
+	library.resize(1032, 620);
+	library.show();
+	library.populate_fixture_clips_for_demo(12);
+	QCoreApplication::processEvents();
+	PT_CHECK(!library.findChildren<playtape::frontend::ClipCardWidget *>().isEmpty());
+
+	int list_played = 0;
+	QObject::connect(&library, &playtape::frontend::ClipLibraryWidget::play_clip_requested, &library,
+				 [&list_played](const QString &) { ++list_played; });
+	library.set_view_mode_for_demo(true);
+	library.populate_fixture_clips_for_demo(12); // fixture fills the active (list) view
+	QCoreApplication::processEvents();
+	PT_CHECK(library.list_row_count_for_demo() > 0);
+	auto *row_play = library.findChild<QPushButton *>("PlayTapeClipListPlay");
+	PT_CHECK(row_play != nullptr);
+	if (row_play) row_play->click();
+	PT_CHECK(list_played == 1);
+	library.set_view_mode_for_demo(false);
+	QCoreApplication::processEvents();
+	PT_CHECK(library.list_row_count_for_demo() == 0);
+	std::cout << "[PASS] AP-04b library list view" << std::endl;
+}
+
 void run_clip_library_tests()
 {
 	std::cout << "\n=== Running M3-C Clip Library 2.0 & Recording Experience Tests ===" << std::endl;
@@ -151,6 +178,7 @@ void run_clip_library_tests()
 		library.resize(1672, 880);
 		QCoreApplication::processEvents();
 		PT_CHECK(library.verify_grid_geometries());
+
 	}
 
 	// Test 1: Clip metadata formatting helpers
@@ -347,7 +375,7 @@ void run_clip_library_tests()
 			// DEC-9: locked until the acknowledgement.
 			playtape::Config::instance().data().smart_clips_experimental_ack = false;
 			frontend::ClipLibraryWidget library;
-			auto *locked_group = library.findChild<QButtonGroup *>();
+			auto *locked_group = library.findChild<QButtonGroup *>("PlayTapeLibrarySourceGroup");
 			auto *smart_button = locked_group ? locked_group->button(static_cast<int>(ClipSourceFilter::SmartOnly))
 							  : nullptr;
 			PT_CHECK(smart_button && !smart_button->isEnabled() && !smart_button->toolTip().isEmpty());
@@ -355,7 +383,7 @@ void run_clip_library_tests()
 		playtape::Config::instance().data().smart_clips_experimental_ack = true;
 		{
 			frontend::ClipLibraryWidget library;
-			auto *group = library.findChild<QButtonGroup *>();
+			auto *group = library.findChild<QButtonGroup *>("PlayTapeLibrarySourceGroup");
 			PT_CHECK(group);
 			if (group) {
 				for (const auto filter : {ClipSourceFilter::SmartOnly, ClipSourceFilter::ManualOnly}) {
@@ -1185,6 +1213,8 @@ void run_clip_library_tests()
 		PT_CHECK(!QDir(root).exists());
 		std::cout << "[PASS] Test 17: UI tour sample data folder (UI-02)" << std::endl;
 	}
+
+	run_library_list_view_checks();
 
 	std::cout << "All M3-C Clip Library tests PASSED successfully!\n" << std::endl;
 }

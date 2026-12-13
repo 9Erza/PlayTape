@@ -15,6 +15,8 @@
 #include <QLabel>
 #include <QMimeData>
 #include <QScrollBar>
+#include <QStackedWidget>
+#include <QToolButton>
 #include <QUrl>
 
 #include <algorithm>
@@ -65,10 +67,15 @@ int anchored_scroll_value(const std::vector<ClipCardWidget *> &cards, const Libr
 	return anchor.previous_scroll;
 }
 
+int date_group_of(const core::ClipMetadata &meta, const QDate &today)
+{
+	const QDate day = QDateTime::fromSecsSinceEpoch(meta.created_at).date();
+	return static_cast<int>(logic::date_group_for_days_ago(day.daysTo(today)));
+}
+
 int date_group_of(const ClipCardWidget &card, const QDate &today)
 {
-	const QDate day = QDateTime::fromSecsSinceEpoch(card.metadata().created_at).date();
-	return static_cast<int>(logic::date_group_for_days_ago(day.daysTo(today)));
+	return date_group_of(card.metadata(), today);
 }
 
 QString group_header_text(int group)
@@ -156,6 +163,7 @@ void ClipLibraryWidget::update_library_summary(size_t shown, size_t total)
 
 void ClipLibraryWidget::show_empty_state(size_t total_clips)
 {
+	if (m_view_stack) m_view_stack->setCurrentWidget(m_grid_container); // empty state lives in the grid page
 	const bool no_clips_at_all = total_clips == 0;
 	m_preview_cache->cancel();
 	m_empty_state_frame->setVisible(true);
@@ -204,6 +212,15 @@ void ClipLibraryWidget::show_card_grid()
 
 	const int limit = std::min(static_cast<int>(m_matching_clips.size()), m_visible_limit);
 	m_load_more_btn->setVisible(m_matching_clips.size() > static_cast<size_t>(limit));
+	if (m_view_mode == LibraryViewMode::List) {
+		if (m_view_stack) m_view_stack->setCurrentWidget(m_list_container);
+		for (int i = 0; i < limit; ++i) {
+			m_list_rows.push_back(create_row(m_matching_clips[i]));
+		}
+		relayout_list();
+		return;
+	}
+	if (m_view_stack) m_view_stack->setCurrentWidget(m_grid_container);
 	for (int i = 0; i < limit; ++i) {
 		m_card_widgets.push_back(create_card(m_matching_clips[i]));
 	}
@@ -226,6 +243,7 @@ void ClipLibraryWidget::apply_filters_and_rebuild_grid()
 	// Clean out existing card widgets completely
 	clear_grid_layout(true);
 	m_card_widgets.clear();
+	clear_list_rows();
 
 	m_scroll_area->setVerticalScrollBarPolicy(m_matching_clips.empty() ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAlwaysOn);
 	if (m_matching_clips.empty()) {
@@ -318,6 +336,71 @@ LibraryGridRows ClipLibraryWidget::place_cards(const LibraryGridMetrics &metrics
 		}
 	}
 	return rows;
+}
+
+ClipListRowWidget *ClipLibraryWidget::create_row(const core::ClipMetadata &meta)
+{
+	auto *row = new ClipListRowWidget(meta, m_list_container);
+	connect(row, &ClipListRowWidget::play_requested, this, &ClipLibraryWidget::handle_play_requested);
+	connect(row, &ClipListRowWidget::edit_requested, this, &ClipLibraryWidget::handle_edit_requested);
+	connect(row, &ClipListRowWidget::favorite_toggled, this, &ClipLibraryWidget::handle_favorite_toggled);
+	connect(row, &ClipListRowWidget::rename_requested, this, &ClipLibraryWidget::handle_rename_requested);
+	connect(row, &ClipListRowWidget::delete_requested, this, &ClipLibraryWidget::handle_delete_requested);
+	connect(row, &ClipListRowWidget::show_in_folder_requested, this, &ClipLibraryWidget::handle_show_folder_requested);
+	connect(row, &ClipListRowWidget::copy_path_requested, this, &ClipLibraryWidget::handle_copy_path_requested);
+	connect(row, &ClipListRowWidget::copy_file_requested, this, &copy_file_to_clipboard);
+	connect(row, &ClipListRowWidget::selection_toggled, this, &ClipLibraryWidget::handle_selection_toggled);
+	row->set_selection_mode(m_selection_mode);
+	row->set_selected(m_selected_ids.contains(QString::fromStdString(meta.id)));
+
+	if (meta.thumbnail_path.empty() || !QFile::exists(QString::fromStdString(meta.thumbnail_path))) {
+		core::ClipIndexManager::instance().request_thumbnail(meta.id);
+	}
+	return row;
+}
+
+void ClipLibraryWidget::relayout_list()
+{
+	if (!m_list_layout) return;
+	remove_group_headers();
+	take_all_items(m_list_layout, false);
+	const bool group_by_date = grouped_by_date();
+	const QDate today = QDate::currentDate();
+	int last_group = -1;
+	for (auto *row : m_list_rows) {
+		const int group = group_by_date ? date_group_of(row->metadata(), today) : last_group;
+		if (group != last_group) {
+			auto *header = new QLabel(group_header_text(group), m_list_container);
+			header->setObjectName("PlayTapeLibraryDate");
+			header->setFixedHeight(kLibraryGroupHeaderHeight);
+			m_list_layout->addWidget(header);
+			m_group_headers.push_back(header);
+			last_group = group;
+		}
+		m_list_layout->addWidget(row);
+	}
+	m_list_layout->addStretch(1);
+}
+
+void ClipLibraryWidget::clear_list_rows()
+{
+	if (m_list_layout) take_all_items(m_list_layout, true);
+	m_list_rows.clear();
+}
+
+void ClipLibraryWidget::set_view_mode(int mode_id)
+{
+	const LibraryViewMode mode = mode_id == 1 ? LibraryViewMode::List : LibraryViewMode::Grid;
+	if (m_view_mode == mode) return;
+	m_view_mode = mode;
+	if (m_view_grid_btn) m_view_grid_btn->setChecked(mode == LibraryViewMode::Grid);
+	if (m_view_list_btn) m_view_list_btn->setChecked(mode == LibraryViewMode::List);
+	apply_filters_and_rebuild_grid();
+}
+
+void ClipLibraryWidget::on_view_mode_changed(int id)
+{
+	set_view_mode(id);
 }
 
 void ClipLibraryWidget::relayout_grid()

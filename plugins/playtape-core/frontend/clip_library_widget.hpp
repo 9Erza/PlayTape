@@ -17,9 +17,12 @@
 #include "../core/clip_metadata.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "clip_card_widget.hpp"
+#include "clip_list_row.hpp"
 #include "clip_library_internal.hpp"
 
 class QButtonGroup;
+class QStackedWidget;
+class QToolButton;
 
 namespace playtape::frontend {
 
@@ -51,6 +54,9 @@ public:
 	// UX-27 demo / acceptance helpers
 	void set_selection_mode_for_demo(bool enabled);
 	void select_all_matching_for_demo();
+	void set_view_mode_for_demo(bool list);
+	void populate_fixture_widgets(int limit);
+	int list_row_count_for_demo() const { return static_cast<int>(m_list_rows.size()); }
 	int selected_count_for_demo() const { return static_cast<int>(m_selected_ids.size()); }
 	int set_favorite_selected_for_demo(bool favorite);
 
@@ -84,6 +90,7 @@ private slots:
 	void handle_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
 	void handle_selection_toggled(const QString &clip_id, bool selected);
 	void on_selection_mode_toggled(bool enabled);
+	void on_view_mode_changed(int id);
 	void on_bulk_select_all_clicked();
 	void on_bulk_favorite_clicked();
 	void on_bulk_copy_clicked();
@@ -117,6 +124,10 @@ private:
 	void connect_card(ClipCardWidget *card);
 	ClipCardWidget *card_for(const std::string &clip_id) const;
 	void relayout_grid();
+	ClipListRowWidget *create_row(const core::ClipMetadata &meta);
+	void relayout_list();
+	void clear_list_rows();
+	void set_view_mode(int mode_id);
 	void install_fresh_grid_layout();
 	void clear_grid_layout(bool delete_widgets);
 	LibraryGridMetrics compute_grid_metrics() const;
@@ -132,6 +143,7 @@ private:
 	void show_bulk_hint();
 	bool bulk_status_empty() const;
 	void refresh_card_selection();
+	std::vector<ClipItemWidget *> all_clip_items() const;
 	void update_bulk_actions();
 	void prune_selection();
 	int copy_selected_files();
@@ -175,6 +187,15 @@ private:
 	QScrollArea *m_scroll_area = nullptr;
 	QWidget *m_grid_container = nullptr;
 	QGridLayout *m_grid_layout = nullptr;
+	QStackedWidget *m_view_stack = nullptr;
+	QWidget *m_list_container = nullptr;
+	QVBoxLayout *m_list_layout = nullptr;
+	QToolButton *m_view_grid_btn = nullptr;
+	QToolButton *m_view_list_btn = nullptr;
+	QButtonGroup *m_view_mode_group = nullptr;
+	enum class LibraryViewMode { Grid, List };
+	LibraryViewMode m_view_mode = LibraryViewMode::Grid;
+	std::vector<ClipListRowWidget *> m_list_rows;
 	QFrame *m_empty_state_frame = nullptr;
 	QLabel *m_empty_state_title = nullptr;
 	QLabel *m_empty_state_desc = nullptr;

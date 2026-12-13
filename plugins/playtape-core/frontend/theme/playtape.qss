@@ -1178,6 +1178,16 @@ QPushButton#PlayTapeClipFav:hover { background-color: rgba(10, 9, 20, 0.95); bor
 QPushButton#PlayTapeClipFav[favorite="true"] { background-color: rgba(245, 181, 68, 0.25); border: 1px solid @warning@; }
 QFrame#PlayTapeClipCard:focus { border-color: @accent@; }
 
+/* AP-04b library list view */
+QFrame#PlayTapeClipListRow { background-color: @surface@; border: 1px solid @stroke@; border-radius: 12px; }
+QFrame#PlayTapeClipListRow:hover { background-color: @hover@; }
+QFrame#PlayTapeClipListRow[clipSelected="true"] { border: 2px solid @accentStrong@; background-color: @hover@; }
+QFrame#PlayTapeClipListRow:focus { border-color: @accent@; }
+QLabel.PlayTapeListTitle { color: @text@; font-size: 13px; font-weight: 600; background: transparent; }
+QToolButton.PlayTapeViewToggle { background-color: transparent; border: 1px solid @stroke@; border-radius: 8px; padding: 0; }
+QToolButton.PlayTapeViewToggle:hover { background-color: @control@; }
+QToolButton.PlayTapeViewToggle:checked { background-color: @accentStrong@; border-color: @accentStrong@; }
+
 /* Clip editor */
 QFrame#PlayTapeEditorScreen,
 QFrame#PlayTapeEditorTimeline,
