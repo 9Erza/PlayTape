@@ -420,7 +420,7 @@ void PlayTapeWorkspace::on_smart_clips_status_changed(const QString &status, boo
 	if (!m_games_view_page) return;
 	m_games_view_page->set_smart_status(
 		enabled ? QString("⚡ %1").arg(status) : tr_text("PlayTape.Ws.SmartOff", "⚡ Smart Clips: Wyłączone"),
-		"color: #8995A9; font-size: 11px; font-weight: 600;");
+		"color: #A8A4C9; font-size: 11px; font-weight: 600;");
 }
 
 void PlayTapeWorkspace::show_banner(const QString &text)

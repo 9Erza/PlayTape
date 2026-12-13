@@ -320,18 +320,18 @@ void CompositionDoctorDialog::setup_ui()
 		"Przed usunięciem automatycznie tworzona jest kopia zapasowa (.bak).",
 		this
 	);
-	desc->setStyleSheet("color: #8390A5; font-size: 12px; line-height: 1.4;");
+	desc->setStyleSheet("color: #8F8AB0; font-size: 12px; line-height: 1.4;");
 	vbox->addWidget(desc);
 
 	m_status_label = new QLabel(this);
-	m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #8178FF;");
+	m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #7A5CFF;");
 	vbox->addWidget(m_status_label);
 
 	m_list_widget = new QListWidget(this);
 	m_list_widget->setStyleSheet(
 		"QListWidget {"
-		"  background-color: #1D2431;"
-		"  border: 1px solid #2B3545;"
+		"  background-color: #211A4D;"
+		"  border: 1px solid #332B63;"
 		"  border-radius: 8px;"
 		"  color: #F3F5FC;"
 		"  padding: 6px;"
@@ -345,10 +345,10 @@ void CompositionDoctorDialog::setup_ui()
 	m_scan_btn = new QPushButton("Ponów skanowanie", this);
 	m_scan_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  border: 1px solid #2B3545;"
+		"  background-color: #211A4D;"
+		"  border: 1px solid #332B63;"
 		"  border-radius: 8px;"
-		"  color: #B0BACC;"
+		"  color: #A8A4C9;"
 		"  padding: 8px 16px;"
 		"  font-weight: 600;"
 		"}"
@@ -365,10 +365,10 @@ void CompositionDoctorDialog::setup_ui()
 	auto *close_btn = new QPushButton("Zamknij", this);
 	close_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  border: 1px solid #2B3545;"
+		"  background-color: #211A4D;"
+		"  border: 1px solid #332B63;"
 		"  border-radius: 8px;"
-		"  color: #8390A5;"
+		"  color: #8F8AB0;"
 		"  padding: 8px 16px;"
 		"  font-weight: 600;"
 		"}"
@@ -383,7 +383,7 @@ void CompositionDoctorDialog::setup_ui()
 	m_clean_btn = new QPushButton("Oczyść sceny (z kopią .bak)", this);
 	m_clean_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #8178FF;"
+		"  background-color: #7A5CFF;"
 		"  border: none;"
 		"  border-radius: 8px;"
 		"  color: #FFFFFF;"
@@ -415,12 +415,12 @@ void CompositionDoctorDialog::refresh_list()
 
 	if (m_items.isEmpty()) {
 		m_status_label->setText("Stan kompozycji: Czysta (brak zanieczyszczeń testowych).");
-		m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #4ade80;");
+		m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #35D49A;");
 		m_clean_btn->setEnabled(false);
 		m_list_widget->addItem("Wszystkie sceny są czyste. Obraz z gier nie jest przesłaniany.");
 	} else {
 		m_status_label->setText(QString("Wykryto %1 zanieczyszczeń przesłaniających podgląd:").arg(m_items.size()));
-		m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #f87171;");
+		m_status_label->setStyleSheet("font-weight: 600; font-size: 12px; color: #FF5C5C;");
 		m_clean_btn->setEnabled(true);
 
 		for (const auto &it : m_items) {

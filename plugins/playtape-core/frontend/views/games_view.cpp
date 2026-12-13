@@ -270,7 +270,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	outer_layout->addWidget(scroll);
 	m_game_active_card->hide();
 	set_smart_status(tr_text("PlayTape.Ws.SmartOff", "⚡ Smart Clips: Wyłączone"),
-			 QStringLiteral("color: #8995A9; font-size: 11px; font-weight: 600;"));
+			 QStringLiteral("color: #A8A4C9; font-size: 11px; font-weight: 600;"));
 	set_hotkey(Config::instance().data().replay_buffer_seconds, hotkey_text(core::PlayTapeHotkeyId::SaveReplay));
 	set_replay_state(ServiceManager::instance().replay_controller().state(), Config::instance().data().replay_buffer_seconds);
 }
@@ -452,7 +452,7 @@ void GamesView::build_idle_actions(QVBoxLayout *empty_layout)
 {
 	// AP-03: save/buffer actions live in the header capture bar; the Studio entry stays here.
 	m_empty_studio_btn = new QPushButton(tr_text("PlayTape.Nav.Studio", "Studio"), m_game_empty_card);
-	m_empty_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
+	m_empty_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#A8A4C9")));
 	m_empty_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_empty_studio_btn->setObjectName("PlayTapeDashboardStudio");
 	connect(m_empty_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);

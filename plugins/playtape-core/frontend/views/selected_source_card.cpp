@@ -60,8 +60,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_fit_btn = new QPushButton(tr_text("PlayTape.Studio.FitToScreen", "Dopasuj"), this);
 	m_fit_btn->setObjectName("PlayTapeStudioFitBtn");
 	m_fit_btn->setIcon(IconHelper::fit_icon(13, QColor("#cbd5e1")));
-	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_fit_btn->setStyleSheet("font-size: 10px; padding: 2px 4px;");
+	m_fit_btn->setProperty("class", "PlayTapeSecondaryBtn ptSmallBtn");
 	m_fit_btn->setIconSize(QSize(12, 12));
 	m_fit_btn->setMinimumHeight(28);
 	m_fit_btn->setToolTip(tr_text("PlayTape.Studio.FitTooltip", "Dopasuj do ekranu z zachowaniem proporcji"));
@@ -71,8 +70,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_center_btn = new QPushButton(tr_text("PlayTape.Studio.CenterToScreen", "Środek"), this);
 	m_center_btn->setObjectName("PlayTapeStudioCenterBtn");
 	m_center_btn->setIcon(IconHelper::center_icon(13, QColor("#cbd5e1")));
-	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_center_btn->setStyleSheet("font-size: 10px; padding: 2px 4px;");
+	m_center_btn->setProperty("class", "PlayTapeSecondaryBtn ptSmallBtn");
 	m_center_btn->setIconSize(QSize(12, 12));
 	m_center_btn->setMinimumHeight(28);
 	m_center_btn->setToolTip(tr_text("PlayTape.Studio.CenterTooltip", "Wyśrodkuj źródło na ekranie"));
@@ -82,8 +80,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_stretch_btn = new QPushButton(tr_text("PlayTape.Studio.StretchToScreen", "Rozciąg"), this);
 	m_stretch_btn->setObjectName("PlayTapeStudioStretchBtn");
 	m_stretch_btn->setIcon(IconHelper::stretch_icon(13, QColor("#cbd5e1")));
-	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_stretch_btn->setStyleSheet("font-size: 10px; padding: 2px 4px;");
+	m_stretch_btn->setProperty("class", "PlayTapeSecondaryBtn ptSmallBtn");
 	m_stretch_btn->setIconSize(QSize(12, 12));
 	m_stretch_btn->setMinimumHeight(28);
 	m_stretch_btn->setToolTip(
@@ -94,8 +91,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Resetuj"), this);
 	m_reset_btn->setObjectName("PlayTapeStudioResetBtn");
 	m_reset_btn->setIcon(IconHelper::reset_icon(13, QColor("#cbd5e1")));
-	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_reset_btn->setStyleSheet("font-size: 10px; padding: 2px 4px;");
+	m_reset_btn->setProperty("class", "PlayTapeSecondaryBtn ptSmallBtn");
 	m_reset_btn->setIconSize(QSize(12, 12));
 	m_reset_btn->setMinimumHeight(28);
 	m_reset_btn->setToolTip(

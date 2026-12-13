@@ -78,8 +78,8 @@ void HotkeyRecorderButton::update_display()
 		setText(tr_text("PlayTape.HotkeyRec.Press", "● Naciśnij klawisze..."));
 		setStyleSheet(
 			"QPushButton {"
-			"  background-color: #1D2431;"
-			"  border: 2px solid #8178FF;"
+			"  background-color: #211A4D;"
+			"  border: 2px solid #7A5CFF;"
 			"  border-radius: 8px;"
 			"  color: #F0BE62;"
 			"  font-weight: 700;"
@@ -94,14 +94,14 @@ void HotkeyRecorderButton::update_display()
 			"  background-color: #171C27;"
 			"  border: 1px dashed #303B4C;"
 			"  border-radius: 8px;"
-			"  color: #8390A5;"
+			"  color: #8F8AB0;"
 			"  font-size: 12px;"
 			"  padding: 4px 12px;"
 			"}"
 			"QPushButton:hover {"
 			"  background-color: #232B3A;"
 			"  border-color: #3B485E;"
-			"  color: #B0BACC;"
+			"  color: #A8A4C9;"
 			"}"
 		);
 	} else {
@@ -109,16 +109,16 @@ void HotkeyRecorderButton::update_display()
 		setStyleSheet(
 			"QPushButton {"
 			"  background-color: #171C27;"
-			"  border: 1px solid #2B3545;"
+			"  border: 1px solid #332B63;"
 			"  border-radius: 8px;"
-			"  color: #8178FF;"
+			"  color: #7A5CFF;"
 			"  font-weight: 700;"
 			"  font-size: 12px;"
 			"  padding: 4px 12px;"
 			"}"
 			"QPushButton:hover {"
 			"  background-color: #232B3A;"
-			"  border-color: #8178FF;"
+			"  border-color: #7A5CFF;"
 			"}"
 		);
 	}
@@ -227,7 +227,7 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	info_vbox->addWidget(m_title_label);
 
 	m_desc_label = new QLabel(description, this);
-	m_desc_label->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	m_desc_label->setStyleSheet("color: #8F8AB0; font-size: 11px;");
 	m_desc_label->setWordWrap(true);
 	info_vbox->addWidget(m_desc_label);
 
@@ -249,15 +249,15 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 		"  background-color: #1a1e28;"
 		"  border: 1px solid #282f3e;"
 		"  border-radius: 6px;"
-		"  color: #94a3b8;"
+		"  color: #8F8AB0;"
 		"  font-size: 11px;"
 		"  font-weight: 600;"
 		"  padding: 4px 10px;"
 		"}"
 		"QPushButton:hover {"
 		"  background-color: #2e1c20;"
-		"  border-color: #ef4444;"
-		"  color: #f87171;"
+		"  border-color: #FF5C5C;"
+		"  color: #FF5C5C;"
 		"}"
 	);
 	connect(m_clear_btn, &QPushButton::clicked, this, &HotkeyRowWidget::on_clear_clicked);
@@ -273,15 +273,15 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 		"  background-color: #1a1e28;"
 		"  border: 1px solid #282f3e;"
 		"  border-radius: 6px;"
-		"  color: #94a3b8;"
+		"  color: #8F8AB0;"
 		"  font-size: 11px;"
 		"  font-weight: 600;"
 		"  padding: 4px 10px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #1D2431;"
-		"  border-color: #8178FF;"
-		"  color: #8178FF;"
+		"  background-color: #211A4D;"
+		"  border-color: #7A5CFF;"
+		"  color: #7A5CFF;"
 		"}"
 	);
 	connect(m_reset_btn, &QPushButton::clicked, this, &HotkeyRowWidget::on_reset_default_clicked);
@@ -291,7 +291,7 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 
 	// Conflict Label (hidden by default)
 	m_conflict_label = new QLabel(this);
-	m_conflict_label->setStyleSheet("color: #f87171; font-size: 11px; font-weight: 600; padding-left: 2px;");
+	m_conflict_label->setStyleSheet("color: #FF5C5C; font-size: 11px; font-weight: 600; padding-left: 2px;");
 	m_conflict_label->setWordWrap(true);
 	m_conflict_label->setVisible(false);
 	main_vlayout->addWidget(m_conflict_label);
