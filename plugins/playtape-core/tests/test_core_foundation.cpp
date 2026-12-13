@@ -129,7 +129,11 @@ static void run_theme_checks()
 	const auto &theme = playtape::frontend::get_workspace_stylesheet();
 	PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
 	PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
-	PT_CHECK(theme.contains("background-color: #101016;"));
+	PT_CHECK(theme.contains("background-color: #0A0914;"));
+	PT_CHECK(theme.contains("#7A5CFF")); // A+: accentStrong (primary actions, selected clip)
+	PT_CHECK(theme.contains("#FF4655")); // A+: record (window-close hover / REC family)
+	PT_CHECK(theme.contains("#171233")); // A+: surface
+	PT_CHECK(theme.contains("\"Inter\", \"Segoe UI Variable Display\""));
 	PT_CHECK(theme.contains("checkmark.svg"));
 	PT_CHECK(QFile(QStringLiteral(":/playtape/theme/checkmark.svg")).exists());
 	PT_CHECK(theme.contains("QWidget#PlayTapeCaptionButtons"));
@@ -190,7 +194,7 @@ static void run_theme_checks()
 	const QColor sample = shot.pixelColor(viewport_center);
 	std::cout << "source dialog viewport rgb=" << sample.red() << "," << sample.green() << ","
 		  << sample.blue() << std::endl;
-	PT_CHECK(sample == QColor(16, 16, 22));
+	PT_CHECK(sample == QColor(10, 9, 20));
 	probe.hide();
 }
 
