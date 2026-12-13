@@ -51,7 +51,7 @@ Etapy jako osobne PR-y; każdy z tour offscreen, obejrzeniem zrzutów i bramkami
 | ✅ [#225](https://github.com/9Erza/PlayTape/pull/225) | AP-04 | Biblioteka: siatka adaptacyjna + style/focus kart klipów |
 | ✅ [#226](https://github.com/9Erza/PlayTape/pull/226) | AP-04b | Biblioteka: widok listy (tabela w stylistyce A+) |
 | ✅ [#227](https://github.com/9Erza/PlayTape/pull/227) | AP-05a | Odtwarzacz: osadzony widok A+ zamiast dialogu (stany play/pauza/błąd) |
-| ⬜ | AP-05b | Edytor klipów: oś z kadrami, matematyka zakresu, stany eksportu |
+| ✅ [#228](https://github.com/9Erza/PlayTape/pull/228) | AP-05b | Edytor klipów: oś pełnej szerokości z kadrami/perforacją, marker Smart Clip, stany eksportu |
 | ⬜ | AP-06 | Mikser, Studio, Gry/Smart Clips, Diagnostyka |
 | ⬜ | AP-07 | Ustawienia, kreator, dialogi i powiadomienia |
 | ⬜ | AP-08 | Kompakt/DPI/EN: audyt reflow i skalowania |
