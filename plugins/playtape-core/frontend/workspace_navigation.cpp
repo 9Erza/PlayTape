@@ -37,8 +37,15 @@ QString view_title(WorkspaceTab tab)
 		tr_text("PlayTape.Nav.Studio", "Studio"), tr_text("PlayTape.Nav.Settings", "Ustawienia"),
 		tr_text("PlayTape.Editor.TitleDefault", "Edytor klipów"),
 		tr_text("PlayTape.Player.Title", "Odtwarzacz nagrań PlayTape"),
+		tr_text("PlayTape.Nav.MixerPage", "Mikser audio"),
 	};
 	return titles[static_cast<int>(tab)];
+}
+
+// Audio peak meters are drawn on the Studio and Mixer pages only (no idle polling elsewhere).
+bool meters_run_on(WorkspaceTab tab)
+{
+	return tab == WorkspaceTab::Studio || tab == WorkspaceTab::Mixer;
 }
 
 QString preview_toggle_text(bool enabled)
@@ -51,9 +58,9 @@ QString preview_toggle_text(bool enabled)
 int nav_active_index(WorkspaceTab tab, int override)
 {
 	if (override >= 0) return override;
-	constexpr int by_tab[] = {0, 1, 3, 6, 1, 1};
+	constexpr int by_tab[] = {0, 1, 3, 6, 1, 1, 4}; // Mixer tab highlights the mixer rail button
 	const int idx = static_cast<int>(tab);
-	return (idx >= 0 && idx < 6) ? by_tab[idx] : 0;
+	return (idx >= 0 && idx < 7) ? by_tab[idx] : 0;
 }
 
 } // namespace
@@ -83,13 +90,13 @@ void PlayTapeWorkspace::update_nav_rail(WorkspaceTab tab)
 
 // Preview rendering and audio peak meters only run on the Studio tab (saves CPU and GPU).
 // The preview is opt-in for every visit: it never stays enabled in the background.
-void PlayTapeWorkspace::apply_studio_tab_state(bool studio)
+void PlayTapeWorkspace::apply_studio_tab_state(bool meters_screen)
 {
 	if (auto *mixer = audio_mixer()) {
-		mixer->set_meter_updates_enabled(studio);
+		mixer->set_meter_updates_enabled(meters_screen);
 	}
 	set_preview_display_enabled(false);
-	if (studio) {
+	if (meters_screen) {
 		if (m_studio_view) m_studio_view->set_preview_enabled(false);
 	} else if (s_canvas_editor) {
 		s_canvas_editor->setVisible(false);
@@ -109,6 +116,9 @@ void PlayTapeWorkspace::refresh_tab_content(WorkspaceTab tab)
 		break;
 	case WorkspaceTab::ClipEditor:
 		if (m_clip_editor_widget) m_clip_editor_widget->setFocus();
+		break;
+	case WorkspaceTab::Mixer:
+		if (auto *mixer = audio_mixer()) mixer->refresh_mixer_state();
 		break;
 	default:
 		break;
@@ -131,7 +141,7 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 	// AP-02: the replay pill stays visible on every tab (header cluster is the single capture status).
 	m_header_view_title->setText(view_title(tab));
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
-	apply_studio_tab_state(tab == WorkspaceTab::Studio);
+	apply_studio_tab_state(meters_run_on(tab));
 	refresh_tab_content(tab);
 }
 

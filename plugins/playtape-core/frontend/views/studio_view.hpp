@@ -17,7 +17,6 @@ class QToolButton;
 
 namespace playtape::frontend {
 
-class AudioMixerCard;
 class SelectedSourceCard;
 class StudioTestPatternCanvas;
 
@@ -29,7 +28,6 @@ public:
 
 	QWidget *canvas_container() const;
 	StudioTestPatternCanvas *test_pattern_canvas() const { return m_test_pattern_canvas; }
-	AudioMixerCard *audio_mixer() const { return m_audio_mixer; }
 	QListWidget *sources_list() const { return m_sources_list; }
 	QComboBox *profile_combo() const { return m_profile_combo; }
 	QComboBox *scene_combo() const { return m_scene_combo; }
@@ -63,7 +61,6 @@ signals:
 	void profile_pin_requested();
 	void profile_new_requested();
 	void composition_doctor_requested();
-	void audio_settings_requested();
 	void source_up_requested();
 	void source_down_requested();
 	void source_visibility_requested();
@@ -111,7 +108,6 @@ private:
 	QWidget *m_preview_placeholder = nullptr;
 	QPushButton *m_studio_preview_toggle_btn = nullptr;
 	QFrame *m_preview_dynamic_overlay = nullptr;
-	AudioMixerCard *m_audio_mixer = nullptr;
 	StudioTestPatternCanvas *m_test_pattern_canvas = nullptr;
 };
 

@@ -1,7 +1,6 @@
 #include "frontend/views/studio_view.hpp"
 
 #include "core/config.hpp"
-#include "frontend/audio_mixer_card.hpp"
 #include "frontend/icon_helper.hpp"
 #include "frontend/studio_test_pattern_canvas.hpp"
 #include "frontend/tr_text.hpp"
@@ -244,10 +243,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
 
-	// Native PlayTape Audio Mixer Card (M2-D)
-	m_audio_mixer = new AudioMixerCard(canvas_and_mixer_container);
-	connect(m_audio_mixer, &AudioMixerCard::open_audio_settings_requested, this, &StudioView::audio_settings_requested);
-	canvas_and_mixer_layout->addWidget(m_audio_mixer, 0);
+	// AP-06a: the audio mixer is its own page now; the canvas keeps the full column height.
 
 	studio_splitter->addWidget(canvas_and_mixer_container);
 

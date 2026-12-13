@@ -14,6 +14,8 @@ public:
 	~AudioMeterWidget() override = default;
 
 	void set_levels(float magnitude_db, float peak_db, bool clipping);
+	QColor segment_color(int index, int lit) const;
+	int lit_segments(float norm) const;
 	void reset_levels();
 
 protected:
@@ -28,12 +30,12 @@ private:
 	QElapsedTimer m_peak_hold_timer;
 	QElapsedTimer m_clip_timer;
 
-	QColor m_bg_color{0x13, 0x16, 0x1c};
+	QColor m_bg_color{0x0a, 0x09, 0x14};
 	QColor m_border_color{0x23, 0x28, 0x34};
-	QColor m_nominal_color{0x00, 0xd2, 0xc4}; // PlayTape Cyan
-	QColor m_warning_color{0xea, 0xb3, 0x08}; // Warning Yellow
-	QColor m_error_color{0xef, 0x44, 0x44};   // Peak Red
-	QColor m_clip_color{0xff, 0x22, 0x22};    // Bright Clip Red
+	QColor m_nominal_color{0x35, 0xd4, 0x4a}; // A+ success green
+	QColor m_warning_color{0xf5, 0xb5, 0x44}; // A+ warning amber
+	QColor m_error_color{0xff, 0x5c, 0x5c};   // A+ danger
+	QColor m_clip_color{0xff, 0x2a, 0x2a};    // Bright Clip Red
 };
 
 } // namespace playtape::frontend

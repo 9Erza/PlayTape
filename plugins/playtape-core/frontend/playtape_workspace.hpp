@@ -55,7 +55,8 @@ enum class WorkspaceTab {
 	Studio = 2,
 	Settings = 3,
 	ClipEditor = 4,
-	Player = 5
+	Player = 5,
+	Mixer = 6 // AP-06a: dedicated audio mixer page (mock AP5)
 };
 
 class PlayTapeWorkspace : public QWidget {
@@ -233,6 +234,7 @@ private:
 	void setup_crash_banner(QVBoxLayout *main_layout);
 	void setup_clip_editor();
 	void setup_player_view();
+	void setup_mixer_view();
 	void on_clip_exported(const QString &exported_path);
 	QPushButton *create_header_menu_button();
 	void create_hidden_header_controls();
@@ -368,6 +370,8 @@ private:
 	// Clip Editor View (M3-A)
 	ClipEditorWidget *m_clip_editor_widget = nullptr;
 	ClipPlayerView *m_player_view = nullptr;
+	QWidget *m_mixer_view = nullptr; // AP-06a
+	AudioMixerCard *m_audio_mixer_card = nullptr;
 
 	// Studio view widgets live in StudioView. Workspace still owns OBS scene subscriptions.
 	StudioView *m_studio_view = nullptr;
