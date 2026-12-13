@@ -33,6 +33,7 @@ namespace playtape::frontend {
 
 class AudioMixerCard;
 class ClipEditorWidget;
+class ClipPlayerView;
 class HotkeyRowWidget;
 class ClipLibraryWidget;
 class DiagnosticsSettingsPage;
@@ -53,7 +54,8 @@ enum class WorkspaceTab {
 	Clips = 1,
 	Studio = 2,
 	Settings = 3,
-	ClipEditor = 4
+	ClipEditor = 4,
+	Player = 5
 };
 
 class PlayTapeWorkspace : public QWidget {
@@ -230,6 +232,7 @@ private:
 	void setup_notification_banner(QVBoxLayout *main_layout);
 	void setup_crash_banner(QVBoxLayout *main_layout);
 	void setup_clip_editor();
+	void setup_player_view();
 	void on_clip_exported(const QString &exported_path);
 	QPushButton *create_header_menu_button();
 	void create_hidden_header_controls();
@@ -364,6 +367,7 @@ private:
 
 	// Clip Editor View (M3-A)
 	ClipEditorWidget *m_clip_editor_widget = nullptr;
+	ClipPlayerView *m_player_view = nullptr;
 
 	// Studio view widgets live in StudioView. Workspace still owns OBS scene subscriptions.
 	StudioView *m_studio_view = nullptr;

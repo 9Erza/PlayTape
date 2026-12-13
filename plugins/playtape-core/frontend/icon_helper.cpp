@@ -175,6 +175,54 @@ QIcon IconHelper::list_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::alert_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	QPainterPath tri;
+	tri.moveTo(s * 0.50f, s * 0.14f);
+	tri.lineTo(s * 0.90f, s * 0.84f);
+	tri.lineTo(s * 0.10f, s * 0.84f);
+	tri.closeSubpath();
+	p.drawPath(tri);
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+	p.drawRect(QRectF(s * 0.475f, s * 0.40f, s * 0.05f, s * 0.26f));
+	p.drawEllipse(QPointF(s * 0.50f, s * 0.74f), s * 0.035f, s * 0.035f);
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::send_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	QPainterPath plane;
+	plane.moveTo(s * 0.90f, s * 0.10f);
+	plane.lineTo(s * 0.24f, s * 0.44f);
+	plane.lineTo(s * 0.50f, s * 0.52f);
+	plane.lineTo(s * 0.64f, s * 0.88f);
+	plane.closeSubpath();
+	p.drawPath(plane);
+	p.drawLine(QPointF(s * 0.50f, s * 0.52f), QPointF(s * 0.90f, s * 0.10f));
+
+	p.end();
+	return QIcon(pm);
+}
+
 QIcon IconHelper::film_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);

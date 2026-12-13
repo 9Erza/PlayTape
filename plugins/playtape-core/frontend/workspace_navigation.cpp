@@ -6,6 +6,7 @@
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
 #include "views/studio_view.hpp"
+#include "clip_library_widget.hpp"
 #include "../core/config.hpp"
 #include "../core/logger.hpp"
 
@@ -35,6 +36,7 @@ QString view_title(WorkspaceTab tab)
 		tr_text("PlayTape.Nav.Capture", "Przechwytywanie"), tr_text("PlayTape.Nav.Clips", "Klipy"),
 		tr_text("PlayTape.Nav.Studio", "Studio"), tr_text("PlayTape.Nav.Settings", "Ustawienia"),
 		tr_text("PlayTape.Editor.TitleDefault", "Edytor klipów"),
+		tr_text("PlayTape.Player.Title", "Odtwarzacz nagrań PlayTape"),
 	};
 	return titles[static_cast<int>(tab)];
 }
@@ -49,9 +51,9 @@ QString preview_toggle_text(bool enabled)
 int nav_active_index(WorkspaceTab tab, int override)
 {
 	if (override >= 0) return override;
-	constexpr int by_tab[] = {0, 1, 3, 6, 1};
+	constexpr int by_tab[] = {0, 1, 3, 6, 1, 1};
 	const int idx = static_cast<int>(tab);
-	return (idx >= 0 && idx < 5) ? by_tab[idx] : 0;
+	return (idx >= 0 && idx < 6) ? by_tab[idx] : 0;
 }
 
 } // namespace
@@ -117,6 +119,10 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 {
 	Logger::info("PlayTapeWorkspace: switching to tab " + std::to_string(static_cast<int>(tab)));
 	m_nav_highlight_index = -1;
+	if (m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Player) &&
+	    tab != WorkspaceTab::Player) {
+		if (auto *library = clip_library()) library->resume_previews();
+	}
 
 	if (tab != WorkspaceTab::ClipEditor && m_clip_editor_widget) {
 		m_clip_editor_widget->unload_clip();

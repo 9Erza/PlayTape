@@ -118,6 +118,25 @@ void set_tour_list_view(PlayTapeWorkspace *ws, bool list)
 	if (ws && ws->clip_library()) ws->clip_library()->set_view_mode_for_demo(list);
 }
 
+void open_tour_player(PlayTapeWorkspace *ws, bool missing_file)
+{
+	if (!ws) return;
+	if (missing_file) {
+		ws->open_clip_player(QStringLiteral("/nonexistent/playtape-missing.mp4"));
+		return;
+	}
+	const auto clips = core::ClipIndexManager::instance().get_all_clips();
+	if (!clips.empty()) ws->open_clip_player(QString::fromStdString(clips.front().file_path));
+}
+
+void push_tour_player_steps(TourState &state, PlayTapeWorkspace *ws)
+{
+	state.steps.push_back({"player", [ws]() { open_tour_player(ws, false); }, 1800,
+			       [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }});
+	state.steps.push_back({"player-error", [ws]() { open_tour_player(ws, true); }, 700,
+			       [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }});
+}
+
 void show_home_snapshot(PlayTapeWorkspace *ws, bool game_detected)
 {
 	ws->switch_tab(WorkspaceTab::Games);
@@ -487,6 +506,8 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 	// AP-04b: list view of the same library model (exit restores the grid).
 	state->steps.push_back({"clips-list", [ws]() { set_tour_list_view(ws, true); }, 900,
 				[ws]() { set_tour_list_view(ws, false); }});
+	// AP-05a: embedded player (playing + unreadable file) on the fixture clip.
+	push_tour_player_steps(*state, ws);
 	// Studio is always available: scenes, sources, camera and overlays.
 	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }, 1400});
 	// Exercise the card with both lock states on a private scene, away from the active collection.

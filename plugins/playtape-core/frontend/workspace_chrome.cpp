@@ -29,6 +29,7 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QToolButton>
+#include "clip_player_view.hpp"
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QStandardPaths>
@@ -112,12 +113,14 @@ void PlayTapeWorkspace::setup_ui()
 	setup_settings_view();
 	refresh_display_settings();
 	setup_clip_editor();
+	setup_player_view();
 
 	m_view_stack->addWidget(m_games_view);          // Index 0
 	m_view_stack->addWidget(m_clips_view);          // Index 1
 	m_view_stack->addWidget(m_studio_view);         // Index 2
 	m_view_stack->addWidget(m_settings_view);       // Index 3
 	m_view_stack->addWidget(m_clip_editor_widget);  // Index 4
+	m_view_stack->addWidget(m_player_view);       // Index 5
 	main_layout->addWidget(m_view_stack, 1);
 
 	switch_tab(WorkspaceTab::Games);

@@ -2,6 +2,7 @@
 // Matroska), so the player is exercised even when no ffmpeg.exe is installed next to the build.
 
 #include "../frontend/native_video_player.hpp"
+#include "../frontend/clip_player_view.hpp"
 
 #include "pt_check.hpp"
 
@@ -16,6 +17,9 @@ extern "C" {
 #include <QEventLoop>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QCoreApplication>
+#include <QFrame>
+#include <QPushButton>
 
 #include <iostream>
 
@@ -215,10 +219,29 @@ void check_play_to_end(NativeVideoPlayer &player)
 	PT_CHECK(player.position() >= 1700);
 }
 
+void check_player_view_error_state()
+{
+	// AP-05a: an unreadable file shows the error panel and disables transport controls.
+	playtape::frontend::ClipPlayerView view;
+	view.resize(960, 600);
+	view.show();
+	QCoreApplication::processEvents();
+	auto *error_panel = view.findChild<QFrame *>("PlayTapePlayerErrorPanel");
+	PT_CHECK(error_panel && error_panel->isHidden());
+	view.play_clip(QStringLiteral("/nonexistent/playtape-missing.mp4"));
+	QCoreApplication::processEvents();
+	PT_CHECK(error_panel && error_panel->isVisibleTo(&view));
+	auto *play_btn = view.findChild<QPushButton *>("PlayTapePlayerPlay");
+	PT_CHECK(play_btn && !play_btn->isEnabled());
+	std::cout << "[PASS] AP-05a player view error state" << std::endl;
+}
+
 } // namespace
 
 void run_generated_clip_player_checks()
 {
+	check_player_view_error_state();
+
 	QTemporaryDir dir;
 	// Polish letters on purpose: paths are UTF-8 strings (AGENTS.md).
 	const QString clip = dir.filePath(QStringLiteral("klip-ąćęłńóśźż.mkv"));

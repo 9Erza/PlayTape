@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-05a.** [#227](https://github.com/9Erza/PlayTape/pull/227): odtwarzacz A+ jako osadzony widok (zakładka Player) zamiast modalnego dialogu — ten sam `NativeVideoPlayer`, jeden pasek kontrolek, chipy metadanych, panel błędu odczytu, Share kopiuje plik. `agent-check -TourOffscreen` GREEN (66 PNG, kroki player/player-error), zrzuty obejrzane. **NOT TESTED**: okno na żywo, płynność/audio na sprzęcie.
+
 **2026-12-13 · AP-04b.** [#226](https://github.com/9Erza/PlayTape/pull/226): widok listy biblioteki A+ — nowy `ClipListRowWidget` na tych samych sygnałach co karta, wspólny interfejs `ClipItemWidget` dla selekcji kart i wierszy, przełącznik siatka/lista w nagłówku, krok touru `clips-list`. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, DPI.
 
 **2026-12-13 · AP-04.** [#225](https://github.com/9Erza/PlayTape/pull/225): biblioteka A+ — style kart klipów z inline C++ do klas QSS (badge'e, checkbox zaznaczenia, ulubione przez właściwość `favorite`), karty fokusowalne z klawiatury (Enter/Space odtwarza, pierścień focus), siatka adaptacyjna zweryfikowana w tour (kolumny z `fit_grid`). `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, płynność przy 500 klipach na sprzęcie.
