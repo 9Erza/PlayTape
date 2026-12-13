@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-06c.** [#231](https://github.com/9Erza/PlayTape/pull/231): panel główny z sekcją integracji A+ (wykryte gry z katalogu i ręcznych oznaczeń, Smart Clips z dostawcami CS2/LoL/Dota2, lista „nigdy nie nagrywaj" z działającym usuwaniem, dzisiejsze zdarzenia Smart z indeksu klipów) oraz diagnostyka w kartach AP7b (sesja/enkoder, 5 domen z pigułkami stanu, eksport + kopiowanie podsumowania). `agent-check -TourOffscreen` GREEN (74 PNG, krok games-integrations), zrzuty obejrzane. **NOT TESTED**: wykrywanie gier na żywo, DPI.
+
 **2026-12-13 · AP-06b.** [#230](https://github.com/9Erza/PlayTape/pull/230): Studio w układzie 3-kolumnowym mocka AP6 — sceny i źródła w lewej karcie (przycisk „+ Nowa scena" w karcie), duży podgląd w środku z podpisem sceny pod spodem, panel „Wybrane źródło" z kontrolkami warstw po prawej; pasek profilu zostaje na górze, banner o upstream pominięty. `agent-check -TourOffscreen` GREEN (72 PNG), zrzuty obejrzane. **NOT TESTED**: podgląd OBS na żywo, DPI, reflow kompaktowy (AP-08).
 
 **2026-12-13 · AP-06a.** [#229](https://github.com/9Erza/PlayTape/pull/229): mikser audio jako osobna strona (zakładka Mixer, mock AP5) — karty kanałów Gra/Mikrofon/System z żywymi pikami i segmentowym miernikiem A+, timer metrów tylko na stronach Studio/Mikser; Studio odzyskuje wysokość podglądu. `agent-check -TourOffscreen` GREEN (72 PNG, krok mixer), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi urządzeniami audio, DPI 125%/150%.
