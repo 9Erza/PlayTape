@@ -56,7 +56,7 @@ Etapy jako osobne PR-y; każdy z tour offscreen, obejrzeniem zrzutów i bramkami
 | ✅ [#230](https://github.com/9Erza/PlayTape/pull/230) | AP-06b | Studio: układ 3-kolumnowy (mock AP6) — sceny/źródła, podgląd, właściwości |
 | ✅ [#231](https://github.com/9Erza/PlayTape/pull/231) | AP-06c | Gry/Smart Clips i Diagnostyka w kompozycji A+ (mocki AP7/AP7b) |
 | ✅ [#232](https://github.com/9Erza/PlayTape/pull/232) | AP-07a | Ustawienia: powłoka A+ z kartą biblioteki, strony tokenizowane (mock AP8) |
-| ⬜ | AP-07b | Kreator pierwszego uruchomienia w stylistyce A+ (mocki APW) |
+| ✅ [#233](https://github.com/9Erza/PlayTape/pull/233) | AP-07b | Kreator pierwszego uruchomienia w stylistyce A+ (mocki APW) |
 | ⬜ | AP-07c | Dialogi, menu kontekstowe, toasty i banery w języku A+ (mock AP10) |
 | ⬜ | AP-08 | Kompakt/DPI/EN: audyt reflow i skalowania |
 

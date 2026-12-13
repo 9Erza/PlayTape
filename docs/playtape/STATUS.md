@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-07b.** [#233](https://github.com/9Erza/PlayTape/pull/233): kreator pierwszego uruchomienia w układzie mocków APW — szyna marki z logotypem i listą kroków, karty opcji audio, przyciski Dalej/Wstecz/Pomiń jak w mockach, globalny arkusz A+ zamiast inline. `agent-check -TourOffscreen` GREEN (74 PNG + wizard_1..4), rendery obejrzane. **NOT TESTED**: okno na żywo przy pierwszym uruchomieniu, DPI.
+
 **2026-12-13 · AP-07a.** [#232](https://github.com/9Erza/PlayTape/pull/232): ustawienia w stylistyce A+ — tokenowa lista kategorii z kartą biblioteki (prawdziwy rozmiar indeksu, limit, folder), tła `@canvas@`, wszystkie inline style stron (nagrywanie/audio/aplikacja/Smart Clips) zamienione na klasy pt*. `agent-check -TourOffscreen` GREEN (74 PNG, UI STYLES 123→82), zrzuty obejrzane. **NOT TESTED**: zapis profilu OBS na żywo, DPI.
 
 **2026-12-13 · AP-06c.** [#231](https://github.com/9Erza/PlayTape/pull/231): panel główny z sekcją integracji A+ (wykryte gry z katalogu i ręcznych oznaczeń, Smart Clips z dostawcami CS2/LoL/Dota2, lista „nigdy nie nagrywaj" z działającym usuwaniem, dzisiejsze zdarzenia Smart z indeksu klipów) oraz diagnostyka w kartach AP7b (sesja/enkoder, 5 domen z pigułkami stanu, eksport + kopiowanie podsumowania). `agent-check -TourOffscreen` GREEN (74 PNG, krok games-integrations), zrzuty obejrzane. **NOT TESTED**: wykrywanie gier na żywo, DPI.
