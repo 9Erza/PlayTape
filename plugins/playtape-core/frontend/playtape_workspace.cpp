@@ -278,6 +278,14 @@ void PlayTapeWorkspace::install_view_menu_action(QMainWindow *mainWindow)
 
 namespace {
 
+// AP-08b: tour-only locale audit hook (runs before any view is constructed, so tr_text picks it up).
+void apply_tour_locale_override(const QStringList &args)
+{
+	if (!args.contains(QStringLiteral("--ui-tour"))) return;
+	const QString tour_locale = qEnvironmentVariable("PLAYTAPE_UI_TOUR_LOCALE");
+	if (!tour_locale.isEmpty()) obs_set_locale(tour_locale.toUtf8().constData());
+}
+
 // Classic is a developer-only fallback; the production entry point is always the PlayTape workspace.
 bool wants_classic_ui(const QStringList &args)
 {
@@ -293,6 +301,7 @@ bool wants_classic_ui(const QStringList &args)
 
 bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 {
+	apply_tour_locale_override(QCoreApplication::arguments());
 	if (!locate_host_widgets(mainWindow)) return false;
 
 	// Disable blocking modal confirmation on exit for smooth gaming UX

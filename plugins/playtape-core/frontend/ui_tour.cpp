@@ -173,6 +173,12 @@ void push_tour_games_integrations_step(TourState &state, PlayTapeWorkspace *ws)
 			       900, [ws]() { scroll_tour_games(ws, false); }});
 }
 
+// AP-08b: with PLAYTAPE_UI_TOUR_FORCE_SIZES the audit keeps the standard sizes also at DPI > 1.
+bool tour_use_maximized_area(const QMainWindow *window)
+{
+	return window->devicePixelRatioF() > 1.0 && !qEnvironmentVariableIsSet("PLAYTAPE_UI_TOUR_FORCE_SIZES");
+}
+
 void push_tour_mixer_step(TourState &state, PlayTapeWorkspace *ws)
 {
 	state.steps.push_back({"mixer", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Mixer); }, 900});
@@ -524,7 +530,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 	state->workspace = workspace;
 	state->window = main_window;
 	state->out_dir = QDir(out_dir).absolutePath();
-	state->use_maximized_work_area = main_window->devicePixelRatioF() > 1.0;
+	state->use_maximized_work_area = tour_use_maximized_area(main_window);
 	if (state->use_maximized_work_area) {
 		// Screenshot the real usable viewport at this scale, not oversized logical test windows.
 		state->sizes = {main_window->screen()->availableGeometry().size()};

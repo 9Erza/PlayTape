@@ -59,7 +59,7 @@ Etapy jako osobne PR-y; każdy z tour offscreen, obejrzeniem zrzutów i bramkami
 | ✅ [#233](https://github.com/9Erza/PlayTape/pull/233) | AP-07b | Kreator pierwszego uruchomienia w stylistyce A+ (mocki APW) |
 | ✅ [#234](https://github.com/9Erza/PlayTape/pull/234) | AP-07c | Dialogi, menu kontekstowe, toasty i banery w języku A+ (mock AP10) |
 | ✅ [#235](https://github.com/9Erza/PlayTape/pull/235) | AP-08a | Kompakt 1024×640: rozmiar touru, zwężany nagłówek, wysokości suwaków |
-| ⬜ | AP-08b | Audyt DPI 125%/150% i EN (tour offscreen) + raport końcowy |
+| ✅ [#236](https://github.com/9Erza/PlayTape/pull/236) | AP-08b | Audyt DPI 125%/150% i EN (tour offscreen) + raport końcowy |
 
 ## Refaktoryzacja CodeHealth
 
