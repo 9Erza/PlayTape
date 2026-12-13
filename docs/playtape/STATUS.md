@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-07a.** [#232](https://github.com/9Erza/PlayTape/pull/232): ustawienia w stylistyce A+ — tokenowa lista kategorii z kartą biblioteki (prawdziwy rozmiar indeksu, limit, folder), tła `@canvas@`, wszystkie inline style stron (nagrywanie/audio/aplikacja/Smart Clips) zamienione na klasy pt*. `agent-check -TourOffscreen` GREEN (74 PNG, UI STYLES 123→82), zrzuty obejrzane. **NOT TESTED**: zapis profilu OBS na żywo, DPI.
+
 **2026-12-13 · AP-06c.** [#231](https://github.com/9Erza/PlayTape/pull/231): panel główny z sekcją integracji A+ (wykryte gry z katalogu i ręcznych oznaczeń, Smart Clips z dostawcami CS2/LoL/Dota2, lista „nigdy nie nagrywaj" z działającym usuwaniem, dzisiejsze zdarzenia Smart z indeksu klipów) oraz diagnostyka w kartach AP7b (sesja/enkoder, 5 domen z pigułkami stanu, eksport + kopiowanie podsumowania). `agent-check -TourOffscreen` GREEN (74 PNG, krok games-integrations), zrzuty obejrzane. **NOT TESTED**: wykrywanie gier na żywo, DPI.
 
 **2026-12-13 · AP-06b.** [#230](https://github.com/9Erza/PlayTape/pull/230): Studio w układzie 3-kolumnowym mocka AP6 — sceny i źródła w lewej karcie (przycisk „+ Nowa scena" w karcie), duży podgląd w środku z podpisem sceny pod spodem, panel „Wybrane źródło" z kontrolkami warstw po prawej; pasek profilu zostaje na górze, banner o upstream pominięty. `agent-check -TourOffscreen` GREEN (72 PNG), zrzuty obejrzane. **NOT TESTED**: podgląd OBS na żywo, DPI, reflow kompaktowy (AP-08).
