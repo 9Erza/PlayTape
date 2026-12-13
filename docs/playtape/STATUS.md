@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-06a.** [#229](https://github.com/9Erza/PlayTape/pull/229): mikser audio jako osobna strona (zakładka Mixer, mock AP5) — karty kanałów Gra/Mikrofon/System z żywymi pikami i segmentowym miernikiem A+, timer metrów tylko na stronach Studio/Mikser; Studio odzyskuje wysokość podglądu. `agent-check -TourOffscreen` GREEN (72 PNG, krok mixer), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi urządzeniami audio, DPI 125%/150%.
+
 **2026-12-13 · AP-05b.** [#228](https://github.com/9Erza/PlayTape/pull/228): edytor klipów A+ — oś czasu na pełną szerokość podglądu i inspektora (mock AP4), paleta A+ i perforacja taśmy w malowaniu osi, przycisk momentu kluczowego Smart Clip w inspektorze, kroki touru `editor-exporting`/`editor-error` na istniejących hookach demo. `agent-check -TourOffscreen` GREEN (70 PNG), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi nagraniami, DPI 125%/150%.
 
 **2026-12-13 · AP-05a.** [#227](https://github.com/9Erza/PlayTape/pull/227): odtwarzacz A+ jako osadzony widok (zakładka Player) zamiast modalnego dialogu — ten sam `NativeVideoPlayer`, jeden pasek kontrolek, chipy metadanych, panel błędu odczytu, Share kopiuje plik. `agent-check -TourOffscreen` GREEN (66 PNG, kroki player/player-error), zrzuty obejrzane. **NOT TESTED**: okno na żywo, płynność/audio na sprzęcie.
