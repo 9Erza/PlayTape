@@ -7,13 +7,18 @@
 #include "core/recording_diagnostics.hpp"
 #include "core/replay_controller.hpp"
 #include "core/service_manager.hpp"
+#include "core/game_discovery_service.hpp"
+#include "playtape/logic/user_games.hpp"
 #include "frontend/encoder_label.hpp"
 #include "frontend/icon_helper.hpp"
 #include "frontend/pt_style.hpp"
 #include "frontend/replay_status_text.hpp"
 #include "core/clip_index_manager.hpp"
 #include "frontend/clip_cover.hpp"
+#include <QDate>
+#include <QDateTime>
 #include <QFile>
+#include <algorithm>
 #include <vector>
 #include "frontend/tr_text.hpp"
 #include "frontend/views/recent_clip_card.hpp"
@@ -214,6 +219,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	outer_layout->setContentsMargins(24, 24, 24, 20);
 
 	auto *scroll = new QScrollArea(this);
+	scroll->setObjectName("PlayTapeGamesScroll"); // AP-06c: the UI tour scrolls to the integrations section
 	scroll->setWidgetResizable(true);
 	scroll->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -257,6 +263,7 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	layout->addLayout(build_tiles(content));
 
 	layout->addWidget(build_details(content));
+	layout->addWidget(build_integrations(content)); // AP-06c
 
 	layout->addStretch(1);
 	scroll->setWidget(content);
@@ -520,6 +527,7 @@ void GamesView::showEvent(QShowEvent *event)
 	QWidget::showEvent(event);
 	update_video_chips();
 	update_disk_chip();
+	refresh_integrations();
 }
 
 // The lower strip exposes technical details and their settings at a glance.
@@ -691,11 +699,13 @@ void GamesView::set_session(const GameSessionInfo &session, const core::GameProf
 				.arg(QString::fromStdString(active_profile.game_name)));
 
 		show_game_audio(QString::fromStdString(session.identity.exe_name));
+		note_active_game(title, QString::fromStdString(session.identity.exe_name));
 
 		m_game_active_card->setVisible(true);
 		m_game_empty_card->setVisible(false);
 	} else {
 		show_game_audio_waiting();
+		note_active_game(QString(), QString());
 		m_game_active_card->setVisible(false);
 		m_game_empty_card->setVisible(true);
 	}
@@ -792,11 +802,13 @@ void GamesView::set_smart_status(const QString &text, const QString & /*style*/)
 		set_pt_class(m_game_smart_status_lbl, "PlayTapeDimNote");
 		m_game_smart_status_lbl->setToolTip(tr_text(
 			"PlayTape.Smart.LockedTip", "Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips"));
+		refresh_smart_rows();
 		return;
 	}
 	m_game_smart_status_lbl->setToolTip(QString());
 	m_game_smart_status_lbl->setText(text);
 	set_pt_class(m_game_smart_status_lbl, "PlayTapeDashboardMeta");
+	refresh_smart_rows();
 }
 
 void GamesView::set_candidate(const QString &title, const QString &exe)
@@ -830,6 +842,7 @@ void GamesView::refresh_recent_clip()
 	}
 	refresh_recent_strip();
 	update_disk_chip();
+	refresh_integrations();
 }
 
 void GamesView::apply_snapshot(const UiStateSnapshot &snapshot)
@@ -845,6 +858,7 @@ void GamesView::apply_snapshot_game(const UiStateSnapshot &snapshot)
 	m_game_empty_card->setVisible(!snapshot.active_game);
 	if (!snapshot.active_game) {
 		show_game_audio_waiting();
+		note_active_game(QString(), QString());
 		return;
 	}
 	const QString &exe = snapshot.game_exe;
@@ -854,6 +868,7 @@ void GamesView::apply_snapshot_game(const UiStateSnapshot &snapshot)
 	m_game_duration_label->setText(tr_text("PlayTape.Games.SessionTime", "Czas sesji: ") + snapshot.duration);
 	m_game_profile_label->setText(tr_text("PlayTape.Games.Profile", "Przypisany profil: ") + snapshot.profile_name);
 	show_game_audio(exe);
+	note_active_game(snapshot.game_title, exe);
 }
 
 void GamesView::apply_snapshot_capture(const UiStateSnapshot &snapshot)
@@ -890,6 +905,259 @@ void GamesView::on_pin_clicked()
 		return;
 	}
 	pm.set_profile_pinned(active.profile_id, !active.is_pinned);
+}
+
+
+namespace {
+
+void clear_rows(QLayout *layout)
+{
+	if (!layout) return;
+	while (auto *item = layout->takeAt(0)) {
+		if (auto *child = item->layout()) clear_rows(child);
+		if (auto *widget = item->widget()) widget->deleteLater();
+		delete item;
+	}
+}
+
+QLabel *make_row_label(QWidget *parent, const QString &text, const char *css_class)
+{
+	auto *label = new QLabel(text, parent);
+	label->setProperty("class", css_class);
+	label->setWordWrap(true);
+	return label;
+}
+
+QFrame *make_integration_card(QWidget *parent, const QString &heading, QVBoxLayout **layout_out)
+{
+	auto *card = new QFrame(parent);
+	card->setProperty("class", "PlayTapeCard");
+	auto *layout = new QVBoxLayout(card);
+	layout->setContentsMargins(16, 14, 16, 14);
+	layout->setSpacing(8);
+	auto *title = new QLabel(heading, card);
+	title->setProperty("class", "ptHeaderCaps");
+	layout->addWidget(title);
+	*layout_out = layout;
+	return card;
+}
+
+} // namespace
+
+void add_provider_row(QVBoxLayout *layout, QWidget *host, const QString &name, bool on)
+{
+	auto *row = new QHBoxLayout();
+	row->addWidget(make_row_label(host, name, "PlayTapeTileTitle"), 1);
+	row->addWidget(make_row_label(host,
+				 on ? tr_text("PlayTape.Smart.ProviderOn", "włączony") : tr_text("PlayTape.Smart.ProviderOff", "wyłączony"),
+				 on ? "ptPill ptPillOk" : "PlayTapeDashboardMeta"));
+	layout->addLayout(row);
+}
+
+std::vector<core::ClipMetadata> collect_today_smart_events()
+{
+	std::vector<core::ClipMetadata> today;
+	const QDate today_date = QDate::currentDate();
+	for (const auto &clip : core::ClipIndexManager::instance().get_all_clips()) {
+		const bool is_today = clip.created_at > 0 && QDateTime::fromSecsSinceEpoch(clip.created_at).date() == today_date;
+		if (clip.is_smart_clip && is_today) today.push_back(clip);
+	}
+	std::sort(today.begin(), today.end(), [](const core::ClipMetadata &a, const core::ClipMetadata &b) { return a.created_at > b.created_at; });
+	return today;
+}
+
+void add_event_row(QVBoxLayout *layout, QWidget *host, const core::ClipMetadata &clip)
+{
+	auto *row = new QHBoxLayout();
+	const QString time = QDateTime::fromSecsSinceEpoch(clip.created_at).toString(QStringLiteral("HH:mm"));
+	row->addWidget(make_row_label(host, time, "ptValue"));
+	QString desc = QString::fromStdString(clip.smart_event_description);
+	if (desc.isEmpty()) desc = QString::fromStdString(clip.smart_event_type);
+	if (desc.isEmpty()) desc = QString::fromStdString(clip.game_name);
+	row->addWidget(make_row_label(host, desc, "PlayTapeDashboardMeta"), 1);
+	layout->addLayout(row);
+}
+
+QFrame *GamesView::build_integrations(QWidget *parent)
+{
+	auto *section = new QFrame(parent);
+	section->setObjectName("PlayTapeGamesIntegrations");
+	section->setAttribute(Qt::WA_StyledBackground, true);
+	auto *grid = new QGridLayout(section);
+	grid->setContentsMargins(0, 0, 0, 0);
+	grid->setHorizontalSpacing(16);
+	grid->setVerticalSpacing(16);
+	grid->setColumnStretch(0, 3);
+	grid->setColumnStretch(1, 2);
+
+	QVBoxLayout *detected_layout = nullptr;
+	auto *detected_card = make_integration_card(section, tr_text("PlayTape.Games.IntegrationsDetected", "Wykryte gry"), &detected_layout);
+	m_detected_rows = new QVBoxLayout();
+	m_detected_rows->setSpacing(8);
+	detected_layout->addLayout(m_detected_rows);
+	m_detected_count_lbl = make_row_label(detected_card, QString(), "PlayTapeDashboardMeta");
+	detected_layout->addWidget(m_detected_count_lbl);
+	grid->addWidget(detected_card, 0, 0, Qt::AlignTop);
+
+	auto *right_column = new QVBoxLayout();
+	right_column->setSpacing(16);
+	QVBoxLayout *smart_layout = nullptr;
+	auto *smart_card = make_integration_card(section, tr_text("PlayTape.Smart.CardTitle", "Smart Clips"), &smart_layout);
+	m_smart_rows = new QVBoxLayout();
+	m_smart_rows->setSpacing(6);
+	smart_layout->addLayout(m_smart_rows);
+	auto *smart_btn = new QPushButton(tr_text("PlayTape.Smart.OpenSettings", "Otwórz ustawienia Smart Clips"), smart_card);
+	smart_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	smart_btn->setCursor(Qt::PointingHandCursor);
+	connect(smart_btn, &QPushButton::clicked, this, &GamesView::open_smart_settings_requested);
+	smart_layout->addWidget(smart_btn, 0, Qt::AlignLeft);
+	right_column->addWidget(smart_card);
+
+	QVBoxLayout *never_layout = nullptr;
+	auto *never_card = make_integration_card(section, tr_text("PlayTape.Games.NeverTitle", "Nigdy nie nagrywaj"), &never_layout);
+	m_never_rows = new QVBoxLayout();
+	m_never_rows->setSpacing(6);
+	never_layout->addLayout(m_never_rows);
+	right_column->addWidget(never_card);
+	grid->addLayout(right_column, 0, 1);
+
+	QVBoxLayout *events_layout = nullptr;
+	auto *events_card = make_integration_card(section, tr_text("PlayTape.Games.EventsTitle", "Dzisiejsze zdarzenia (Smart)"), &events_layout);
+	m_events_rows = new QVBoxLayout();
+	m_events_rows->setSpacing(6);
+	events_layout->addLayout(m_events_rows);
+	grid->addWidget(events_card, 1, 0, 1, 2, Qt::AlignTop);
+	return section;
+}
+
+void GamesView::note_active_game(const QString &title, const QString &exe)
+{
+	if (m_active_game_title == title && m_active_game_exe == exe) return;
+	m_active_game_title = title;
+	m_active_game_exe = exe;
+	refresh_detected_rows();
+}
+
+void GamesView::refresh_integrations()
+{
+	refresh_detected_rows();
+	refresh_smart_rows();
+	refresh_never_rows();
+	refresh_events_rows();
+}
+
+void GamesView::refresh_detected_rows()
+{
+	if (!m_detected_rows) return;
+	clear_rows(m_detected_rows);
+	QWidget *host = m_detected_rows->parentWidget();
+	bool any = false;
+	if (!m_active_game_title.isEmpty()) {
+		auto *row = new QHBoxLayout();
+		auto *texts = new QVBoxLayout();
+		texts->addWidget(make_row_label(host, m_active_game_title, "PlayTapeTileTitle"));
+		texts->addWidget(make_row_label(host, tr_text("PlayTape.Games.ActiveSession", "aktywna sesja") + " · " + m_active_game_exe,
+						"PlayTapeDashboardMeta"));
+		row->addLayout(texts, 1);
+		m_detected_rows->addLayout(row);
+		any = true;
+	}
+	for (const auto &[exe, name] : logic::parse_user_games(Config::instance().data().user_games)) {
+		auto *row = new QHBoxLayout();
+		auto *texts = new QVBoxLayout();
+		texts->addWidget(make_row_label(host, QString::fromStdString(name), "PlayTapeTileTitle"));
+		texts->addWidget(make_row_label(host, QString::fromStdString(exe) + " · " +
+						tr_text("PlayTape.Games.MarkedByUser", "oznaczona ręcznie"), "PlayTapeDashboardMeta"));
+		row->addLayout(texts, 1);
+		m_detected_rows->addLayout(row);
+		any = true;
+	}
+	if (!any) {
+		m_detected_rows->addWidget(make_row_label(
+			host, tr_text("PlayTape.Games.DetectedNone", "Brak wykrytej gry — bufor czeka na uruchomienie tytułu."), "PlayTapeDashboardMeta"));
+	}
+	const std::size_t total = ServiceManager::instance().discovery_service().catalog().total_game_count();
+	if (m_detected_count_lbl) {
+		m_detected_count_lbl->setText(tr_text("PlayTape.Games.CatalogCount", "Katalog wykrywania: %1 gier").arg(static_cast<qulonglong>(total)));
+	}
+}
+
+void GamesView::refresh_smart_rows()
+{
+	if (!m_smart_rows) return;
+	clear_rows(m_smart_rows);
+	QWidget *host = m_smart_rows->parentWidget();
+	const auto &cfg = Config::instance().data();
+	const bool unlocked = cfg.smart_clips_experimental_ack && cfg.smart_clips_enabled;
+	m_smart_rows->addWidget(make_row_label(host,
+		unlocked ? tr_text("PlayTape.Smart.CardOn", "Włączone — zdarzenia meczu trafiają do klipów jako markery.")
+			 : tr_text("PlayTape.Smart.CardOff", "Wyłączone — włącz eksperymentalny Smart Clips w ustawieniach."),
+		"PlayTapeDashboardMeta"));
+	add_provider_row(m_smart_rows, host, QStringLiteral("Counter-Strike 2 (GSI)"), unlocked && cfg.smart_cs2_enabled);
+	add_provider_row(m_smart_rows, host, QStringLiteral("League of Legends"), unlocked && cfg.smart_lol_enabled);
+	add_provider_row(m_smart_rows, host, QStringLiteral("Dota 2 (GSI)"), unlocked && cfg.smart_dota2_enabled);
+}
+
+void GamesView::remove_never_recorded(const QString &exe)
+{
+	const QString key = exe.toLower();
+	Config::instance().update([&key](ConfigData &d) {
+		std::string out;
+		for (const auto &kept : logic::parse_exe_list(d.never_record_exes)) {
+			if (kept != key.toStdString()) out += kept + "\n";
+		}
+		d.never_record_exes = out;
+	});
+	auto &catalog = ServiceManager::instance().discovery_service().catalog();
+	catalog.clear_custom_exclusions();
+	for (const auto &kept : logic::parse_exe_list(Config::instance().data().never_record_exes)) {
+		catalog.add_custom_exclusion(kept);
+	}
+	refresh_never_rows();
+}
+
+void GamesView::refresh_never_rows()
+{
+	if (!m_never_rows) return;
+	clear_rows(m_never_rows);
+	QWidget *host = m_never_rows->parentWidget();
+	const auto exes = logic::parse_exe_list(Config::instance().data().never_record_exes);
+	if (exes.empty()) {
+		m_never_rows->addWidget(make_row_label(host, tr_text("PlayTape.Games.NeverEmpty", "Brak aplikacji na liście."), "PlayTapeDashboardMeta"));
+		return;
+	}
+	for (const auto &exe : exes) {
+		auto *row = new QHBoxLayout();
+		auto *texts = new QVBoxLayout();
+		texts->addWidget(make_row_label(host, QString::fromStdString(exe), "PlayTapeTileTitle"));
+		texts->addWidget(make_row_label(host, tr_text("PlayTape.Games.NeverExeHint", "nigdy nie nagrywaj"), "PlayTapeDashboardMeta"));
+		row->addLayout(texts, 1);
+		auto *remove_btn = new QPushButton(QStringLiteral("×"), host);
+		remove_btn->setObjectName("PlayTapeNeverRemove");
+		remove_btn->setProperty("class", "PlayTapeSecondaryBtn");
+		remove_btn->setFixedSize(30, 30);
+		remove_btn->setCursor(Qt::PointingHandCursor);
+		remove_btn->setToolTip(tr_text("PlayTape.Games.RemoveFromList", "Usuń z listy"));
+		remove_btn->setAccessibleName(tr_text("PlayTape.Games.RemoveFromList", "Usuń z listy"));
+		const QString exe_q = QString::fromStdString(exe);
+		connect(remove_btn, &QPushButton::clicked, this, [this, exe_q]() { remove_never_recorded(exe_q); });
+		row->addWidget(remove_btn);
+		m_never_rows->addLayout(row);
+	}
+}
+
+void GamesView::refresh_events_rows()
+{
+	if (!m_events_rows) return;
+	clear_rows(m_events_rows);
+	QWidget *host = m_events_rows->parentWidget();
+	const auto today = collect_today_smart_events();
+	if (today.empty()) {
+		m_events_rows->addWidget(make_row_label(host, tr_text("PlayTape.Games.EventsEmpty", "Brak zdarzeń Smart Clips z dziś."), "PlayTapeDashboardMeta"));
+		return;
+	}
+	const std::size_t shown = std::min<std::size_t>(today.size(), 6);
+	for (std::size_t i = 0; i < shown; ++i) add_event_row(m_events_rows, host, today[i]);
 }
 
 } // namespace playtape::frontend

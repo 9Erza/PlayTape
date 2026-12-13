@@ -880,6 +880,7 @@ static void check_home_button_rows()
 	PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardSave") == nullptr);
 	PT_CHECK(games.findChild<QPushButton *>("PlayTapeManualReplay") == nullptr);
 	PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardStudio") != nullptr);
+	PT_CHECK(games.findChild<QFrame *>("PlayTapeGamesIntegrations") != nullptr); // AP-06c section exists
 	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileShortClip") != nullptr);
 	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileMarkMoment") != nullptr);
 	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileEditLatest") != nullptr);
