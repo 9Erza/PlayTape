@@ -235,6 +235,7 @@ QWidget *FirstRunWizard::build_clips_page()
 	m_buffer_slider->setRange(15, 300);
 	m_buffer_slider->setSingleStep(15);
 	m_buffer_slider->setPageStep(30);
+	m_buffer_slider->setFixedHeight(16);
 	m_buffer_slider->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
 	m_buffer_value = new QLabel(page);
 	m_buffer_value->setMinimumWidth(60);

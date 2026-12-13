@@ -148,6 +148,7 @@ void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 	update_nav_rail(tab);
 	// AP-02: the replay pill stays visible on every tab (header cluster is the single capture status).
 	m_header_view_title->setText(view_title(tab));
+	m_header_view_title->setToolTip(view_title(tab)); // AP-08a: full title when compact-clipped
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
 	on_tab_shown(tab);
 }

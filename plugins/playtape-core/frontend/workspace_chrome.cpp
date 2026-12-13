@@ -286,10 +286,70 @@ void PlayTapeWorkspace::setup_header()
 	layout->addWidget(m_caption_buttons, 0, Qt::AlignVCenter);
 
 	create_hidden_header_controls();
+	apply_compact_header();
 	m_header_frame->installEventFilter(this);
 	for (auto *label : m_header_frame->findChildren<QLabel *>(QString(), Qt::FindDirectChildrenOnly)) {
 		label->installEventFilter(this);
 	}
+}
+
+// AP-08a: below 1180px the header cluster narrows (spacing, button padding via QSS,
+// shrinkable title/game pill with tooltips) instead of overflowing — capture stays reachable.
+void PlayTapeWorkspace::restyle_header_children()
+{
+	for (auto *button : m_header_frame->findChildren<QPushButton *>()) {
+		button->style()->unpolish(button);
+		button->style()->polish(button);
+		button->update();
+	}
+}
+
+void PlayTapeWorkspace::apply_header_geometry(bool compact)
+{
+	if (auto *layout = qobject_cast<QHBoxLayout *>(m_header_frame->layout())) {
+		layout->setSpacing(compact ? 8 : 12);
+		layout->setContentsMargins(compact ? 14 : 24, 0, compact ? 14 : 24, 0);
+	}
+	apply_header_policies(compact);
+}
+
+void PlayTapeWorkspace::apply_header_policies(bool compact)
+{
+	if (m_header_view_title) {
+		m_header_view_title->setSizePolicy(compact ? QSizePolicy::Ignored : QSizePolicy::Preferred, QSizePolicy::Preferred);
+		m_header_view_title->setMinimumWidth(compact ? 150 : 0);
+	}
+	apply_header_pills(compact);
+}
+
+void PlayTapeWorkspace::apply_header_pills(bool compact)
+{
+	if (m_game_status_pill) {
+		// AP-08a: the game pill yields its space in compact mode (the game is named on the home card);
+		// workspace_status re-shows it only when not compact.
+		m_game_status_pill->setVisible(!compact && m_game_status_pill->isVisible());
+		m_game_status_pill->setMaximumWidth(compact ? 150 : 224);
+		m_game_status_pill->setMinimumWidth(0);
+		m_game_status_pill->setSizePolicy(compact ? QSizePolicy::Ignored : QSizePolicy::Preferred, QSizePolicy::Fixed);
+	}
+	if (m_replay_status_pill) {
+		// AP-08a: hidden in compact mode — the buffer toggle button text carries the same state.
+		m_replay_status_pill->setVisible(!compact);
+		m_replay_status_pill->setSizePolicy(compact ? QSizePolicy::Ignored : QSizePolicy::Preferred, QSizePolicy::Fixed);
+		m_replay_status_pill->setMinimumWidth(0);
+	}
+}
+
+void PlayTapeWorkspace::apply_compact_header()
+{
+	const bool compact = width() < 1180;
+	if (compact == m_compact_header || !m_header_frame) return;
+	m_compact_header = compact;
+	m_header_frame->setProperty("compactHeader", compact);
+	m_header_frame->style()->unpolish(m_header_frame);
+	m_header_frame->style()->polish(m_header_frame);
+	restyle_header_children();
+	apply_header_geometry(compact);
 }
 
 // Overflow menu: quick buffer options and application actions.

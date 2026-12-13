@@ -237,6 +237,11 @@ private:
 	void setup_mixer_view();
 	void update_settings_library_card(); // AP-07a
 	void on_tab_left(WorkspaceTab tab);
+	void apply_compact_header(); // AP-08a
+	void restyle_header_children();
+	void apply_header_geometry(bool compact);
+	void apply_header_policies(bool compact);
+	void apply_header_pills(bool compact);
 	void on_tab_shown(WorkspaceTab tab);
 	void on_clip_exported(const QString &exported_path);
 	QPushButton *create_header_menu_button();
@@ -384,6 +389,7 @@ private:
 	QWidget *m_settings_view = nullptr;
 	QListWidget *m_settings_nav_list = nullptr;
 	QLabel *m_settings_library_title = nullptr;
+	bool m_compact_header = false;
 	QLabel *m_settings_library_sub = nullptr;
 	QStackedWidget *m_settings_stack = nullptr;
 
