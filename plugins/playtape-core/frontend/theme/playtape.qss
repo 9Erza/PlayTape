@@ -1387,6 +1387,7 @@ QFrame#PlayTapeAudioMixerCard QSlider::handle:horizontal {
 
 /* Text */
 QLabel[class~="ptMixerText"] { color: @textSecondary@; font-size: 11px; }
+QLabel[class~="ptCardTitle"] { color: @text@; font-size: 12px; font-weight: 700; }
 /* AP-06a: mixer page (mock AP5) */
 QFrame[class~="ptMixerChannel"] { background-color: @surface2@; border: 1px solid @stroke@; border-radius: 10px; }
 QLabel[class~="ptMixerPeak"] { color: @textMuted@; font-size: 10px; }
