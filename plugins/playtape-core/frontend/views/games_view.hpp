@@ -60,6 +60,7 @@ signals:
 	void recent_edit_requested(const QString &file_path);
 	void short_clip_requested();
 	void mark_moment_requested();
+	void open_smart_settings_requested(); // AP-06c
 
 protected:
 	void showEvent(QShowEvent *event) override;
@@ -81,12 +82,20 @@ private:
 	void refresh_recent_strip();
 	QHBoxLayout *build_tiles(QWidget *parent);
 	QFrame *build_details(QWidget *content);
+	QFrame *build_integrations(QWidget *parent);
 	QHBoxLayout *build_chips(QWidget *details);
 	void update_video_chips();
 	void update_disk_chip();
 	void show_game_audio(const QString &exe);
 	void show_game_audio_waiting();
 	void show_capture_banner(const QString &message, core::CaptureState state);
+	void refresh_integrations();
+	void refresh_detected_rows();
+	void refresh_smart_rows();
+	void refresh_never_rows();
+	void refresh_events_rows();
+	void note_active_game(const QString &title, const QString &exe);
+	void remove_never_recorded(const QString &exe);
 
 	QFrame *m_game_active_card = nullptr;
 	QLabel *m_game_title_label = nullptr;
@@ -132,6 +141,14 @@ private:
 	QFrame *m_recent_strip = nullptr;
 	QLabel *m_edit_tile_sub = nullptr;
 	bool m_updating_combos = false;
+	// AP-06c: integrations section (detected games, Smart Clips, never-record, today's events)
+	QVBoxLayout *m_detected_rows = nullptr;
+	QVBoxLayout *m_smart_rows = nullptr;
+	QVBoxLayout *m_never_rows = nullptr;
+	QVBoxLayout *m_events_rows = nullptr;
+	QLabel *m_detected_count_lbl = nullptr;
+	QString m_active_game_title;
+	QString m_active_game_exe;
 };
 
 } // namespace playtape::frontend

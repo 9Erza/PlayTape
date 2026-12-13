@@ -34,6 +34,8 @@
 #include <QDialog>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QDir>
 #include <QLayout>
 #include <QFile>
@@ -150,6 +152,25 @@ void simulate_tour_editor_idle(PlayTapeWorkspace *ws)
 void simulate_tour_editor_error(PlayTapeWorkspace *ws)
 {
 	if (ws && ws->clip_editor()) ws->clip_editor()->simulate_export_error_for_screenshot();
+}
+
+void scroll_tour_games(PlayTapeWorkspace *ws, bool to_bottom)
+{
+	if (!ws) return;
+	if (auto *scroll = ws->findChild<QScrollArea *>("PlayTapeGamesScroll")) {
+		auto *bar = scroll->verticalScrollBar();
+		bar->setValue(to_bottom ? bar->maximum() : 0);
+	}
+}
+
+void push_tour_games_integrations_step(TourState &state, PlayTapeWorkspace *ws)
+{
+	state.steps.push_back({"games-integrations",
+			       [ws]() {
+				       if (ws) ws->switch_tab(WorkspaceTab::Games);
+				       scroll_tour_games(ws, true);
+			       },
+			       900, [ws]() { scroll_tour_games(ws, false); }});
 }
 
 void push_tour_mixer_step(TourState &state, PlayTapeWorkspace *ws)
@@ -519,6 +540,8 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 					[ws, game]() { if (ws) show_home_snapshot(ws, game); }, 700,
 					[ws]() { if (ws) ws->set_fixture_mode(false); }});
 	}
+	// AP-06c: integrations section at the bottom of the home scroll area.
+	push_tour_games_integrations_step(*state, ws);
 	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }, 2200});
 	// UX-27: selection bar and card checkboxes; the exit callback restores the normal library.
 	state->steps.push_back({"clips-selected", [ws]() {

@@ -127,6 +127,10 @@ void PlayTapeWorkspace::setup_games_view()
 		}
 	});
 	m_games_view_page->set_studio_available(true);
+	connect(m_games_view_page, &GamesView::open_smart_settings_requested, this, [this]() {
+		switch_tab(WorkspaceTab::Settings);
+		if (m_settings_nav_list) m_settings_nav_list->setCurrentRow(3); // Smart Clips page
+	});
 	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
 	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
 	connect(m_games_view_page, &GamesView::short_clip_requested, this, [this]() {
