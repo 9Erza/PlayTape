@@ -137,6 +137,29 @@ void push_tour_player_steps(TourState &state, PlayTapeWorkspace *ws)
 			       [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }});
 }
 
+void simulate_tour_editor_progress(PlayTapeWorkspace *ws)
+{
+	if (ws && ws->clip_editor()) ws->clip_editor()->simulate_progress_for_screenshot(68);
+}
+
+void simulate_tour_editor_idle(PlayTapeWorkspace *ws)
+{
+	if (ws && ws->clip_editor()) ws->clip_editor()->simulate_export_idle_for_screenshot();
+}
+
+void simulate_tour_editor_error(PlayTapeWorkspace *ws)
+{
+	if (ws && ws->clip_editor()) ws->clip_editor()->simulate_export_error_for_screenshot();
+}
+
+void push_tour_editor_steps(TourState &state, PlayTapeWorkspace *ws)
+{
+	state.steps.push_back({"editor-exporting", [ws]() { simulate_tour_editor_progress(ws); }, 700,
+			       [ws]() { simulate_tour_editor_idle(ws); }});
+	state.steps.push_back({"editor-error", [ws]() { simulate_tour_editor_error(ws); }, 700,
+			       [ws]() { simulate_tour_editor_idle(ws); }});
+}
+
 void show_home_snapshot(PlayTapeWorkspace *ws, bool game_detected)
 {
 	ws->switch_tab(WorkspaceTab::Games);
@@ -611,6 +634,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 					}
 					ws->switch_tab(WorkspaceTab::ClipEditor);
 				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
+	push_tour_editor_steps(*state, ws);
 	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }});
 
 	// UI-02: sample clips in the tour's own temp folder (core/ui_tour_fixture.hpp).

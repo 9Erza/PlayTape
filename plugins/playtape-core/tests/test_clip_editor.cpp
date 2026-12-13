@@ -78,6 +78,22 @@ void check_timestamps()
 	std::cout << "[PASS] Test 1: Timestamp formatting and parsing roundtrip verified" << std::endl;
 }
 
+// UX-18: common edit actions are reachable by Tab without taking focus on pointer clicks.
+void check_editor_accessibility_basics()
+{
+	frontend::ClipEditorWidget editor;
+	for (const auto *name : {"PlayTapeEditorMarkIn", "PlayTapeEditorMarkOut",
+				 "PlayTapeEditorResetRange", "PlayTapeEditorExport"}) {
+		const auto *action = editor.findChild<QPushButton *>(name);
+		PT_CHECK(action && action->focusPolicy() == Qt::TabFocus);
+	}
+	auto *retry = editor.findChild<QPushButton *>("PlayTapeEditorExportRetry");
+	PT_CHECK(retry && retry->isHidden());
+	PT_CHECK(retry->text().size() <= 24);
+	auto *marker = editor.findChild<QPushButton *>("PlayTapeEditorMarker");
+	PT_CHECK(marker && marker->isHidden()); // AP-05b: shown only for smart clips with a marker
+}
+
 } // namespace
 
 void run_clip_editor_tests()
@@ -86,18 +102,7 @@ void run_clip_editor_tests()
 
 	std::cout << "\n=== Running M3-A Clip Editor & Timeline Tests ===" << std::endl;
 
-	// UX-18: common edit actions are reachable by Tab without taking focus on pointer clicks.
-	{
-		frontend::ClipEditorWidget editor;
-		for (const auto *name : {"PlayTapeEditorMarkIn", "PlayTapeEditorMarkOut",
-					 "PlayTapeEditorResetRange", "PlayTapeEditorExport"}) {
-			const auto *action = editor.findChild<QPushButton *>(name);
-			PT_CHECK(action && action->focusPolicy() == Qt::TabFocus);
-		}
-		auto *retry = editor.findChild<QPushButton *>("PlayTapeEditorExportRetry");
-		PT_CHECK(retry && retry->isHidden());
-		PT_CHECK(retry->text().size() <= 24);
-	}
+	check_editor_accessibility_basics();
 
 	check_timestamps();
 

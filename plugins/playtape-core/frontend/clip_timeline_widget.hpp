@@ -66,7 +66,8 @@ private:
 	QRect in_handle_rect() const;
 	QRect out_handle_rect() const;
 	QRect playhead_head_rect() const;
-	int track_top() const { return 20; }
+	int track_top() const { return 30; } // AP-05b: room for the perforation row
+	void paint_perforation(QPainter &p, int track_w);
 	int track_bottom() const { return height() - 6; }
 	int track_height() const { return track_bottom() - track_top(); }
 

@@ -40,6 +40,8 @@ public:
 	void set_export_preset_index(int idx);
 	void set_trim_range_for_demo(qint64 in_ms, qint64 out_ms);
 	void simulate_progress_for_screenshot(int percent);
+	void simulate_export_idle_for_screenshot();
+	void simulate_export_error_for_screenshot();
 
 signals:
 	void back_to_library_requested();
@@ -106,6 +108,7 @@ private:
 	qint64 key_step_ms(const logic::EditorKeyResult &result) const;
 	QString media_badge_text() const;
 	void apply_smart_clip_info(const QString &file_path, qint64 duration_ms);
+	void update_marker_button();
 	void prepare_timeline_for_clip(const QString &file_path, qint64 duration_ms);
 	QString export_estimate_text() const;
 
@@ -162,6 +165,8 @@ private:
 	QPushButton *m_mark_out_btn = nullptr;
 	QPushButton *m_reset_range_btn = nullptr;
 	QLabel *m_range_label = nullptr;
+	QPushButton *m_marker_btn = nullptr;
+	qint64 m_marker_ms = -1;
 	QLabel *m_estimate_label = nullptr;
 	QPushButton *m_preview_range_btn = nullptr;
 	bool m_export_running = false;
