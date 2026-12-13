@@ -1006,6 +1006,7 @@ void PlayTapeWorkspace::on_crash_dismiss_clicked()
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
 {
 	QWidget::resizeEvent(event);
+	apply_compact_header();
 	if (!s_main_window || !m_view_stack) return;
 	if (m_view_stack->currentIndex() != static_cast<int>(WorkspaceTab::Studio)) return;
 	if (Config::instance().data().preview_enabled) QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");

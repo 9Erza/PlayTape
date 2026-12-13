@@ -192,6 +192,7 @@ void ClipPlayerView::build_controls_bar(QVBoxLayout *layout)
 	m_seek_slider = new ClickableSeekSlider(Qt::Horizontal, bar);
 	m_seek_slider->setObjectName("PlayTapePlayerSeek");
 	m_seek_slider->setRange(0, 1000);
+	m_seek_slider->setFixedHeight(18);
 	connect(m_seek_slider, &QSlider::sliderMoved, this, &ClipPlayerView::on_seek_slider_moved);
 	connect(m_seek_slider, &QSlider::sliderReleased, this, &ClipPlayerView::on_seek_slider_released);
 	row->addWidget(m_seek_slider, 1);
@@ -211,6 +212,7 @@ void ClipPlayerView::build_controls_bar(QVBoxLayout *layout)
 	m_volume_slider->setRange(0, 100);
 	m_volume_slider->setValue(80);
 	m_volume_slider->setFixedWidth(90);
+	m_volume_slider->setFixedHeight(18);
 	connect(m_volume_slider, &QSlider::valueChanged, this, &ClipPlayerView::on_volume_changed);
 	row->addWidget(m_volume_slider);
 

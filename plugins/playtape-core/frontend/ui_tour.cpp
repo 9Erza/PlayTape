@@ -529,7 +529,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 		// Screenshot the real usable viewport at this scale, not oversized logical test windows.
 		state->sizes = {main_window->screen()->availableGeometry().size()};
 	} else {
-		state->sizes = {QSize(1280, 720), QSize(1920, 1080)};
+		state->sizes = {QSize(1024, 640), QSize(1280, 720), QSize(1920, 1080)}; // AP-08a: compact reflow guard
 	}
 
 	QPointer<PlayTapeWorkspace> ws = workspace;

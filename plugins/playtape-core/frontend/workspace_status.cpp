@@ -129,7 +129,7 @@ ReplayState without_stale_buffering(ReplayState state, bool fixture_mode, Replay
 
 void PlayTapeWorkspace::set_game_pill(bool active, const QString &title)
 {
-	m_game_status_pill->setVisible(active);
+	m_game_status_pill->setVisible(active && !m_compact_header); // AP-08a: hidden in the compact header
 	m_game_status_pill->setText(active ? "●  " + title : "○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
 	m_game_status_pill->setToolTip(active ? title : QString());
 	set_pt_class(m_game_status_pill, active ? "PlayTapePill PlayTapePillIndigo" : "PlayTapePill");
@@ -198,6 +198,7 @@ void PlayTapeWorkspace::apply_replay_pill(ReplayState state)
 {
 	const ReplayView view = replay_view(state);
 	m_replay_status_pill->setText(view.glyph + replay_activity_title(state));
+	m_replay_status_pill->setToolTip(m_replay_status_pill->text()); // AP-08a: full text when compact-clipped
 	set_pt_class(m_replay_status_pill, view.cls);
 	m_save_replay_btn->setEnabled(view.save_enabled);
 	if (!m_toggle_replay_btn) return;
