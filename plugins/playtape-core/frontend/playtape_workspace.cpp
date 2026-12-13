@@ -25,6 +25,7 @@
 #include "../core/replay_models.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/encoder_manager.hpp"
+#include "../core/hotkey_manager.hpp"
 #include "../core/recording_profile.hpp"
 #include "audio_mixer_card.hpp"
 #include "clip_editor_widget.hpp"
@@ -414,6 +415,7 @@ void PlayTapeWorkspace::refresh_status()
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
+	update_record_button_state();
 	// Disk, encoder and profile queries are wasted while the page is not on screen.
 	if (m_diagnostics_page && m_diagnostics_page->isVisible()) {
 		m_diagnostics_page->refresh();
@@ -672,6 +674,29 @@ void PlayTapeWorkspace::on_nav_settings_clicked()
 	switch_tab(WorkspaceTab::Settings);
 }
 
+void PlayTapeWorkspace::on_nav_games_discovery_clicked()
+{
+	switch_tab(WorkspaceTab::Games);
+	m_nav_highlight_index = 2;
+	update_nav_rail(WorkspaceTab::Games);
+}
+
+void PlayTapeWorkspace::on_nav_mixer_clicked()
+{
+	switch_tab(WorkspaceTab::Studio);
+	m_nav_highlight_index = 4;
+	update_nav_rail(WorkspaceTab::Studio);
+	if (auto *mixer = audio_mixer()) mixer->set_collapsed(false);
+}
+
+void PlayTapeWorkspace::on_nav_diagnostics_clicked()
+{
+	switch_tab(WorkspaceTab::Settings);
+	m_nav_highlight_index = 5;
+	update_nav_rail(WorkspaceTab::Settings);
+	if (m_settings_nav_list) m_settings_nav_list->setCurrentRow(5);
+}
+
 void PlayTapeWorkspace::on_nav_classic_clicked()
 {
 	set_playtape_mode(false);
@@ -781,6 +806,12 @@ void PlayTapeWorkspace::on_save_replay_clicked()
 			show_notification(tr_text("PlayTape.Ws.SaveInProgress", "Zapisywanie powtórki jest już w toku..."), false);
 		}
 	}
+}
+
+void PlayTapeWorkspace::on_record_toggle_clicked()
+{
+	core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::ToggleRecording, true);
+	update_record_button_state();
 }
 
 void PlayTapeWorkspace::on_preview_toggle_clicked()

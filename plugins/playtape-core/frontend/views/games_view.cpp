@@ -319,11 +319,13 @@ void GamesView::build_capture_actions(QVBoxLayout *active_layout)
 	m_save_clip_card_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
 	m_save_clip_card_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_save_clip_card_btn, &QPushButton::clicked, this, &GamesView::save_replay_requested);
+	m_save_clip_card_btn->setVisible(false); // AP-02: header capture bar owns the save action
 	btn_row->addWidget(m_save_clip_card_btn);
 
 	m_game_toggle_replay_btn = new QPushButton(tr_text("PlayTape.Games.StartReplay", "▶ Uruchom Replay"), m_game_active_card);
 	m_game_toggle_replay_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_game_toggle_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
+	m_game_toggle_replay_btn->setVisible(false); // AP-02: header capture bar owns the buffer toggle
 	btn_row->addWidget(m_game_toggle_replay_btn);
 
 	m_studio_btn = new QPushButton(
@@ -408,6 +410,7 @@ void GamesView::build_idle_actions(QVBoxLayout *empty_layout)
 	empty_btn_row->addWidget(m_idle_save_btn);
 
 	m_empty_replay_btn = new QPushButton(m_game_empty_card);
+	m_empty_replay_btn->setVisible(false); // AP-02: header capture bar owns the buffer toggle
 	m_empty_replay_btn->setObjectName("PlayTapeManualReplay");
 	m_empty_replay_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_empty_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
@@ -646,7 +649,7 @@ void GamesView::update_idle_buttons(ReplayState state)
 	const bool buffering = state == ReplayState::Buffering || state == ReplayState::ExternallyControlled;
 	const bool running = buffering || state == ReplayState::Saving;
 	const bool can_start = can_start_replay(state);
-	m_idle_save_btn->setVisible(running);
+	m_idle_save_btn->setVisible(false); // AP-02: header capture bar owns the save action
 	m_idle_save_btn->setEnabled(buffering);
 	m_empty_replay_btn->setEnabled(state == ReplayState::Buffering || can_start);
 	set_pt_class(m_empty_replay_btn, running ? "PlayTapeSecondaryBtn" : "PlayTapePrimaryBtn");

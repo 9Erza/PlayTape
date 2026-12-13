@@ -138,32 +138,34 @@ QLabel#PlayTapeLogo {
 QFrame#PlayTapeNavRail {
     background-color: @navigation@;
     border-right: 1px solid @stroke@;
-    min-width: 192px;
-    max-width: 192px;
+    min-width: 76px;
+    max-width: 76px;
 }
 
-QPushButton.PlayTapeNavBtn {
+QToolButton.PlayTapeNavBtn {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: 12px;
     color: @textSecondary@;
-    font-size: 13px;
+    font-size: 9px;
     font-weight: 600;
-    text-align: left;
-    min-height: 20px;
-    padding: 9px 10px;
+    padding: 7px 0 5px 0;
 }
 
-QPushButton.PlayTapeNavBtn:hover {
+QToolButton.PlayTapeNavBtn:hover {
     background-color: @control@;
     color: @text@;
 }
 
-QPushButton.PlayTapeNavBtn:checked {
+QToolButton.PlayTapeNavBtn:checked {
     background-color: @accentStrong@;
     color: #FFFFFF;
     border-color: @accentStrong@;
     font-weight: 700;
+}
+
+QToolButton.PlayTapeNavBtn:focus {
+    border-color: @accent@;
 }
 
 QPushButton#PlayTapeHeaderMenu,
@@ -870,15 +872,6 @@ QLabel#PlayTapeStudioEmptyDescription {
     font-size: 11px;
 }
 
-
-QPushButton.PlayTapeNavBtn:focus {
-    border-color: @accent@;
-}
-
-QPushButton.PlayTapeNavBtn:checked:focus {
-    background-color: @accentStrong@;
-    border-color: @accent@;
-}
 
 QPushButton.PlayTapeNavBottomBtn:focus,
 QPushButton.PlayTapePrimaryBtn:focus,

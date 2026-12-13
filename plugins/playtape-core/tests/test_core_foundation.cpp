@@ -133,6 +133,8 @@ static void run_theme_checks()
 	PT_CHECK(theme.contains("#7A5CFF")); // A+: accentStrong (primary actions, selected clip)
 	PT_CHECK(theme.contains("#FF4655")); // A+: record (window-close hover / REC family)
 	PT_CHECK(theme.contains("#171233")); // A+: surface
+	PT_CHECK(theme.contains("min-width: 76px")); // AP-02: rail width
+	PT_CHECK(theme.contains("QToolButton.PlayTapeNavBtn"));
 	PT_CHECK(theme.contains("\"Inter\", \"Segoe UI Variable Display\""));
 	PT_CHECK(theme.contains("checkmark.svg"));
 	PT_CHECK(QFile(QStringLiteral(":/playtape/theme/checkmark.svg")).exists());
@@ -1452,11 +1454,13 @@ int main(int argc, char *argv[])
 			PT_CHECK(save_button->isHidden() && !save_button->isEnabled());
 			PT_CHECK(duration->text() == QStringLiteral("95 s"));
 			games.set_replay_state(playtape::ReplayState::Buffering, 95);
-			PT_CHECK(!save_button->isHidden() && save_button->isEnabled());
+			// AP-02: the card button stays hidden (header capture bar owns the save
+			// action); its enabled state still tracks the buffer for the header mirror.
+			PT_CHECK(save_button->isHidden() && save_button->isEnabled());
 			PT_CHECK(save_button->text().contains("F8"));
 			save_button->click();
 			games.set_replay_state(playtape::ReplayState::Saving, 95);
-			PT_CHECK(!save_button->isHidden() && !save_button->isEnabled());
+			PT_CHECK(save_button->isHidden() && !save_button->isEnabled());
 			save_button->click();
 			library_button->click();
 			PT_CHECK(saved == 1 && opened == 1);

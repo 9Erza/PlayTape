@@ -15,6 +15,8 @@ class QMainWindow;
 class QVBoxLayout;
 class QStackedWidget;
 class QPushButton;
+class QToolButton;
+class QToolButton;
 class QLabel;
 class QListWidget;
 class QListWidgetItem;
@@ -135,10 +137,14 @@ private slots:
 	void on_nav_clips_clicked();
 	void on_nav_studio_clicked();
 	void on_nav_settings_clicked();
+	void on_nav_games_discovery_clicked();
+	void on_nav_mixer_clicked();
+	void on_nav_diagnostics_clicked();
 	void on_nav_classic_clicked();
 
 	void on_save_replay_clicked();
 	void on_toggle_replay_clicked();
+	void on_record_toggle_clicked();
 	void on_preview_toggle_clicked();
 	void on_auto_replay_toggle_clicked();
 	void on_settings_category_changed(int index);
@@ -200,6 +206,7 @@ private:
 	void update_games_page_session(const GameSessionInfo &session);
 	void update_capture_status_ui();
 	void update_replay_status_ui();
+	void update_record_button_state();
 	void apply_replay_pill(playtape::ReplayState state);
 	void apply_replay_state_ui(playtape::ReplayState state);
 	void update_window_title();
@@ -327,16 +334,21 @@ private:
 	QLabel *m_header_hotkey_badge = nullptr;
 	QPushButton *m_toggle_replay_btn = nullptr;
 	QPushButton *m_save_replay_btn = nullptr;
+	QPushButton *m_record_toggle_btn = nullptr;
 	QPushButton *m_preview_toggle_btn = nullptr;
 	QPushButton *m_auto_replay_toggle_btn = nullptr;
 
 	// Navigation
 	QFrame *m_nav_rail = nullptr;
-	QPushButton *m_nav_games_btn = nullptr;
-	QPushButton *m_nav_clips_btn = nullptr;
-	QPushButton *m_nav_studio_btn = nullptr;
-	QPushButton *m_nav_settings_btn = nullptr;
+	QToolButton *m_nav_games_btn = nullptr;
+	QToolButton *m_nav_clips_btn = nullptr;
+	QToolButton *m_nav_games_discovery_btn = nullptr;
+	QToolButton *m_nav_studio_btn = nullptr;
+	QToolButton *m_nav_mixer_btn = nullptr;
+	QToolButton *m_nav_diagnostics_btn = nullptr;
+	QToolButton *m_nav_settings_btn = nullptr;
 	QPushButton *m_nav_classic_btn = nullptr;
+	int m_nav_highlight_index = -1; // rail shortcut override (Games/Mixer/Diagnostics), -1 = by tab
 
 	// View Stack
 	QStackedWidget *m_view_stack = nullptr;

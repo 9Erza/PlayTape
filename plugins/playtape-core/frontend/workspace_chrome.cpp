@@ -28,6 +28,7 @@
 #include "workspace_window_frame.hpp"
 #include <QMenu>
 #include <QPushButton>
+#include <QToolButton>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QStandardPaths>
@@ -38,15 +39,22 @@ namespace playtape::frontend {
 
 namespace {
 
-QPushButton *add_nav_button(PlayTapeWorkspace *owner, QFrame *rail, QVBoxLayout *layout, const QString &text,
-			    const QIcon &icon, void (PlayTapeWorkspace::*slot)())
+QToolButton *add_nav_button(PlayTapeWorkspace *owner, QFrame *rail, QVBoxLayout *layout, const QString &text,
+			    const QIcon &icon, void (PlayTapeWorkspace::*slot)(), const QString &tooltip = QString())
 {
-	auto *button = new QPushButton(text, rail);
+	auto *button = new QToolButton(rail);
+	button->setText(text);
 	button->setIcon(icon);
-	button->setIconSize(QSize(18, 18));
+	button->setIconSize(QSize(20, 20));
+	button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+	button->setFixedSize(68, 58);
 	button->setProperty("class", "PlayTapeNavBtn");
 	button->setCheckable(true);
-	QObject::connect(button, &QPushButton::clicked, owner, slot);
+	const QString tip = tooltip.isEmpty() ? text : tooltip;
+	button->setToolTip(tip);
+	button->setAccessibleName(tip);
+	button->setCursor(Qt::PointingHandCursor);
+	QObject::connect(button, &QToolButton::clicked, owner, slot);
 	layout->addWidget(button);
 	return button;
 }
@@ -245,6 +253,22 @@ void PlayTapeWorkspace::setup_header()
 	m_header_hotkey_badge->setToolTip(tr_text("PlayTape.Ws.HotkeyBadgeTip", "Globalny skrót klawiszowy zapisu powtórki"));
 	layout->addWidget(m_header_hotkey_badge);
 
+	// AP-02: single capture cluster in the header (status pills + record + buffer toggle + save).
+	m_record_toggle_btn = new QPushButton(tr_text("PlayTape.Header.Record", "Nagrywaj"), m_header_frame);
+	m_record_toggle_btn->setObjectName("PlayTapeHeaderRecordToggle");
+	m_record_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_record_toggle_btn->setIcon(IconHelper::play_icon(14, QColor("#B79CFF")));
+	connect(m_record_toggle_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_record_toggle_clicked);
+	layout->addWidget(m_record_toggle_btn, 0, Qt::AlignVCenter);
+
+	m_toggle_replay_btn =
+		new QPushButton(tr_text("PlayTape.Games.StartReplay", "Uruchom Replay"), m_header_frame);
+	m_toggle_replay_btn->setObjectName("PlayTapeHeaderBufferToggle");
+	m_toggle_replay_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_toggle_replay_btn->setIcon(IconHelper::play_icon(14, QColor("#B79CFF")));
+	connect(m_toggle_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
+	layout->addWidget(m_toggle_replay_btn, 0, Qt::AlignVCenter);
+
 	// Save Replay remains available from every view.
 	m_save_replay_btn = new QPushButton(tr_text("PlayTape.Header.SaveReplay", "Zapisz klip (F8)"), m_header_frame);
 	m_save_replay_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
@@ -310,8 +334,6 @@ void PlayTapeWorkspace::create_hidden_header_controls()
 	connect(m_auto_replay_toggle_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_auto_replay_toggle_clicked);
 	m_preview_toggle_btn = make_hidden_button(m_header_frame, true);
 	connect(m_preview_toggle_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_preview_toggle_clicked);
-	m_toggle_replay_btn = make_hidden_button(m_header_frame, false);
-	connect(m_toggle_replay_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 }
 
 void PlayTapeWorkspace::setup_nav_rail()
@@ -320,45 +342,70 @@ void PlayTapeWorkspace::setup_nav_rail()
 	m_nav_rail->setObjectName("PlayTapeNavRail");
 
 	auto *layout = new QVBoxLayout(m_nav_rail);
-	layout->setContentsMargins(12, 0, 12, 14);
-	layout->setSpacing(5);
+	layout->setContentsMargins(4, 10, 4, 10);
+	layout->setSpacing(6);
 
 	auto *logo = new QLabel(m_nav_rail);
 	logo->setObjectName("PlayTapeLogo");
 	logo->setAccessibleName(QStringLiteral("PlayTape"));
-	const QIcon wordmark(QStringLiteral(":/res/images/playtape-wordmark.png"));
-	if (wordmark.isNull()) {
-		logo->setText(QStringLiteral("PlayTape"));
+	logo->setToolTip(QStringLiteral("PlayTape"));
+	// AP-02: the 76px rail shows only the symbol cropped from the wordmark.
+	const QPixmap wordmark_pm(QStringLiteral(":/res/images/playtape-wordmark.png"));
+	if (wordmark_pm.isNull()) {
+		logo->setText(QStringLiteral("PT"));
 	} else {
-		logo->setPixmap(wordmark.pixmap(QSize(152, 36), devicePixelRatioF()));
+		const int side = wordmark_pm.height();
+		logo->setPixmap(wordmark_pm.copy(0, 0, side, side)
+					.scaled(QSize(40, 40), Qt::KeepAspectRatio, Qt::SmoothTransformation));
 	}
-	logo->setFixedHeight(56);
+	logo->setFixedSize(48, 48);
 	logo->setAlignment(Qt::AlignCenter);
-	layout->addWidget(logo);
-	layout->addSpacing(14);
+	layout->addWidget(logo, 0, Qt::AlignHCenter);
+	layout->addSpacing(10);
 
 	const QColor idle("#B0BACC");
-	m_nav_games_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.Nav.Capture", "Przechwytywanie"),
-					 IconHelper::gamepad_icon(18, idle), &PlayTapeWorkspace::on_nav_games_clicked);
+	m_nav_games_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.NavShort.Home", "Panel"),
+					 IconHelper::home_icon(20, idle), &PlayTapeWorkspace::on_nav_games_clicked,
+					 tr_text("PlayTape.Nav.Capture", "Przechwytywanie"));
 	m_nav_clips_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.Nav.Clips", "Klipy"),
-					 IconHelper::film_icon(18, idle), &PlayTapeWorkspace::on_nav_clips_clicked);
+					 IconHelper::film_icon(20, idle), &PlayTapeWorkspace::on_nav_clips_clicked);
+	m_nav_games_discovery_btn =
+		add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.Nav.Games", "Gry"),
+				   IconHelper::gamepad_icon(20, idle), &PlayTapeWorkspace::on_nav_games_discovery_clicked);
 	m_nav_studio_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.Nav.Studio", "Studio"),
-					  IconHelper::studio_icon(18, idle), &PlayTapeWorkspace::on_nav_studio_clicked);
-	m_nav_settings_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.Nav.Settings", "Ustawienia"),
-					    IconHelper::settings_icon(18, idle), &PlayTapeWorkspace::on_nav_settings_clicked);
+					  IconHelper::studio_icon(20, idle), &PlayTapeWorkspace::on_nav_studio_clicked);
+	m_nav_mixer_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.NavShort.Mixer", "Mikser"),
+				   IconHelper::audio_icon(20, idle), &PlayTapeWorkspace::on_nav_mixer_clicked);
+	m_nav_diagnostics_btn =
+		add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.NavShort.Diagnostics", "Diagnostyka"),
+				   IconHelper::activity_icon(20, idle), &PlayTapeWorkspace::on_nav_diagnostics_clicked);
 	layout->addStretch(1);
+	m_nav_settings_btn = add_nav_button(this, m_nav_rail, layout, tr_text("PlayTape.Nav.Settings", "Ustawienia"),
+					    IconHelper::settings_icon(20, idle), &PlayTapeWorkspace::on_nav_settings_clicked);
 
 	// Classic Mode Fallback Button
-	m_nav_classic_btn = new QPushButton(tr_text("PlayTape.Nav.ClassicOBS", "Klasyczny OBS"), m_nav_rail);
-	m_nav_classic_btn->setIcon(IconHelper::back_icon(14, QColor("#8390A5")));
-	m_nav_classic_btn->setIconSize(QSize(14, 14));
+	m_nav_classic_btn = new QPushButton(m_nav_rail);
+	m_nav_classic_btn->setIcon(IconHelper::back_icon(18, QColor("#A8A4C9")));
+	m_nav_classic_btn->setIconSize(QSize(18, 18));
+	m_nav_classic_btn->setFixedSize(44, 44);
+	const QString classic_tip = tr_text("PlayTape.Nav.ClassicOBS", "Klasyczny OBS");
+	m_nav_classic_btn->setToolTip(classic_tip);
+	m_nav_classic_btn->setAccessibleName(classic_tip);
 	m_nav_classic_btn->setProperty("class", "PlayTapeNavBottomBtn");
 	connect(m_nav_classic_btn, &QPushButton::clicked, this, &PlayTapeWorkspace::on_nav_classic_clicked);
 	layout->addWidget(m_nav_classic_btn);
 
 	auto *project_links = new ProjectLinksFooter(m_nav_rail);
 	connect(project_links, &ProjectLinksFooter::about_requested, this, &PlayTapeWorkspace::on_about_playtape_clicked);
-	layout->addWidget(project_links);
+	// AP-02: the 76px rail keeps only the footer menu button (About/version stay in the header menu).
+	if (auto *version = project_links->findChild<QLabel *>(QStringLiteral("PlayTapeFooterVersion")))
+		version->setVisible(false);
+	for (const char *name : {"PlayTapeFooterRepository", "PlayTapeFooterSupport"}) {
+		if (auto *btn = project_links->findChild<QToolButton *>(QString::fromLatin1(name)))
+			btn->setVisible(false);
+	}
+	project_links->setFixedHeight(36);
+	layout->addWidget(project_links, 0, Qt::AlignHCenter);
 
 	install_tab_shortcuts();
 	apply_studio_visibility();

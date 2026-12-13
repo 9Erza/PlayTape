@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-02.** [#223](https://github.com/9Erza/PlayTape/pull/223): shell A+ — rail 76 px (ikona nad etykietą; Gry/Mikser/Diagnostyka jako skróty do istniejących widoków), nagłówek z jednym klastrem przechwytywania (pill bufora, Nagrywaj przez `HotkeyManager`, przełącznik bufora, Zapisz powtórkę), pille na klasach QSS. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, start/stop nagrywania w grze.
+
 **2026-12-13 · AP-01.** [#222](https://github.com/9Erza/PlayTape/pull/222): paleta A+ (`$ap-*`) w `workspace_theme` + sweep `playtape.qss` do tokenów (akcentStrong `#7A5CFF`, record `#FF4655`), kolory DWM okna, testy palety. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, DPI 125/150%.
 
 **2026-12-12 · UI-05 (część).** [#219](https://github.com/9Erza/PlayTape/pull/219): strona główna ma tytuł „Nagrywam ostatnie N s” i chipy ustawień; plakietka w nagłówku ukryta na tej stronie.
