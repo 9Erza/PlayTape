@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · AP-08a.** [#235](https://github.com/9Erza/PlayTape/pull/235): tour obejmuje 1024×640 (101 PNG); nagłówek przechwytywania zawęża się poniżej 1180px zamiast przelewać (pigułki ustępują, tytuł z tooltipem), suwaki odtwarzacza i kreatora mają stałe wysokości (puste sizeHint w platformie minimalnej). `agent-check -TourOffscreen` GREEN, rendery kompaktowe obejrzane. **NOT TESTED**: okno na żywo 1024×640, DPI/EN (AP-08b).
+
 **2026-12-14 · AP-07c.** [#234](https://github.com/9Erza/PlayTape/pull/234): dialogi/menu/toasty/banery w języku A+ — dialog usuwania na klasach globalnych (czerwony primary pierwszy), menu na globalnych regułach QMenu, banery na klasach ptBanner*, mechaniczna podmiana starej palety we wszystkich dialogach. `agent-check -TourOffscreen` GREEN (UI STYLES 82→54), zrzuty dialogów obejrzane. **NOT TESTED**: dialogi w oknie na żywo, DPI.
 
 **2026-12-13 · AP-07b.** [#233](https://github.com/9Erza/PlayTape/pull/233): kreator pierwszego uruchomienia w układzie mocków APW — szyna marki z logotypem i listą kroków, karty opcji audio, przyciski Dalej/Wstecz/Pomiń jak w mockach, globalny arkusz A+ zamiast inline. `agent-check -TourOffscreen` GREEN (74 PNG + wizard_1..4), rendery obejrzane. **NOT TESTED**: okno na żywo przy pierwszym uruchomieniu, DPI.
