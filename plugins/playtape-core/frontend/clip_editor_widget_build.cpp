@@ -81,8 +81,9 @@ void ClipEditorWidget::setup_ui()
 	media_column->setSpacing(12);
 	workbench->addLayout(media_column, 1);
 	build_screen(media_column);
-	build_timeline_panel(media_column);
 	build_inspector(workbench);
+	// AP-05b: timeline spans the full workbench width below preview + inspector (mock AP4).
+	build_timeline_panel(main_layout);
 	finish_setup(main_layout);
 }
 
@@ -232,7 +233,7 @@ QWidget *ClipEditorWidget::build_volume_controls(QWidget *parent)
 	return volume;
 }
 
-void ClipEditorWidget::build_timeline_panel(QVBoxLayout *media_column)
+void ClipEditorWidget::build_timeline_panel(QVBoxLayout *root_layout)
 {
 	auto *panel = new QFrame(this);
 	m_timeline_panel = panel;
@@ -254,7 +255,7 @@ void ClipEditorWidget::build_timeline_panel(QVBoxLayout *media_column)
 	connect(m_timeline, &ClipTimelineWidget::range_changed, this, &ClipEditorWidget::on_timeline_range_changed);
 	connect(m_timeline, &ClipTimelineWidget::seek_requested, this, &ClipEditorWidget::on_timeline_seek_requested);
 	layout->addWidget(m_timeline);
-	media_column->addWidget(panel);
+	root_layout->addWidget(panel);
 }
 
 void ClipEditorWidget::build_inspector(QHBoxLayout *workbench)
@@ -262,8 +263,8 @@ void ClipEditorWidget::build_inspector(QHBoxLayout *workbench)
 	auto *frame = new QFrame(this);
 	m_inspector = frame;
 	frame->setObjectName("PlayTapeEditorInspector");
-	frame->setMinimumWidth(260);
-	frame->setMaximumWidth(292);
+	frame->setMinimumWidth(320);
+	frame->setMaximumWidth(360);
 	frame->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
 	workbench->addWidget(frame);
 	auto *container = new QVBoxLayout(frame);
@@ -335,6 +336,19 @@ void ClipEditorWidget::build_trim_section(QVBoxLayout *layout, QWidget *inspecto
 	range_actions->addWidget(m_preview_range_btn);
 	range_actions->addStretch(1);
 	layout->addLayout(range_actions);
+
+	// AP-05b: smart-clip marker jump (shown only when the clip has a highlight marker).
+	layout->addWidget(make_heading(tr_text("PlayTape.Editor.Markers", "Markery"), inspector));
+	m_marker_btn = make_button(QString(), inspector, "PlayTapeDashboardLink");
+	m_marker_btn->setObjectName("PlayTapeEditorMarker");
+	m_marker_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#B79CFF")));
+	m_marker_btn->setVisible(false);
+	connect(m_marker_btn, &QPushButton::clicked, this, [this]() {
+		if (m_marker_ms < 0) return;
+		m_timeline->set_position(m_marker_ms);
+		on_timeline_seek_requested(m_marker_ms);
+	});
+	layout->addWidget(m_marker_btn, 0, Qt::AlignLeft);
 }
 
 void ClipEditorWidget::build_export_section(QVBoxLayout *layout, QWidget *inspector)

@@ -168,12 +168,28 @@ void ClipEditorWidget::prepare_timeline_for_clip(const QString &file_path, qint6
 	m_out_ms = duration_ms;
 }
 
+void ClipEditorWidget::update_marker_button()
+{
+	if (!m_marker_btn) return;
+	if (m_marker_ms < 0) {
+		m_marker_btn->setVisible(false);
+		return;
+	}
+	const qint64 sec = m_marker_ms / 1000;
+	m_marker_btn->setText(tr_text("PlayTape.Editor.MarkerAt", "Moment kluczowy \u00b7 %1")
+					  .arg(QStringLiteral("%1:%2").arg(sec / 60, 2, 10, QChar('0'))
+							   .arg(sec % 60, 2, 10, QChar('0'))));
+	m_marker_btn->setVisible(true);
+}
+
 // M4-B: a Smart Clip gets its event as title and its highlight marker as the starting position.
 void ClipEditorWidget::apply_smart_clip_info(const QString &file_path, qint64 duration_ms)
 {
 	const auto meta = core::ClipIndexManager::instance().get_clip_by_path(file_path.toStdString());
 	if (!meta.has_value() || !meta->is_smart_clip) {
 		m_timeline->set_highlight_marker(-1);
+		m_marker_ms = -1;
+		update_marker_button();
 		return;
 	}
 	if (!meta->smart_event_description.empty()) {
@@ -185,6 +201,8 @@ void ClipEditorWidget::apply_smart_clip_info(const QString &file_path, qint64 du
 	m_timeline->set_highlight_marker(marker_ms);
 	m_timeline->set_position(marker_ms);
 	m_native_player->seek(marker_ms);
+	m_marker_ms = marker_ms;
+	update_marker_button();
 }
 
 void ClipEditorWidget::load_clip(const QString &file_path)
@@ -245,6 +263,8 @@ void ClipEditorWidget::unload_clip()
 		m_timeline->clear_filmstrip();
 		m_timeline->set_highlight_marker(-1);
 	}
+	m_marker_ms = -1;
+	update_marker_button();
 
 	m_clip_path.clear();
 	m_duration_ms = 0;

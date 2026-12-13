@@ -1,6 +1,7 @@
 // QA-12a: the clip editor's export flow: options from the UI, progress, failure texts, retry.
 
 #include "clip_editor_widget.hpp"
+#include "pt_style.hpp"
 #include "tr_text.hpp"
 #include "playtape/logic/export_recovery.hpp"
 #include "playtape/logic/share_export.hpp"
@@ -126,6 +127,25 @@ void ClipEditorWidget::simulate_progress_for_screenshot(int percent)
 	m_export_status_lbl->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 12px;");
 	m_export_status_lbl->setVisible(true);
 	m_export_cancel_btn->setVisible(true);
+}
+
+void ClipEditorWidget::simulate_export_idle_for_screenshot()
+{
+	m_export_progress->setVisible(false);
+	m_export_cancel_btn->setVisible(false);
+	m_export_status_lbl->setVisible(false);
+	m_export_btn->setEnabled(true);
+}
+
+void ClipEditorWidget::simulate_export_error_for_screenshot()
+{
+	m_export_progress->setVisible(false);
+	m_export_cancel_btn->setVisible(false);
+	m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportFailedShort", "Eksport nie powiódł się"));
+	set_pt_class(m_export_status_lbl, "ptBannerErrText");
+	m_export_status_lbl->setVisible(true);
+	m_export_retry_btn->setVisible(true);
+	m_export_btn->setEnabled(false);
 }
 
 bool ClipEditorWidget::export_preconditions_met()
