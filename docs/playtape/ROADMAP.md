@@ -38,6 +38,22 @@ i obejrzenie `scratch\ui-tour\*.png` (1280×720 i 1920×1080); czego tour nie po
 Kolejność ma sens: najpierw **widzieć** (UI-02) i **mieć jeden styl** (UI-03a), potem ekrany od najczęściej
 używanych (strona główna, biblioteka, edytor), na końcu szlif (ikony, ruch, kreator).
 
+## A+ Premium — wdrożenie (decyzja właściciela 2026-12-13)
+
+Kierunek wizualny A+ (`PlayTape.pen`, strona „A+ · Premium Gaming Capture”; eksporty `Export/APlus`).
+Etapy jako osobne PR-y; każdy z tour offscreen, obejrzeniem zrzutów i bramkami CodeScene.
+
+| Stan | ID | Etap |
+|---|---|---|
+| ✅ [#222](https://github.com/9Erza/PlayTape/pull/222) | AP-01 | Motyw: paleta A+ (`$ap-*`) w `workspace_theme` + sweep QSS do tokenów |
+| ⬜ | AP-02 | Shell: rail 76 px + nagłówek z jednym mechanizmem przechwytywania |
+| ⬜ | AP-03 | Panel główny (baner ostatniego klipu, stany bufora/gry/błędu) |
+| ⬜ | AP-04 | Biblioteka: siatka adaptacyjna (4 kolumny) + widok listy |
+| ⬜ | AP-05 | Odtwarzacz i edytor (oś z kadrami, matematyka zakresu) |
+| ⬜ | AP-06 | Mikser, Studio, Gry/Smart Clips, Diagnostyka |
+| ⬜ | AP-07 | Ustawienia, kreator, dialogi i powiadomienia |
+| ⬜ | AP-08 | Kompakt/DPI/EN: audyt reflow i skalowania |
+
 ## Refaktoryzacja CodeHealth
 
 Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). Otwarte PR czekające na test właściciela
