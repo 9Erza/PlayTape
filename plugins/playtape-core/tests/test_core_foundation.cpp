@@ -920,50 +920,48 @@ static void check_window_frame_fit()
 // A-01d2: the extracted view owns the native canvas and forwards source selection.
 static void check_studio_view_basics()
 {
-	{
-		playtape::frontend::StudioView studio;
-		PT_CHECK(studio.canvas_container()->objectName() == "StudioCanvasFrame");
-		PT_CHECK(studio.canvas_container()->testAttribute(Qt::WA_NativeWindow));
-		int selected = -1;
-		QObject::connect(&studio, &playtape::frontend::StudioView::source_selected,
-				 &studio, [&selected](int row) { selected = row; });
-		studio.sources_list()->addItem(QStringLiteral("Game Capture"));
-		studio.sources_list()->setCurrentRow(0);
-		PT_CHECK(selected == 0);
-		studio.set_sources_available(false);
-		PT_CHECK(studio.sources_list()->isHidden());
-		studio.set_sources_available(true);
-		PT_CHECK(!studio.sources_list()->isHidden());
-		auto *pin = studio.findChild<QPushButton *>("PlayTapeStudioProfilePin");
-		PT_CHECK(pin != nullptr);
-		if (pin) {
-			studio.set_profile_pin(true, QStringLiteral("Pinned"));
-			PT_CHECK(pin->property("profilePinned").toBool());
-			studio.set_profile_pin(false, QStringLiteral("Pin"));
-			PT_CHECK(!pin->property("profilePinned").toBool());
-		}
-		// UX-22c/Studio: the scene selector exposes existing scenes without changing the current one.
-		studio.set_scenes({QStringLiteral("Main"), QStringLiteral("Gaming")}, QStringLiteral("Gaming"));
-		PT_CHECK(studio.scene_combo() != nullptr);
-		if (studio.scene_combo()) {
-			PT_CHECK(studio.scene_combo()->count() == 2);
-			PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
-			PT_CHECK(studio.scene_combo()->toolTip() == QStringLiteral("Gaming"));
-		}
-		int source_actions = 0;
-		const auto record_action = [&source_actions]() { ++source_actions; };
-		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
-		QObject::connect(&studio, &playtape::frontend::StudioView::aspect_mode_applied, &studio, record_action);
-		studio.remove_source(nullptr);
-		studio.rename_source(nullptr);
-		studio.open_source_properties(nullptr);
-		studio.open_source_filters(nullptr);
-		studio.fit_source(nullptr);
-		studio.center_source(nullptr);
-		studio.stretch_source(nullptr);
-		studio.reset_source(nullptr);
-		PT_CHECK(source_actions == 0);
+	playtape::frontend::StudioView studio;
+	PT_CHECK(studio.canvas_container()->objectName() == "StudioCanvasFrame");
+	PT_CHECK(studio.canvas_container()->testAttribute(Qt::WA_NativeWindow));
+	int selected = -1;
+	QObject::connect(&studio, &playtape::frontend::StudioView::source_selected,
+			 &studio, [&selected](int row) { selected = row; });
+	studio.sources_list()->addItem(QStringLiteral("Game Capture"));
+	studio.sources_list()->setCurrentRow(0);
+	PT_CHECK(selected == 0);
+	studio.set_sources_available(false);
+	PT_CHECK(studio.sources_list()->isHidden());
+	studio.set_sources_available(true);
+	PT_CHECK(!studio.sources_list()->isHidden());
+	auto *pin = studio.findChild<QPushButton *>("PlayTapeStudioProfilePin");
+	PT_CHECK(pin != nullptr);
+	if (pin) {
+		studio.set_profile_pin(true, QStringLiteral("Pinned"));
+		PT_CHECK(pin->property("profilePinned").toBool());
+		studio.set_profile_pin(false, QStringLiteral("Pin"));
+		PT_CHECK(!pin->property("profilePinned").toBool());
 	}
+	// UX-22c/Studio: the scene selector exposes existing scenes without changing the current one.
+	studio.set_scenes({QStringLiteral("Main"), QStringLiteral("Gaming")}, QStringLiteral("Gaming"));
+	PT_CHECK(studio.scene_combo() != nullptr);
+	if (studio.scene_combo()) {
+		PT_CHECK(studio.scene_combo()->count() == 2);
+		PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
+		PT_CHECK(studio.scene_combo()->toolTip() == QStringLiteral("Gaming"));
+	}
+	int source_actions = 0;
+	const auto record_action = [&source_actions]() { ++source_actions; };
+	QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
+	QObject::connect(&studio, &playtape::frontend::StudioView::aspect_mode_applied, &studio, record_action);
+	studio.remove_source(nullptr);
+	studio.rename_source(nullptr);
+	studio.open_source_properties(nullptr);
+	studio.open_source_filters(nullptr);
+	studio.fit_source(nullptr);
+	studio.center_source(nullptr);
+	studio.stretch_source(nullptr);
+	studio.reset_source(nullptr);
+	PT_CHECK(source_actions == 0);
 }
 
 int main(int argc, char *argv[])
@@ -1112,7 +1110,7 @@ int main(int argc, char *argv[])
 			PT_CHECK(actions.size() == 2);
 			PT_CHECK(!new_scene->icon().isNull() && !options->icon().isNull());
 			PT_CHECK(!new_scene->accessibleName().isEmpty() && !options->accessibleName().isEmpty());
-			PT_CHECK(new_scene->size() == options->size());
+			PT_CHECK(!new_scene->text().isEmpty() && new_scene->minimumHeight() >= 34 && options->size() == QSize(38, 38)); // AP-06b
 			PT_CHECK(new_scene->isEnabled() && !options->isEnabled());
 			studio.set_scenes({QStringLiteral("Main")}, QStringLiteral("Main"));
 			PT_CHECK(options->isEnabled());

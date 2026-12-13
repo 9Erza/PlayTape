@@ -20,7 +20,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	layout->setSpacing(6);
 
 	m_title = new QLabel(tr_text("PlayTape.Studio.SelectedNone", "Brak zaznaczonego źródła"), this);
-	m_title->setStyleSheet("font-size: 12px; font-weight: 700; color: #FFFFFF;");
+	m_title->setProperty("class", "ptCardTitle");
 	m_title->setWordWrap(true);
 	m_title->setTextFormat(Qt::PlainText);
 	layout->addWidget(m_title);
@@ -89,7 +89,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_stretch_btn->setToolTip(
 		tr_text("PlayTape.Studio.StretchTooltip", "Rozciągnij do pełnego ekranu bez zachowania proporcji"));
 	connect(m_stretch_btn, &QPushButton::clicked, this, &SelectedSourceCard::stretch_requested);
-	trans_grid->addWidget(m_stretch_btn, 0, 2);
+	trans_grid->addWidget(m_stretch_btn, 1, 0); // AP-06b: 2x2 grid fits the narrower properties panel
 
 	m_reset_btn = new QPushButton(tr_text("PlayTape.Studio.ResetTransform", "Resetuj"), this);
 	m_reset_btn->setObjectName("PlayTapeStudioResetBtn");
@@ -101,7 +101,7 @@ SelectedSourceCard::SelectedSourceCard(QWidget *parent) : QFrame(parent)
 	m_reset_btn->setToolTip(
 		tr_text("PlayTape.Studio.ResetTooltip", "Przywróć domyślny rozmiar i transformację 1:1"));
 	connect(m_reset_btn, &QPushButton::clicked, this, &SelectedSourceCard::reset_requested);
-	trans_grid->addWidget(m_reset_btn, 0, 3);
+	trans_grid->addWidget(m_reset_btn, 1, 1);
 
 	actions_layout->addLayout(trans_grid);
 

@@ -14,6 +14,7 @@ class QListWidget;
 class QListWidgetItem;
 class QPushButton;
 class QToolButton;
+class QVBoxLayout;
 
 namespace playtape::frontend {
 
@@ -83,6 +84,7 @@ signals:
 	void preview_size_changed();
 
 private:
+	void build_top_bar(QVBoxLayout *layout);
 	void add_quick_source(const QString &id, const QString &name);
 	void add_camera_or_overlay(bool overlay);
 

@@ -52,89 +52,7 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	layout->setContentsMargins(12, 10, 12, 12);
 	layout->setSpacing(10);
 
-	// Studio Top Bar (Profile selection, scene info, save profile)
-	auto *studio_top_bar = new QFrame(this);
-	studio_top_bar->setProperty("class", "PlayTapeCard");
-	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
-	studio_top_bar->setObjectName("PlayTapeScoped_studio_top_bar");
-	studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-	auto *top_bar_layout = new QHBoxLayout(studio_top_bar);
-	top_bar_layout->setContentsMargins(0, 0, 0, 0);
-	top_bar_layout->setSpacing(6);
-
-	auto *profile_lbl = new QLabel(tr_text("PlayTape.Profile.Header", "Profil:"), studio_top_bar);
-	profile_lbl->setObjectName("PlayTapeStudioProfileLabel");
-	profile_lbl->setToolTip(tr_text(
-		"PlayTape.Profile.HeaderTip",
-		"Profil gry: ustawienia nagrywania i dźwięku dla tej gry. Scena kompozycji to układ źródeł w Studio."));
-	top_bar_layout->addWidget(profile_lbl);
-
-	m_profile_combo = new QComboBox(studio_top_bar);
-	m_profile_combo->setMinimumWidth(150);
-	m_profile_combo->setMaximumWidth(420);
-	m_profile_combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-	connect(m_profile_combo, &QComboBox::currentIndexChanged, this, &StudioView::profile_index_changed);
-	connect(m_profile_combo, &QComboBox::currentIndexChanged, this,
-		[this]() { refresh_profile_tooltip(); });
-	top_bar_layout->addWidget(m_profile_combo);
-
-	m_scene_name_label = new QLabel(tr_text("PlayTape.Studio.SceneNone", "Scena: --"), studio_top_bar);
-	m_scene_name_label->setMinimumWidth(110);
-	m_scene_name_label->setProperty("class", "PlayTapePill");
-	top_bar_layout->addWidget(m_scene_name_label);
-
-	auto *profile_save_btn = new QPushButton(tr_text("PlayTape.Profile.Save", "Zapisz"), studio_top_bar);
-	profile_save_btn->setIcon(IconHelper::save_icon(14, QColor("#cbd5e1")));
-	profile_save_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(profile_save_btn, &QPushButton::clicked, this, &StudioView::profile_save_requested);
-	top_bar_layout->addWidget(profile_save_btn);
-
-	m_profile_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "Przypnij"), studio_top_bar);
-	m_profile_pin_btn->setObjectName("PlayTapeStudioProfilePin");
-	m_profile_pin_btn->setProperty("profilePinned", false);
-	m_profile_pin_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#cbd5e1")));
-	m_profile_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_profile_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
-	connect(m_profile_pin_btn, &QPushButton::clicked, this, &StudioView::profile_pin_requested);
-	top_bar_layout->addWidget(m_profile_pin_btn);
-
-	auto *profile_new_btn = new QPushButton(tr_text("PlayTape.Profile.New", "+ Profil"), studio_top_bar);
-	profile_new_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(profile_new_btn, &QPushButton::clicked, this, &StudioView::profile_new_requested);
-	top_bar_layout->addWidget(profile_new_btn);
-
-#ifdef PLAYTAPE_DEV_TOOLS
-	auto *composition_doctor_btn = new QPushButton(tr_text("PlayTape.Studio.Doctor", "Diagnostyka"), studio_top_bar);
-	composition_doctor_btn->setIcon(IconHelper::filters_icon(13, QColor("#cbd5e1")));
-	composition_doctor_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	composition_doctor_btn->setToolTip(tr_text("PlayTape.Studio.DoctorTooltip", "Skanuj i usuń syntetyczne karty testowe oraz zanieczyszczenia scen"));
-	connect(composition_doctor_btn, &QPushButton::clicked, this, &StudioView::composition_doctor_requested);
-	top_bar_layout->addWidget(composition_doctor_btn);
-#endif
-
-	m_profile_saved_indicator = new QLabel(tr_text("PlayTape.Profile.SavedNotice", "Profil zapisany!"), studio_top_bar);
-	m_profile_saved_indicator->setObjectName("PlayTapeStudioSaved");
-	m_profile_saved_indicator->setVisible(false);
-	top_bar_layout->addWidget(m_profile_saved_indicator);
-
-	top_bar_layout->addStretch(1);
-
-	// Studio Preview Toggle Button (Direct access in Studio)
-	m_studio_preview_toggle_btn = new QPushButton(studio_top_bar);
-	bool prev_active = Config::instance().data().preview_enabled;
-	m_studio_preview_toggle_btn->setText(prev_active ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
-	m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(prev_active, 14, prev_active ? QColor("#8178FF") : QColor("#B0BACC")));
-	m_studio_preview_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	m_studio_preview_toggle_btn->setCheckable(true);
-	m_studio_preview_toggle_btn->setChecked(prev_active);
-	m_studio_preview_toggle_btn->setToolTip(tr_text("PlayTape.Studio.PreviewToggleTip", "Przełącz podgląd wideo na żywo (DirectX 11 swapchain)"));
-	connect(m_studio_preview_toggle_btn, &QPushButton::clicked, this, [this]() {
-		emit preview_requested(!Config::instance().data().preview_enabled);
-	});
-	top_bar_layout->addWidget(m_studio_preview_toggle_btn);
-
-	top_bar_layout->addStretch(1);
-	layout->addWidget(studio_top_bar);
+	build_top_bar(layout);
 
 	// Main Studio Area: Canvas + Sidebar using QSplitter (M3-D)
 	auto *studio_splitter = new QSplitter(Qt::Horizontal, this);
@@ -242,19 +160,37 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	m_preview_dynamic_overlay->setVisible(false);
 
 	canvas_and_mixer_layout->addWidget(m_canvas_holder, 1);
+	m_scene_name_label = new QLabel(tr_text("PlayTape.Studio.SceneNone", "Scena: --"), canvas_and_mixer_container);
+	m_scene_name_label->setProperty("class", "ptMixerSubtitle");
+	canvas_and_mixer_layout->addWidget(m_scene_name_label);
 
 	// AP-06a: the audio mixer is its own page now; the canvas keeps the full column height.
 
 	studio_splitter->addWidget(canvas_and_mixer_container);
 
-	// Studio Sidebar (Sources, Selection, Controls)
-	auto *studio_sidebar = new QFrame(studio_splitter);
+	// AP-06b: three columns like mock AP6 — scenes/sources (left), preview (center), properties (right).
+	auto *studio_sidebar = new QFrame(this);
 	studio_sidebar->setObjectName("StudioSidebar");
-	studio_sidebar->setMinimumWidth(285);
-	studio_sidebar->setMaximumWidth(520);
+	studio_sidebar->setMinimumWidth(260);
+	studio_sidebar->setMaximumWidth(360);
 	auto *side_layout = new QVBoxLayout(studio_sidebar);
-	side_layout->setContentsMargins(12, 12, 12, 12);
+	side_layout->setContentsMargins(14, 14, 14, 14);
 	side_layout->setSpacing(10);
+
+	auto *properties_panel = new QFrame(this);
+	properties_panel->setObjectName("PlayTapeStudioProperties");
+	properties_panel->setMinimumWidth(285);
+	properties_panel->setMaximumWidth(420);
+	auto *right_layout = new QVBoxLayout(properties_panel);
+	right_layout->setContentsMargins(14, 14, 14, 14);
+	right_layout->setSpacing(10);
+	auto *selected_heading = new QLabel(tr_text("PlayTape.Studio.SelectedHeader", "Wybrane źródło"), properties_panel);
+	selected_heading->setProperty("class", "ptHeaderCaps");
+	right_layout->addWidget(selected_heading);
+
+	auto *scenes_heading = new QLabel(tr_text("PlayTape.Studio.ScenesHeader", "Sceny"), studio_sidebar);
+	scenes_heading->setProperty("class", "ptHeaderCaps");
+	side_layout->addWidget(scenes_heading);
 
 	// Scene selection: the user picks, creates, renames or removes a scene here.
 	auto *scene_row = new QHBoxLayout();
@@ -277,7 +213,10 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 
 	auto *new_scene = new QToolButton(studio_sidebar);
 	new_scene->setObjectName("PlayTapeStudioSceneNew");
-	new_scene->setFixedSize(38, 38);
+	new_scene->setMinimumHeight(34);
+	new_scene->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	new_scene->setText(tr_text("PlayTape.Studio.SceneNew", "+ Nowa scena"));
+	new_scene->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 	new_scene->setFocusPolicy(Qt::StrongFocus);
 	new_scene->setIcon(IconHelper::plus_icon(18));
 	new_scene->setIconSize(QSize(18, 18));
@@ -285,11 +224,10 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	new_scene->setToolTip(new_scene_label);
 	new_scene->setAccessibleName(new_scene_label);
 	connect(new_scene, &QToolButton::clicked, this, &StudioView::scene_new_requested);
-	scene_row->addWidget(new_scene);
 
 	m_scene_actions_btn = new QToolButton(studio_sidebar);
 	m_scene_actions_btn->setObjectName("PlayTapeStudioSceneActions");
-	m_scene_actions_btn->setFixedSize(new_scene->size());
+	m_scene_actions_btn->setFixedSize(38, 38);
 	m_scene_actions_btn->setFocusPolicy(Qt::StrongFocus);
 	m_scene_actions_btn->setIcon(IconHelper::more_vert_icon(18));
 	m_scene_actions_btn->setIconSize(new_scene->iconSize());
@@ -319,10 +257,11 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	setTabOrder(m_scene_combo, new_scene);
 	setTabOrder(new_scene, m_scene_actions_btn);
 	side_layout->addLayout(scene_row);
+	side_layout->addWidget(new_scene);
 
 	// Sidebar Title & Layer Quick Controls
 	auto *sidebar_title_row = new QHBoxLayout();
-	auto *sidebar_title = new QLabel(tr_text("PlayTape.Studio.LayersHeader", "Warstwy i Źródła"), studio_sidebar);
+	auto *sidebar_title = new QLabel(tr_text("PlayTape.Studio.LayersCaption", "Warstwy"), studio_sidebar);
 	sidebar_title->setObjectName("PlayTapeStudioSourcesTitle");
 	sidebar_title_row->addWidget(sidebar_title);
 	sidebar_title_row->addStretch(1);
@@ -359,7 +298,11 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	connect(m_source_lock_btn, &QPushButton::clicked, this, &StudioView::source_lock_requested);
 	sidebar_title_row->addWidget(m_source_lock_btn);
 
-	side_layout->addLayout(sidebar_title_row);
+	right_layout->addLayout(sidebar_title_row);
+
+	auto *sources_heading = new QLabel(tr_text("PlayTape.Studio.SourcesHeader", "Źródła"), studio_sidebar);
+	sources_heading->setProperty("class", "ptHeaderCaps");
+	side_layout->addWidget(sources_heading);
 
 	// Sources List
 	m_sources_list = new QListWidget(studio_sidebar);
@@ -474,17 +417,103 @@ StudioView::StudioView(QWidget *parent) : QWidget(parent)
 	connect(m_selected_source_card, &SelectedSourceCard::reset_requested, this, &StudioView::reset_requested);
 	connect(m_selected_source_card, &SelectedSourceCard::properties_requested, this, &StudioView::properties_requested);
 	connect(m_selected_source_card, &SelectedSourceCard::filters_requested, this, &StudioView::filters_requested);
-	side_layout->addWidget(m_selected_source_card);
+	right_layout->addWidget(m_selected_source_card);
+	right_layout->addStretch(1);
 	set_selected_source(nullptr);
 
-	studio_splitter->addWidget(studio_sidebar);
-	studio_splitter->setStretchFactor(0, 3);
-	studio_splitter->setStretchFactor(1, 1);
-	studio_splitter->setSizes({800, 380});
+	studio_splitter->insertWidget(0, studio_sidebar);
+	studio_splitter->addWidget(properties_panel);
+	studio_splitter->setStretchFactor(0, 0);
+	studio_splitter->setStretchFactor(1, 3);
+	studio_splitter->setStretchFactor(2, 0);
+	studio_splitter->setSizes({300, 760, 320});
 
 	connect(studio_splitter, &QSplitter::splitterMoved, this, &StudioView::preview_size_changed);
 
 	layout->addWidget(studio_splitter, 1);
+}
+
+void StudioView::build_top_bar(QVBoxLayout *layout)
+{
+	// Studio Top Bar (Profile selection, scene info, save profile)
+	auto *studio_top_bar = new QFrame(this);
+	studio_top_bar->setProperty("class", "PlayTapeCard");
+	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
+	studio_top_bar->setObjectName("PlayTapeScoped_studio_top_bar");
+	studio_top_bar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+	auto *top_bar_layout = new QHBoxLayout(studio_top_bar);
+	top_bar_layout->setContentsMargins(0, 0, 0, 0);
+	top_bar_layout->setSpacing(6);
+
+	auto *profile_lbl = new QLabel(tr_text("PlayTape.Profile.Header", "Profil:"), studio_top_bar);
+	profile_lbl->setObjectName("PlayTapeStudioProfileLabel");
+	profile_lbl->setToolTip(tr_text(
+		"PlayTape.Profile.HeaderTip",
+		"Profil gry: ustawienia nagrywania i dźwięku dla tej gry. Scena kompozycji to układ źródeł w Studio."));
+	top_bar_layout->addWidget(profile_lbl);
+
+	m_profile_combo = new QComboBox(studio_top_bar);
+	m_profile_combo->setMinimumWidth(150);
+	m_profile_combo->setMaximumWidth(420);
+	m_profile_combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+	connect(m_profile_combo, &QComboBox::currentIndexChanged, this, &StudioView::profile_index_changed);
+	connect(m_profile_combo, &QComboBox::currentIndexChanged, this,
+		[this]() { refresh_profile_tooltip(); });
+	top_bar_layout->addWidget(m_profile_combo);
+
+
+	auto *profile_save_btn = new QPushButton(tr_text("PlayTape.Profile.Save", "Zapisz"), studio_top_bar);
+	profile_save_btn->setIcon(IconHelper::save_icon(14, QColor("#cbd5e1")));
+	profile_save_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(profile_save_btn, &QPushButton::clicked, this, &StudioView::profile_save_requested);
+	top_bar_layout->addWidget(profile_save_btn);
+
+	m_profile_pin_btn = new QPushButton(tr_text("PlayTape.Profile.Pin", "Przypnij"), studio_top_bar);
+	m_profile_pin_btn->setObjectName("PlayTapeStudioProfilePin");
+	m_profile_pin_btn->setProperty("profilePinned", false);
+	m_profile_pin_btn->setIcon(IconHelper::pin_icon(false, 14, QColor("#cbd5e1")));
+	m_profile_pin_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_profile_pin_btn->setToolTip(tr_text("PlayTape.Profile.PinTooltip", "Zapobiegaj automatycznemu przełączaniu profilu"));
+	connect(m_profile_pin_btn, &QPushButton::clicked, this, &StudioView::profile_pin_requested);
+	top_bar_layout->addWidget(m_profile_pin_btn);
+
+	auto *profile_new_btn = new QPushButton(tr_text("PlayTape.Profile.New", "+ Profil"), studio_top_bar);
+	profile_new_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(profile_new_btn, &QPushButton::clicked, this, &StudioView::profile_new_requested);
+	top_bar_layout->addWidget(profile_new_btn);
+
+#ifdef PLAYTAPE_DEV_TOOLS
+	auto *composition_doctor_btn = new QPushButton(tr_text("PlayTape.Studio.Doctor", "Diagnostyka"), studio_top_bar);
+	composition_doctor_btn->setIcon(IconHelper::filters_icon(13, QColor("#cbd5e1")));
+	composition_doctor_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	composition_doctor_btn->setToolTip(tr_text("PlayTape.Studio.DoctorTooltip", "Skanuj i usuń syntetyczne karty testowe oraz zanieczyszczenia scen"));
+	connect(composition_doctor_btn, &QPushButton::clicked, this, &StudioView::composition_doctor_requested);
+	top_bar_layout->addWidget(composition_doctor_btn);
+#endif
+
+	m_profile_saved_indicator = new QLabel(tr_text("PlayTape.Profile.SavedNotice", "Profil zapisany!"), studio_top_bar);
+	m_profile_saved_indicator->setObjectName("PlayTapeStudioSaved");
+	m_profile_saved_indicator->setVisible(false);
+	top_bar_layout->addWidget(m_profile_saved_indicator);
+
+	top_bar_layout->addStretch(1);
+
+	// Studio Preview Toggle Button (Direct access in Studio)
+	m_studio_preview_toggle_btn = new QPushButton(studio_top_bar);
+	bool prev_active = Config::instance().data().preview_enabled;
+	m_studio_preview_toggle_btn->setText(prev_active ? tr_text("PlayTape.Studio.PreviewOn", "Podgląd: WŁ") : tr_text("PlayTape.Studio.PreviewOff", "Podgląd: WYŁ"));
+	m_studio_preview_toggle_btn->setIcon(IconHelper::eye_icon(prev_active, 14, prev_active ? QColor("#8178FF") : QColor("#B0BACC")));
+	m_studio_preview_toggle_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_studio_preview_toggle_btn->setCheckable(true);
+	m_studio_preview_toggle_btn->setChecked(prev_active);
+	m_studio_preview_toggle_btn->setToolTip(tr_text("PlayTape.Studio.PreviewToggleTip", "Przełącz podgląd wideo na żywo (DirectX 11 swapchain)"));
+	connect(m_studio_preview_toggle_btn, &QPushButton::clicked, this, [this]() {
+		emit preview_requested(!Config::instance().data().preview_enabled);
+	});
+	top_bar_layout->addWidget(m_studio_preview_toggle_btn);
+
+	top_bar_layout->addStretch(1);
+	layout->addWidget(studio_top_bar);
 }
 
 QWidget *StudioView::canvas_container() const
@@ -567,7 +596,7 @@ void StudioView::set_selected_source(obs_sceneitem_t *item)
 {
 	if (m_selected_source_card) {
 		m_selected_source_card->set_item(item);
-		m_selected_source_card->setVisible(item != nullptr);
+		m_selected_source_card->setVisible(true); // AP-06b: the properties panel stays visible (mock AP6), showing its empty state
 	}
 
 	if (!item) {
