@@ -134,6 +134,8 @@ static void run_theme_checks()
 	PT_CHECK(theme.contains("#FF4655")); // A+: record (window-close hover / REC family)
 	PT_CHECK(theme.contains("#171233")); // A+: surface
 	PT_CHECK(theme.contains("min-width: 76px")); // AP-02: rail width
+	PT_CHECK(theme.contains("QFrame#PlayTapeClipCard:focus")); // AP-04: card focus ring
+	PT_CHECK(theme.contains("PlayTapeClipBadgeExport")); // AP-04: card badges are QSS classes
 	PT_CHECK(theme.contains("QToolButton.PlayTapeNavBtn"));
 	PT_CHECK(theme.contains("\"Inter\", \"Segoe UI Variable Display\""));
 	PT_CHECK(theme.contains("checkmark.svg"));
