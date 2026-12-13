@@ -2,6 +2,7 @@
 // signal wiring, moved out of playtape_workspace.cpp.
 
 #include "playtape_workspace.hpp"
+#include "../core/hotkey_manager.hpp"
 #include "audio_mixer_card.hpp"
 #include "clip_library_widget.hpp"
 #include "tr_text.hpp"
@@ -57,6 +58,12 @@ void PlayTapeWorkspace::setup_games_view()
 	m_games_view_page->set_studio_available(true);
 	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
 	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(m_games_view_page, &GamesView::short_clip_requested, this, [this]() {
+		core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::SaveShortReplay, true);
+	});
+	connect(m_games_view_page, &GamesView::mark_moment_requested, this, [this]() {
+		core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::MarkMoment, true);
+	});
 }
 void PlayTapeWorkspace::setup_clips_view()
 {

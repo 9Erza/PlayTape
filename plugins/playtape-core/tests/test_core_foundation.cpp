@@ -868,15 +868,14 @@ static void check_home_button_rows()
 	games.resize(1040, 664); // the content area of a 1280x720 window
 	games.show();
 	QCoreApplication::processEvents();
-	const auto *save = games.findChild<QPushButton *>("PlayTapeDashboardSave");
-	const auto *manual = games.findChild<QPushButton *>("PlayTapeManualReplay");
-	const auto *studio = games.findChild<QPushButton *>("PlayTapeDashboardStudio");
-	PT_CHECK(save && manual && studio);
-	if (save && manual && studio) {
-		PT_CHECK(save->y() == manual->y());
-		PT_CHECK(studio->y() > manual->geometry().bottom());
-	}
-	std::cout << "[PASS] UX-29 home button rows" << std::endl;
+	// AP-03: header capture bar owns save/buffer actions; quick-action tiles remain.
+	PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardSave") == nullptr);
+	PT_CHECK(games.findChild<QPushButton *>("PlayTapeManualReplay") == nullptr);
+	PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardStudio") != nullptr);
+	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileShortClip") != nullptr);
+	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileMarkMoment") != nullptr);
+	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileEditLatest") != nullptr);
+	std::cout << "[PASS] AP-03 home tiles replace card buttons" << std::endl;
 }
 
 // UI-05: the chips open the recording settings and the title says how much is being recorded.
@@ -1438,46 +1437,33 @@ int main(int argc, char *argv[])
 	check_home_chips();
 	{
 		playtape::frontend::GamesView games;
-		auto *save_button = games.findChild<QPushButton *>("PlayTapeDashboardSave");
 		auto *library_button = games.findChild<QPushButton *>("PlayTapeDashboardLibrary");
 		auto *duration = games.findChild<QLabel *>("PlayTapeBufferDuration");
-		PT_CHECK(save_button && library_button && duration);
-		if (save_button && library_button && duration) {
-			int saved = 0;
+		PT_CHECK(library_button && duration);
+		// AP-03: per-card save/manual buttons are gone; the header capture bar owns those actions.
+		PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardSave") == nullptr);
+		PT_CHECK(games.findChild<QPushButton *>("PlayTapeManualReplay") == nullptr);
+		if (library_button && duration) {
 			int opened = 0;
-			QObject::connect(&games, &playtape::frontend::GamesView::save_replay_requested,
-					 &games, [&saved]() { ++saved; });
+			int shortened = 0;
+			int marked = 0;
 			QObject::connect(&games, &playtape::frontend::GamesView::open_clips_requested,
-					 &games, [&opened]() { ++opened; });
+						 &games, [&opened]() { ++opened; });
+			QObject::connect(&games, &playtape::frontend::GamesView::short_clip_requested,
+						 &games, [&shortened]() { ++shortened; });
+			QObject::connect(&games, &playtape::frontend::GamesView::mark_moment_requested,
+						 &games, [&marked]() { ++marked; });
 			games.set_hotkey(95, QStringLiteral("F8"));
 			games.set_replay_state(playtape::ReplayState::Idle, 95);
-			PT_CHECK(save_button->isHidden() && !save_button->isEnabled());
 			PT_CHECK(duration->text() == QStringLiteral("95 s"));
 			games.set_replay_state(playtape::ReplayState::Buffering, 95);
-			// AP-02: the card button stays hidden (header capture bar owns the save
-			// action); its enabled state still tracks the buffer for the header mirror.
-			PT_CHECK(save_button->isHidden() && save_button->isEnabled());
-			PT_CHECK(save_button->text().contains("F8"));
-			save_button->click();
-			games.set_replay_state(playtape::ReplayState::Saving, 95);
-			PT_CHECK(save_button->isHidden() && !save_button->isEnabled());
-			save_button->click();
+			auto *short_tile = games.findChild<QPushButton *>("PlayTapeTileShortClip");
+			auto *mark_tile = games.findChild<QPushButton *>("PlayTapeTileMarkMoment");
+			PT_CHECK(short_tile && mark_tile);
+			if (short_tile) short_tile->click();
+			if (mark_tile) mark_tile->click();
 			library_button->click();
-			PT_CHECK(saved == 1 && opened == 1);
-		}
-		auto *manual = games.findChild<QPushButton *>("PlayTapeManualReplay");
-		PT_CHECK(manual != nullptr);
-		if (manual) {
-			games.set_replay_state(playtape::ReplayState::Disabled, 60);
-			PT_CHECK(manual->isEnabled());
-			games.set_replay_state(playtape::ReplayState::Starting, 60);
-			PT_CHECK(!manual->isEnabled());
-			games.set_replay_state(playtape::ReplayState::Buffering, 60);
-			PT_CHECK(manual->isEnabled());
-			PT_CHECK(manual->text() == playtape::frontend::tr_text("PlayTape.Games.StopReplay",
-									   "Zatrzymaj bufor powtórek"));
-			games.set_replay_state(playtape::ReplayState::ExternallyControlled, 60);
-			PT_CHECK(!manual->isEnabled() && save_button && save_button->isEnabled());
+			PT_CHECK(shortened == 1 && marked == 1 && opened == 1);
 		}
 	}
 

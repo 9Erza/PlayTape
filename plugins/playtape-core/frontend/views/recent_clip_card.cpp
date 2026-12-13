@@ -93,7 +93,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	empty_box_layout->setAlignment(Qt::AlignCenter);
 	empty_box_layout->setSpacing(6);
 	auto *empty_ico = new QLabel(m_empty_box);
-	empty_ico->setPixmap(IconHelper::film_icon(24, QColor("#8995A9")).pixmap(24, 24));
+	empty_ico->setPixmap(IconHelper::film_icon(24, QColor("#8F8AB0")).pixmap(24, 24));
 	empty_ico->setAlignment(Qt::AlignCenter);
 	empty_box_layout->addWidget(empty_ico);
 	auto *empty_txt = new QLabel(tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), m_empty_box);
@@ -121,7 +121,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	m_play_btn = new QPushButton(tr_text("PlayTape.Recent.Play", "Odtwórz"), this);
 	m_play_btn->setIcon(IconHelper::play_icon(13, QColor("#B9C2D1")));
-	m_play_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_play_btn->setProperty("class", "PlayTapePrimaryBtn");
 	m_play_btn->setVisible(false);
 	connect(m_play_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();
@@ -133,7 +133,7 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 
 	m_edit_btn = new QPushButton(tr_text("PlayTape.Recent.Edit", "Edytuj"), this);
 	m_edit_btn->setIcon(IconHelper::scissors_icon(13, QColor("#B9C2D1")));
-	m_edit_btn->setProperty("class", "PlayTapeDashboardLink");
+	m_edit_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_edit_btn->setVisible(false);
 	connect(m_edit_btn, &QPushButton::clicked, this, [this]() {
 		const QString path = resolve_clip_path();
@@ -161,12 +161,17 @@ RecentClipCard::RecentClipCard(QWidget *parent) : QFrame(parent)
 	layout->addStretch(1);
 }
 
+QString RecentClipCard::current_clip_path() const
+{
+	return resolve_clip_path();
+}
+
 void RecentClipCard::resizeEvent(QResizeEvent *event)
 {
 	QFrame::resizeEvent(event);
 	const auto margins = layout()->contentsMargins();
 	const int media_width = event->size().width() - margins.left() - margins.right();
-	const int media_height = qMax(164, qRound(media_width * 9.0 / 16.0));
+	const int media_height = qMin(300, qMax(164, qRound(media_width * 9.0 / 16.0))); // AP-03 hero cap (mock AP1a)
 	m_thumb_box->setFixedHeight(media_height);
 	m_empty_box->setFixedHeight(media_height);
 }
@@ -275,17 +280,17 @@ void RecentClipCard::refresh()
 			m_thumb->setPixmap(pm);
 		} else {
 			QPixmap placeholder(280, 145);
-			placeholder.fill(QColor("#161B26"));
+			placeholder.fill(QColor("#171233"));
 			QPainter p(&placeholder);
 			p.setRenderHint(QPainter::Antialiasing);
 			QLinearGradient grad(0, 0, 280, 145);
-			grad.setColorAt(0.0, QColor("#1D2431"));
-			grad.setColorAt(1.0, QColor("#10141D"));
+			grad.setColorAt(0.0, QColor("#211A4D"));
+			grad.setColorAt(1.0, QColor("#120E26"));
 			p.fillRect(0, 0, 280, 145, grad);
 			p.setPen(Qt::NoPen);
-			p.setBrush(QColor(139, 123, 255, 60));
+			p.setBrush(QColor(122, 92, 255, 60));
 			p.drawEllipse(QPoint(140, 72), 24, 24);
-			p.setBrush(QColor("#8B7BFF"));
+			p.setBrush(QColor("#B79CFF"));
 			QPolygon triangle;
 			triangle << QPoint(135, 62) << QPoint(148, 72) << QPoint(135, 82);
 			p.drawPolygon(triangle);
