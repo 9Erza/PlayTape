@@ -823,15 +823,6 @@ static void run_studio_empty_layout_checks()
 		PT_CHECK(add_source->width() >= add_source->sizeHint().width());
 	}
 
-	for (const char *name : {"PlayTapeMixerGameVolume", "PlayTapeMixerMicVolume",
-				 "PlayTapeMixerSystemVolume"}) {
-		auto *volume = studio.findChild<QLabel *>(name);
-		PT_CHECK(volume != nullptr);
-		if (volume) {
-			PT_CHECK(volume->isVisible());
-			PT_CHECK(volume->width() >= volume->sizeHint().width());
-		}
-	}
 
 	const QString screenshot_path = qEnvironmentVariable("PLAYTAPE_STUDIO_SHOT");
 	if (!screenshot_path.isEmpty()) {
@@ -841,24 +832,39 @@ static void run_studio_empty_layout_checks()
 	studio.hide();
 }
 
-// UX-22c: meters run only while Studio is on screen; the mixer catches up when it is shown.
-static void check_mixer_follows_screen(playtape::frontend::StudioView &studio)
+// UX-22c: meters run only while the mixer is on screen; it catches up when shown (AP-06a: standalone card).
+static void check_mixer_follows_screen()
 {
 	auto &audio = playtape::core::AudioManager::instance();
-	auto *mixer = studio.audio_mixer();
-	PT_CHECK(!mixer->meter_updates_active());
+	playtape::frontend::AudioMixerCard mixer;
+	PT_CHECK(!mixer.meter_updates_active());
 
 	const float previous_volume = audio.get_game_audio_volume();
 	audio.set_game_audio_volume(1.5f); // changed while hidden
-	studio.show();
-	QCoreApplication::processEvents();
-	PT_CHECK(mixer->meter_updates_active());
-	PT_CHECK(mixer->findChildren<QSlider *>().value(0)->value() == 150);
+	mixer.show();
+	mixer.resize(1200, 600); // page-width card, like the real mixer page
+	for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
+	PT_CHECK(mixer.meter_updates_active());
+	PT_CHECK(mixer.findChildren<QSlider *>().value(0)->value() == 150);
 	audio.set_game_audio_volume(previous_volume);
 
-	studio.hide();
+	for (const char *name : {"PlayTapeMixerGameVolume", "PlayTapeMixerMicVolume", "PlayTapeMixerSystemVolume"}) {
+		auto *volume = mixer.findChild<QLabel *>(name);
+		PT_CHECK(volume && volume->isVisible() && volume->width() >= volume->sizeHint().width());
+	}
+	const auto plain = [](QLabel *label) { return label ? label->text().remove("<b></b>").remove("<b>").remove("</b>") : QString(); };
+	const char *titles[] = {"PlayTapeMixerGameTitle", "PlayTapeMixerMicTitle", "PlayTapeMixerSystemTitle"};
+	const char *statuses[] = {"PlayTapeMixerGameStatus", "PlayTapeMixerMicStatus", "PlayTapeMixerSystemStatus"};
+	for (int i = 0; i < 3; ++i) {
+		auto *title = mixer.findChild<QLabel *>(titles[i]);
+		auto *status = mixer.findChild<QLabel *>(statuses[i]);
+		PT_CHECK(title != nullptr && plain(title).size() <= 12);
+		PT_CHECK(status != nullptr && plain(status).size() <= 10 && !status->toolTip().isEmpty());
+	}
+
+	mixer.hide();
 	QCoreApplication::processEvents();
-	PT_CHECK(!mixer->meter_updates_active());
+	PT_CHECK(!mixer.meter_updates_active());
 }
 
 // UX-29: Studio sits below the buffer buttons, so save and stop keep the card width to themselves.
@@ -897,6 +903,67 @@ static void check_home_chips()
 	PT_CHECK(says_length);
 	buffer->click();
 	PT_CHECK(opened == 1);
+}
+
+// WIN-01: restored geometry fits the usable area on either side of the virtual desktop.
+static void check_window_frame_fit()
+{
+	using playtape::frontend::fit_window_frame;
+	const QRect work(0, 0, 1920, 1032);
+	PT_CHECK(fit_window_frame(QRect(0, 0, 1920, 1080), work) == work);
+	const QRect left(-1920, 48, 1920, 1032);
+	PT_CHECK(fit_window_frame(QRect(-1940, 0, 1100, 800), left) == QRect(-1920, 48, 1100, 800));
+	const QRect normal(100, 120, 900, 700);
+	PT_CHECK(fit_window_frame(normal, work) == normal);
+}
+
+// A-01d2: the extracted view owns the native canvas and forwards source selection.
+static void check_studio_view_basics()
+{
+	{
+		playtape::frontend::StudioView studio;
+		PT_CHECK(studio.canvas_container()->objectName() == "StudioCanvasFrame");
+		PT_CHECK(studio.canvas_container()->testAttribute(Qt::WA_NativeWindow));
+		int selected = -1;
+		QObject::connect(&studio, &playtape::frontend::StudioView::source_selected,
+				 &studio, [&selected](int row) { selected = row; });
+		studio.sources_list()->addItem(QStringLiteral("Game Capture"));
+		studio.sources_list()->setCurrentRow(0);
+		PT_CHECK(selected == 0);
+		studio.set_sources_available(false);
+		PT_CHECK(studio.sources_list()->isHidden());
+		studio.set_sources_available(true);
+		PT_CHECK(!studio.sources_list()->isHidden());
+		auto *pin = studio.findChild<QPushButton *>("PlayTapeStudioProfilePin");
+		PT_CHECK(pin != nullptr);
+		if (pin) {
+			studio.set_profile_pin(true, QStringLiteral("Pinned"));
+			PT_CHECK(pin->property("profilePinned").toBool());
+			studio.set_profile_pin(false, QStringLiteral("Pin"));
+			PT_CHECK(!pin->property("profilePinned").toBool());
+		}
+		// UX-22c/Studio: the scene selector exposes existing scenes without changing the current one.
+		studio.set_scenes({QStringLiteral("Main"), QStringLiteral("Gaming")}, QStringLiteral("Gaming"));
+		PT_CHECK(studio.scene_combo() != nullptr);
+		if (studio.scene_combo()) {
+			PT_CHECK(studio.scene_combo()->count() == 2);
+			PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
+			PT_CHECK(studio.scene_combo()->toolTip() == QStringLiteral("Gaming"));
+		}
+		int source_actions = 0;
+		const auto record_action = [&source_actions]() { ++source_actions; };
+		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
+		QObject::connect(&studio, &playtape::frontend::StudioView::aspect_mode_applied, &studio, record_action);
+		studio.remove_source(nullptr);
+		studio.rename_source(nullptr);
+		studio.open_source_properties(nullptr);
+		studio.open_source_filters(nullptr);
+		studio.fit_source(nullptr);
+		studio.center_source(nullptr);
+		studio.stretch_source(nullptr);
+		studio.reset_source(nullptr);
+		PT_CHECK(source_actions == 0);
+	}
 }
 
 int main(int argc, char *argv[])
@@ -1014,63 +1081,9 @@ int main(int argc, char *argv[])
 
 	run_theme_checks();
 
-	// WIN-01: restored geometry fits the usable area on either side of the virtual desktop.
-	{
-		using playtape::frontend::fit_window_frame;
-		const QRect work(0, 0, 1920, 1032);
-		PT_CHECK(fit_window_frame(QRect(0, 0, 1920, 1080), work) == work);
-		const QRect left(-1920, 48, 1920, 1032);
-		PT_CHECK(fit_window_frame(QRect(-1940, 0, 1100, 800), left) == QRect(-1920, 48, 1100, 800));
-		const QRect normal(100, 120, 900, 700);
-		PT_CHECK(fit_window_frame(normal, work) == normal);
-	}
+	check_window_frame_fit();
 
-	// A-01d2: the extracted view owns the native canvas and forwards source selection.
-	{
-		playtape::frontend::StudioView studio;
-		PT_CHECK(studio.canvas_container()->objectName() == "StudioCanvasFrame");
-		PT_CHECK(studio.canvas_container()->testAttribute(Qt::WA_NativeWindow));
-		PT_CHECK(studio.audio_mixer() != nullptr);
-		int selected = -1;
-		QObject::connect(&studio, &playtape::frontend::StudioView::source_selected,
-				 &studio, [&selected](int row) { selected = row; });
-		studio.sources_list()->addItem(QStringLiteral("Game Capture"));
-		studio.sources_list()->setCurrentRow(0);
-		PT_CHECK(selected == 0);
-		studio.set_sources_available(false);
-		PT_CHECK(studio.sources_list()->isHidden());
-		studio.set_sources_available(true);
-		PT_CHECK(!studio.sources_list()->isHidden());
-		auto *pin = studio.findChild<QPushButton *>("PlayTapeStudioProfilePin");
-		PT_CHECK(pin != nullptr);
-		if (pin) {
-			studio.set_profile_pin(true, QStringLiteral("Pinned"));
-			PT_CHECK(pin->property("profilePinned").toBool());
-			studio.set_profile_pin(false, QStringLiteral("Pin"));
-			PT_CHECK(!pin->property("profilePinned").toBool());
-		}
-		// UX-22c/Studio: the scene selector exposes existing scenes without changing the current one.
-		studio.set_scenes({QStringLiteral("Main"), QStringLiteral("Gaming")}, QStringLiteral("Gaming"));
-		PT_CHECK(studio.scene_combo() != nullptr);
-		if (studio.scene_combo()) {
-			PT_CHECK(studio.scene_combo()->count() == 2);
-			PT_CHECK(studio.scene_combo()->currentText() == QStringLiteral("Gaming"));
-			PT_CHECK(studio.scene_combo()->toolTip() == QStringLiteral("Gaming"));
-		}
-		int source_actions = 0;
-		const auto record_action = [&source_actions]() { ++source_actions; };
-		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio, record_action);
-		QObject::connect(&studio, &playtape::frontend::StudioView::aspect_mode_applied, &studio, record_action);
-		studio.remove_source(nullptr);
-		studio.rename_source(nullptr);
-		studio.open_source_properties(nullptr);
-		studio.open_source_filters(nullptr);
-		studio.fit_source(nullptr);
-		studio.center_source(nullptr);
-		studio.stretch_source(nullptr);
-		studio.reset_source(nullptr);
-		PT_CHECK(source_actions == 0);
-	}
+	check_studio_view_basics();
 
 	// STUDIO-03: metadata can wrap independently, and an empty card shows no phantom source status.
 	{
@@ -1184,13 +1197,6 @@ int main(int argc, char *argv[])
 			PT_CHECK(plain.size() <= max_chars);
 			if (needs_tooltip) PT_CHECK(!label->toolTip().isEmpty());
 		};
-		check_label(studio.findChild<QLabel *>("PlayTapeMixerGameTitle"), 12, false);
-		check_label(studio.findChild<QLabel *>("PlayTapeMixerMicTitle"), 12, false);
-		check_label(studio.findChild<QLabel *>("PlayTapeMixerSystemTitle"), 12, false);
-		check_label(studio.findChild<QLabel *>("PlayTapeMixerGameStatus"), 10, true);
-		check_label(studio.findChild<QLabel *>("PlayTapeMixerMicStatus"), 10, true);
-		check_label(studio.findChild<QLabel *>("PlayTapeMixerSystemStatus"), 10, true);
-
 		// A long profile keeps the full name in the tooltip, not in the clipped combo text.
 		auto *combo = studio.profile_combo();
 		combo->addItem(QStringLiteral("Counter-Strike 2"), QStringLiteral("cs2"));
@@ -1200,7 +1206,7 @@ int main(int argc, char *argv[])
 		studio.refresh_profile_tooltip();
 		PT_CHECK(combo->toolTip() == QStringLiteral("Counter-Strike 2 (PlayTape - Counter-Strike 2)"));
 
-		check_mixer_follows_screen(studio);
+		check_mixer_follows_screen();
 	}
 
 	// QA-01: every settings control can receive keyboard focus (Tab traversal).

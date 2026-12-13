@@ -152,6 +152,11 @@ void simulate_tour_editor_error(PlayTapeWorkspace *ws)
 	if (ws && ws->clip_editor()) ws->clip_editor()->simulate_export_error_for_screenshot();
 }
 
+void push_tour_mixer_step(TourState &state, PlayTapeWorkspace *ws)
+{
+	state.steps.push_back({"mixer", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Mixer); }, 900});
+}
+
 void push_tour_editor_steps(TourState &state, PlayTapeWorkspace *ws)
 {
 	state.steps.push_back({"editor-exporting", [ws]() { simulate_tour_editor_progress(ws); }, 700,
@@ -635,6 +640,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 					ws->switch_tab(WorkspaceTab::ClipEditor);
 				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
 	push_tour_editor_steps(*state, ws);
+	push_tour_mixer_step(*state, ws);
 	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }});
 
 	// UI-02: sample clips in the tour's own temp folder (core/ui_tour_fixture.hpp).

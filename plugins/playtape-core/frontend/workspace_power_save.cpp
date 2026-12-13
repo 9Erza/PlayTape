@@ -29,7 +29,7 @@ void PlayTapeWorkspace::setup_minimize_power_save()
 	actions.resume = [this]() {
 		if (auto *mixer = audio_mixer()) {
 			mixer->set_meter_updates_enabled(!isHidden() && m_view_stack &&
-							 m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
+							 (m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio) || m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Mixer)));
 		}
 		if (std::exchange(m_preview_before_minimize, false)) {
 			set_preview_display_enabled(true);
@@ -69,7 +69,7 @@ void PlayTapeWorkspace::on_window_restored_from_tray()
 	Logger::info("PlayTapeWorkspace: Window restored from tray, restoring standard UI timers.");
 	if (auto *mixer = audio_mixer()) {
 		mixer->set_meter_updates_enabled(!isHidden() && m_view_stack &&
-			m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio));
+			(m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Studio) || m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Mixer)));
 	}
 	if (m_refresh_timer) {
 		m_refresh_timer->setInterval(1000); // Restore normal 1 Hz refresh

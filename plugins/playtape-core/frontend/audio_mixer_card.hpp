@@ -6,6 +6,7 @@
 #include <QPushButton>
 #include <QShowEvent>
 #include <QSlider>
+#include <QVBoxLayout>
 #include <QTimer>
 #include <QPointer>
 
@@ -53,6 +54,9 @@ private slots:
 
 private:
 	void setup_ui();
+	void build_game_channel(QVBoxLayout *channels_layout);
+	void build_mic_channel(QVBoxLayout *channels_layout);
+	void build_system_channel(QVBoxLayout *channels_layout);
 
 	bool m_collapsed = false;
 
@@ -77,6 +81,7 @@ private:
 	QSlider *m_game_vol_slider = nullptr;
 	QPushButton *m_game_mute_btn = nullptr;
 	AudioMeterWidget *m_game_meter = nullptr;
+	QLabel *m_game_peak_lbl = nullptr;
 
 	// Microphone Controls
 	QLabel *m_mic_title_lbl = nullptr;
@@ -86,6 +91,7 @@ private:
 	QPushButton *m_mic_mute_btn = nullptr;
 	QPushButton *m_mic_filters_btn = nullptr;
 	AudioMeterWidget *m_mic_meter = nullptr;
+	QLabel *m_mic_peak_lbl = nullptr;
 
 	// System Audio Controls
 	QLabel *m_system_title_lbl = nullptr;
@@ -94,6 +100,7 @@ private:
 	QSlider *m_system_vol_slider = nullptr;
 	QPushButton *m_system_mute_btn = nullptr;
 	AudioMeterWidget *m_system_meter = nullptr;
+	QLabel *m_system_peak_lbl = nullptr;
 
 	// Bottom Bar
 	QLabel *m_track_mode_lbl = nullptr;

@@ -48,6 +48,58 @@ void PlayTapeWorkspace::setup_player_view()
 	});
 }
 
+// AP-06a: the mixer is its own page (mock AP5) instead of a strip under the Studio canvas.
+void PlayTapeWorkspace::setup_mixer_view()
+{
+	auto *page = new QWidget(this);
+	page->setObjectName("PlayTapeMixerView");
+	setAttribute(Qt::WA_StyledBackground, true);
+	auto *outer = new QVBoxLayout(page);
+	outer->setContentsMargins(24, 24, 24, 20);
+	auto *scroll = new QScrollArea(page);
+	scroll->setWidgetResizable(true);
+	scroll->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	scroll->setFrameShape(QFrame::NoFrame);
+	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
+	auto *content = new QWidget();
+	content->setMaximumWidth(1440);
+	auto *layout = new QVBoxLayout(content);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(14);
+	auto *title = new QLabel(tr_text("PlayTape.Nav.MixerPage", "Mikser audio"), content);
+	title->setObjectName("PlayTapeMixerPageTitle");
+	layout->addWidget(title);
+	auto *subtitle = new QLabel(
+		tr_text("PlayTape.Mixer.PageSubtitle",
+			"Kanały nagrywane do klipów. Poziomy odświeżają się tylko, gdy ten ekran jest widoczny — ukryty mikser nic nie kosztuje w spoczynku."),
+		content);
+	subtitle->setProperty("class", "ptMixerSubtitle");
+	subtitle->setWordWrap(true);
+	layout->addWidget(subtitle);
+	m_audio_mixer_card = new AudioMixerCard(content);
+	m_audio_mixer_card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+	connect(m_audio_mixer_card, &AudioMixerCard::open_audio_settings_requested, this,
+		&PlayTapeWorkspace::on_open_audio_settings_requested);
+	layout->addWidget(m_audio_mixer_card);
+	auto *hint = new QFrame(content);
+	hint->setProperty("class", "ptMixerChannel");
+	auto *hint_layout = new QHBoxLayout(hint);
+	hint_layout->setContentsMargins(12, 8, 12, 8);
+	auto *hint_text = new QLabel(
+		tr_text("PlayTape.Mixer.PageHint",
+			"Wydajność: poziomy są rysowane tylko dla widocznych kanałów i z ograniczoną częstotliwością, więc koszt interfejsu nie wpływa na nagrywanie."),
+		hint);
+	hint_text->setProperty("class", "ptInfoText");
+	hint_text->setWordWrap(true);
+	hint_layout->addWidget(hint_text, 1);
+	layout->addWidget(hint);
+	layout->addStretch(1);
+	scroll->setWidget(content);
+	outer->addWidget(scroll);
+	m_mixer_view = page;
+}
+
 void PlayTapeWorkspace::setup_games_view()
 {
 	m_games_view_page = new GamesView(this);
@@ -114,7 +166,6 @@ void PlayTapeWorkspace::connect_studio_profile_signals()
 #ifdef PLAYTAPE_DEV_TOOLS
 	connect(m_studio_view, &StudioView::composition_doctor_requested, this, &PlayTapeWorkspace::on_composition_doctor_clicked);
 #endif
-	connect(m_studio_view, &StudioView::audio_settings_requested, this, &PlayTapeWorkspace::on_open_audio_settings_requested);
 }
 
 // Source list actions: selection, visibility, order, transform shortcuts, properties.

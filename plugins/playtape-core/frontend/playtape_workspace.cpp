@@ -392,7 +392,7 @@ StudioTestPatternCanvas *PlayTapeWorkspace::test_pattern_canvas() const
 
 AudioMixerCard *PlayTapeWorkspace::audio_mixer() const
 {
-	return m_studio_view ? m_studio_view->audio_mixer() : nullptr;
+	return m_audio_mixer_card; // AP-06a: the mixer lives on its own page, not inside Studio
 }
 
 QListWidget *PlayTapeWorkspace::sources_list() const
@@ -683,10 +683,7 @@ void PlayTapeWorkspace::on_nav_games_discovery_clicked()
 
 void PlayTapeWorkspace::on_nav_mixer_clicked()
 {
-	switch_tab(WorkspaceTab::Studio);
-	m_nav_highlight_index = 4;
-	update_nav_rail(WorkspaceTab::Studio);
-	if (auto *mixer = audio_mixer()) mixer->set_collapsed(false);
+	switch_tab(WorkspaceTab::Mixer);
 }
 
 void PlayTapeWorkspace::on_nav_diagnostics_clicked()
