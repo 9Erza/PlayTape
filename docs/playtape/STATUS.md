@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · AP-07c.** [#234](https://github.com/9Erza/PlayTape/pull/234): dialogi/menu/toasty/banery w języku A+ — dialog usuwania na klasach globalnych (czerwony primary pierwszy), menu na globalnych regułach QMenu, banery na klasach ptBanner*, mechaniczna podmiana starej palety we wszystkich dialogach. `agent-check -TourOffscreen` GREEN (UI STYLES 82→54), zrzuty dialogów obejrzane. **NOT TESTED**: dialogi w oknie na żywo, DPI.
+
 **2026-12-13 · AP-07b.** [#233](https://github.com/9Erza/PlayTape/pull/233): kreator pierwszego uruchomienia w układzie mocków APW — szyna marki z logotypem i listą kroków, karty opcji audio, przyciski Dalej/Wstecz/Pomiń jak w mockach, globalny arkusz A+ zamiast inline. `agent-check -TourOffscreen` GREEN (74 PNG + wizard_1..4), rendery obejrzane. **NOT TESTED**: okno na żywo przy pierwszym uruchomieniu, DPI.
 
 **2026-12-13 · AP-07a.** [#232](https://github.com/9Erza/PlayTape/pull/232): ustawienia w stylistyce A+ — tokenowa lista kategorii z kartą biblioteki (prawdziwy rozmiar indeksu, limit, folder), tła `@canvas@`, wszystkie inline style stron (nagrywanie/audio/aplikacja/Smart Clips) zamienione na klasy pt*. `agent-check -TourOffscreen` GREEN (74 PNG, UI STYLES 123→82), zrzuty obejrzane. **NOT TESTED**: zapis profilu OBS na żywo, DPI.
