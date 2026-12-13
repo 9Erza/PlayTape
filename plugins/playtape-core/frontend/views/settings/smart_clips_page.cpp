@@ -6,6 +6,7 @@
 #include "core/service_manager.hpp"
 #include "core/smart_clip_manager.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/pt_style.hpp"
 
 #include <QCheckBox>
 #include <QGridLayout>
@@ -38,11 +39,11 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	layout->setSpacing(12);
 
 	auto *hdr = new QLabel(tr_text("PlayTape.Smart.Header", "⚡ Smart Clips — Automatyczne powtórki zdarzeń"), this);
-	hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	set_pt_class(hdr, "ptSectionTitle");
 	auto *hdr_row = new QHBoxLayout();
 	hdr_row->addWidget(hdr);
 	auto *badge = new QLabel(tr_text("PlayTape.Smart.Experimental", "Eksperymentalne"), this);
-	badge->setStyleSheet("background-color: #2a2111; border: 1px solid #a16207; border-radius: 4px; padding: 2px 8px; color: #fbbf24; font-size: 12px; font-weight: 700;");
+	set_pt_class(badge, "ptPill ptPillWarn");
 	hdr_row->addWidget(badge);
 	hdr_row->addStretch(1);
 	layout->addLayout(hdr_row);
@@ -50,7 +51,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	auto *desc = new QLabel(
 		tr_text("PlayTape.Smart.Desc", "Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych (Valve GSI i Riot Live Client API)."),
 		this);
-	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(desc, "ptInfoText");
 	desc->setWordWrap(true);
 	layout->addWidget(desc);
 
@@ -58,19 +59,18 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	auto *warning = new QLabel(experimental_warning(), this);
 	warning->setObjectName(QStringLiteral("PlayTapeSmartWarning"));
 	warning->setWordWrap(true);
-	warning->setStyleSheet("background-color: #2a2111; border: 1px solid #a16207; border-radius: 6px; padding: 10px 12px; color: #fde68a; font-size: 12px;");
+	set_pt_class(warning, "ptWarnBox");
 	layout->addWidget(warning);
 
 	m_ack_check = new QCheckBox(tr_text("PlayTape.Smart.Acknowledge", "Włącz funkcje eksperymentalne Smart Clips"), this);
 	m_ack_check->setObjectName(QStringLiteral("PlayTapeSmartAck"));
 	m_ack_check->setChecked(Config::instance().data().smart_clips_experimental_ack);
-	m_ack_check->setStyleSheet("font-weight: 700; color: #fbbf24;");
+	set_pt_class(m_ack_check, "ptWarnCheck");
 	connect(m_ack_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_ack_toggled);
 	layout->addWidget(m_ack_check);
 
 	m_options = new QWidget(this);
 	m_options->setObjectName(QStringLiteral("PlayTapeSmartOptions"));
-	m_options->setStyleSheet("QCheckBox:disabled { color: #64748b; }");
 	auto *options_layout = new QVBoxLayout(m_options);
 	options_layout->setContentsMargins(0, 0, 0, 0);
 	options_layout->setSpacing(12);
@@ -79,7 +79,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	// Master opt-in
 	m_master_check = new QCheckBox(tr_text("PlayTape.Smart.Enable", "Włącz Smart Clips (automatyczne zapisywanie powtórek)"), this);
 	m_master_check->setChecked(Config::instance().data().smart_clips_enabled);
-	m_master_check->setStyleSheet("QCheckBox { font-weight: 700; color: #a855f7; } QCheckBox:disabled { color: #64748b; }");
+	set_pt_class(m_master_check, "ptAccentCheck");
 	connect(m_master_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_master_toggled);
 	options_layout->addWidget(m_master_check);
 
@@ -174,8 +174,7 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	// Status & CS2 install button row
 	auto *footer_row = new QHBoxLayout();
 	m_status_lbl = new QLabel(tr_text("PlayTape.Smart.StatusInit", "Status: Inicjalizacja modułów telemetrycznych..."), this);
-	m_status_lbl->setStyleSheet(
-		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #94a3b8; font-size: 11px;");
+	set_pt_class(m_status_lbl, "ptDiagBox");
 	footer_row->addWidget(m_status_lbl, 1);
 
 	m_cs2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallCs2", "Instaluj cfg CS2 GSI"), this);
@@ -289,8 +288,7 @@ void SmartClipsSettingsPage::simulate_active_status()
 	if (m_master_check) {
 		m_master_check->setChecked(true);
 	}
-	m_status_lbl->setStyleSheet(
-		"background-color: #1a1625; border: 1px solid #a855f7; border-radius: 4px; padding: 6px 10px; color: #c084fc; font-size: 11px;");
+	set_pt_class(m_status_lbl, "ptDiagBox");
 	m_status_lbl->setText("⚡ Smart Clips: Aktywne nasłuchiwanie (CS2: 31337 • LoL: 2999) • Gotowy");
 }
 

@@ -17,7 +17,9 @@
 #include "views/settings/smart_clips_page.hpp"
 #include "views/studio_view.hpp"
 #include "../core/config.hpp"
+#include "../core/clip_index_manager.hpp"
 #include "../core/game_discovery_service.hpp"
+#include "../core/recording_diagnostics.hpp"
 #include "../core/service_manager.hpp"
 
 #include <QHBoxLayout>
@@ -232,11 +234,6 @@ void PlayTapeWorkspace::connect_studio_scene_signals()
 
 namespace {
 
-const char *kSettingsNavStyle =
-	"QListWidget { background-color: #171C27; border: 1px solid #2B3545; border-radius: 10px; padding: 8px 4px; }"
-	"QListWidget::item { padding: 10px 14px; font-weight: 600; font-size: 13px; border-radius: 6px; color: #B0BACC; margin-bottom: 4px; }"
-	"QListWidget::item:hover { background-color: #232B3A; color: #F3F5FC; }"
-	"QListWidget::item:selected { background-color: #232B3A; color: #FFFFFF; border-left: 3px solid #8178FF; }";
 
 // A heading plus the page, in a scroll area with an opaque background: a transparent viewport
 // left stale pixels from the previous page after switching to a shorter one.
@@ -246,7 +243,7 @@ QScrollArea *make_scroll_page(QWidget *parent, const QString &heading, QWidget *
 	scroll->setWidgetResizable(true);
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	scroll->setFrameShape(QFrame::NoFrame);
-	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: #0D1017; border: none; }");
+	scroll->setObjectName("PlayTapeSettingsScroll");
 
 	auto *page = new QWidget();
 	auto *layout = new QVBoxLayout(page);
@@ -264,32 +261,69 @@ QScrollArea *make_scroll_page(QWidget *parent, const QString &heading, QWidget *
 
 } // namespace
 
+// AP-07a: library usage mini-card under the settings navigation (real index size + Config limit).
+void PlayTapeWorkspace::update_settings_library_card()
+{
+	if (!m_settings_library_title || !m_settings_library_sub) return;
+	uint64_t total_bytes = 0;
+	for (const auto &clip : core::ClipIndexManager::instance().get_all_clips()) total_bytes += clip.file_size_bytes;
+	const double used_gb = static_cast<double>(total_bytes) / 1073741824.0;
+	m_settings_library_title->setText(
+		tr_text("PlayTape.Settings.LibraryCardTitle", "Biblioteka · %1 GB").arg(QString::number(used_gb, 'f', 1)));
+	const int limit_gb = Config::instance().data().library_limit_gb;
+	const QString limit_text = limit_gb > 0
+								   ? tr_text("PlayTape.Settings.LibraryCardLimit", "limit %1 GB").arg(limit_gb)
+								   : tr_text("PlayTape.Settings.LibraryCardNoLimit", "bez limitu");
+	const QString folder = QString::fromStdString(core::RecordingDiagnosticsService::recordings_folder());
+	m_settings_library_sub->setText(limit_text + " · " + folder);
+}
+
 void PlayTapeWorkspace::setup_settings_view()
 {
 	m_settings_view = new QWidget(this);
 	m_settings_view->setObjectName("PlayTapeSettingsView");
 	m_settings_view->setAttribute(Qt::WA_StyledBackground, true);
-	m_settings_view->setStyleSheet("QWidget#PlayTapeSettingsView { background-color: #0D1017; }");
 	auto *outer_layout = new QHBoxLayout(m_settings_view);
 	outer_layout->setContentsMargins(20, 16, 20, 16);
 	outer_layout->setSpacing(16);
 
 	m_settings_nav_list = new QListWidget(m_settings_view);
 	m_settings_nav_list->setFixedWidth(220);
-	m_settings_nav_list->setProperty("class", "PlayTapeList");
-	m_settings_nav_list->setStyleSheet(kSettingsNavStyle);
+	m_settings_nav_list->setMinimumHeight(292); // six categories at the A+ item height
+	m_settings_nav_list->setProperty("class", "ptSettingsNav");
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavRecording", "🎥  Nagrywanie"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavAudio", "🔊  Dźwięk"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavHotkeys", "⌨  Skróty klawiszowe"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavSmart", "⚡  Smart Clips"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavApp", "⚙  Aplikacja"));
 	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavDiag", "🛠  Diagnostyka"));
-	outer_layout->addWidget(m_settings_nav_list);
+	auto *left_column = new QWidget(m_settings_view);
+	auto *left_layout = new QVBoxLayout(left_column);
+	left_layout->setContentsMargins(0, 0, 0, 0);
+	left_layout->setSpacing(12);
+	left_layout->addWidget(m_settings_nav_list);
+	auto *library_card = new QFrame(left_column);
+	library_card->setObjectName("PlayTapeSettingsLibraryCard");
+	library_card->setProperty("class", "PlayTapeCard");
+	auto *library_layout = new QVBoxLayout(library_card);
+	library_layout->setContentsMargins(14, 12, 14, 12);
+	library_layout->setSpacing(4);
+	m_settings_library_title = new QLabel(library_card);
+	m_settings_library_title->setProperty("class", "ptDiagValue");
+	m_settings_library_title->setWordWrap(true);
+	library_layout->addWidget(m_settings_library_title);
+	m_settings_library_sub = new QLabel(library_card);
+	m_settings_library_sub->setProperty("class", "ptCaptionDim");
+	m_settings_library_sub->setWordWrap(true);
+	library_layout->addWidget(m_settings_library_sub);
+	left_layout->addWidget(library_card);
+	left_layout->addStretch(1);
+	outer_layout->addWidget(left_column);
 
 	m_settings_stack = new QStackedWidget(m_settings_view);
 	// Keep the page area opaque so switching between differently sized
 	// settings pages cannot leave fragments of the previous page behind.
-	m_settings_stack->setStyleSheet("QStackedWidget { background-color: #0D1017; }");
+	m_settings_stack->setObjectName("PlayTapeSettingsStack");
 	connect(m_settings_nav_list, &QListWidget::currentRowChanged, this, &PlayTapeWorkspace::on_settings_category_changed);
 
 	QWidget *content = m_settings_stack;

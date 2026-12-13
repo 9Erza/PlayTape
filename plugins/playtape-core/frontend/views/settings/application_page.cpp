@@ -5,6 +5,7 @@
 #include "core/playtape_version.hpp"
 #include "frontend/about_dialog.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/pt_style.hpp"
 #include "platform/windows/autostart_manager.hpp"
 
 #include <QCheckBox>
@@ -41,7 +42,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	ui_layout->setSpacing(10);
 
 	auto *ui_hdr = new QLabel(tr_text("PlayTape.Settings.InterfaceGroup", "Interfejs Użytkownika"), ui_card);
-	ui_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	set_pt_class(ui_hdr, "ptSectionTitle");
 	ui_layout->addWidget(ui_hdr);
 
 #ifdef PLAYTAPE_DEV_TOOLS
@@ -76,14 +77,14 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	bg_layout->setSpacing(12);
 
 	auto *bg_hdr = new QLabel(tr_text("PlayTape.Settings.BgGroup", "Aplikacja i Działanie w Tle"), bg_card);
-	bg_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	set_pt_class(bg_hdr, "ptSectionTitle");
 	bg_layout->addWidget(bg_hdr);
 
 	auto *bg_desc = new QLabel(
 		tr_text("PlayTape.Settings.BgDesc",
 			"Konfiguracja autostartu z systemem Windows, zachowania zasobnika systemowego oraz powiadomień."),
 		bg_card);
-	bg_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(bg_desc, "ptInfoText");
 	bg_layout->addWidget(bg_desc);
 
 	m_autostart_checkbox = new QCheckBox(
@@ -105,7 +106,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	auto *close_row = new QHBoxLayout();
 	auto *close_lbl =
 		new QLabel(tr_text("PlayTape.Settings.CloseAction", "Zachowanie przycisku zamknięcia (X):"), bg_card);
-	close_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 220px;");
+	set_pt_class(close_lbl, "ptFieldLabel"); close_lbl->setMinimumWidth(220);
 	close_row->addWidget(close_lbl);
 
 	m_close_action_combo = new QComboBox(bg_card);
@@ -122,7 +123,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 
 	auto *sep_notif = new QFrame(bg_card);
 	sep_notif->setFrameShape(QFrame::HLine);
-	sep_notif->setStyleSheet("color: #232838; margin: 4px 0;");
+	set_pt_class(sep_notif, "ptDivider");
 	bg_layout->addWidget(sep_notif);
 
 	m_notifications_enabled_checkbox = new QCheckBox(
@@ -157,11 +158,11 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	// UX-01: confirmation / error sounds
 	auto *sep_sound = new QFrame(bg_card);
 	sep_sound->setFrameShape(QFrame::HLine);
-	sep_sound->setStyleSheet("color: #232838; margin: 4px 0;");
+	set_pt_class(sep_sound, "ptDivider");
 	bg_layout->addWidget(sep_sound);
 
 	auto *sound_hdr = new QLabel(tr_text("PlayTape.Settings.SoundGroup", "Dźwięki powiadomień"), bg_card);
-	sound_hdr->setStyleSheet("font-weight: 700; color: #cbd5e1; font-size: 12px;");
+	set_pt_class(sound_hdr, "ptDiagValue");
 	bg_layout->addWidget(sound_hdr);
 
 	m_ingame_toast_checkbox = new QCheckBox(
@@ -187,7 +188,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	auto *sound_volume_row = new QHBoxLayout();
 	auto *sound_volume_lbl =
 		new QLabel(tr_text("PlayTape.Settings.SoundVolume", "Głośność dźwięków:"), bg_card);
-	sound_volume_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 180px;");
+	set_pt_class(sound_volume_lbl, "ptFieldLabel"); sound_volume_lbl->setMinimumWidth(180);
 	sound_volume_row->addWidget(sound_volume_lbl);
 
 	m_sound_volume_slider = new QSlider(Qt::Horizontal, bg_card);
@@ -215,14 +216,14 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 
 	auto *sep_about = new QFrame(bg_card);
 	sep_about->setFrameShape(QFrame::HLine);
-	sep_about->setStyleSheet("color: #232838; margin: 4px 0;");
+	set_pt_class(sep_about, "ptDivider");
 	bg_layout->addWidget(sep_about);
 
 	auto *about_row = new QHBoxLayout();
 	auto *ver_lbl = new QLabel(
 		QString("PlayTape v%1 (%2%3)").arg(playtape::version(), playtape::commit_hash(), playtape::dirty_suffix()),
 		bg_card);
-	ver_lbl->setStyleSheet("color: #64748b; font-size: 11px;");
+	set_pt_class(ver_lbl, "ptCaptionDim");
 	about_row->addWidget(ver_lbl);
 	about_row->addStretch(1);
 

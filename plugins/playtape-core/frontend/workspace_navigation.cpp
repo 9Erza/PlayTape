@@ -125,24 +125,31 @@ void PlayTapeWorkspace::refresh_tab_content(WorkspaceTab tab)
 	}
 }
 
+void PlayTapeWorkspace::on_tab_left(WorkspaceTab tab)
+{
+	if (m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Player) && tab != WorkspaceTab::Player) {
+		if (auto *library = clip_library()) library->resume_previews();
+	}
+	if (tab != WorkspaceTab::ClipEditor && m_clip_editor_widget) m_clip_editor_widget->unload_clip();
+}
+
+void PlayTapeWorkspace::on_tab_shown(WorkspaceTab tab)
+{
+	apply_studio_tab_state(meters_run_on(tab));
+	refresh_tab_content(tab);
+	if (tab == WorkspaceTab::Settings) update_settings_library_card(); // AP-07a library mini-card
+}
+
 void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 {
 	Logger::info("PlayTapeWorkspace: switching to tab " + std::to_string(static_cast<int>(tab)));
 	m_nav_highlight_index = -1;
-	if (m_view_stack->currentIndex() == static_cast<int>(WorkspaceTab::Player) &&
-	    tab != WorkspaceTab::Player) {
-		if (auto *library = clip_library()) library->resume_previews();
-	}
-
-	if (tab != WorkspaceTab::ClipEditor && m_clip_editor_widget) {
-		m_clip_editor_widget->unload_clip();
-	}
+	on_tab_left(tab);
 	update_nav_rail(tab);
 	// AP-02: the replay pill stays visible on every tab (header cluster is the single capture status).
 	m_header_view_title->setText(view_title(tab));
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
-	apply_studio_tab_state(meters_run_on(tab));
-	refresh_tab_content(tab);
+	on_tab_shown(tab);
 }
 
 void PlayTapeWorkspace::open_clip_editor(const QString &file_path)

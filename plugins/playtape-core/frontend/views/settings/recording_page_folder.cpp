@@ -5,6 +5,7 @@
 #include "core/clip_index_manager.hpp"
 #include "core/config.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/pt_style.hpp"
 #include "playtape/logic/library_cleanup.hpp"
 
 #include <obs-frontend-api.h>
@@ -154,14 +155,14 @@ QFrame *RecordingSettingsPage::build_folder_card()
 	layout->setSpacing(10);
 
 	auto *header = new QLabel(tr_text("PlayTape.Settings.FolderGroup", "Katalog Zapisu Nagrań i Klipów"), card);
-	header->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	set_pt_class(header, "ptSectionTitle");
 	layout->addWidget(header);
 
 	auto *description = new QLabel(
 		tr_text("PlayTape.Settings.FolderDesc",
 			"Miejsce na dysku, w którym zapisywane są powtórki (Replay Buffer) oraz pełne nagrania."),
 		card);
-	description->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(description, "ptInfoText");
 	layout->addWidget(description);
 
 	const QString current_path = current_output_folder();
@@ -171,7 +172,7 @@ QFrame *RecordingSettingsPage::build_folder_card()
 		tr_text("PlayTape.Settings.FolderWarning",
 			"Uwaga: katalog wskazuje na folder deweloperski kompilacji! Kliknij 'Ustaw domyślny'."),
 		card);
-	m_folder_warning_badge->setStyleSheet("color: #f87171; font-size: 11px; font-weight: 600; padding: 4px;");
+	set_pt_class(m_folder_warning_badge, "ptErrText");
 	m_folder_warning_badge->setVisible(is_dev_build_folder(current_path));
 	layout->addWidget(m_folder_warning_badge);
 
@@ -180,7 +181,7 @@ QFrame *RecordingSettingsPage::build_folder_card()
 			"Nowe nagrania trafią tutaj od razu. Istniejące pliki nie są przenoszone ani usuwane."),
 		card);
 	hint->setWordWrap(true);
-	hint->setStyleSheet("color: #64748b; font-size: 11px;");
+	set_pt_class(hint, "ptCaptionDim");
 	layout->addWidget(hint);
 
 	build_library_limit_row(layout, card);
@@ -193,8 +194,7 @@ QHBoxLayout *RecordingSettingsPage::build_folder_row(QWidget *card, const QStrin
 	auto *row = new QHBoxLayout();
 	m_output_folder_label = new QLabel(current_path, card);
 	m_output_folder_label->setObjectName("PlayTapeRecordingFolder");
-	m_output_folder_label->setStyleSheet(
-		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 6px 10px; color: #cbd5e1;");
+	set_pt_class(m_output_folder_label, "ptDiagBox");
 	row->addWidget(m_output_folder_label, 1);
 
 	auto *browse_btn = new QPushButton(tr_text("PlayTape.Settings.Browse", "Przeglądaj..."), card);
@@ -215,7 +215,7 @@ void RecordingSettingsPage::build_library_limit_row(QVBoxLayout *layout, QWidget
 {
 	auto *row = new QHBoxLayout();
 	auto *label = new QLabel(tr_text("PlayTape.Settings.LibraryLimit", "Maksymalny rozmiar biblioteki:"), card);
-	label->setStyleSheet("font-weight: 600;");
+	set_pt_class(label, "ptDiagValue");
 	auto *spin = new QSpinBox(card);
 	spin->setRange(0, 10000);
 	spin->setSingleStep(10);
@@ -230,7 +230,7 @@ void RecordingSettingsPage::build_library_limit_row(QVBoxLayout *layout, QWidget
 
 	m_limit_preview = new QLabel(card);
 	m_limit_preview->setWordWrap(true);
-	m_limit_preview->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(m_limit_preview, "ptInfoText");
 	layout->addWidget(m_limit_preview);
 	connect(spin, &QSpinBox::valueChanged, this, [this](int gb) {
 		Config::instance().update([gb](ConfigData &d) { d.library_limit_gb = gb; });

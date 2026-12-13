@@ -1393,6 +1393,23 @@ QLabel[class~="ptDiagBox"] { background-color: @surface2@; border: 1px solid @st
 QLabel[class~="ptDiagBoxOk"] { background-color: @surface2@; border: 1px solid @success@; border-radius: 6px; padding: 8px 12px; color: @success@; font-size: 11px; }
 QLabel[class~="ptDiagValue"] { color: @text@; font-size: 12px; font-weight: 600; }
 QLabel[class~="ptDiagCaption"] { color: @textMuted@; font-size: 11px; }
+/* AP-07a: settings pages (mock AP8) */
+QWidget#PlayTapeSettingsView { background-color: @canvas@; }
+QStackedWidget#PlayTapeSettingsStack { background-color: @canvas@; }
+QScrollArea#PlayTapeSettingsScroll { background: @canvas@; border: none; }
+QScrollArea#PlayTapeSettingsScroll QWidget#qt_scrollarea_viewport { background: @canvas@; border: none; }
+QListWidget[class~="ptSettingsNav"] { background-color: @surface@; border: 1px solid @stroke@; border-radius: 12px; padding: 10px 8px; outline: none; }
+QListWidget[class~="ptSettingsNav"]::item { padding: 10px 12px; border-radius: 8px; color: @textSecondary@; font-weight: 600; font-size: 13px; }
+QListWidget[class~="ptSettingsNav"]::item:selected { background-color: @surface2@; color: @text@; }
+QListWidget[class~="ptSettingsNav"]::item:hover:!selected { color: @text@; }
+QLabel[class~="ptFieldLabel"] { color: @textSecondary@; font-size: 12px; font-weight: 600; }
+QLabel[class~="ptSectionTitle"] { color: @text@; font-size: 14px; font-weight: 700; }
+QLabel[class~="ptWarnBox"] { background-color: rgba(245, 181, 68, 0.12); border: 1px solid @warning@; border-radius: 6px; padding: 10px 12px; color: @warning@; font-size: 12px; }
+QCheckBox[class~="ptWarnCheck"] { color: @warning@; font-weight: 700; }
+QLabel[class~="ptErrText"] { color: @danger@; font-size: 11px; font-weight: 600; }
+QLabel[class~="ptWarnText"] { color: @warning@; font-size: 11px; font-weight: 600; }
+QWidget[class~="ptAdvancedBox"] { background-color: @surface@; border: 1px solid @stroke@; border-radius: 6px; }
+QPushButton[class~="ptAccentLink"] { color: @accentStrong@; font-weight: 700; background: transparent; border: none; }
 /* AP-06a: mixer page (mock AP5) */
 QFrame[class~="ptMixerChannel"] { background-color: @surface2@; border: 1px solid @stroke@; border-radius: 10px; }
 QLabel[class~="ptMixerPeak"] { color: @textMuted@; font-size: 10px; }
