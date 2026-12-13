@@ -35,8 +35,8 @@ OverlayToast::OverlayToast()
 	layout->setContentsMargins(0, 0, 0, 0);
 	m_label = new QLabel(this);
 	m_label->setObjectName("PlayTapeOverlayToastLabel");
-	m_label->setStyleSheet("#PlayTapeOverlayToastLabel { background-color: rgba(18, 21, 30, 235); color: #F5F6FC;"
-			       " border: 1px solid #8B7BFF; border-radius: 10px; padding: 10px 16px;"
+	m_label->setStyleSheet("#PlayTapeOverlayToastLabel { background-color: rgba(23, 18, 51, 235); color: #F3F1FF;"
+			       " border: 1px solid #7A5CFF; border-radius: 10px; padding: 10px 16px;"
 			       " font-size: 14px; font-weight: 700; }");
 	layout->addWidget(m_label);
 

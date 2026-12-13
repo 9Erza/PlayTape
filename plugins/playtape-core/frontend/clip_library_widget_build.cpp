@@ -112,13 +112,13 @@ void ClipLibraryWidget::build_header(QVBoxLayout *root)
 	row->addStretch(1);
 
 	m_refresh_btn = make_button(tr_text("PlayTape.Clips.Refresh", "Odśwież"), this, "PlayTapeSecondaryBtn");
-	m_refresh_btn->setIcon(IconHelper::refresh_icon(14, QColor("#B0BACC")));
+	m_refresh_btn->setIcon(IconHelper::refresh_icon(14, QColor("#A8A4C9")));
 	connect(m_refresh_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_refresh_clicked);
 	row->addWidget(m_refresh_btn);
 
 	m_open_folder_btn =
 		make_button(tr_text("PlayTape.Clips.OpenRecFolder", "Otwórz folder nagrań"), this, "PlayTapeSecondaryBtn");
-	m_open_folder_btn->setIcon(IconHelper::folder_icon(14, QColor("#B0BACC")));
+	m_open_folder_btn->setIcon(IconHelper::folder_icon(14, QColor("#A8A4C9")));
 	connect(m_open_folder_btn, &QPushButton::clicked, this, &ClipLibraryWidget::on_open_folder_clicked);
 	row->addWidget(m_open_folder_btn);
 
@@ -237,7 +237,7 @@ QHBoxLayout *ClipLibraryWidget::build_secondary_filter_row(QWidget *parent)
 	row->addStretch(1);
 
 	m_reset_filters_btn = new QPushButton(tr_text("PlayTape.Clips.ResetFilters", "Wyczyść filtry"), parent);
-	m_reset_filters_btn->setIcon(IconHelper::refresh_icon(12, QColor("#8995A9")));
+	m_reset_filters_btn->setIcon(IconHelper::refresh_icon(12, QColor("#A8A4C9")));
 	m_reset_filters_btn->setObjectName("PlayTapeLibraryReset");
 	connect(m_reset_filters_btn, &QPushButton::clicked, this, &ClipLibraryWidget::reset_filters);
 	row->addWidget(m_reset_filters_btn);
@@ -269,7 +269,7 @@ void ClipLibraryWidget::build_bulk_bar(QVBoxLayout *root)
 
 	m_bulk_count_label = new QLabel(tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(0), m_bulk_bar);
 	m_bulk_count_label->setObjectName("PlayTapeLibraryBulkCount");
-	m_bulk_count_label->setStyleSheet("font-weight: 700; color: #E2E8F0;");
+	m_bulk_count_label->setStyleSheet("font-weight: 700; color: #F3F1FF;");
 	layout->addWidget(m_bulk_count_label);
 
 	m_bulk_select_all_btn = make_bulk_button({tr_text("PlayTape.Clips.SelectAll", "Zaznacz wszystkie"),
@@ -306,7 +306,7 @@ void ClipLibraryWidget::build_bulk_bar(QVBoxLayout *root)
 
 	m_bulk_status_label = new QLabel(m_bulk_bar);
 	m_bulk_status_label->setObjectName("PlayTapeLibraryBulkStatus");
-	m_bulk_status_label->setStyleSheet("color: #94A3B8; font-size: 11px;");
+	m_bulk_status_label->setStyleSheet("color: #8F8AB0; font-size: 11px;");
 	m_bulk_status_label->setWordWrap(true);
 	layout->addWidget(m_bulk_status_label, 1);
 

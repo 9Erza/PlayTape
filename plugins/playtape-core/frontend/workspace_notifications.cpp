@@ -6,6 +6,7 @@
 #include "frontend/output_error_text.hpp"
 #include "frontend/short_clip_trimmer.hpp"
 #include "tr_text.hpp"
+#include "pt_style.hpp"
 #include "../core/clip_save_pipeline.hpp"
 #include "../core/logger.hpp"
 #include "../core/notification_manager.hpp"
@@ -46,12 +47,6 @@ bool is_settings_error(int code)
 	}
 }
 
-const char *kBannerOk =
-	"QFrame#PlayTapeNotificationBanner { background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }";
-const char *kBannerError =
-	"QFrame#PlayTapeNotificationBanner { background-color: #1f1418; border: 1px solid #ef4444; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }";
-const char *kBannerTextOk = "color: #6ee7b7; font-weight: 600; font-size: 12px;";
-const char *kBannerTextError = "color: #fca5a5; font-weight: 600; font-size: 12px;";
 
 } // namespace
 
@@ -77,8 +72,8 @@ void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)
 
 void PlayTapeWorkspace::style_banner(bool is_error)
 {
-	m_notification_banner->setStyleSheet(is_error ? kBannerError : kBannerOk);
-	m_notification_label->setStyleSheet(is_error ? kBannerTextError : kBannerTextOk);
+	set_pt_class(m_notification_banner, is_error ? "ptBannerErr" : "ptBannerOk");
+	set_pt_class(m_notification_label, is_error ? "ptBannerErrText" : "ptBannerOkText");
 }
 
 void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, const QString &action_text, std::function<void()> action)

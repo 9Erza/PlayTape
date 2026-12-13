@@ -1425,6 +1425,13 @@ QLabel[class~="ptWizardStepDone"] { background-color: @surface2@; color: @accent
 QLabel[class~="ptWizardStepTodo"] { border: 1px solid @strokeHover@; color: @textMuted@; border-radius: 13px; font-size: 12px; }
 QLabel[class~="ptWizardStepNameNow"] { color: @text@; font-weight: 600; font-size: 13px; }
 QLabel[class~="ptWizardStepNameIdle"] { color: @textMuted@; font-size: 13px; }
+/* AP-07c: dialogs (mock AP10) */
+QDialog#PlayTapeDeleteClipDialog { background-color: @surface@; border: 1px solid @stroke@; border-radius: 14px; color: @text@; }
+QFrame#PlayTapeScoped_icon_frame { background-color: rgba(255, 92, 92, 0.15); border: 1px solid @danger@; border-radius: 21px; }
+QLabel[class~="ptDialogTitle"] { color: @text@; font-size: 16px; font-weight: 800; }
+QPushButton[class~="ptDangerBtn"] { background-color: @danger@; color: #FFFFFF; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; padding: 0 20px; }
+QPushButton[class~="ptDangerBtn"]:hover { background-color: #FF7070; }
+QPushButton[class~="ptSmallBtn"] { font-size: 10px; padding: 2px 4px; }
 /* AP-06a: mixer page (mock AP5) */
 QFrame[class~="ptMixerChannel"] { background-color: @surface2@; border: 1px solid @stroke@; border-radius: 10px; }
 QLabel[class~="ptMixerPeak"] { color: @textMuted@; font-size: 10px; }

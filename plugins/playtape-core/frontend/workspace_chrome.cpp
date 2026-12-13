@@ -77,11 +77,6 @@ QPushButton *make_hidden_button(QWidget *parent, bool checkable)
 	return button;
 }
 
-const char *kHeaderMenuStyle =
-	"QMenu { background-color: #161B26; border: 1px solid #303847; border-radius: 8px; padding: 6px; }"
-	"QMenu::item { color: #F5F6FC; padding: 8px 22px; border-radius: 6px; font-size: 12px; font-weight: 600; }"
-	"QMenu::item:selected { background-color: #8178FF; color: #FFFFFF; }"
-	"QMenu::separator { height: 1px; background-color: #262D3D; margin: 4px 8px; }";
 
 } // namespace
 
@@ -133,7 +128,7 @@ void PlayTapeWorkspace::setup_notification_banner(QVBoxLayout *main_layout)
 {
 	m_notification_banner = new QFrame(this);
 	m_notification_banner->setObjectName("PlayTapeNotificationBanner");
-	m_notification_banner->setStyleSheet("QFrame#PlayTapeNotificationBanner { background-color: #101c18; border: 1px solid #10b981; border-radius: 8px; margin: 4px 16px; padding: 6px 14px; }");
+	m_notification_banner->setProperty("class", "ptBannerOk");
 	m_notification_banner->setVisible(false);
 	auto *layout = new QHBoxLayout(m_notification_banner);
 	layout->setContentsMargins(8, 4, 8, 4);
@@ -141,7 +136,7 @@ void PlayTapeWorkspace::setup_notification_banner(QVBoxLayout *main_layout)
 
 	m_notification_label = new QLabel(m_notification_banner);
 	m_notification_label->setWordWrap(true);
-	m_notification_label->setStyleSheet("color: #6ee7b7; font-weight: 600; font-size: 12px;");
+	m_notification_label->setProperty("class", "ptBannerOkText");
 	layout->addWidget(m_notification_label, 1);
 
 	m_notification_action_btn = new QPushButton(m_notification_banner);
@@ -179,7 +174,7 @@ void PlayTapeWorkspace::setup_crash_banner(QVBoxLayout *main_layout)
 {
 	m_crash_recovery_banner = new QFrame(this);
 	m_crash_recovery_banner->setObjectName("PlayTapeCrashBanner");
-	m_crash_recovery_banner->setStyleSheet("QFrame#PlayTapeCrashBanner { background-color: #1f1418; border: 1px solid #7f1d1d; border-radius: 8px; margin: 4px 16px; }");
+	m_crash_recovery_banner->setProperty("class", "ptBannerErr");
 	m_crash_recovery_banner->setVisible(core::CrashRecoveryManager::instance().had_abnormal_shutdown());
 	m_crash_recovery_banner->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	auto *layout = new QHBoxLayout(m_crash_recovery_banner);
@@ -187,11 +182,11 @@ void PlayTapeWorkspace::setup_crash_banner(QVBoxLayout *main_layout)
 	layout->setSpacing(10);
 
 	auto *icon = new QLabel("⚠", m_crash_recovery_banner);
-	icon->setStyleSheet("color: #f87171; font-size: 14px; font-weight: bold; background: transparent;");
+	icon->setProperty("class", "ptErrText");
 	layout->addWidget(icon);
 
 	auto *message = new QLabel(tr_text("PlayTape.Crash.NoticeShort", "Poprzednia sesja zakończyła się nieoczekiwanie. Twoje klipy i ustawienia są bezpieczne."), m_crash_recovery_banner);
-	message->setStyleSheet("color: #fca5a5; font-weight: 600; font-size: 12px; background: transparent;");
+	message->setProperty("class", "ptBannerErrText");
 	message->setWordWrap(true);
 	message->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 	layout->addWidget(message, 1);
@@ -310,7 +305,6 @@ QPushButton *PlayTapeWorkspace::create_header_menu_button()
 	button->setToolTip(tip);
 
 	auto *menu = new QMenu(button);
-	menu->setStyleSheet(kHeaderMenuStyle);
 	menu->addAction(tr_text("PlayTape.Ws.MenuToggleBuffer", "▶ / ⏹  Uruchom / Zatrzymaj bufor powtórek"), this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 	menu->addAction(tr_text("PlayTape.Ws.MenuAutoReplay", "⚡  Przełącz Auto-Replay"), this, &PlayTapeWorkspace::on_auto_replay_toggle_clicked);
 	menu->addAction(tr_text("PlayTape.Ws.MenuPreview", "👁  Przełącz podgląd wideo"), this, &PlayTapeWorkspace::on_preview_toggle_clicked);

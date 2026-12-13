@@ -16,7 +16,7 @@ AboutDialog::AboutDialog(QWidget *parent)
 	setWindowTitle((tr_text("PlayTape.About.Title", "O programie PlayTape")));
 	setModal(true);
 	setFixedSize(620, 580);
-	setStyleSheet("background-color: #0B0E14; color: #F5F6FC; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;");
+	setStyleSheet("background-color: #0B0E14; color: #F3F1FF; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;");
 	setup_ui();
 }
 
@@ -34,7 +34,7 @@ void AboutDialog::setup_ui()
 	logo_box->setFixedSize(40, 40);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	logo_box->setObjectName("PlayTapeScoped_logo_box");
-	logo_box->setStyleSheet("#PlayTapeScoped_logo_box { background-color: #8B7BFF; border-radius: 10px; }");
+	logo_box->setStyleSheet("#PlayTapeScoped_logo_box { background-color: #7A5CFF; border-radius: 10px; }");
 	auto *logo_box_layout = new QVBoxLayout(logo_box);
 	logo_box_layout->setContentsMargins(0, 0, 0, 0);
 	auto *logo_symbol = new QLabel("▶", logo_box);
@@ -47,11 +47,11 @@ void AboutDialog::setup_ui()
 	title_vbox->setSpacing(2);
 
 	auto *title_label = new QLabel("PLAYTAPE", this);
-	title_label->setStyleSheet("font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 24px; font-weight: 900; color: #F5F6FC; letter-spacing: 2px;");
+	title_label->setStyleSheet("font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 24px; font-weight: 900; color: #F3F1FF; letter-spacing: 2px;");
 	title_vbox->addWidget(title_label);
 
 	auto *subtitle_label = new QLabel((tr_text("PlayTape.About.Subtitle", "Natywna aplikacja do przechwytywania gier i powtórek dla Windows 11")), this);
-	subtitle_label->setStyleSheet("color: #B9C2D1; font-size: 13px; font-weight: 500;");
+	subtitle_label->setStyleSheet("color: #A8A4C9; font-size: 13px; font-weight: 500;");
 	title_vbox->addWidget(subtitle_label);
 
 	header_layout->addLayout(title_vbox, 1);
@@ -59,22 +59,22 @@ void AboutDialog::setup_ui()
 
 	auto *sep1 = new QFrame(this);
 	sep1->setFrameShape(QFrame::HLine);
-	sep1->setStyleSheet("color: #303847; margin: 4px 0;");
+	sep1->setStyleSheet("color: #332B63; margin: 4px 0;");
 	layout->addWidget(sep1);
 
 	// 2. Info Grid Card
 	auto *card = new QFrame(this);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	card->setObjectName("PlayTapeScoped_card");
-	card->setStyleSheet("#PlayTapeScoped_card { background-color: #161B26; border: 1px solid #303847; border-radius: 14px; padding: 16px 20px; }");
+	card->setStyleSheet("#PlayTapeScoped_card { background-color: #171233; border: 1px solid #332B63; border-radius: 14px; padding: 16px 20px; }");
 	auto *card_layout = new QVBoxLayout(card);
 	card_layout->setSpacing(10);
 	card_layout->setContentsMargins(12, 12, 12, 12);
 
-	auto make_row = [this, card_layout](const QString &label, const QString &val, const QString &color = "#F5F6FC") {
+	auto make_row = [this, card_layout](const QString &label, const QString &val, const QString &color = "#F3F1FF") {
 		auto *row = new QHBoxLayout();
 		auto *lbl = new QLabel(label, this);
-		lbl->setStyleSheet("color: #8995A9; font-size: 13px; font-weight: 600; min-width: 150px;");
+		lbl->setStyleSheet("color: #A8A4C9; font-size: 13px; font-weight: 600; min-width: 150px;");
 		auto *v = new QLabel(val, this);
 		v->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: 600;").arg(color));
 		v->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -83,7 +83,7 @@ void AboutDialog::setup_ui()
 		card_layout->addLayout(row);
 	};
 
-	make_row((tr_text("PlayTape.About.Version", "Wersja aplikacji:")), QString("v%1").arg(playtape::version()), "#8B7BFF");
+	make_row((tr_text("PlayTape.About.Version", "Wersja aplikacji:")), QString("v%1").arg(playtape::version()), "#7A5CFF");
 
 	// Display clean commit hash
 	std::string hash_str = playtape::commit_hash();
@@ -93,8 +93,8 @@ void AboutDialog::setup_ui()
 	make_row((tr_text("PlayTape.About.BuildConfig", "Konfiguracja kompilacji:")), QString::fromLatin1(playtape::build_config()), "#C3BBFF");
 
 	// Clean formatted build date
-	make_row((tr_text("PlayTape.About.BuildDate", "Data wersji:")), QString::fromUtf8(playtape::build_date()), "#F5F6FC");
-	make_row((tr_text("PlayTape.About.Engine", "Silnik bazowy:")), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F5F6FC");
+	make_row((tr_text("PlayTape.About.BuildDate", "Data wersji:")), QString::fromUtf8(playtape::build_date()), "#F3F1FF");
+	make_row((tr_text("PlayTape.About.Engine", "Silnik bazowy:")), "OBS Studio 33.0.1 (Qt 6.11.1, libobs 33.0.1)", "#F3F1FF");
 	make_row((tr_text("PlayTape.About.License", "Licencja oprogramowania:")), "GNU General Public License v2.0+ (GPL-2.0+)", "#35D5A1");
 
 	layout->addWidget(card);
@@ -108,7 +108,7 @@ void AboutDialog::setup_ui()
 		this
 	);
 	notes_label->setWordWrap(true);
-	notes_label->setStyleSheet("color: #8995A9; font-size: 11px; line-height: 1.5; margin-top: 4px;");
+	notes_label->setStyleSheet("color: #A8A4C9; font-size: 11px; line-height: 1.5; margin-top: 4px;");
 	layout->addWidget(notes_label);
 
 	layout->addStretch();
@@ -120,7 +120,7 @@ void AboutDialog::setup_ui()
 	close_btn->setCursor(Qt::PointingHandCursor);
 	close_btn->setStyleSheet(
 		"QPushButton {"
-		"  background-color: #8B7BFF;"
+		"  background-color: #7A5CFF;"
 		"  color: #FFFFFF;"
 		"  font-weight: 700;"
 		"  font-size: 13px;"
@@ -129,7 +129,7 @@ void AboutDialog::setup_ui()
 		"  border-radius: 8px;"
 		"}"
 		"QPushButton:hover {"
-		"  background-color: #A095FF;"
+		"  background-color: #8A6FFF;"
 		"}"
 		"QPushButton:pressed {"
 		"  background-color: #7164DC;"
