@@ -17,6 +17,7 @@
 #include <QMainWindow>
 #include <QStandardPaths>
 #include <QPushButton>
+#include <QToolButton>
 #include <QStackedWidget>
 #include <string>
 
@@ -24,8 +25,8 @@ namespace playtape::frontend {
 
 namespace {
 
-const QColor kNavActive("#8178FF");
-const QColor kNavIdle("#B0BACC");
+const QColor kNavActive("#FFFFFF");
+const QColor kNavIdle("#8F8AB0");
 
 // Indexed by WorkspaceTab.
 QString view_title(WorkspaceTab tab)
@@ -44,25 +45,37 @@ QString preview_toggle_text(bool enabled)
 		       : tr_text("PlayTape.Header.PreviewDisabled", "Podgląd wideo: Wył");
 }
 
+// Rail index for a tab (Games, Clips, Studio, Settings, Editor); the override wins (rail shortcuts).
+int nav_active_index(WorkspaceTab tab, int override)
+{
+	if (override >= 0) return override;
+	constexpr int by_tab[] = {0, 1, 3, 6, 1};
+	const int idx = static_cast<int>(tab);
+	return (idx >= 0 && idx < 5) ? by_tab[idx] : 0;
+}
+
 } // namespace
 
 // Checks the rail button of the active tab (the editor belongs to Clips) and tints its icon.
 void PlayTapeWorkspace::update_nav_rail(WorkspaceTab tab)
 {
-	const bool clips = tab == WorkspaceTab::Clips || tab == WorkspaceTab::ClipEditor;
+	const int active = nav_active_index(tab, m_nav_highlight_index);
 	const struct {
-		QPushButton *button;
+		QToolButton *button;
 		QIcon (*icon)(int, const QColor &);
-		bool active;
 	} items[] = {
-		{m_nav_games_btn, IconHelper::gamepad_icon, tab == WorkspaceTab::Games},
-		{m_nav_clips_btn, IconHelper::film_icon, clips},
-		{m_nav_studio_btn, IconHelper::studio_icon, tab == WorkspaceTab::Studio},
-		{m_nav_settings_btn, IconHelper::settings_icon, tab == WorkspaceTab::Settings},
+		{m_nav_games_btn, IconHelper::home_icon},
+		{m_nav_clips_btn, IconHelper::film_icon},
+		{m_nav_games_discovery_btn, IconHelper::gamepad_icon},
+		{m_nav_studio_btn, IconHelper::studio_icon},
+		{m_nav_mixer_btn, IconHelper::audio_icon},
+		{m_nav_diagnostics_btn, IconHelper::activity_icon},
+		{m_nav_settings_btn, IconHelper::settings_icon},
 	};
-	for (const auto &item : items) {
-		item.button->setChecked(item.active);
-		item.button->setIcon(item.icon(18, item.active ? kNavActive : kNavIdle));
+	for (int i = 0; i < 7; ++i) {
+		if (!items[i].button) continue;
+		items[i].button->setChecked(i == active);
+		items[i].button->setIcon(items[i].icon(20, i == active ? kNavActive : kNavIdle));
 	}
 }
 
@@ -103,14 +116,13 @@ void PlayTapeWorkspace::refresh_tab_content(WorkspaceTab tab)
 void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)
 {
 	Logger::info("PlayTapeWorkspace: switching to tab " + std::to_string(static_cast<int>(tab)));
+	m_nav_highlight_index = -1;
 
 	if (tab != WorkspaceTab::ClipEditor && m_clip_editor_widget) {
 		m_clip_editor_widget->unload_clip();
 	}
 	update_nav_rail(tab);
-	if (m_replay_status_pill) {
-		m_replay_status_pill->setVisible(tab != WorkspaceTab::Games); // the page itself shows the state
-	}
+	// AP-02: the replay pill stays visible on every tab (header cluster is the single capture status).
 	m_header_view_title->setText(view_title(tab));
 	m_view_stack->setCurrentIndex(static_cast<int>(tab));
 	apply_studio_tab_state(tab == WorkspaceTab::Studio);

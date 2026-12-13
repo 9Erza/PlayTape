@@ -4,6 +4,7 @@
 #include "playtape_workspace.hpp"
 #include "frontend/replay_status_text.hpp"
 #include "icon_helper.hpp"
+#include "pt_style.hpp"
 #include "tr_text.hpp"
 #include "views/games_view.hpp"
 #include "views/studio_view.hpp"
@@ -29,17 +30,11 @@ namespace playtape::frontend {
 
 namespace {
 
-// Pill colours; the shape is the same everywhere (class-based styling is UI-03b).
-const QString kPillOk = "background-color: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #4ade80;";
-const QString kPillBusy = "background-color: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #facc15;";
-const QString kPillBackground = "background-color: rgba(249, 115, 22, 0.15); border: 1px solid #f97316; color: #fb923c;";
-const QString kPillError = "background-color: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #f87171;";
-const QString kPillIdle = "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
-const QString kPillShape = " border-radius: 13px; padding: 3px 14px; font-size: 11px; font-weight: 700;";
+// AP-02: pill tones come from QSS classes (PlayTapePill*), applied via set_pt_class().
 
 struct CapturePill {
 	QString text;
-	QString style;
+	const char *cls;
 };
 
 // " [1920x1080]" while the size is known.
@@ -56,19 +51,19 @@ CapturePill capture_pill(const core::CaptureStatus &status)
 		return {QString("●  %1%2")
 				.arg(tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny"))
 				.arg(size_suffix(status)),
-			kPillOk};
+			"PlayTapePill PlayTapePillGreen"};
 	case core::CaptureState::Preparing:
-		return {QString("◌  %1").arg(tr_text("PlayTape.CaptureState.Preparing", "Obraz: Łączenie...")), kPillBusy};
+		return {QString("◌  %1").arg(tr_text("PlayTape.CaptureState.Preparing", "Obraz: Łączenie...")), "PlayTapePill PlayTapePillAmber"};
 	case core::CaptureState::TemporarilyUnavailable:
 		return {QString("◌  %1").arg(
 				tr_text("PlayTape.CaptureState.TemporarilyUnavailable", "Obraz: W tle (Alt+Tab)")),
-			kPillBackground};
+			"PlayTapePill PlayTapePillAmber"};
 	case core::CaptureState::CaptureFailed:
-		return {QString("✕  %1").arg(tr_text("PlayTape.CaptureState.CaptureFailed", "Obraz: Błąd")), kPillError};
+		return {QString("✕  %1").arg(tr_text("PlayTape.CaptureState.CaptureFailed", "Obraz: Błąd")), "PlayTapePill PlayTapePillRed"};
 	case core::CaptureState::Stopped:
 	case core::CaptureState::NotDetected:
 	default:
-		return {QString("○  %1").arg(tr_text("PlayTape.CaptureState.NotDetected", "Obraz: Oczekiwanie")), kPillIdle};
+		return {QString("○  %1").arg(tr_text("PlayTape.CaptureState.NotDetected", "Obraz: Oczekiwanie")), "PlayTapePill"};
 	}
 }
 
@@ -107,7 +102,7 @@ enum class ToggleLook { Stop, Start, Unchanged };
 // What the replay pill and buttons show for one state.
 struct ReplayView {
 	const char *glyph;
-	const QString *style;
+	const char *cls;
 	bool save_enabled;
 	bool toggle_enabled;
 	ToggleLook toggle;
@@ -116,9 +111,9 @@ struct ReplayView {
 ReplayView replay_view(ReplayState state)
 {
 	const bool running = state == ReplayState::Buffering || state == ReplayState::ExternallyControlled;
-	if (running) return {"●  ", &kPillOk, true, true, ToggleLook::Stop};
-	if (state == ReplayState::Saving) return {"●  ", &kPillBusy, false, false, ToggleLook::Unchanged};
-	return {"○  ", &kPillIdle, false, true, ToggleLook::Start};
+	if (running) return {"●  ", "PlayTapePill PlayTapePillIndigo", true, true, ToggleLook::Stop};
+	if (state == ReplayState::Saving) return {"●  ", "PlayTapePill PlayTapePillAmber", false, false, ToggleLook::Unchanged};
+	return {"○  ", "PlayTapePill", false, true, ToggleLook::Start};
 }
 
 // The OBS buffer stopped behind our back: report Idle/Disabled instead of a stale Buffering.
@@ -137,7 +132,7 @@ void PlayTapeWorkspace::set_game_pill(bool active, const QString &title)
 	m_game_status_pill->setVisible(active);
 	m_game_status_pill->setText(active ? "●  " + title : "○  " + tr_text("PlayTape.Header.NoGame", "Brak aktywnej gry"));
 	m_game_status_pill->setToolTip(active ? title : QString());
-	m_game_status_pill->setStyleSheet((active ? kPillOk : kPillIdle) + kPillShape);
+	set_pt_class(m_game_status_pill, active ? "PlayTapePill PlayTapePillIndigo" : "PlayTapePill");
 }
 
 void PlayTapeWorkspace::update_game_pill(const GameSessionInfo &session)
@@ -178,7 +173,7 @@ void PlayTapeWorkspace::update_capture_status_ui()
 	if (m_capture_status_pill) {
 		const CapturePill pill = capture_pill(cap_status);
 		m_capture_status_pill->setText(pill.text);
-		m_capture_status_pill->setStyleSheet(pill.style);
+		set_pt_class(m_capture_status_pill, pill.cls);
 		m_capture_status_pill->setToolTip(QString::fromStdString(cap_status.diagnostic_message));
 	}
 	if (m_games_view_page) {
@@ -203,19 +198,18 @@ void PlayTapeWorkspace::apply_replay_pill(ReplayState state)
 {
 	const ReplayView view = replay_view(state);
 	m_replay_status_pill->setText(view.glyph + replay_activity_title(state));
-	m_replay_status_pill->setStyleSheet(*view.style + kPillShape);
+	set_pt_class(m_replay_status_pill, view.cls);
 	m_save_replay_btn->setEnabled(view.save_enabled);
 	if (!m_toggle_replay_btn) return;
 	m_toggle_replay_btn->setEnabled(view.toggle_enabled);
 	if (view.toggle == ToggleLook::Stop) {
 		m_toggle_replay_btn->setText(tr_text("PlayTape.Games.StopReplay", "Zatrzymaj Replay"));
-		m_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
-		m_toggle_replay_btn->setStyleSheet(
-			"background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
+		m_toggle_replay_btn->setIcon(IconHelper::stop_icon(14, QColor("#FFA5B0")));
+		set_pt_class(m_toggle_replay_btn, "PlayTapeDangerBtn");
 	} else if (view.toggle == ToggleLook::Start) {
 		m_toggle_replay_btn->setText(tr_text("PlayTape.Games.StartReplay", "Uruchom Replay"));
-		m_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
-		m_toggle_replay_btn->setStyleSheet("");
+		m_toggle_replay_btn->setIcon(IconHelper::play_icon(14, QColor("#B79CFF")));
+		set_pt_class(m_toggle_replay_btn, "PlayTapeSecondaryBtn");
 	}
 }
 
@@ -230,6 +224,19 @@ void PlayTapeWorkspace::apply_replay_state_ui(ReplayState state)
 	update_window_title();
 }
 
+void PlayTapeWorkspace::update_record_button_state()
+{
+	if (!m_record_toggle_btn) return;
+	const bool active = obs_frontend_recording_active();
+	const QString label = active ? tr_text("PlayTape.Header.StopRecording", "Zatrzymaj nagrywanie")
+								   : tr_text("PlayTape.Header.Record", "Nagrywaj");
+	m_record_toggle_btn->setText(label);
+	m_record_toggle_btn->setToolTip(label);
+	m_record_toggle_btn->setIcon(active ? IconHelper::stop_icon(14, QColor("#FFFFFF"))
+									   : IconHelper::play_icon(14, QColor("#B79CFF")));
+	set_pt_class(m_record_toggle_btn, active ? "PlayTapeDangerBtn" : "PlayTapeSecondaryBtn");
+}
+
 // UI-02 / M4-F.2: the same widgets as the live updates, fed from an injected state (--ui-tour fixtures).
 void PlayTapeWorkspace::apply_ui_state_snapshot(const UiStateSnapshot &snapshot)
 {
@@ -240,7 +247,7 @@ void PlayTapeWorkspace::apply_ui_state_snapshot(const UiStateSnapshot &snapshot)
 	const CapturePill pill = capture_pill(capture);
 	if (m_capture_status_pill) {
 		m_capture_status_pill->setText(pill.text);
-		m_capture_status_pill->setStyleSheet(pill.style);
+		set_pt_class(m_capture_status_pill, pill.cls);
 	}
 
 	if (m_games_view_page) m_games_view_page->apply_snapshot(snapshot);

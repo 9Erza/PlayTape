@@ -62,6 +62,53 @@ QIcon IconHelper::gamepad_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::home_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	QPainterPath roof;
+	roof.moveTo(s * 0.16f, s * 0.48f);
+	roof.lineTo(s * 0.50f, s * 0.16f);
+	roof.lineTo(s * 0.84f, s * 0.48f);
+	p.drawPath(roof);
+	p.drawRect(QRectF(s * 0.27f, s * 0.42f, s * 0.46f, s * 0.42f));
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+	p.drawRect(QRectF(s * 0.44f, s * 0.62f, s * 0.12f, s * 0.22f));
+
+	p.end();
+	return QIcon(pm);
+}
+
+QIcon IconHelper::activity_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(QPen(color, s * 0.08f, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+	p.setBrush(Qt::NoBrush);
+
+	QPainterPath pulse;
+	pulse.moveTo(s * 0.08f, s * 0.52f);
+	pulse.lineTo(s * 0.34f, s * 0.52f);
+	pulse.lineTo(s * 0.44f, s * 0.26f);
+	pulse.lineTo(s * 0.58f, s * 0.74f);
+	pulse.lineTo(s * 0.68f, s * 0.52f);
+	pulse.lineTo(s * 0.92f, s * 0.52f);
+	p.drawPath(pulse);
+
+	p.end();
+	return QIcon(pm);
+}
+
 QIcon IconHelper::film_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);
