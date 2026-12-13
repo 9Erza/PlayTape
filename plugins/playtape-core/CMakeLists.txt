@@ -139,7 +139,10 @@ target_sources(
     frontend/clip_editor_widget_export.cpp
     frontend/clip_cover.hpp
     frontend/clip_card_widget.hpp
+    frontend/clip_item_widget.hpp
     frontend/clip_card_widget.cpp
+    frontend/clip_list_row.hpp
+    frontend/clip_list_row.cpp
     frontend/clip_preview_cache.hpp
     frontend/clip_preview_cache.cpp
     frontend/clip_library_widget.hpp

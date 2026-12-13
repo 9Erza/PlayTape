@@ -113,6 +113,11 @@ void write_gallery(const QString &out_dir)
 }
 
 // UI-02: injected home page states (no game, no OBS output is started).
+void set_tour_list_view(PlayTapeWorkspace *ws, bool list)
+{
+	if (ws && ws->clip_library()) ws->clip_library()->set_view_mode_for_demo(list);
+}
+
 void show_home_snapshot(PlayTapeWorkspace *ws, bool game_detected)
 {
 	ws->switch_tab(WorkspaceTab::Games);
@@ -479,6 +484,9 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 						ws->clip_library()->set_selection_mode_for_demo(false);
 					}
 				}});
+	// AP-04b: list view of the same library model (exit restores the grid).
+	state->steps.push_back({"clips-list", [ws]() { set_tour_list_view(ws, true); }, 900,
+				[ws]() { set_tour_list_view(ws, false); }});
 	// Studio is always available: scenes, sources, camera and overlays.
 	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }, 1400});
 	// Exercise the card with both lock states on a private scene, away from the active collection.

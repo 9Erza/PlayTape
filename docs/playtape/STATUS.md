@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-04b.** [#226](https://github.com/9Erza/PlayTape/pull/226): widok listy biblioteki A+ — nowy `ClipListRowWidget` na tych samych sygnałach co karta, wspólny interfejs `ClipItemWidget` dla selekcji kart i wierszy, przełącznik siatka/lista w nagłówku, krok touru `clips-list`. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, DPI.
+
 **2026-12-13 · AP-04.** [#225](https://github.com/9Erza/PlayTape/pull/225): biblioteka A+ — style kart klipów z inline C++ do klas QSS (badge'e, checkbox zaznaczenia, ulubione przez właściwość `favorite`), karty fokusowalne z klawiatury (Enter/Space odtwarza, pierścień focus), siatka adaptacyjna zweryfikowana w tour (kolumny z `fit_grid`). `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, płynność przy 500 klipach na sprzęcie.
 
 **2026-12-13 · AP-03.** [#224](https://github.com/9Erza/PlayTape/pull/224): panel główny A+ — hero ostatniego klipu (pełna szerokość, cap 300 px), panel sesji bez zdublowanych przycisków (nagłówek AP-02 jest jedynym mechanizmem), pasek ostatnich klipów z indeksu, kafelki Krótki klip/Oznacz moment/Edytuj ostatni klip na istniejących ścieżkach hotkeyów, banner/pin na klasach QSS. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, akcje przechwytywania w grze.

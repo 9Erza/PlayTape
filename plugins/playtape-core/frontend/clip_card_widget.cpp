@@ -30,7 +30,7 @@
 namespace playtape::frontend {
 
 ClipCardWidget::ClipCardWidget(const core::ClipMetadata &metadata, QWidget *parent)
-	: QFrame(parent)
+	: ClipItemWidget(parent)
 	, m_meta(metadata)
 {
 	setObjectName("PlayTapeClipCard");

@@ -13,18 +13,19 @@ class QKeyEvent;
 class QKeyEvent;
 
 #include "../core/clip_metadata.hpp"
+#include "clip_item_widget.hpp"
 
 namespace playtape::frontend {
 
-class ClipCardWidget : public QFrame {
+class ClipCardWidget : public ClipItemWidget {
 	Q_OBJECT
 public:
 	explicit ClipCardWidget(const core::ClipMetadata &metadata, QWidget *parent = nullptr);
 
 	const core::ClipMetadata &metadata() const { return m_meta; }
-	std::string clip_id() const { return m_meta.id; }
-	void set_selection_mode(bool enabled);
-	void set_selected(bool selected);
+	std::string clip_id() const override { return m_meta.id; }
+	void set_selection_mode(bool enabled) override;
+	void set_selected(bool selected) override;
 	void update_thumbnail(const QString &thumb_path);
 	void set_preview_path(const QString &path);
 	bool show_preview_at(double progress);
