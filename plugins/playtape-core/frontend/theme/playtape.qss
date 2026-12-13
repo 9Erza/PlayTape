@@ -1410,6 +1410,21 @@ QLabel[class~="ptErrText"] { color: @danger@; font-size: 11px; font-weight: 600;
 QLabel[class~="ptWarnText"] { color: @warning@; font-size: 11px; font-weight: 600; }
 QWidget[class~="ptAdvancedBox"] { background-color: @surface@; border: 1px solid @stroke@; border-radius: 6px; }
 QPushButton[class~="ptAccentLink"] { color: @accentStrong@; font-weight: 700; background: transparent; border: none; }
+/* AP-07b: first-run wizard (mocks APW1/APW2) */
+QDialog#PlayTapeFirstRunWizard { background-color: @canvas@; }
+QFrame#PlayTapeWizardRail { background-color: @navigation@; }
+QPushButton#PlayTapeWizardNext { background-color: @accentStrong@; border: none; color: #FFFFFF; font-weight: 700; border-radius: 8px; padding: 9px 20px; }
+QPushButton#PlayTapeWizardNext:hover { background-color: @accentStrongHover@; }
+QFrame#PlayTapeWizardQuality { background-color: @surface@; border: 1px solid @stroke@; border-radius: 10px; }
+QLabel[class~="ptWizardTitle"] { color: @text@; font-size: 24px; font-weight: 800; }
+QLabel[class~="ptWizardText"] { color: @textSecondary@; font-size: 13px; }
+QLabel[class~="ptWizardStepLabel"] { color: @accent@; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+QLabel[class~="ptWizardTagline"] { color: @text@; font-size: 17px; font-weight: 700; }
+QLabel[class~="ptWizardStepNow"] { background-color: @accentStrong@; color: #FFFFFF; border-radius: 13px; font-weight: 700; font-size: 12px; }
+QLabel[class~="ptWizardStepDone"] { background-color: @surface2@; color: @accent@; border-radius: 13px; font-size: 12px; }
+QLabel[class~="ptWizardStepTodo"] { border: 1px solid @strokeHover@; color: @textMuted@; border-radius: 13px; font-size: 12px; }
+QLabel[class~="ptWizardStepNameNow"] { color: @text@; font-weight: 600; font-size: 13px; }
+QLabel[class~="ptWizardStepNameIdle"] { color: @textMuted@; font-size: 13px; }
 /* AP-06a: mixer page (mock AP5) */
 QFrame[class~="ptMixerChannel"] { background-color: @surface2@; border: 1px solid @stroke@; border-radius: 10px; }
 QLabel[class~="ptMixerPeak"] { color: @textMuted@; font-size: 10px; }
