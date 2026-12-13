@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-13 · AP-01.** [#222](https://github.com/9Erza/PlayTape/pull/222): paleta A+ (`$ap-*`) w `workspace_theme` + sweep `playtape.qss` do tokenów (akcentStrong `#7A5CFF`, record `#FF4655`), kolory DWM okna, testy palety. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, DPI 125/150%.
+
 **2026-12-12 · UI-05 (część).** [#219](https://github.com/9Erza/PlayTape/pull/219): strona główna ma tytuł „Nagrywam ostatnie N s” i chipy ustawień; plakietka w nagłówku ukryta na tej stronie.
 `agent-check.ps1 -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo.
 

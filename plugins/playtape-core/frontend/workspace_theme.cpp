@@ -18,20 +18,24 @@ constexpr struct {
 	const char *name;
 	const char *value;
 } workspace_palette[] = {
-	{"@canvas@", "#101016"},
-	{"@navigation@", "#15141D"},
-	{"@surface@", "#1A1923"},
-	{"@control@", "#242230"},
-	{"@hover@", "#302C3D"},
-	{"@stroke@", "#373340"},
-	{"@strokeHover@", "#534C64"},
-	{"@text@", "#F5F1FA"},
-	{"@textSecondary@", "#C1BACD"},
-	{"@textMuted@", "#A49BAF"},
-	{"@accent@", "#A992FF"},
-	{"@success@", "#35D5A1"},
-	{"@warning@", "#F0B861"},
-	{"@danger@", "#F06C7D"},
+	{"@canvas@", "#0A0914"},
+	{"@navigation@", "#120E26"},
+	{"@surface@", "#171233"},
+	{"@surface2@", "#211A4D"},
+	{"@control@", "#211A4D"},
+	{"@hover@", "#2A2450"},
+	{"@stroke@", "#332B63"},
+	{"@strokeHover@", "#4F4390"},
+	{"@text@", "#F3F1FF"},
+	{"@textSecondary@", "#A8A4C9"},
+	{"@textMuted@", "#8F8AB0"},
+	{"@accent@", "#B79CFF"},
+	{"@accentStrong@", "#7A5CFF"},
+	{"@accentStrongHover@", "#8A6FFF"},
+	{"@record@", "#FF4655"},
+	{"@success@", "#35D49A"},
+	{"@warning@", "#F5B544"},
+	{"@danger@", "#FF5C5C"},
 };
 
 QString load_stylesheet(const QString &path)
