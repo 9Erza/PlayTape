@@ -664,7 +664,7 @@ QSlider::groove:horizontal {
 }
 
 QSlider::sub-page:horizontal {
-    background: @accent@;
+    background: @accentStrong@;
     border-radius: 2px;
 }
 
@@ -1187,6 +1187,19 @@ QLabel.PlayTapeListTitle { color: @text@; font-size: 13px; font-weight: 600; bac
 QToolButton.PlayTapeViewToggle { background-color: transparent; border: 1px solid @stroke@; border-radius: 8px; padding: 0; }
 QToolButton.PlayTapeViewToggle:hover { background-color: @control@; }
 QToolButton.PlayTapeViewToggle:checked { background-color: @accentStrong@; border-color: @accentStrong@; }
+
+/* AP-05a embedded player */
+NativeVideoPlayer { background-color: #05060A; }
+QFrame#PlayTapePlayerControls { background-color: @surface@; border: 1px solid @stroke@; border-radius: 12px; }
+QPushButton.PlayTapePlayerPlayBtn { background-color: @accentStrong@; border: none; border-radius: 22px; }
+QPushButton.PlayTapePlayerPlayBtn:hover { background-color: @accentStrongHover@; }
+QPushButton.PlayTapePlayerPlayBtn:disabled { background-color: @surface2@; }
+QPushButton.PlayTapePlayerIconBtn { background-color: @control@; border: 1px solid @stroke@; border-radius: 8px; }
+QPushButton.PlayTapePlayerIconBtn:hover { background-color: @hover@; }
+QLabel#PlayTapePlayerTitle { color: @text@; font-size: 20px; font-weight: 700; background: transparent; }
+QLabel.PlayTapePlayerTime { color: @textSecondary@; font-size: 12px; font-weight: 600; background: transparent; }
+QFrame#PlayTapePlayerErrorPanel { background-color: @surface@; border: 1px solid @stroke@; border-radius: 16px; }
+QLabel#PlayTapePlayerErrorTitle { color: @text@; font-size: 20px; font-weight: 700; background: transparent; }
 
 /* Clip editor */
 QFrame#PlayTapeEditorScreen,

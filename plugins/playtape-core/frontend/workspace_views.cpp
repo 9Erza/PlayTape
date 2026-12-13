@@ -7,6 +7,7 @@
 #include "clip_library_widget.hpp"
 #include "tr_text.hpp"
 #include "views/clips_view.hpp"
+#include "clip_player_view.hpp"
 #include "views/games_view.hpp"
 #include "views/settings/application_page.hpp"
 #include "views/settings/audio_page.hpp"
@@ -25,9 +26,27 @@
 #include <QMainWindow>
 #include <QScrollArea>
 #include <QStackedWidget>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QMimeData>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace playtape::frontend {
+
+void PlayTapeWorkspace::setup_player_view()
+{
+	m_player_view = new ClipPlayerView(this);
+	connect(m_player_view, &ClipPlayerView::back_requested, this, [this]() { switch_tab(WorkspaceTab::Clips); });
+	connect(m_player_view, &ClipPlayerView::edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(m_player_view, &ClipPlayerView::diagnostics_requested, this,
+		&PlayTapeWorkspace::on_nav_diagnostics_clicked);
+	connect(m_player_view, &ClipPlayerView::copy_file_requested, this, [](const QString &path) {
+		auto *mime = new QMimeData;
+		mime->setUrls({QUrl::fromLocalFile(path)});
+		QGuiApplication::clipboard()->setMimeData(mime);
+	});
+}
 
 void PlayTapeWorkspace::setup_games_view()
 {

@@ -31,7 +31,7 @@
 #include "clip_editor_widget.hpp"
 #include "clip_timeline_widget.hpp"
 #include "clip_library_widget.hpp"
-#include "clip_player_dialog.hpp"
+#include "clip_player_view.hpp"
 #include "no_sources_dialog.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
@@ -773,19 +773,11 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 
 void PlayTapeWorkspace::open_clip_player(const QString &file_path)
 {
-	if (file_path.isEmpty()) return;
+	if (file_path.isEmpty() || !m_player_view) return;
 	auto *library = clip_library();
-	if (library) {
-		library->suspend_previews();
-	}
-	ClipPlayerDialog dlg(file_path, this);
-	connect(&dlg, &ClipPlayerDialog::edit_requested, this, [this](const QString &path) {
-		open_clip_editor(path);
-	});
-	dlg.exec();
-	if (library) {
-		library->resume_previews();
-	}
+	if (library) library->suspend_previews();
+	switch_tab(WorkspaceTab::Player);
+	m_player_view->play_clip(file_path);
 }
 
 void PlayTapeWorkspace::on_settings_category_changed(int index)

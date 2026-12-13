@@ -131,8 +131,8 @@ target_sources(
     frontend/native_video_player_internal.hpp
     frontend/delete_clip_dialog.hpp
     frontend/delete_clip_dialog.cpp
-    frontend/clip_player_dialog.hpp
-    frontend/clip_player_dialog.cpp
+    frontend/clip_player_view.hpp
+    frontend/clip_player_view.cpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
     frontend/clip_editor_widget_build.cpp
