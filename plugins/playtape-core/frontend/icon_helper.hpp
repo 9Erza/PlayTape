@@ -25,6 +25,7 @@ public:
 	static QIcon settings_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon home_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon activity_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon zap_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon back_icon(int size = 18, const QColor &color = QColor("#8995a9"));
 
 	// Layer & Tool icons

@@ -16,6 +16,7 @@ public:
 	explicit RecentClipCard(QWidget *parent = nullptr);
 
 	void refresh();
+	QString current_clip_path() const;
 
 signals:
 	void play_requested(const QString &file_path);

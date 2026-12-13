@@ -109,6 +109,30 @@ QIcon IconHelper::activity_icon(int size, const QColor &color)
 	return QIcon(pm);
 }
 
+QIcon IconHelper::zap_icon(int size, const QColor &color)
+{
+	QPixmap pm = create_base_pixmap(size);
+	QPainter p(&pm);
+	setup_painter(p);
+
+	float s = static_cast<float>(size);
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+
+	QPainterPath bolt;
+	bolt.moveTo(s * 0.54f, s * 0.06f);
+	bolt.lineTo(s * 0.28f, s * 0.54f);
+	bolt.lineTo(s * 0.46f, s * 0.54f);
+	bolt.lineTo(s * 0.38f, s * 0.94f);
+	bolt.lineTo(s * 0.72f, s * 0.42f);
+	bolt.lineTo(s * 0.53f, s * 0.42f);
+	bolt.closeSubpath();
+	p.drawPath(bolt);
+
+	p.end();
+	return QIcon(pm);
+}
+
 QIcon IconHelper::film_icon(int size, const QColor &color)
 {
 	QPixmap pm = create_base_pixmap(size);

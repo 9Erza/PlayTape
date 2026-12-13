@@ -11,6 +11,10 @@
 #include "frontend/icon_helper.hpp"
 #include "frontend/pt_style.hpp"
 #include "frontend/replay_status_text.hpp"
+#include "core/clip_index_manager.hpp"
+#include "frontend/clip_cover.hpp"
+#include <QFile>
+#include <vector>
 #include "frontend/tr_text.hpp"
 #include "frontend/views/recent_clip_card.hpp"
 #include "playtape/logic/encoder_selection.hpp"
@@ -110,22 +114,19 @@ QPushButton *make_chip(QWidget *parent, const char *name)
 	return chip;
 }
 
-// Banner colours by capture state: green while capturing, red on failure, amber otherwise.
+// Banner tones by capture state, applied as QSS classes (ptBanner* in playtape.qss).
 struct BannerLook {
-	const char *text;
-	const char *frame;
+	const char *text_cls;
+	const char *frame_cls;
 };
 
 BannerLook banner_look(core::CaptureState state)
 {
 	if (state == core::CaptureState::Capturing)
-		return {"font-size: 13px; font-weight: 600; color: #35D5A1;",
-			"#PlayTapeCaptureBanner { background-color: #142219; border: 1px solid #22c55e; border-radius: 6px; padding: 10px; }"};
+		return {"ptBannerOkText", "ptBannerOk"};
 	if (state == core::CaptureState::CaptureFailed)
-		return {"font-size: 13px; font-weight: 600; color: #f87171;",
-			"#PlayTapeCaptureBanner { background-color: #241416; border: 1px solid #ef4444; border-radius: 6px; padding: 10px; }"};
-	return {"font-size: 13px; font-weight: 600; color: #facc15;",
-		"#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }"};
+		return {"ptBannerErrText", "ptBannerErr"};
+	return {"ptBannerBusyText", "ptBannerBusy"};
 }
 
 // Combo index of the capture method named in the status text: 1 window, 2 display, 0 automatic.
@@ -136,12 +137,74 @@ int method_index_for(const QString &details)
 	return 0;
 }
 
-bool can_start_replay(ReplayState state)
+// AP-03: up to `limit` existing clips for the strip, excluding the hero clip.
+std::vector<core::ClipMetadata> strip_candidates(const std::vector<core::ClipMetadata> &clips, const QString &hero,
+											 int limit)
 {
-	return state == ReplayState::Disabled || state == ReplayState::Idle || state == ReplayState::Error;
+	std::vector<core::ClipMetadata> out;
+	for (const auto &clip : clips) {
+		if (static_cast<int>(out.size()) >= limit) break;
+		const QString path = QString::fromStdString(clip.file_path);
+		if (!hero.isEmpty() && path == hero) continue;
+		if (!QFile::exists(path)) continue;
+		out.push_back(clip);
+	}
+	return out;
+}
+
+QString edit_tile_subtitle(const QString &hero)
+{
+	if (hero.isEmpty()) return tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek");
+	if (auto known = core::ClipIndexManager::instance().get_clip_by_path(hero.toStdString()))
+		return QString::fromStdString(known->display_title.empty() ? known->file_name : known->display_title);
+	return tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek");
 }
 
 } // namespace
+
+// AP-03: clickable quick-action tile (icon + two-line text, transparent hit button on top).
+struct TileSpec {
+	const char *object;
+	QIcon icon;
+	QString title;
+	QString sub;
+	QLabel **sub_out = nullptr;
+};
+
+QPushButton *make_tile(QWidget *parent, const TileSpec &spec)
+{
+	auto *tile = new QFrame(parent);
+	tile->setProperty("class", "PlayTapeHomeTile");
+	auto *grid = new QGridLayout(tile);
+	grid->setContentsMargins(0, 0, 0, 0);
+	grid->setSpacing(0);
+	auto *inner = new QHBoxLayout();
+	inner->setContentsMargins(14, 12, 14, 12);
+	inner->setSpacing(12);
+	auto *icon_lbl = new QLabel(tile);
+	icon_lbl->setPixmap(spec.icon.pixmap(22, 22));
+	icon_lbl->setAlignment(Qt::AlignVCenter);
+	inner->addWidget(icon_lbl);
+	auto *texts = new QVBoxLayout();
+	texts->setSpacing(2);
+	auto *ttl = new QLabel(spec.title, tile);
+	ttl->setProperty("class", "PlayTapeTileTitle");
+	texts->addWidget(ttl);
+	auto *sub_lbl = new QLabel(spec.sub, tile);
+	sub_lbl->setProperty("class", "PlayTapeRecentMeta");
+	texts->addWidget(sub_lbl);
+	if (spec.sub_out) *spec.sub_out = sub_lbl;
+	inner->addLayout(texts, 1);
+	grid->addLayout(inner, 0, 0);
+	auto *hit = new QPushButton(tile);
+	hit->setObjectName(spec.object);
+	hit->setProperty("class", "PlayTapeTileHit");
+	hit->setCursor(Qt::PointingHandCursor);
+	hit->setAccessibleName(spec.title);
+	hit->setToolTip(spec.title);
+	grid->addWidget(hit, 0, 0);
+	return hit;
+}
 
 GamesView::GamesView(QWidget *parent) : QWidget(parent)
 {
@@ -163,10 +226,14 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(16);
 
-	auto *overview = new QGridLayout();
-	overview->setSpacing(16);
-	overview->setColumnStretch(0, 1);
-	overview->setColumnStretch(1, 1);
+	// AP-03: hero (latest clip, full width) first, then the capture session panel,
+	// the recent-clips strip and quick-action tiles (mock AP1a order).
+	m_recent_clip_widget = new RecentClipCard(content);
+	connect(m_recent_clip_widget, &RecentClipCard::play_requested, this, &GamesView::recent_play_requested);
+	connect(m_recent_clip_widget, &RecentClipCard::edit_requested, this, &GamesView::recent_edit_requested);
+	connect(m_recent_clip_widget, &RecentClipCard::library_requested, this, &GamesView::open_clips_requested);
+	layout->addWidget(m_recent_clip_widget);
+
 	auto *capture = new QFrame(content);
 	capture->setObjectName("PlayTapeCaptureOverview");
 	capture->setMinimumHeight(346);
@@ -180,19 +247,14 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	capture_layout->addWidget(m_hero_badge);
 	capture_layout->addSpacing(16);
 
-
 	build_active_card(capture);
 	capture_layout->addWidget(m_game_active_card, 1);
 	build_idle_card(capture);
 	capture_layout->addWidget(m_game_empty_card, 1);
-	overview->addWidget(capture, 0, 0);
+	layout->addWidget(capture);
 
-	m_recent_clip_widget = new RecentClipCard(content);
-	connect(m_recent_clip_widget, &RecentClipCard::play_requested, this, &GamesView::recent_play_requested);
-	connect(m_recent_clip_widget, &RecentClipCard::edit_requested, this, &GamesView::recent_edit_requested);
-	connect(m_recent_clip_widget, &RecentClipCard::library_requested, this, &GamesView::open_clips_requested);
-	overview->addWidget(m_recent_clip_widget, 0, 1);
-	layout->addLayout(overview);
+	layout->addWidget(build_recent_strip(content));
+	layout->addLayout(build_tiles(content));
 
 	layout->addWidget(build_details(content));
 
@@ -222,20 +284,20 @@ void GamesView::build_active_card(QWidget *capture)
 	active_layout->addWidget(m_game_title_label);
 
 	m_game_details_label = new QLabel(m_game_active_card); // set by set_session()
-	m_game_details_label->setStyleSheet("color: #94a3b8; font-size: 13px;");
+	m_game_details_label->setProperty("class", "PlayTapeDashboardMeta");
 	m_game_details_label->setWordWrap(true);
 	active_layout->addWidget(m_game_details_label);
 
 	auto *meta_row = new QHBoxLayout();
 	m_game_duration_label = new QLabel(tr_text("PlayTape.Games.SessionTimeInit", "Czas sesji: 00:00:00"), m_game_active_card);
-	m_game_duration_label->setStyleSheet("color: #38D6A2; font-size: 13px; font-weight: 600;");
+	m_game_duration_label->setProperty("class", "PlayTapeSessionTime");
 	m_game_duration_label->setWordWrap(true);
 	meta_row->addWidget(m_game_duration_label);
 
 	meta_row->addSpacing(24);
 
 	m_game_profile_label = new QLabel(tr_text("PlayTape.Games.ProfileInit", "Przypisany profil: --"), m_game_active_card);
-	m_game_profile_label->setStyleSheet("color: #8178FF; font-size: 13px; font-weight: 600;");
+	m_game_profile_label->setProperty("class", "PlayTapeSessionProfile");
 	m_game_profile_label->setWordWrap(true);
 	meta_row->addWidget(m_game_profile_label);
 	meta_row->addStretch(1);
@@ -244,13 +306,12 @@ void GamesView::build_active_card(QWidget *capture)
 	// Real-time Capture Diagnostic Banner
 	m_game_capture_banner = new QFrame(m_game_active_card);
 	m_game_capture_banner->setObjectName("PlayTapeCaptureBanner"); // UX-16b: scoped style
-	m_game_capture_banner->setStyleSheet(
-		"#PlayTapeCaptureBanner { background-color: #141720; border: 1px solid #282f3e; border-radius: 6px; padding: 10px; }");
+	set_pt_class(m_game_capture_banner, "ptBannerBusy");
 	auto *banner_layout = new QHBoxLayout(m_game_capture_banner);
 	banner_layout->setContentsMargins(12, 8, 12, 8);
 	m_game_capture_banner_text = new QLabel(
 		tr_text("PlayTape.CaptureState.Preparing", "Nawiązywanie połączenia z grą..."), m_game_capture_banner);
-	m_game_capture_banner_text->setStyleSheet("font-size: 13px; font-weight: 600; color: #facc15;");
+	set_pt_class(m_game_capture_banner_text, "ptBannerBusyText");
 	m_game_capture_banner_text->setWordWrap(true);
 	banner_layout->addWidget(m_game_capture_banner_text);
 	banner_layout->addStretch(1);
@@ -269,7 +330,7 @@ void GamesView::build_capture_controls(QVBoxLayout *active_layout)
 	controls_row->setColumnStretch(1, 1);
 
 	auto *method_label = new QLabel(tr_text("PlayTape.GameCard.CaptureMethod", "Metoda:"), m_game_active_card);
-	method_label->setStyleSheet("color: #cbd5e1; font-size: 12px; font-weight: 600;");
+	method_label->setProperty("class", "PlayTapeControlLabel");
 	controls_row->addWidget(method_label, 0, 0);
 
 	m_game_method_combo = new QComboBox(m_game_active_card);
@@ -284,7 +345,7 @@ void GamesView::build_capture_controls(QVBoxLayout *active_layout)
 	controls_row->addWidget(m_game_method_combo, 1, 0);
 
 	auto *aspect_label = new QLabel(tr_text("PlayTape.GameCard.AspectRatio", "Proporcje:"), m_game_active_card);
-	aspect_label->setStyleSheet("color: #cbd5e1; font-size: 12px; font-weight: 600;");
+	aspect_label->setProperty("class", "PlayTapeControlLabel");
 	controls_row->addWidget(aspect_label, 0, 1);
 
 	m_game_aspect_combo = new QComboBox(m_game_active_card);
@@ -311,33 +372,15 @@ void GamesView::build_capture_controls(QVBoxLayout *active_layout)
 
 void GamesView::build_capture_actions(QVBoxLayout *active_layout)
 {
-	auto *btn_row = new QHBoxLayout();
-	btn_row->setSpacing(8);
-
-	m_save_clip_card_btn = new QPushButton(
-		tr_text("PlayTape.GameCard.SaveClip", "Zapisz klip teraz (F8)"), m_game_active_card);
-	m_save_clip_card_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
-	m_save_clip_card_btn->setProperty("class", "PlayTapePrimaryBtn");
-	connect(m_save_clip_card_btn, &QPushButton::clicked, this, &GamesView::save_replay_requested);
-	m_save_clip_card_btn->setVisible(false); // AP-02: header capture bar owns the save action
-	btn_row->addWidget(m_save_clip_card_btn);
-
-	m_game_toggle_replay_btn = new QPushButton(tr_text("PlayTape.Games.StartReplay", "▶ Uruchom Replay"), m_game_active_card);
-	m_game_toggle_replay_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_game_toggle_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
-	m_game_toggle_replay_btn->setVisible(false); // AP-02: header capture bar owns the buffer toggle
-	btn_row->addWidget(m_game_toggle_replay_btn);
-
-	m_studio_btn = new QPushButton(
-		tr_text("PlayTape.Profile.EditInStudio", "Edytuj kompozycję w Studio"), m_game_active_card);
-	m_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#cbd5e1")));
-	m_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(m_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
-	btn_row->addStretch(1);
-	active_layout->addLayout(btn_row);
+	// AP-03: save/buffer actions live in the header capture bar; the card keeps profile/studio actions.
 	auto *profile_actions = new QHBoxLayout();
 	profile_actions->setSpacing(8);
 	profile_actions->addWidget(m_game_pin_btn);
+	m_studio_btn = new QPushButton(
+		tr_text("PlayTape.Profile.EditInStudio", "Edytuj kompozycję w Studio"), m_game_active_card);
+	m_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B9B0F7")));
+	m_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
 	profile_actions->addWidget(m_studio_btn);
 	profile_actions->addStretch(1);
 	active_layout->addLayout(profile_actions);
@@ -400,35 +443,16 @@ QFrame *GamesView::build_buffer_readout()
 
 void GamesView::build_idle_actions(QVBoxLayout *empty_layout)
 {
-	auto *empty_btn_row = new QHBoxLayout();
-	empty_btn_row->setSpacing(8);
-	m_idle_save_btn = new QPushButton(tr_text("PlayTape.GameCard.SaveClipNoKey", "Zapisz klip"), m_game_empty_card);
-	m_idle_save_btn->setObjectName("PlayTapeDashboardSave");
-	m_idle_save_btn->setProperty("class", "PlayTapePrimaryBtn");
-	m_idle_save_btn->setIcon(IconHelper::scissors_icon(14, QColor("#FFFFFF")));
-	connect(m_idle_save_btn, &QPushButton::clicked, this, &GamesView::save_replay_requested);
-	empty_btn_row->addWidget(m_idle_save_btn);
-
-	m_empty_replay_btn = new QPushButton(m_game_empty_card);
-	m_empty_replay_btn->setVisible(false); // AP-02: header capture bar owns the buffer toggle
-	m_empty_replay_btn->setObjectName("PlayTapeManualReplay");
-	m_empty_replay_btn->setProperty("class", "PlayTapePrimaryBtn");
-	connect(m_empty_replay_btn, &QPushButton::clicked, this, &GamesView::toggle_replay_requested);
-	empty_btn_row->addWidget(m_empty_replay_btn);
-
+	// AP-03: save/buffer actions live in the header capture bar; the Studio entry stays here.
 	m_empty_studio_btn = new QPushButton(tr_text("PlayTape.Nav.Studio", "Studio"), m_game_empty_card);
 	m_empty_studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#B0BACC")));
 	m_empty_studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_empty_studio_btn->setObjectName("PlayTapeDashboardStudio");
 	connect(m_empty_studio_btn, &QPushButton::clicked, this, &GamesView::open_studio_requested);
-	empty_btn_row->addStretch(1);
-
-	empty_layout->addSpacing(8);
-	empty_layout->addLayout(empty_btn_row);
-	// UX-29: Studio has its own row; three buttons do not fit the card at 1280x720.
 	auto *empty_studio_row = new QHBoxLayout();
 	empty_studio_row->addWidget(m_empty_studio_btn);
 	empty_studio_row->addStretch(1);
+	empty_layout->addSpacing(8);
 	empty_layout->addLayout(empty_studio_row);
 }
 
@@ -437,13 +461,11 @@ void GamesView::build_candidate_row(QVBoxLayout *empty_layout)
 {
 	m_candidate_row = new QFrame(m_game_empty_card);
 	m_candidate_row->setObjectName("PlayTapeCandidateRow");
-	m_candidate_row->setStyleSheet(
-		"#PlayTapeCandidateRow { background-color: rgba(139, 123, 255, 0.10); border: 1px solid #8B7BFF; border-radius: 10px; }");
 	auto *cand_layout = new QHBoxLayout(m_candidate_row);
 	cand_layout->setContentsMargins(14, 10, 14, 10);
 	cand_layout->setSpacing(10);
 	m_candidate_label = new QLabel(m_candidate_row);
-	m_candidate_label->setStyleSheet("color: #E2E8F0; font-size: 13px;");
+	m_candidate_label->setProperty("class", "PlayTapeCandidateText");
 	m_candidate_label->setWordWrap(true);
 	cand_layout->addWidget(m_candidate_label, 1);
 	auto *mark_btn = new QPushButton(tr_text("PlayTape.Discovery.MarkGame", "To gra — nagrywaj"), m_candidate_row);
@@ -501,6 +523,122 @@ void GamesView::showEvent(QShowEvent *event)
 }
 
 // The lower strip exposes technical details and their settings at a glance.
+QFrame *GamesView::build_recent_strip(QWidget *parent)
+{
+	m_recent_strip = new QFrame(parent);
+	m_recent_strip->setObjectName("PlayTapeRecentStrip");
+	auto *layout = new QVBoxLayout(m_recent_strip);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(8);
+	auto *heading = new QLabel(tr_text("PlayTape.Home.RecentClips", "Ostatnie klipy"), m_recent_strip);
+	heading->setObjectName("PlayTapeRecentHeading");
+	layout->addWidget(heading);
+	auto *row = new QHBoxLayout();
+	row->setSpacing(12);
+	for (int i = 0; i < 4; ++i) {
+		auto *card = new QFrame(m_recent_strip);
+		card->setObjectName("PlayTapeRecentStripCard");
+		auto *grid = new QGridLayout(card);
+		grid->setContentsMargins(0, 0, 0, 0);
+		grid->setSpacing(0);
+		auto *inner = new QVBoxLayout();
+		inner->setContentsMargins(10, 10, 10, 10);
+		inner->setSpacing(6);
+		auto *thumb = new ClipCover(card);
+		thumb->setMinimumHeight(96);
+		thumb->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+		inner->addWidget(thumb);
+		auto *title = new QLabel(card);
+		title->setProperty("class", "PlayTapeStripTitle");
+		title->setTextFormat(Qt::PlainText);
+		inner->addWidget(title);
+		auto *meta = new QLabel(card);
+		meta->setProperty("class", "PlayTapeRecentMeta");
+		meta->setTextFormat(Qt::PlainText);
+		inner->addWidget(meta);
+		grid->addLayout(inner, 0, 0);
+		auto *hit = new QPushButton(card);
+		hit->setObjectName("PlayTapeRecentStripHit");
+		hit->setProperty("class", "PlayTapeStripHit");
+		hit->setCursor(Qt::PointingHandCursor);
+		grid->addWidget(hit, 0, 0);
+		connect(hit, &QPushButton::clicked, this, [this, hit]() {
+			const QString path = hit->property("clipPath").toString();
+			if (!path.isEmpty()) emit recent_play_requested(path);
+		});
+		m_strip_cards[i] = {card, thumb, title, meta, hit};
+		row->addWidget(card, 1);
+	}
+	layout->addLayout(row);
+	return m_recent_strip;
+}
+
+void GamesView::refresh_recent_strip()
+{
+	if (!m_recent_clip_widget) return;
+	const QString hero = m_recent_clip_widget->current_clip_path();
+	const auto clips = core::ClipIndexManager::instance().get_all_clips();
+	const auto candidates = strip_candidates(clips, hero, 4);
+	int shown = 0;
+	for (const auto &clip : candidates) {
+		fill_strip_card(m_strip_cards[shown], clip, QString::fromStdString(clip.file_path));
+		++shown;
+	}
+	for (int i = shown; i < 4; ++i) m_strip_cards[i].card->setVisible(false);
+	if (m_recent_strip) m_recent_strip->setVisible(shown > 0);
+	if (m_edit_tile_sub) m_edit_tile_sub->setText(edit_tile_subtitle(hero));
+}
+
+void GamesView::fill_strip_card(StripCard &slot, const core::ClipMetadata &clip, const QString &path)
+{
+	slot.card->setVisible(true);
+	slot.hit->setProperty("clipPath", path);
+	const QString title = QString::fromStdString(clip.display_title.empty() ? clip.file_name : clip.display_title);
+	slot.hit->setToolTip(title);
+	slot.hit->setAccessibleName(title);
+	slot.title->setText(title);
+	QString meta = QString::fromStdString(clip.game_name);
+	const QString dur = QString::fromStdString(clip.formatted_duration());
+	if (!meta.isEmpty() && !dur.isEmpty()) meta += " \u2022 ";
+	meta += dur;
+	slot.meta->setText(meta);
+	QPixmap pm;
+	if (!clip.thumbnail_path.empty() && pm.load(QString::fromStdString(clip.thumbnail_path))) {
+		slot.thumb->setPixmap(pm);
+	} else {
+		slot.thumb->setPixmap(QPixmap());
+		core::ClipIndexManager::instance().request_thumbnail(clip.id, true);
+	}
+}
+
+QHBoxLayout *GamesView::build_tiles(QWidget *parent)
+{
+	auto *row = new QHBoxLayout();
+	row->setSpacing(12);
+	const QColor accent2("#B79CFF");
+	const QString short_key = hotkey_text(core::PlayTapeHotkeyId::SaveShortReplay);
+	const QString mark_key = hotkey_text(core::PlayTapeHotkeyId::MarkMoment);
+	auto *short_hit = make_tile(parent, {"PlayTapeTileShortClip", IconHelper::zap_icon(22, accent2),
+		tr_text("PlayTape.Home.ShortClip", "Krótki klip"),
+		tr_text("PlayTape.Home.ShortClipHint", "Ostatnie 30 s \u00b7 %1").arg(short_key), nullptr});
+	connect(short_hit, &QPushButton::clicked, this, &GamesView::short_clip_requested);
+	row->addWidget(short_hit->parentWidget(), 1);
+	auto *mark_hit = make_tile(parent, {"PlayTapeTileMarkMoment", IconHelper::pin_icon(false, 22, accent2),
+		tr_text("PlayTape.Hotkeys.MarkMoment", "Oznacz moment"),
+		tr_text("PlayTape.Home.MarkHint", "Marker w osi czasu \u00b7 %1").arg(mark_key), nullptr});
+	connect(mark_hit, &QPushButton::clicked, this, &GamesView::mark_moment_requested);
+	row->addWidget(mark_hit->parentWidget(), 1);
+	auto *edit_hit = make_tile(parent, {"PlayTapeTileEditLatest", IconHelper::scissors_icon(22, accent2),
+		tr_text("PlayTape.Home.EditLatest", "Edytuj ostatni klip"),
+		tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), &m_edit_tile_sub});
+	connect(edit_hit, &QPushButton::clicked, this, [this]() {
+		const QString path = m_recent_clip_widget ? m_recent_clip_widget->current_clip_path() : QString();
+		if (!path.isEmpty()) emit recent_edit_requested(path);
+	});
+	row->addWidget(edit_hit->parentWidget(), 1);
+	return row;
+}
+
 QFrame *GamesView::build_details(QWidget *content)
 {
 	auto *details = new QFrame(content);
@@ -573,14 +711,14 @@ void GamesView::show_game_audio(const QString &exe)
 {
 	m_game_audio_status_lbl->setText(
 		tr_text("PlayTape.Games.GameAudioProcess", "Dźwięk gry: Przechwytywanie z procesu (%1)").arg(exe));
-	m_game_audio_status_lbl->setStyleSheet("color: #4ade80; font-size: 12px; font-weight: 600;");
+	set_pt_class(m_game_audio_status_lbl, "PlayTapeDashboardMeta PlayTapeSessionTime");
 }
 
 void GamesView::show_game_audio_waiting()
 {
 	m_game_audio_status_lbl->setText(
 		tr_text("PlayTape.Games.GameAudioWaiting", "Dźwięk gry: Oczekiwanie na uruchomienie gry..."));
-	m_game_audio_status_lbl->setStyleSheet("color: #94a3b8; font-size: 12px;");
+	set_pt_class(m_game_audio_status_lbl, "PlayTapeDashboardMeta");
 }
 
 void GamesView::set_hotkey(uint32_t duration_sec, const QString &hotkey)
@@ -590,19 +728,15 @@ void GamesView::set_hotkey(uint32_t duration_sec, const QString &hotkey)
 	m_game_empty_subtitle->setText(hotkey.isEmpty()
 		? tr_text("PlayTape.Dashboard.OnScreenHint", "Zapisz ostatnie sekundy przyciskiem, gdy bufor działa.")
 		: tr_text("PlayTape.Dashboard.SaveHint", "Gdy bufor działa, zapisz powtórkę skrótem %1.").arg(hotkey));
-	const QString save = hotkey.isEmpty() ? tr_text("PlayTape.GameCard.SaveClipNoKey", "Zapisz klip")
-		: tr_text("PlayTape.GameCard.SaveClipKey", "Zapisz klip (%1)").arg(hotkey);
-	m_save_clip_card_btn->setText(save);
-	m_idle_save_btn->setText(save);
-}
+	}
 
 void GamesView::show_capture_banner(const QString &message, core::CaptureState state)
 {
 	const BannerLook look = banner_look(state);
 	m_game_capture_banner_text->setText(message.isEmpty() ? tr_text("PlayTape.Ws.CapWaiting", "Obraz: oczekiwanie")
 							      : message);
-	m_game_capture_banner_text->setStyleSheet(look.text);
-	m_game_capture_banner->setStyleSheet(look.frame);
+	set_pt_class(m_game_capture_banner_text, look.text_cls);
+	set_pt_class(m_game_capture_banner, look.frame_cls);
 }
 
 void GamesView::set_capture_status(const core::CaptureStatus &cap_status, const core::GameProfile &active_profile)
@@ -617,13 +751,10 @@ void GamesView::set_capture_status(const core::CaptureStatus &cap_status, const 
 	bool pinned = active_profile.is_pinned;
 	QString pin_text = pinned ? tr_text("PlayTape.Profile.Pinned", "Przypięty")
 				  : tr_text("PlayTape.Profile.Pin", "Przypnij profil");
-	QString pin_style = pinned
-		? "background-color: rgba(234, 179, 8, 0.2); border: 1px solid #eab308; color: #facc15; font-weight: 700;"
-		: "background-color: #1a1e28; border: 1px solid #282f3e; color: #94a3b8;";
 	m_game_pin_btn->setText(pin_text);
 	m_game_pin_btn->setIcon(
-		IconHelper::pin_icon(pinned, 13, pinned ? QColor("#facc15") : QColor("#94a3b8")));
-	m_game_pin_btn->setStyleSheet(pin_style);
+		IconHelper::pin_icon(pinned, 13, pinned ? QColor("#F5B544") : QColor("#A8A4C9")));
+	set_pt_class(m_game_pin_btn, pinned ? "ptPinOn" : "ptPinOff");
 }
 
 void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
@@ -640,47 +771,6 @@ void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 	m_buffer_start->setText(tr_text("PlayTape.Dashboard.BufferStart", "−%1 s").arg(duration_sec));
 	m_hero_badge->setText("●  " + (auto_on ? tr_text("PlayTape.ReplayStatus.AutoOn", "Auto-replay włączony")
 					 : tr_text("PlayTape.ReplayStatus.AutoOff", "Auto-replay wyłączony")));
-	update_idle_buttons(state);
-	update_game_buttons(state);
-}
-
-void GamesView::update_idle_buttons(ReplayState state)
-{
-	const bool buffering = state == ReplayState::Buffering || state == ReplayState::ExternallyControlled;
-	const bool running = buffering || state == ReplayState::Saving;
-	const bool can_start = can_start_replay(state);
-	m_idle_save_btn->setVisible(false); // AP-02: header capture bar owns the save action
-	m_idle_save_btn->setEnabled(buffering);
-	m_empty_replay_btn->setEnabled(state == ReplayState::Buffering || can_start);
-	set_pt_class(m_empty_replay_btn, running ? "PlayTapeSecondaryBtn" : "PlayTapePrimaryBtn");
-	const QString action = running ? tr_text("PlayTape.Games.StopReplay", "Zatrzymaj bufor powtórek")
-				       : tr_text("PlayTape.EmptyState.StartManual", "Uruchom bufor ręcznie");
-	if (m_empty_replay_btn->text() != action) {
-		m_empty_replay_btn->setText(action);
-		m_empty_replay_btn->setIcon(running ? IconHelper::stop_icon(12, QColor("#FFFFFF"))
-						    : IconHelper::play_icon(12, QColor("#FFFFFF")));
-	}
-}
-
-void GamesView::update_game_buttons(ReplayState state)
-{
-	const bool buffering = state == ReplayState::Buffering || state == ReplayState::ExternallyControlled;
-	const bool can_start = can_start_replay(state);
-	m_save_clip_card_btn->setEnabled(buffering);
-	if (state == ReplayState::Saving) {
-		m_game_toggle_replay_btn->setEnabled(false);
-	} else if (buffering) {
-		m_game_toggle_replay_btn->setEnabled(state == ReplayState::Buffering);
-		m_game_toggle_replay_btn->setText(tr_text("PlayTape.Games.StopReplay", "Zatrzymaj Replay"));
-		m_game_toggle_replay_btn->setIcon(IconHelper::stop_icon(12, QColor("#fca5a5")));
-		m_game_toggle_replay_btn->setStyleSheet(
-			"background-color: #3b181c; border: 1px solid #7f1d1d; color: #fca5a5; font-weight: 600; padding: 6px 14px; font-size: 12px;");
-	} else {
-		m_game_toggle_replay_btn->setEnabled(can_start);
-		m_game_toggle_replay_btn->setText(tr_text("PlayTape.Games.StartReplay", "Uruchom Replay"));
-		m_game_toggle_replay_btn->setIcon(IconHelper::play_icon(12, QColor("#cbd5e1")));
-		m_game_toggle_replay_btn->setStyleSheet("");
-	}
 }
 
 void GamesView::set_aspect_index(int index)
@@ -690,7 +780,7 @@ void GamesView::set_aspect_index(int index)
 	m_updating_combos = false;
 }
 
-void GamesView::set_smart_status(const QString &text, const QString &style)
+void GamesView::set_smart_status(const QString &text, const QString & /*style*/)
 {
 	if (!m_game_smart_status_lbl) {
 		return;
@@ -699,14 +789,14 @@ void GamesView::set_smart_status(const QString &text, const QString &style)
 	if (!Config::instance().data().smart_clips_experimental_ack) {
 		m_game_smart_status_lbl->setText(
 			tr_text("PlayTape.Smart.HomeLocked", "⚡ Smart Clips: Eksperymentalne (wyłączone)"));
-		m_game_smart_status_lbl->setStyleSheet("color: #64748b; font-size: 12px;");
+		set_pt_class(m_game_smart_status_lbl, "PlayTapeDimNote");
 		m_game_smart_status_lbl->setToolTip(tr_text(
 			"PlayTape.Smart.LockedTip", "Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips"));
 		return;
 	}
 	m_game_smart_status_lbl->setToolTip(QString());
 	m_game_smart_status_lbl->setText(text);
-	m_game_smart_status_lbl->setStyleSheet(style);
+	set_pt_class(m_game_smart_status_lbl, "PlayTapeDashboardMeta");
 }
 
 void GamesView::set_candidate(const QString &title, const QString &exe)
@@ -738,6 +828,7 @@ void GamesView::refresh_recent_clip()
 	if (m_recent_clip_widget) {
 		m_recent_clip_widget->refresh();
 	}
+	refresh_recent_strip();
 	update_disk_chip();
 }
 

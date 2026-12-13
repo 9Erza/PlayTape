@@ -17,9 +17,14 @@ class QLabel;
 class QPushButton;
 class QVBoxLayout;
 
+namespace playtape::core {
+struct ClipMetadata;
+}
+
 namespace playtape::frontend {
 
 class RecentClipCard;
+class ClipCover;
 
 class GamesView : public QWidget {
 	Q_OBJECT
@@ -53,6 +58,8 @@ signals:
 	void open_settings_requested();
 	void recent_play_requested(const QString &file_path);
 	void recent_edit_requested(const QString &file_path);
+	void short_clip_requested();
+	void mark_moment_requested();
 
 protected:
 	void showEvent(QShowEvent *event) override;
@@ -70,6 +77,9 @@ private:
 	QFrame *build_buffer_readout();
 	void build_idle_actions(QVBoxLayout *empty_layout);
 	void build_candidate_row(QVBoxLayout *empty_layout);
+	QFrame *build_recent_strip(QWidget *parent);
+	void refresh_recent_strip();
+	QHBoxLayout *build_tiles(QWidget *parent);
 	QFrame *build_details(QWidget *content);
 	QHBoxLayout *build_chips(QWidget *details);
 	void update_video_chips();
@@ -77,8 +87,6 @@ private:
 	void show_game_audio(const QString &exe);
 	void show_game_audio_waiting();
 	void show_capture_banner(const QString &message, core::CaptureState state);
-	void update_idle_buttons(ReplayState state);
-	void update_game_buttons(ReplayState state);
 
 	QFrame *m_game_active_card = nullptr;
 	QLabel *m_game_title_label = nullptr;
@@ -90,11 +98,8 @@ private:
 	QPushButton *m_game_pin_btn = nullptr;
 	QFrame *m_game_capture_banner = nullptr;
 	QLabel *m_game_capture_banner_text = nullptr;
-	QPushButton *m_game_toggle_replay_btn = nullptr;
-	QPushButton *m_save_clip_card_btn = nullptr;
 	QPushButton *m_studio_btn = nullptr;
 	QPushButton *m_empty_studio_btn = nullptr;
-	QPushButton *m_empty_replay_btn = nullptr;
 
 	QFrame *m_game_empty_card = nullptr;
 	QLabel *m_game_empty_subtitle = nullptr;
@@ -102,7 +107,6 @@ private:
 	QLabel *m_idle_title = nullptr;
 	QLabel *m_buffer_duration = nullptr;
 	QLabel *m_buffer_start = nullptr;
-	QPushButton *m_idle_save_btn = nullptr;
 	QFrame *m_candidate_row = nullptr;
 	QLabel *m_candidate_label = nullptr;
 
@@ -114,6 +118,19 @@ private:
 	QLabel *m_game_smart_status_lbl = nullptr;
 
 	RecentClipCard *m_recent_clip_widget = nullptr;
+
+	struct StripCard {
+		QFrame *card = nullptr;
+		ClipCover *thumb = nullptr;
+		QLabel *title = nullptr;
+		QLabel *meta = nullptr;
+		QPushButton *hit = nullptr;
+	};
+
+	void fill_strip_card(StripCard &slot, const core::ClipMetadata &clip, const QString &path);
+	StripCard m_strip_cards[4];
+	QFrame *m_recent_strip = nullptr;
+	QLabel *m_edit_tile_sub = nullptr;
 	bool m_updating_combos = false;
 };
 
