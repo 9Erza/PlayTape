@@ -19,8 +19,8 @@ struct TourSampleClip {
 	bool favorite = false;
 	bool smart = false;
 	int hue = 0;           // ffmpeg hue shift, so the thumbnails differ per game
-	std::string title;     // display title; empty = the file name
-	std::string art;       // still image for the picture; empty = the test pattern
+	std::string title{};   // display title; empty = the file name
+	std::string art{};     // still image for the picture; empty = the test pattern
 };
 
 // 10 clips, 2 named games + other recordings, one favorite, one Smart Clip, spread over today,
