@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · QP-12.** [#242](https://github.com/9Erza/PlayTape/pull/242): dokumentacja po A+ — stara paleta w BACKLOG zastąpiona tokenami A+, werdykty UI-05…UI-15 (mapowanie po A+) w ROADMAP, osadzony odtwarzacz w ARCHITECTURE. Tylko dokumenty.
+
 **2026-12-14 · QP-04.** [#241](https://github.com/9Erza/PlayTape/pull/241): `smart_clip_manager` Code Health 6,40 → 10,0 — refresh per dostawca (CS2/Dota/LoL) ze wspólnymi start/stop, jeden predykat dostawcy zdarzeń, status telemetrii dzielony na połączone/oczekujące; warunki i locki bez zmian. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: prawdziwy mecz (DEC-9).
 
 **2026-12-14 · QP-04.** [#240](https://github.com/9Erza/PlayTape/pull/240): `workspace_hotkeys` Code Health 6,89 → 10,0 — jeden callback nawigacji z indeksem w `data`, jeden helper demo zamiast pięciu kopii, ścieżka najnowszego nagrania wydzielona; identyfikatory skrótów bez zmian. Kompilacja też z `PLAYTAPE_DEV_TOOLS=ON`; `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe hotkeye OBS.
