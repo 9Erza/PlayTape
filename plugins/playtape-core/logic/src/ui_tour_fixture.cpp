@@ -63,7 +63,7 @@ std::vector<std::string> tour_sample_ffmpeg_args(const TourSampleClip &clip, con
 	const std::string duration = std::to_string(std::max(1, clip.duration_sec));
 	return {"-hide_banner", "-loglevel", "error", "-y",
 		"-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=" + duration,
-		"-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=" + duration,
+		"-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", // silence: tour renders must never beep
 		"-vf", "hue=h=" + std::to_string(clip.hue),
 		"-c:v", "libx264", "-preset", "ultrafast", "-crf", "35", "-pix_fmt", "yuv420p", "-threads", "2",
 		"-c:a", "aac", "-b:a", "64k", "-shortest", out_path};

@@ -37,6 +37,7 @@
 #include "../core/config.hpp"
 #include "../core/service_manager.hpp"
 #include "../core/main_thread.hpp"
+#include "../core/notification_manager.hpp"
 #include "../frontend/native_video_player.hpp"
 #include "../frontend/obs_frontend_gateway.hpp"
 #include "../frontend/playtape_main_window.hpp"
@@ -965,6 +966,13 @@ static void check_studio_view_basics()
 	PT_CHECK(source_actions == 0);
 }
 
+int finish_test_mode(const char *name)
+{
+	const int failures = playtape::tests::pt_failures();
+	std::cout << name << ": " << failures << " failures" << std::endl;
+	return failures == 0 ? 0 : 1;
+}
+
 int main(int argc, char *argv[])
 {
 	configure_headless_qt();
@@ -972,12 +980,14 @@ int main(int argc, char *argv[])
 	// R-04: tests run without an event loop; core posts execute inline (see test_game_discovery
 	// for the queued, cross-thread case).
 	playtape::core::set_main_thread_dispatch(playtape::core::MainThreadDispatch::Immediate);
+	// QP-09: automated runs must be silent on the owner's machine, whatever the
+	// production settings say (no default audio device, no notification sounds).
+	playtape::frontend::NativeVideoPlayer::set_test_mode(true);
+	playtape::core::NotificationManager::instance().set_test_mode(true);
 
 	if (app.arguments().contains("--clip-library-only")) {
 		run_clip_library_tests();
-		const int failures = playtape::tests::pt_failures();
-		std::cout << "Clip library tests: " << failures << " failures" << std::endl;
-		return failures == 0 ? 0 : 1;
+		return finish_test_mode("Clip library tests");
 	}
 
 	if (app.arguments().contains("--window-frame-only")) {
@@ -1001,25 +1011,19 @@ int main(int argc, char *argv[])
 		PT_CHECK(window.contentsMargins() == QMargins(1, 1, 1, 1));
 		window.set_custom_frame(false);
 		PT_CHECK(window.contentsMargins().isNull());
-		const int failures = playtape::tests::pt_failures();
-		std::cout << "Window frame tests: " << failures << " failures" << std::endl;
-		return failures == 0 ? 0 : 1;
+		return finish_test_mode("Window frame tests");
 	}
 
 	// Isolated player benchmark. Generates local H.264/AV1 clips; no app/capture.
 	if (app.arguments().contains("--video-benchmark")) {
 		run_video_benchmark();
-		const int failures = playtape::tests::pt_failures();
-		std::cout << "Video benchmark tests: " << failures << " failures" << std::endl;
-		return failures == 0 ? 0 : 1;
+		return finish_test_mode("Video benchmark tests");
 	}
 
 	// PLAY-01: only generated media and an in-memory sink. No OBS frontend or capture services.
 	if (app.arguments().contains("--video-player-only")) {
 		run_player_audio_checks();
-		const int failures = playtape::tests::pt_failures();
-		std::cout << "Video player tests: " << failures << " failures" << std::endl;
-		return failures == 0 ? 0 : 1;
+		return finish_test_mode("Video player tests");
 	}
 
 	// STUDIO-04: safe layout/widget mode. It creates one StudioView, renders the source
@@ -1027,9 +1031,7 @@ int main(int argc, char *argv[])
 	// discovery, capture, audio devices or game windows.
 	if (app.arguments().contains("--studio-layout-only")) {
 		run_studio_empty_layout_checks();
-		const int failures = playtape::tests::pt_failures();
-		std::cout << "Studio layout tests: " << failures << " failures" << std::endl;
-		return failures == 0 ? 0 : 1;
+		return finish_test_mode("Studio layout tests");
 	}
 
 	std::cout << "Running PlayTape Core Foundation unit tests..." << std::endl;

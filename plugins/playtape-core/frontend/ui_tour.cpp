@@ -5,6 +5,8 @@
 #include "core/clip_index_manager.hpp"
 #include "core/ui_tour_fixture.hpp"
 #include "core/logger.hpp"
+#include "core/notification_manager.hpp"
+#include "frontend/native_video_player.hpp"
 #include "frontend/about_dialog.hpp"
 #include "frontend/clip_editor_widget.hpp"
 #include "frontend/clip_library_widget.hpp"
@@ -792,6 +794,10 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 	if (!workspace || !main_window) {
 		return;
 	}
+	// QP-09: tour renders are silent (no audio device, no notification sounds),
+	// whatever the production settings say. The process exits after the tour.
+	NativeVideoPlayer::set_test_mode(true);
+	core::NotificationManager::instance().set_test_mode(true);
 	QDir().mkpath(out_dir);
 
 	auto state = std::make_shared<TourState>();

@@ -58,6 +58,13 @@ bool NativeVideoPlayer::audio_output_alive()
 	return m_audio_io != nullptr || m_audio_sink != nullptr;
 }
 
+bool NativeVideoPlayer::s_test_mode = false;
+
+void NativeVideoPlayer::set_test_mode(bool on)
+{
+	s_test_mode = on;
+}
+
 void NativeVideoPlayer::reset_audio()
 {
 	clear_pcm();
