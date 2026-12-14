@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · QP-08.** [#238](https://github.com/9Erza/PlayTape/pull/238): koniec pracy w tle bez ekranu — strona Smart Clips odświeża się 1 Hz tylko gdy jest widoczna (wcześniej skan Steam i rejestr co sekundę zawsze), timer statusu stoi w trybie Classic, odtwarzacz pauzuje przy minimalizacji, cache podglądów klipów wstrzymuje się przy minimalizacji. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe okno Classic/minimalizacja, pomiar CPU (wymaga właściciela).
+
 **2026-12-14 · QP-04.** [#237](https://github.com/9Erza/PlayTape/pull/237): `clip_timeline_widget` Code Health 6,87 → 10,0 — malowanie, ładowanie paska klatek i przeciąganie podzielone na nazwane kroki; wspólne predykaty trafień uchwytów i jedno ładowanie klatek (cache i ekstrakcja), bez zmian wyglądu ani zachowania. `agent-check -TourOffscreen` GREEN, safeguard + analyze improved. **NOT TESTED**: żywe okno edytora.
 
 **2026-12-14 · AP-08b.** [#236](https://github.com/9Erza/PlayTape/pull/236): audyt DPI/EN tourami offscreen (EN przez hook locale, DPI przez `QT_SCALE_FACTOR` z wymuszonymi rozmiarami) — bez ucięć w żadnym z trzech rozmiarów; raport końcowy programu A+ w `C:\PlayTapeDesign\ImplementationReview\RAPORT-KONCOWY.md`. `agent-check -TourOffscreen` GREEN. Program A+ (AP-01…AP-08b) zamknięty; PR-y #199/#200/#201 nadal otwarte do testów sprzętowych właściciela. **NOT TESTED**: okno na żywo, prawdziwe gry/sprzęt.
