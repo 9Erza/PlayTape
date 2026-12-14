@@ -77,8 +77,11 @@ z makietami i akceptacja właściciela; do tego czasu **nie scalać**.
 
 | Stan | ID | Etap |
 |---|---|---|
-| 🧪 | APP-01 | Fundament: tokeny, nawigacja, pasek tytułu, dolny pas przechwytywania, Start (z materiałami, pusty, stany) |
-| ❓ | APP-02 | Biblioteka, odtwarzacz, edytor, Studio, mikser, ustawienia, kreator — po akceptacji APP-01 |
+| ✅ | APP-01 | Fundament: tokeny, nawigacja, pasek tytułu, dolny pas przechwytywania, Start (z materiałami, pusty, stany) |
+| 🧪 | APP-02 | Czcionki Red Hat w aplikacji i biblioteka A++ (narzędzia, karty, lista, stan pusty, menu) |
+| ⬜ | APP-03 | Odtwarzacz i edytor A++ |
+| ⬜ | APP-04 | Studio i mikser A++ |
+| ⬜ | APP-05 | Ustawienia, Gry, kreator, dialogi i powiadomienia A++ |
 
 ## Refaktoryzacja CodeHealth
 
