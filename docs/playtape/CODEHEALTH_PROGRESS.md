@@ -7,6 +7,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
+| QP-04b | [#240](https://github.com/9Erza/PlayTape/pull/240) | `frontend/workspace_hotkeys.cpp` (**6,89 → 10,0**) | `on_hk_switch_tab` z indeksem w `data` zamiast 4 kopii; `run_on_demo_target` zamiast 5 handlerów demo (duplikacja); `newest_recording_path()` z `on_hk_open_editor` | bez zmian zachowania; identyfikatory hotkeyów OBS te same | `agent-check -TourOffscreen` GREEN + kompilacja osobno z `PLAYTAPE_DEV_TOOLS=ON`; safeguard + analyze improved; **NOT TESTED**: żywe hotkeye OBS |
 | QP-02a | [#239](https://github.com/9Erza/PlayTape/pull/239) | 14 plików (−284/+6) | usunięty martwy kod z dowodami grepowymi: 106 kluczy locale ×2, sygnały `collapsed_changed`/`recording_cancelled`/`save_replay_requested`/`toggle_replay_requested`, klasy QSS `PlayTapeHeroCard`/`PlayTapeSuccessBtn`, `IconHelper::COLOR_*`, `set_frame`+gettery wzorca, akcesory `test_pattern_canvas()` | bez zmian zachowania | `agent-check -TourOffscreen` GREEN (locale strict OK), safeguard + analyze passed, oceny plików bez zmian |
 | QP-08a | [#238](https://github.com/9Erza/PlayTape/pull/238) | `playtape_workspace.cpp`, `workspace_mode.cpp`, `workspace_power_save.cpp`, `native_video_player.cpp` (wszystkie 10/9,68 bez regresji) | wydajność: guard widoczności dla Smart Clips w `refresh_status`, stop/start timera statusu przy przejściach Classic/PlayTape, pauza odtwarzacza przy minimalizacji, suspend/resume podglądów przy minimalizacji (akcje wydzielone do `suspend_for_minimize`/`resume_from_minimize`) | zero zmian w tym, co widać | `agent-check -TourOffscreen` GREEN, safeguard + analyze passed; **NOT TESTED**: Classic/minimalizacja na żywo, CPU |
 | QP-04a | [#237](https://github.com/9Erza/PlayTape/pull/237) | `frontend/clip_timeline_widget.cpp` (**6,87 → 10,0**), `.hpp` 10,0 | `paintEvent` (cc 15) → ruler/zoom/kafelki/placeholder/uchwyty/marker/głowica; `load_filmstrip` (cc 18) → wspólne ładowanie klatek dla cache i ekstrakcji, `finish_filmstrip_load`; trafienia uchwytów raz (`near_*`); `apply_drag`, `update_hover` | bez zmian wyglądu i zachowania | `agent-check -TourOffscreen` GREEN (zrzut edytora ten sam), safeguard + analyze improved; **NOT TESTED**: żywe okno edytora |
@@ -54,8 +55,8 @@ kodu). **10,0:** 126 · **9–10:** 60 · **8–9:** 26 · **7–8:** 19 · **po
 2. Poniżej 7 poza otwartymi PR: `studio_source_actions.cpp` 5,94 i `composition_doctor.cpp` 5,97 (żywe operacje na
    scenie OBS — refaktor wymaga testu w aplikacji), `foundation_dock.cpp` 5,96 (stary dok diagnostyczny trybu OBS;
    usunięcie to decyzja właściciela), `smart_clip_manager.cpp` 6,4 (funkcja nieużywana), `ui_tour.cpp` 6,55
-   (narzędzie deweloperskie) i `workspace_hotkeys.cpp` 6,89 (następny do refaktoryzacji; razem z UI-07).
-   `clip_timeline_widget.cpp` zrobione w QP-04a (6,87 → 10,0).
+   (narzędzie deweloperskie) (następny do refaktoryzacji).
+   `clip_timeline_widget.cpp` zrobione w QP-04a (6,87 → 10,0), `workspace_hotkeys.cpp` w QP-04b (6,89 → 10,0).
 3. Testy: `test_core_foundation.cpp` 3,88 i `test_clip_library.cpp` 6,04 — długie funkcje; nowe przypadki idą do
    osobnych funkcji.
 
