@@ -792,7 +792,7 @@ void run_clip_library_tests()
 		PT_CHECK(mgr.get_clip_by_id(cid).has_value());
 
 		// Move to recycle bin
-		bool deleted = mgr.delete_clip(cid, true);
+		bool deleted = mgr.delete_clip(cid);
 		PT_CHECK(deleted);
 		PT_CHECK(!QFileInfo::exists(file_path)); // Removed from original folder!
 		PT_CHECK(!mgr.get_clip_by_id(cid).has_value()); // Removed from index!

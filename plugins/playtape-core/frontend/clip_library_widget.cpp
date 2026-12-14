@@ -301,7 +301,7 @@ void ClipLibraryWidget::handle_delete_requested(const QString &clip_id)
 	DeleteClipDialog dlg(name, QString::fromStdString(opt->file_path), this);
 
 	if (dlg.exec() == QDialog::Accepted) {
-		bool ok = core::ClipIndexManager::instance().delete_clip(clip_id.toStdString(), true);
+		bool ok = core::ClipIndexManager::instance().delete_clip(clip_id.toStdString());
 		if (!ok) {
 			QMessageBox::warning(this, tr_text("PlayTape.Clips.DeleteErrorTitle", "Błąd usuwania"), tr_text("PlayTape.Clips.DeleteErrorText", "Nie udało się przenieść pliku do Kosza."));
 		}

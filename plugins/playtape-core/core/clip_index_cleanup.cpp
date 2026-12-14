@@ -4,8 +4,6 @@
 #include "logger.hpp"
 #include "main_thread.hpp"
 
-#include <QFile>
-
 #if defined(_WIN32)
 #include <windows.h>
 #include <objbase.h>
@@ -19,14 +17,6 @@ namespace {
 
 constexpr const char *kBinUnavailableNote = " (Recycle Bin unavailable or too small; PlayTape never deletes permanently).";
 
-
-bool discard_file(const std::string &path, bool move_to_trash)
-{
-	if (path.empty()) return true;
-	if (move_to_trash) return ClipIndexManager::move_to_recycle_bin(path);
-	QFile::remove(QString::fromStdString(path));
-	return true;
-}
 
 void log_not_moved(const std::string &path)
 {
@@ -54,7 +44,7 @@ bool ClipIndexManager::erase_clip_locked(const std::string &id)
 	return true;
 }
 
-bool ClipIndexManager::delete_clip(const std::string &id, bool move_to_trash)
+bool ClipIndexManager::delete_clip(const std::string &id)
 {
 	std::string path;
 	{
@@ -63,7 +53,8 @@ bool ClipIndexManager::delete_clip(const std::string &id, bool move_to_trash)
 		if (it == clips_by_id_.end()) return false;
 		path = it->second.file_path;
 	}
-	if (!discard_file(path, move_to_trash)) {
+	const bool moved_to_bin = path.empty() || move_to_recycle_bin(path);
+	if (!moved_to_bin) {
 		Logger::error("Failed to move clip to Recycle Bin: " + path);
 		return false;
 	}
@@ -153,7 +144,7 @@ int ClipIndexManager::enforce_size_limit(uint64_t limit_bytes, const std::string
 			log_not_moved(clip->file_path);
 			continue;
 		}
-		if (delete_clip(id, true)) {
+		if (delete_clip(id)) {
 			++moved;
 			Logger::info("UX-07b: library over the limit, moved to the Recycle Bin: " + clip->file_path);
 		}

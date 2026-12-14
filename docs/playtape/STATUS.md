@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · QP-07.** [#243](https://github.com/9Erza/PlayTape/pull/243): audyt bezpieczeństwa nagrań — wszystkie ścieżki usuwania idą przez Kosz/`recycle_bin_accepts()`; usunięta martwa gałąź trwałego usuwania w `delete_clip` (parametr `move_to_trash`), teraz API fizycznie nie umie usunąć na stałe. `agent-check` GREEN. **NOT TESTED**: dysk bez Kosza.
+
 **2026-12-14 · QP-12.** [#242](https://github.com/9Erza/PlayTape/pull/242): dokumentacja po A+ — stara paleta w BACKLOG zastąpiona tokenami A+, werdykty UI-05…UI-15 (mapowanie po A+) w ROADMAP, osadzony odtwarzacz w ARCHITECTURE. Tylko dokumenty.
 
 **2026-12-14 · QP-04.** [#241](https://github.com/9Erza/PlayTape/pull/241): `smart_clip_manager` Code Health 6,40 → 10,0 — refresh per dostawca (CS2/Dota/LoL) ze wspólnymi start/stop, jeden predykat dostawcy zdarzeń, status telemetrii dzielony na połączone/oczekujące; warunki i locki bez zmian. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: prawdziwy mecz (DEC-9).
