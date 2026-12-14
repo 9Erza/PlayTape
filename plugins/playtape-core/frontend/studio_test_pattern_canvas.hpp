@@ -21,18 +21,6 @@ public:
 		setMinimumSize(320, 180);
 	}
 
-	void set_frame(int frame, float sweep_phase, const QString &time_str)
-	{
-		m_frame_number = frame;
-		m_sweep_phase = sweep_phase;
-		m_timestamp_str = time_str;
-		update();
-	}
-
-	int frame_number() const { return m_frame_number; }
-	float sweep_phase() const { return m_sweep_phase; }
-	QString timestamp_str() const { return m_timestamp_str; }
-
 protected:
 	void paintEvent(QPaintEvent *event) override
 	{

@@ -360,13 +360,6 @@ QFrame.PlayTapeCard {
     padding: 18px;
 }
 
-QFrame.PlayTapeHeroCard {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
-    border-radius: 16px;
-    padding: 24px;
-}
-
 /* -------------------------------------------------------------------------
    Status Pills & Badges
    ------------------------------------------------------------------------- */
@@ -492,26 +485,6 @@ QPushButton.PlayTapeDangerBtn:hover {
 QPushButton.PlayTapeDangerBtn:disabled {
     background-color: @navigation@;
     border: 1px solid @hover@;
-    color: @strokeHover@;
-}
-
-QPushButton.PlayTapeSuccessBtn {
-    background-color: @success@;
-    color: @canvas@;
-    border: none;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 8px 18px;
-}
-
-QPushButton.PlayTapeSuccessBtn:hover {
-    background-color: #4CE2AF;
-}
-
-QPushButton.PlayTapeSuccessBtn:disabled {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
     color: @strokeHover@;
 }
 

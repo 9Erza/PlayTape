@@ -28,7 +28,6 @@ public:
 	explicit StudioView(QWidget *parent = nullptr);
 
 	QWidget *canvas_container() const;
-	StudioTestPatternCanvas *test_pattern_canvas() const { return m_test_pattern_canvas; }
 	QListWidget *sources_list() const { return m_sources_list; }
 	QComboBox *profile_combo() const { return m_profile_combo; }
 	QComboBox *scene_combo() const { return m_scene_combo; }

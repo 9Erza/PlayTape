@@ -99,7 +99,6 @@ public:
 	QSize sizeHint() const override { return QSize(1280, 800); }
 
 	QWidget *studio_canvas_container() const;
-	StudioTestPatternCanvas *test_pattern_canvas() const;
 	void set_dynamic_test_pattern_enabled(bool enabled);
 	AudioMixerCard *audio_mixer() const;
 	QListWidget *sources_list() const;

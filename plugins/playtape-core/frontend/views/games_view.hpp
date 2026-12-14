@@ -48,8 +48,6 @@ public:
 	void apply_snapshot_capture(const UiStateSnapshot &snapshot);
 
 signals:
-	void save_replay_requested();
-	void toggle_replay_requested();
 	void open_studio_requested();
 	void open_audio_settings_requested();
 	void mark_game_requested();

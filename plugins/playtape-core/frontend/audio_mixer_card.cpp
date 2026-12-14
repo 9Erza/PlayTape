@@ -453,7 +453,6 @@ void AudioMixerCard::set_collapsed(bool collapsed)
 
 	// A collapsed mixer has no visible faders, so it must not poll levels.
 	set_meter_updates_enabled(!m_collapsed);
-	emit collapsed_changed(m_collapsed);
 }
 
 void AudioMixerCard::refresh_mixer_state()

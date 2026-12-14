@@ -9,15 +9,6 @@ namespace playtape::frontend {
 
 class IconHelper {
 public:
-	// Palette defaults
-	static constexpr const char *COLOR_DEFAULT = "#b9c2d1";
-	static constexpr const char *COLOR_ACCENT = "#8b7bff";
-	static constexpr const char *COLOR_ACTIVE = "#ffffff";
-	static constexpr const char *COLOR_MUTED = "#8995a9";
-	static constexpr const char *COLOR_SUCCESS = "#35d5a1";
-	static constexpr const char *COLOR_WARNING = "#f0b861";
-	static constexpr const char *COLOR_DANGER = "#f06c7d";
-
 	// Navigation icons
 	static QIcon gamepad_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon film_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));

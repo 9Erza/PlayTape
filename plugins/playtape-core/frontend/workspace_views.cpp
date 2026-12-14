@@ -106,8 +106,6 @@ void PlayTapeWorkspace::setup_games_view()
 {
 	m_games_view_page = new GamesView(this);
 	m_games_view = m_games_view_page;
-	connect(m_games_view_page, &GamesView::save_replay_requested, this, &PlayTapeWorkspace::on_save_replay_clicked);
-	connect(m_games_view_page, &GamesView::toggle_replay_requested, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
 	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
 	connect(m_games_view_page, &GamesView::open_settings_requested, this, [this]() {

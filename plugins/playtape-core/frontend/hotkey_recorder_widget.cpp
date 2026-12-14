@@ -132,16 +132,12 @@ void HotkeyRecorderButton::start_recording()
 	grabKeyboard();
 }
 
-void HotkeyRecorderButton::stop_recording(bool cancel)
+void HotkeyRecorderButton::stop_recording()
 {
 	if (!m_recording) return;
 	m_recording = false;
 	releaseKeyboard();
 	update_display();
-
-	if (cancel) {
-		emit recording_cancelled();
-	}
 }
 
 void HotkeyRecorderButton::mousePressEvent(QMouseEvent *event)
@@ -149,7 +145,7 @@ void HotkeyRecorderButton::mousePressEvent(QMouseEvent *event)
 	if (!m_recording) {
 		start_recording();
 	} else {
-		stop_recording(true);
+		stop_recording();
 	}
 	QPushButton::mousePressEvent(event);
 }
@@ -165,7 +161,7 @@ void HotkeyRecorderButton::keyPressEvent(QKeyEvent *event)
 
 	// Cancel recording on Escape
 	if (key == Qt::Key_Escape) {
-		stop_recording(true);
+		stop_recording();
 		event->accept();
 		return;
 	}
@@ -187,7 +183,7 @@ void HotkeyRecorderButton::keyPressEvent(QKeyEvent *event)
 	QString combo = combo_from_key_event(event);
 	if (!combo.isEmpty()) {
 		m_combo = combo;
-		stop_recording(false);
+		stop_recording();
 		emit combo_recorded(m_combo);
 	}
 	event->accept();
@@ -196,7 +192,7 @@ void HotkeyRecorderButton::keyPressEvent(QKeyEvent *event)
 void HotkeyRecorderButton::focusOutEvent(QFocusEvent *event)
 {
 	if (m_recording) {
-		stop_recording(true);
+		stop_recording();
 	}
 	QPushButton::focusOutEvent(event);
 }

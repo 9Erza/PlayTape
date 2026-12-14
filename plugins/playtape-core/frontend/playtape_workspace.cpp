@@ -394,11 +394,6 @@ QWidget *PlayTapeWorkspace::studio_canvas_container() const
 	return m_studio_view ? m_studio_view->canvas_container() : nullptr;
 }
 
-StudioTestPatternCanvas *PlayTapeWorkspace::test_pattern_canvas() const
-{
-	return m_studio_view ? m_studio_view->test_pattern_canvas() : nullptr;
-}
-
 AudioMixerCard *PlayTapeWorkspace::audio_mixer() const
 {
 	return m_audio_mixer_card; // AP-06a: the mixer lives on its own page, not inside Studio
