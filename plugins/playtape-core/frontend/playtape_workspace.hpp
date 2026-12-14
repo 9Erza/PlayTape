@@ -244,6 +244,7 @@ private:
 	void present_capture(const CaptureView &view, const SessionInfo &session);
 	void update_capture_ui();
 	void update_title_context();
+	void set_player_immersive(bool on);
 	void fit_deck();
 	bool disk_is_low();
 	void open_settings_page(int page);
@@ -363,6 +364,7 @@ private:
 
 	// Navigation
 	QFrame *m_nav_rail = nullptr;
+	QList<QWidget *> m_hidden_chrome; // hidden for the full-screen player, shown again after it
 	QToolButton *m_nav_home_btn = nullptr;
 	QToolButton *m_nav_clips_btn = nullptr;
 	QToolButton *m_nav_games_discovery_btn = nullptr;

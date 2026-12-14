@@ -70,6 +70,8 @@ public:
 	float volume() const { return m_volume; }
 
 	void set_muted(bool muted);
+	// What surrounds the picture: the colour of the letterbox and how round the picture's corners are.
+	void set_frame_style(const QColor &letterbox, int corner_radius);
 	bool is_muted() const { return m_muted; }
 
 	// Tests/tour: never open the default output device; decode runs, PCM is discarded.
@@ -223,6 +225,8 @@ private:
 	QSize m_sws_target_size;
 
 	QImage m_current_image;
+	QColor m_letterbox = Qt::black;
+	int m_corner_radius = 0;
 	mutable QMutex m_render_mutex;
 
 	// PERF-01b: demux, video and audio decoding run on one worker thread. It

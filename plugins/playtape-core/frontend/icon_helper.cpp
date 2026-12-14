@@ -71,6 +71,16 @@ constexpr const char *k_link = R"(<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 
 constexpr const char *k_check_square = R"(<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>)";
 constexpr const char *k_file_x = R"(<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m14.5 12.5-5 5"/><path d="m9.5 12.5 5 5"/>)";
 
+constexpr const char *k_skip_back = R"(<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>)";
+constexpr const char *k_skip_forward = R"(<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>)";
+constexpr const char *k_rewind = R"(<polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/>)";
+constexpr const char *k_fast_forward = R"(<polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/>)";
+constexpr const char *k_download = R"(<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>)";
+constexpr const char *k_zoom_in = R"(<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/>)";
+
+constexpr const char *k_enter_fullscreen = R"(<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>)";
+constexpr const char *k_leave_fullscreen = R"(<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>)";
+
 // Rendered at three times the logical size so the icon stays sharp on scaled displays.
 QIcon svg_icon(const char *shape, int size, const QColor &color, bool filled = false)
 {
@@ -363,6 +373,31 @@ QIcon IconHelper::check_square_icon(int size, const QColor &color)
 QIcon IconHelper::file_x_icon(int size, const QColor &color)
 {
 	return svg_icon(k_file_x, size, color);
+}
+
+QIcon IconHelper::jump_icon(bool forward, int size, const QColor &color)
+{
+	return svg_icon(forward ? k_skip_forward : k_skip_back, size, color);
+}
+
+QIcon IconHelper::seek_icon(bool forward, int size, const QColor &color)
+{
+	return svg_icon(forward ? k_fast_forward : k_rewind, size, color);
+}
+
+QIcon IconHelper::download_icon(int size, const QColor &color)
+{
+	return svg_icon(k_download, size, color);
+}
+
+QIcon IconHelper::zoom_in_icon(int size, const QColor &color)
+{
+	return svg_icon(k_zoom_in, size, color);
+}
+
+QIcon IconHelper::fullscreen_icon(bool enter, int size, const QColor &color)
+{
+	return svg_icon(enter ? k_enter_fullscreen : k_leave_fullscreen, size, color);
 }
 
 QIcon IconHelper::audio_lines_icon(int size, const QColor &color)

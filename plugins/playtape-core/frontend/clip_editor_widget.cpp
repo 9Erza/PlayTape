@@ -2,6 +2,8 @@
 #include "clip_timeline_widget.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
+#include "views/clip_text.hpp"
+#include "workspace_theme.hpp"
 #include "playtape/logic/export_estimate.hpp"
 #include "playtape/logic/session_summary.hpp"
 #include "playtape/logic/share_export.hpp"
@@ -11,7 +13,6 @@
 
 #include <QDir>
 #include <QFileInfo>
-#include <QGridLayout>
 #include <QResizeEvent>
 #include <QStackedWidget>
 #include <algorithm>
@@ -97,28 +98,10 @@ void ClipEditorWidget::set_trim_range_for_demo(qint64 in_ms, qint64 out_ms)
 	update_range_display();
 }
 
-void ClipEditorWidget::layout_transport(bool compact)
-{
-	m_transport_layout->removeWidget(m_time_label);
-	m_transport_layout->removeWidget(m_transport_actions);
-	m_transport_layout->removeWidget(m_transport_volume);
-	m_transport_layout->addWidget(m_time_label, compact ? 1 : 0, 0, Qt::AlignLeft);
-	m_transport_layout->addWidget(m_transport_volume, compact ? 1 : 0, 2, Qt::AlignRight);
-	if (compact) {
-		m_transport_layout->addWidget(m_transport_actions, 0, 0, 1, 3, Qt::AlignHCenter);
-	} else {
-		m_transport_layout->addWidget(m_transport_actions, 0, 1, Qt::AlignHCenter);
-	}
-	m_transport_compact = compact;
-}
-
 void ClipEditorWidget::resizeEvent(QResizeEvent *event)
 {
 	QWidget::resizeEvent(event);
-	const bool compact = event->size().width() < 900;
-	if (compact != m_transport_compact) {
-		layout_transport(compact);
-	}
+	fit_width(event->size().width());
 }
 
 void ClipEditorWidget::showEvent(QShowEvent *)
@@ -135,19 +118,15 @@ QString ClipEditorWidget::media_badge_text() const
 	const double fps = m_native_player->fps();
 	const QString vcodec = m_native_player->codec_name();
 
-	QString text = QString("%1x%2 • %3 FPS • %4")
-			       .arg(width > 0 ? width : 1920)
-			       .arg(height > 0 ? height : 1080)
-			       .arg(QString::number(std::llround(fps > 0.0 ? fps : 60.0)))
-			       .arg(vcodec.isEmpty() ? "H264" : vcodec);
-	if (m_native_player->hardware_decoding()) {
-		text += QStringLiteral("  ·  ") + tr_text("PlayTape.Player.HardwareDecode", "sprzętowo");
-	}
 	const int audio_tracks = m_native_player->audio_track_count();
-	if (audio_tracks > 1) {
-		text += QString(tr_text("PlayTape.Editor.AudioTracksBadge", " • %1 ścieżki audio")).arg(audio_tracks);
-	}
-	return text;
+
+	return dotted({clock_text(m_duration_ms, 1),
+		       QStringLiteral("%1\u00d7%2").arg(width > 0 ? width : 1920).arg(height > 0 ? height : 1080),
+		       QStringLiteral("%1 FPS").arg(std::llround(fps > 0.0 ? fps : 60.0)), // PT_NO_LOC
+		       (vcodec.isEmpty() ? QStringLiteral("h264") : vcodec).toUpper().replace(QLatin1String("H264"),
+											      QLatin1String("H.264")),
+		       audio_tracks > 1 ? tr_text("PlayTape.Editor.AudioTracksBadge", "%1 ścieżki audio").arg(audio_tracks)
+					: QString()});
 }
 
 void ClipEditorWidget::update_media_badge_from_player()
@@ -156,6 +135,8 @@ void ClipEditorWidget::update_media_badge_from_player()
 	const double fps = m_native_player->fps();
 	if (fps > 0.0) m_frame_ms = std::max<qint64>(1, static_cast<qint64>(std::llround(1000.0 / fps)));
 	m_meta_badge->setText(media_badge_text());
+	m_meta_badge->setToolTip(m_native_player->hardware_decoding() ? tr_text("PlayTape.Player.HardwareDecode", "sprzętowo")
+								      : QString());
 }
 
 // Load filmstrip after a decodable source has reported its length.
@@ -171,15 +152,12 @@ void ClipEditorWidget::prepare_timeline_for_clip(const QString &file_path, qint6
 void ClipEditorWidget::update_marker_button()
 {
 	if (!m_marker_btn) return;
-	if (m_marker_ms < 0) {
-		m_marker_btn->setVisible(false);
-		return;
-	}
-	const qint64 sec = m_marker_ms / 1000;
-	m_marker_btn->setText(tr_text("PlayTape.Editor.MarkerAt", "Moment kluczowy \u00b7 %1")
-					  .arg(QStringLiteral("%1:%2").arg(sec / 60, 2, 10, QChar('0'))
-							   .arg(sec % 60, 2, 10, QChar('0'))));
-	m_marker_btn->setVisible(true);
+	const bool marked = m_marker_ms >= 0;
+	m_marker_btn->setVisible(marked);
+	m_marker_section->setVisible(marked);
+	if (!marked) return;
+	m_marker_btn->setText(clock_text(m_marker_ms, 1) + QStringLiteral("   ") +
+			      tr_text("PlayTape.Editor.MarkedMoment", "Oznaczony moment"));
 }
 
 // M4-B: a Smart Clip gets its event as title and its highlight marker as the starting position.
@@ -193,8 +171,8 @@ void ClipEditorWidget::apply_smart_clip_info(const QString &file_path, qint64 du
 		return;
 	}
 	if (!meta->smart_event_description.empty()) {
-		m_title_label->setText(QString("⚡ %1 — %2").arg(QString::fromStdString(meta->smart_event_description),
-								  QFileInfo(file_path).fileName()));
+		m_title_label->setText(QStringLiteral("%1 — %2").arg(
+			QString::fromStdString(meta->smart_event_description), m_clip_title));
 	}
 	const qint64 marker_ms = meta->highlight_marker_sec >= 0.0 ? static_cast<qint64>(meta->highlight_marker_sec * 1000.0) : 0;
 	if (marker_ms <= 0 || marker_ms > duration_ms) return;
@@ -211,7 +189,9 @@ void ClipEditorWidget::load_clip(const QString &file_path)
 
 	m_clip_path = file_path;
 	const QFileInfo fi(file_path);
-	m_title_label->setText(fi.completeBaseName());
+	const auto known = core::ClipIndexManager::instance().get_clip_by_path(file_path.toStdString());
+	m_clip_title = known ? clip_title(*known) : fi.completeBaseName();
+	m_title_label->setText(m_clip_title);
 	m_title_label->show();
 	m_title_label->setToolTip(fi.fileName());
 
@@ -282,6 +262,9 @@ void ClipEditorWidget::unload_clip()
 	m_export_status_lbl->hide();
 	m_export_cancel_btn->hide();
 	m_copy_export_btn->hide();
+	m_folder_btn->hide();
+	m_time_badge->hide();
+	m_clip_title.clear();
 	m_timeline->set_duration(0);
 	m_timeline->set_position(0);
 	m_timeline->reset_range();
@@ -338,22 +321,14 @@ void ClipEditorWidget::on_volume_changed(int value)
 {
 	float vol = static_cast<float>(value) / 100.0f;
 	m_native_player->set_volume(vol);
-	if (value == 0) {
-		m_mute_btn->setIcon(IconHelper::mute_icon(14, QColor("#cbd5e1")));
-	} else {
-		m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
-	}
+	m_mute_btn->setIcon(IconHelper::volume_icon(value == 0, 14, theme_color("@textSecondary@")));
 }
 
 void ClipEditorWidget::on_mute_toggled()
 {
 	bool is_mut = !m_native_player->is_muted();
 	m_native_player->set_muted(is_mut);
-	if (is_mut) {
-		m_mute_btn->setIcon(IconHelper::mute_icon(14, QColor("#f43f5e")));
-	} else {
-		m_mute_btn->setIcon(IconHelper::audio_icon(14, QColor("#cbd5e1")));
-	}
+	m_mute_btn->setIcon(IconHelper::volume_icon(is_mut, 14, theme_color(is_mut ? "@danger@" : "@textSecondary@")));
 }
 
 void ClipEditorWidget::on_mark_in_clicked()
@@ -462,26 +437,26 @@ void ClipEditorWidget::on_player_error_occurred(const QString &err)
 
 void ClipEditorWidget::update_time_display()
 {
-	qint64 pos = m_native_player ? m_native_player->position() : 0;
-	QString pos_str = core::ClipExportService::format_time_hms_ms(pos);
-	QString dur_str = core::ClipExportService::format_time_hms_ms(m_duration_ms);
-	m_time_label->setText(QString("%1 / %2").arg(pos_str, dur_str));
+	const qint64 pos = m_native_player ? m_native_player->position() : 0;
+	m_time_label->setText(QStringLiteral("<b>%1</b> <span style='color:%2'>/ %3</span>") // PT_NO_LOC
+				      .arg(clock_text(pos, 3), theme_color("@textMuted@").name(), clock_text(m_duration_ms, 3)));
+	m_time_badge->setText(clock_text(pos, 1));
+	m_time_badge->setVisible(m_duration_ms > 0);
 }
 
 void ClipEditorWidget::update_controls()
 {
 	const bool has_clip = m_duration_ms > 0 && !m_clip_path.isEmpty();
 	const bool editable = has_clip && !m_export_running;
-	m_transport->setVisible(has_clip);
 	m_timeline_panel->setVisible(has_clip);
 	m_timeline_panel->setEnabled(editable);
 	m_inspector->setVisible(has_clip);
-	m_keys_hint->setVisible(has_clip);
 	m_mark_in_btn->setEnabled(editable);
 	m_mark_out_btn->setEnabled(editable);
 	m_reset_range_btn->setEnabled(editable);
 	m_preview_range_btn->setEnabled(has_clip);
 	m_export_preset_combo->setEnabled(editable);
+	m_preset_radios->setEnabled(editable);
 	m_audio_track_combo->setEnabled(editable);
 	m_export_btn->setEnabled(editable);
 }
@@ -503,20 +478,16 @@ QString ClipEditorWidget::export_estimate_text() const
 
 void ClipEditorWidget::update_range_display()
 {
-	if (m_duration_ms <= 0) {
-		m_range_label->setText(tr_text("PlayTape.Editor.EmptyRange", "Wybierz klip, aby ustawić zakres."));
-		m_estimate_label->hide();
-		return;
-	}
-
-	const qint64 range_ms = m_out_ms - m_in_ms;
-	m_range_label->setText(tr_text("PlayTape.Editor.RangeSummary", "%1 → %2\nWybrano %3")
-				       .arg(core::ClipExportService::format_time_hms_ms(m_in_ms),
-					    core::ClipExportService::format_time_hms_ms(m_out_ms),
-					    core::ClipExportService::format_time_hms_ms(range_ms)));
-	const QString estimate = export_estimate_text();
+	const bool has_range = m_duration_ms > 0;
+	const qint64 range_ms = has_range ? m_out_ms - m_in_ms : 0;
+	m_range_label->setText(ui_locale().toString(range_ms / 1000.0, 'f', 1) + QStringLiteral(" s")); // PT_NO_LOC
+	m_mark_in_btn->setText(tr_text("PlayTape.Editor.PointIn", "Początek") + QLatin1Char('\n') + clock_text(m_in_ms, 3));
+	m_mark_out_btn->setText(tr_text("PlayTape.Editor.PointOut", "Koniec") + QLatin1Char('\n') + clock_text(m_out_ms, 3));
+	const QString estimate = has_range ? export_estimate_text() : QString();
 	m_estimate_label->setText(estimate);
 	m_estimate_label->setVisible(!estimate.isEmpty());
+	// A new range or preset is a new job: the last result steps aside.
+	if (!m_export_running) set_export_state(ExportState::Idle);
 }
 
 qint64 ClipEditorWidget::key_step_ms(const logic::EditorKeyResult &result) const
