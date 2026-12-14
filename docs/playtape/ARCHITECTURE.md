@@ -55,7 +55,7 @@ Zasady:
 | `frontend/views/` | Widoki: `games_view`, `clips_view`, `studio_view` (+ `studio_source_actions`, `studio_scene_dialog`, `selected_source_card`), `recent_clip_card`, `project_links_footer` |
 | `frontend/views/settings/` | Strony Ustawień: nagrywanie, dźwięk, aplikacja, skróty, Smart Clips, diagnostyka |
 | `frontend/clip_library_widget.*`, `clip_card_widget.*`, `clip_preview_cache.*`, `game_icon_cache.*` | Biblioteka klipów, karty, miniatury |
-| `frontend/clip_editor_widget.*`, `clip_timeline_widget.*`, `native_video_player.*`, `clip_player_dialog.*`, `short_clip_trimmer.*` | Edytor i odtwarzacz (dekodowanie na wątku roboczym, D3D11VA dla 4K AV1) |
+| `frontend/clip_editor_widget.*`, `clip_timeline_widget.*`, `native_video_player.*`, `clip_player_view.*`, `short_clip_trimmer.*` | Edytor i osadzony odtwarzacz (AP-05a; modalny dialog usunięty) (dekodowanie na wątku roboczym, D3D11VA dla 4K AV1) |
 | `frontend/source_properties_dialog.*`, `source_filters_dialog.*` | Właściwości i filtry źródeł OBS w oknie PlayTape |
 | `frontend/first_run_wizard.*`, `tray_manager.*`, `overlay_toast.*`, `startup_recovery_window.*`, pozostałe `*_dialog.*` | Kreator, zasobnik, toast nad grą, dialogi |
 | `frontend/workspace_theme.*`, `frontend/theme/` | Paleta i QSS (`playtape.qss`, `source_dialog.qss`) |

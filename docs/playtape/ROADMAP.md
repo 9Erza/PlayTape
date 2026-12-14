@@ -16,6 +16,14 @@ Kierunek właściciela (2026-12-10): dopracowanie interfejsu; Smart Clips nie s�
 Zasady projektu: [`BACKLOG.md`](BACKLOG.md) → „Plan UI”. Każdą zmianę UI sprawdza `agent-check.ps1 -TourOffscreen`
 i obejrzenie `scratch\ui-tour\*.png` (1280×720 i 1920×1080); czego tour nie pokazuje → PR z **UI NOT VERIFIED**, bez scalania.
 
+**Stan po programie A+ (audyt QP-11, 2026-12-14):** tabela A+ niżej zastąpiła kierunek wizualny tego planu;
+nie implementuje się kart od nowa wg starych koncepcji. Werdykty: UI-05/06/07/08/09 — częściowo (A+ zrobione,
+resztówki w kartach `BACKLOG.md`); UI-10 — zastąpione rysowanym `IconHelper` (bez SVG/Lucide; glify
+w części przycisków zostały); UI-11 — nadal potrzebne w całości; UI-12 — częściowo zastąpione przez AP-07b
+(szyna kroków zamiast kropek; brak ilustracji kroków i kroku „naciśnij teraz F8”); UI-13 — częściowo
+(audyt DPI AP-08b zrobiony; min. 12 px, kontrast ≥4,5:1 i Tab-order zostają); UI-14 — częściowo +
+decyzja właściciela o klikalnym toaście nad grą; UI-15 (Mica) — nadal potrzebne, odbiór na żywym Windows 11.
+
 | # | Stan | ID | Zadanie | Prio | Rozm. | Gdzie | Zależy od |
 |---|---|---|---|---|---|---|---|
 | 1 | ✅ [#170](https://github.com/9Erza/PlayTape/pull/170) | UI-02 | Tour z przykładowymi danymi (klipy z miniaturami, działający bufor, wykryta gra) + galeria `index.html` | P0 | M | Windows | — |
@@ -88,7 +96,7 @@ Wydanie `0.20.0-alpha.1`: [plan, materiały i bramy](release/RELEASE.md).
 ## Jak agent wybiera zadanie
 
 1. Jeśli właściciel wskazał zadanie, rób to wskazane.
-2. Inaczej: pierwszy wiersz ⬜ z bieżącej tabeli „Plan …” (dziś „Plan UI 2026-12”), którego zależności są ✅/🧪 i którego kolumna
+2. Inaczej: pierwszy wiersz ⬜ z bieżącej tabeli „Plan …” (dziś: audyt jakości QP, potem resztówki „Planu UI 2026-12” po A+), którego zależności są ✅/🧪 i którego kolumna
    „Gdzie” pasuje do twojej maszyny (Linux → tylko logika i Python; Windows → wszystko).
 3. Gdy plan jest zrobiony: „Pozostałe otwarte” bez 👤 i ❓.
 4. Karta w [`BACKLOG.md`](BACKLOG.md) (szukaj `### <ID>`) to definicja ukończenia. Rozmiar `L` dziel na
