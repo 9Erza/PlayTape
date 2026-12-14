@@ -4,7 +4,7 @@
 > Starsze dzienniki i raporty są w historii Git (`git log -p -- docs/playtape/STATUS.md`;
 > wpisy z listopada: `git show dbe14ea7b:docs/playtape/archive/STATUS_2026-11.md`).
 
-**Ostatnia aktualizacja:** 2026-12-12
+**Ostatnia aktualizacja:** 2026-12-14
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (publiczne), gałąź `main`. CI: `playtape-logic.yml`
@@ -58,6 +58,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Dziennik zmian (2026-12)
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
+
+**2026-12-14 · QP-04.** [#237](https://github.com/9Erza/PlayTape/pull/237): `clip_timeline_widget` Code Health 6,87 → 10,0 — malowanie, ładowanie paska klatek i przeciąganie podzielone na nazwane kroki; wspólne predykaty trafień uchwytów i jedno ładowanie klatek (cache i ekstrakcja), bez zmian wyglądu ani zachowania. `agent-check -TourOffscreen` GREEN, safeguard + analyze improved. **NOT TESTED**: żywe okno edytora.
 
 **2026-12-14 · AP-08b.** [#236](https://github.com/9Erza/PlayTape/pull/236): audyt DPI/EN tourami offscreen (EN przez hook locale, DPI przez `QT_SCALE_FACTOR` z wymuszonymi rozmiarami) — bez ucięć w żadnym z trzech rozmiarów; raport końcowy programu A+ w `C:\PlayTapeDesign\ImplementationReview\RAPORT-KONCOWY.md`. `agent-check -TourOffscreen` GREEN. Program A+ (AP-01…AP-08b) zamknięty; PR-y #199/#200/#201 nadal otwarte do testów sprzętowych właściciela. **NOT TESTED**: okno na żywo, prawdziwe gry/sprzęt.
 
