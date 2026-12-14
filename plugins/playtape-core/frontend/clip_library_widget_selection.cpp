@@ -2,6 +2,7 @@
 
 #include "clip_library_widget.hpp"
 #include "tr_text.hpp"
+#include "views/clip_text.hpp"
 
 #include "playtape/logic/library_selection.hpp"
 
@@ -168,7 +169,10 @@ void ClipLibraryWidget::update_bulk_actions()
 {
 	if (!m_bulk_bar || !m_bulk_count_label) return;
 	const int count = static_cast<int>(m_selected_ids.size());
-	m_bulk_count_label->setText(tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(count));
+	uint64_t bytes = 0;
+	for (const auto &clip : selected_clips()) bytes += clip.file_size_bytes;
+	const QString selected = tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(count);
+	m_bulk_count_label->setText(count > 0 ? dotted({selected, size_text(bytes)}) : selected);
 	const bool has_selection = count > 0;
 	set_enabled(m_bulk_fav_btn, has_selection);
 	set_enabled(m_bulk_copy_btn, has_selection);

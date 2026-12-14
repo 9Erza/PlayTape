@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QTimer>
+#include <array>
 #include <QSet>
 #include <vector>
 #include <QPointer>
@@ -19,6 +20,7 @@
 #include "clip_card_widget.hpp"
 #include "clip_list_row.hpp"
 #include "clip_library_internal.hpp"
+#include "playtape/logic/grid_layout.hpp"
 
 class QButtonGroup;
 class QStackedWidget;
@@ -104,11 +106,16 @@ private:
 	// UI construction (clip_library_widget_build.cpp)
 	void setup_ui();
 	void build_header(QVBoxLayout *root);
-	QVBoxLayout *build_title_block();
-	void build_filter_card(QVBoxLayout *root);
-	QHBoxLayout *build_category_row(QWidget *parent);
-	QHBoxLayout *build_secondary_filter_row(QWidget *parent);
+	QLayout *build_title_block();
+	void build_view_switch(QHBoxLayout *row);
+	void build_search();
+	void build_category_pills();
+	void build_game_and_date();
+	void build_sort_combo();
+	void build_filters(QVBoxLayout *root);
+	void arrange_filters();
 	void build_bulk_bar(QVBoxLayout *root);
+	void build_bulk_actions(QHBoxLayout *layout);
 	void build_grid_area(QVBoxLayout *root);
 	void build_empty_state(QVBoxLayout *container_layout);
 
@@ -121,7 +128,11 @@ private:
 	void show_empty_state(size_t total_clips);
 	void show_card_grid();
 	ClipCardWidget *create_card(const core::ClipMetadata &meta);
-	void connect_card(ClipCardWidget *card);
+	void connect_item(ClipItemWidget *item);
+	void prepare_item(ClipItemWidget *item);
+	void sort_by_column(ClipListColumn column);
+	void show_sort_mark();
+	std::array<int, kLibraryDateGroups> date_group_counts() const;
 	ClipCardWidget *card_for(const std::string &clip_id) const;
 	void relayout_grid();
 	ClipListRowWidget *create_row(const core::ClipMetadata &meta);
@@ -134,7 +145,7 @@ private:
 	bool grouped_by_date() const;
 	void remove_group_headers();
 	LibraryGridRows place_cards(const LibraryGridMetrics &metrics, bool group_by_date);
-	void begin_date_group(int group, int cols, LibraryGridCursor &cursor, LibraryGridRows &rows);
+	void begin_date_group(logic::DateGroup group, int cols, LibraryGridCursor &cursor, LibraryGridRows &rows);
 
 	// Selection and bulk actions (clip_library_widget_selection.cpp)
 	void set_selection_mode(bool enabled);
@@ -170,6 +181,15 @@ private:
 	QPushButton *m_bulk_clear_btn = nullptr;
 	bool m_selection_mode = false;
 	QSet<QString> m_selected_ids;
+
+	QHBoxLayout *m_filter_row = nullptr;
+	QHBoxLayout *m_filter_row_narrow = nullptr;
+	QWidget *m_chips = nullptr;
+	QWidget *m_extra_filters = nullptr;
+	QPushButton *m_filters_btn = nullptr;
+	bool m_filters_narrow = false;
+	QWidget *m_list_header = nullptr;
+	QLabel *m_empty_state_art = nullptr;
 
 	QLineEdit *m_search_input = nullptr;
 	QPushButton *m_cat_all_btn = nullptr;

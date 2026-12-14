@@ -7,6 +7,7 @@
 #include "../core/ui_tour_fixture.hpp"
 #include "../frontend/clip_card_widget.hpp"
 #include "../frontend/clip_library_widget.hpp"
+#include "../frontend/clip_list_row.hpp"
 #include "../frontend/clip_preview_cache.hpp"
 #include "playtape/logic/library_selection.hpp"
 
@@ -17,7 +18,12 @@
 #include <algorithm>
 #include <string>
 #include <set>
+#include <QAction>
+#include <QApplication>
 #include <QButtonGroup>
+#include <QKeyEvent>
+#include <QMenu>
+#include <memory>
 #include <QCoreApplication>
 #include <QProcess>
 #include <QDir>
@@ -75,6 +81,16 @@ static void check_date_filters_follow_calendar_days()
 	}
 }
 
+// A missing file cannot be played or trimmed from its menu.
+static void check_missing_file_menu(playtape::frontend::ClipItemWidget &item)
+{
+	const std::unique_ptr<QMenu> menu(item.build_menu(nullptr));
+	for (const char *name : {"PlayTapeClipMenuPlay", "PlayTapeClipMenuEdit"}) {
+		const auto *action = menu->findChild<QAction *>(name);
+		PT_CHECK(action && !action->isEnabled());
+	}
+}
+
 static void run_library_list_view_checks()
 {
 	// AP-04b: list view rows reuse the same fixtures/model and play signal.
@@ -92,9 +108,12 @@ static void run_library_list_view_checks()
 	library.populate_fixture_clips_for_demo(12); // fixture fills the active (list) view
 	QCoreApplication::processEvents();
 	PT_CHECK(library.list_row_count_for_demo() > 0);
-	auto *row_play = library.findChild<QPushButton *>("PlayTapeClipListPlay");
-	PT_CHECK(row_play != nullptr);
-	if (row_play) row_play->click();
+	auto *row = library.findChild<playtape::frontend::ClipListRowWidget *>();
+	PT_CHECK(row != nullptr);
+	if (row) {
+		QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+		QApplication::sendEvent(row, &enter);
+	}
 	PT_CHECK(list_played == 1);
 	library.set_view_mode_for_demo(false);
 	QCoreApplication::processEvents();
@@ -160,10 +179,7 @@ void run_clip_library_tests()
 		PT_CHECK(card.width() == 312);
 		const auto *badge = card.findChild<QLabel *>("PlayTapeClipMissing");
 		PT_CHECK(badge && !badge->isHidden());
-		const auto *play = card.findChild<QPushButton *>("PlayTapeClipPlay");
-		const auto *edit = card.findChild<QPushButton *>("PlayTapeClipEdit");
-		PT_CHECK(play && !play->isEnabled());
-		PT_CHECK(edit && !edit->isEnabled());
+		check_missing_file_menu(card);
 
 		ClipLibraryWidget library;
 		library.resize(1032, 620);
@@ -173,7 +189,7 @@ void run_clip_library_tests()
 		const auto narrow = library.findChildren<ClipCardWidget *>();
 		PT_CHECK(narrow.size() == 12 && library.verify_grid_geometries());
 		if (!narrow.isEmpty()) {
-			PT_CHECK(narrow.front()->width() > 270);
+			PT_CHECK(narrow.front()->width() >= 215);
 		}
 		library.resize(1672, 880);
 		QCoreApplication::processEvents();

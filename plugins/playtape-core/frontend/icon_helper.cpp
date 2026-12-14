@@ -62,6 +62,14 @@ constexpr const char *k_record = R"(<circle cx="12" cy="12" r="10"/><circle cx="
 constexpr const char *k_power = R"(<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>)";
 constexpr const char *k_flag = R"(<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>)";
 constexpr const char *k_keyboard = R"(<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>)";
+constexpr const char *k_search = R"(<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>)";
+constexpr const char *k_search_x = R"(<path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>)";
+constexpr const char *k_copy = R"(<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>)";
+constexpr const char *k_external = R"(<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>)";
+constexpr const char *k_pencil = R"(<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>)";
+constexpr const char *k_link = R"(<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>)";
+constexpr const char *k_check_square = R"(<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>)";
+constexpr const char *k_file_x = R"(<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m14.5 12.5-5 5"/><path d="m9.5 12.5 5 5"/>)";
 
 // Rendered at three times the logical size so the icon stays sharp on scaled displays.
 QIcon svg_icon(const char *shape, int size, const QColor &color, bool filled = false)
@@ -315,6 +323,46 @@ QIcon IconHelper::pin_icon(bool pinned, int size, const QColor &color)
 QIcon IconHelper::star_icon(bool filled, int size, const QColor &color)
 {
 	return svg_icon(k_star, size, color, filled);
+}
+
+QIcon IconHelper::search_icon(int size, const QColor &color)
+{
+	return svg_icon(k_search, size, color);
+}
+
+QIcon IconHelper::search_x_icon(int size, const QColor &color)
+{
+	return svg_icon(k_search_x, size, color);
+}
+
+QIcon IconHelper::copy_icon(int size, const QColor &color)
+{
+	return svg_icon(k_copy, size, color);
+}
+
+QIcon IconHelper::external_icon(int size, const QColor &color)
+{
+	return svg_icon(k_external, size, color);
+}
+
+QIcon IconHelper::pencil_icon(int size, const QColor &color)
+{
+	return svg_icon(k_pencil, size, color);
+}
+
+QIcon IconHelper::link_icon(int size, const QColor &color)
+{
+	return svg_icon(k_link, size, color);
+}
+
+QIcon IconHelper::check_square_icon(int size, const QColor &color)
+{
+	return svg_icon(k_check_square, size, color);
+}
+
+QIcon IconHelper::file_x_icon(int size, const QColor &color)
+{
+	return svg_icon(k_file_x, size, color);
 }
 
 QIcon IconHelper::audio_lines_icon(int size, const QColor &color)

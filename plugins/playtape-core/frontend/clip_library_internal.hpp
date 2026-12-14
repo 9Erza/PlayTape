@@ -35,8 +35,12 @@ struct LibraryGridCursor {
 
 inline constexpr int kLibraryGridSpacing = 16;
 inline constexpr int kLibraryGroupHeaderHeight = 34;
-inline constexpr int kLibraryMinCardWidth = 260;
-inline constexpr int kLibraryMaxColumns = 5;
+inline constexpr int kLibraryMinCardWidth = 215;
+inline constexpr int kLibraryMaxColumns = 8;
+// Widget widths (window minus the 76px rail): below them the margins shrink, then the filters wrap.
+inline constexpr int kLibraryWideWidth = 1284;
+inline constexpr int kLibraryNarrowWidth = 1104;
+inline constexpr int kLibraryDateGroups = 5;
 inline constexpr int kLibraryPageSize = 60;
 
 // I-01a: empty library hint with the real save hotkey.
