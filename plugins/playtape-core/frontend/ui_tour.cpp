@@ -280,6 +280,26 @@ void capture_source_dialogs(const std::shared_ptr<TourState> &state)
 	finish(state);
 }
 
+void grab_tour_menus(const std::shared_ptr<TourState> &state)
+{
+	if (auto *footer = state->workspace->findChild<ProjectLinksFooter *>()) {
+		if (footer->grab().save(QDir(state->out_dir).filePath("project_footer.png"), "PNG")) {
+			++state->saved;
+		}
+		auto *menu = footer->menu();
+		menu->ensurePolished();
+		menu->resize(menu->sizeHint());
+		if (menu->grab().save(QDir(state->out_dir).filePath("menu_project_links.png"), "PNG")) {
+			++state->saved;
+		}
+	}
+	if (auto *scene_menu = state->workspace->findChild<QMenu *>("PlayTapeStudioSceneMenu")) {
+		scene_menu->ensurePolished();
+		scene_menu->resize(scene_menu->sizeHint());
+		state->saved += scene_menu->grab().save(QDir(state->out_dir).filePath("menu_studio_scenes.png"), "PNG") ? 1 : 0;
+	}
+}
+
 void finish(const std::shared_ptr<TourState> &state)
 {
 	// UX-02: every page of the first-run wizard (rendered off-screen, never shown).
@@ -311,22 +331,7 @@ void finish(const std::shared_ptr<TourState> &state)
 		StudioSceneDialog remove_scene(SceneAction::Remove, scene_name, state->workspace);
 		state->saved += grab_dialog(remove_scene, state->out_dir, "scene_remove");
 	}
-	if (auto *footer = state->workspace->findChild<ProjectLinksFooter *>()) {
-		if (footer->grab().save(QDir(state->out_dir).filePath("project_footer.png"), "PNG")) {
-			++state->saved;
-		}
-		auto *menu = footer->menu();
-		menu->ensurePolished();
-		menu->resize(menu->sizeHint());
-		if (menu->grab().save(QDir(state->out_dir).filePath("menu_project_links.png"), "PNG")) {
-			++state->saved;
-		}
-	}
-	if (auto *scene_menu = state->workspace->findChild<QMenu *>("PlayTapeStudioSceneMenu")) {
-		scene_menu->ensurePolished();
-		scene_menu->resize(scene_menu->sizeHint());
-		state->saved += scene_menu->grab().save(QDir(state->out_dir).filePath("menu_studio_scenes.png"), "PNG") ? 1 : 0;
-	}
+	grab_tour_menus(state);
 	// UX-12: the in-game toast is its own window; grab it directly (never the screen).
 	OverlayToast::show_message(QString(QChar(0x2713)) + "  Klip zapisany " + QChar(0x00B7) + " 120 s " + QChar(0x00B7) + " Counter-Strike 2",
 				   state->window->screen());
@@ -354,6 +359,112 @@ QRect client_screen_rect(QWidget *window)
 	return window->geometry();
 }
 
+// One Win32 hit-test point against the host's native window tree; appends its route to hit_routes.
+qint64 native_hit_test_at(QWidget *host, const QPoint &local, QString &hit_routes)
+{
+#ifdef _WIN32
+	const auto hwnd = reinterpret_cast<HWND>(host->winId());
+	const qreal scale = host->devicePixelRatioF();
+	POINT point{qRound(local.x() * scale), qRound(local.y() * scale)};
+	if (!ClientToScreen(hwnd, &point)) return static_cast<qint64>(HTNOWHERE);
+	// Follow the native child windows that can receive the click ahead of the host.
+	HWND receiver = hwnd;
+	for (;;) {
+		POINT childPoint = point;
+		if (!ScreenToClient(receiver, &childPoint)) return static_cast<qint64>(HTNOWHERE);
+		HWND child = ChildWindowFromPointEx(receiver, childPoint,
+						  CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT);
+		if (!child || child == receiver) break;
+		receiver = child;
+	}
+	const auto result = SendMessageW(receiver, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y));
+	const QWidget *widget = QWidget::find(reinterpret_cast<WId>(receiver));
+	hit_routes += QStringLiteral(" [%1=%2]").arg(widget ? widget->objectName() : QStringLiteral("?"))
+			 .arg(static_cast<qint64>(result));
+	return static_cast<qint64>(result);
+#else
+	Q_UNUSED(host);
+	Q_UNUSED(local);
+	Q_UNUSED(hit_routes);
+	return 0;
+#endif
+}
+
+// Win32 hit-test of the custom caption: title/gap must be HTCAPTION, the save button HTCLIENT.
+QString caption_hit_test_result(QWidget *host, QString &hit_routes)
+{
+	QString hit_test = QStringLiteral("native frame");
+#ifdef _WIN32
+	if (!host->property("playtapeCustomFrame").toBool()) {
+		return hit_test;
+	}
+	const auto *header = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeader"));
+	const auto *title = host->findChild<QWidget *>(QStringLiteral("PlayTapeViewTitle"));
+	const auto *save = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeaderSave"));
+	const bool have_targets = header && title && save;
+	if (!have_targets) {
+		return QStringLiteral("FAIL");
+	}
+	auto hit = [&host, &hit_routes](const QPoint &local) {
+		return native_hit_test_at(host, local, hit_routes);
+	};
+	const auto title_hit = hit(title->mapTo(host, title->rect().center()));
+	const auto gap_hit = hit(header->mapTo(host, QPoint(header->width() / 3, header->height() / 2)));
+	const auto save_hit = hit(save->mapTo(host, save->rect().center()));
+	const bool caption_ok = (title_hit == HTCAPTION) && (gap_hit == HTCAPTION);
+	const bool hit_ok = caption_ok && (save_hit == HTCLIENT);
+	return hit_ok ? QStringLiteral("PASS") : QStringLiteral("FAIL");
+#else
+	Q_UNUSED(host);
+	Q_UNUSED(hit_routes);
+	return hit_test;
+#endif
+}
+
+bool maximized_fits_work_area(QWidget *window, const QRect &work_area, const QRect &maximized)
+{
+	// Win32 includes invisible resize borders in the outer rect, hence the 1 px tolerance.
+	const bool is_maximized = window->isMaximized();
+	const bool inside = work_area.adjusted(-1, -1, 1, 1).contains(maximized);
+	const bool edges_aligned = (qAbs(work_area.left() - maximized.left()) <= 1) &&
+				   (qAbs(work_area.right() - maximized.right()) <= 1) &&
+				   (qAbs(work_area.bottom() - maximized.bottom()) <= 1);
+	return is_maximized && inside && edges_aligned;
+}
+
+QString describe_rect(const QRect &rect)
+{
+	return QString("%1,%2 %3x%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height());
+}
+
+struct WindowGeometryReport {
+	bool fits = false;
+	bool returned = false;
+	QString hit_test;
+	QString hit_routes;
+	QRect work_area;
+	QRect maximized;
+	QRect restored;
+	QRect normal_client;
+};
+
+void write_window_geometry_report(const QString &out_dir, const WindowGeometryReport &report_data)
+{
+	QFile report(QDir(out_dir).filePath("window_geometry.txt"));
+	if (!report.open(QIODevice::WriteOnly | QIODevice::Text)) {
+		return;
+	}
+	const bool passed = report_data.fits && report_data.returned && report_data.hit_test != "FAIL";
+	const QString result = QString("result=%1\nwork_area=%2\nmaximized_client=%3\nrestored=%4\n"
+				       "caption_hit_test=%5\ninitial_normal_client=%6\nrestored_client=%7\n")
+				       .arg(passed ? "PASS" : "FAIL", describe_rect(report_data.work_area),
+					    describe_rect(report_data.maximized), report_data.returned ? "yes" : "no",
+					    report_data.hit_test, describe_rect(report_data.restored),
+					    describe_rect(report_data.normal_client));
+	report.write(result.toUtf8());
+	report.write(("caption_routes=" + report_data.hit_routes + "\n").toUtf8());
+}
+
 void check_window_geometry(const std::shared_ptr<TourState> &state)
 {
 	auto *window = state->window.data();
@@ -364,11 +475,7 @@ void check_window_geometry(const std::shared_ptr<TourState> &state)
 		auto *window = state->window.data();
 		const QRect work_area = window->screen()->availableGeometry();
 		const QRect maximized = window->geometry();
-		// Check the client rect. Win32 includes invisible resize borders in the outer rect.
-		const bool fits = window->isMaximized() && work_area.adjusted(-1, -1, 1, 1).contains(maximized) &&
-				  qAbs(work_area.left() - maximized.left()) <= 1 &&
-				  qAbs(work_area.right() - maximized.right()) <= 1 &&
-				  qAbs(work_area.bottom() - maximized.bottom()) <= 1;
+		const bool fits = maximized_fits_work_area(window, work_area, maximized);
 		if (window->grab().save(QDir(state->out_dir).filePath("window_maximized.png"), "PNG")) {
 			++state->saved;
 		}
@@ -376,59 +483,10 @@ void check_window_geometry(const std::shared_ptr<TourState> &state)
 		QTimer::singleShot(250, window, [state, fits, restored, maximized, work_area]() {
 			const QRect normal_client = client_screen_rect(state->window);
 			const bool returned = !state->window->isMaximized() && normal_client == restored;
-			QString hit_test = QStringLiteral("native frame");
 			QString hit_routes;
-#ifdef _WIN32
-			if (state->window->property("playtapeCustomFrame").toBool()) {
-				auto *host = state->window.data();
-				const auto hwnd = reinterpret_cast<HWND>(host->winId());
-				const auto hit = [host, hwnd, &hit_routes](const QPoint &local) {
-					const qreal scale = host->devicePixelRatioF();
-					POINT point{qRound(local.x() * scale), qRound(local.y() * scale)};
-					if (!ClientToScreen(hwnd, &point)) return static_cast<LRESULT>(HTNOWHERE);
-					// Follow the native child windows that can receive the click ahead of the host.
-					HWND receiver = hwnd;
-					for (;;) {
-						POINT childPoint = point;
-						if (!ScreenToClient(receiver, &childPoint)) return static_cast<LRESULT>(HTNOWHERE);
-						HWND child = ChildWindowFromPointEx(receiver, childPoint,
-									  CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT);
-						if (!child || child == receiver) break;
-						receiver = child;
-					}
-					const auto result = SendMessageW(receiver, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y));
-					const QWidget *widget = QWidget::find(reinterpret_cast<WId>(receiver));
-					hit_routes += QStringLiteral(" [%1=%2]").arg(widget ? widget->objectName() : QStringLiteral("?"))
-							 .arg(static_cast<qint64>(result));
-					return result;
-				};
-				const auto *header = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeader"));
-				const auto *title = host->findChild<QWidget *>(QStringLiteral("PlayTapeViewTitle"));
-				const auto *save = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeaderSave"));
-				if (header && title && save) {
-					const auto title_hit = hit(title->mapTo(host, title->rect().center()));
-					const auto gap_hit = hit(header->mapTo(host, QPoint(header->width() / 3, header->height() / 2)));
-					const auto save_hit = hit(save->mapTo(host, save->rect().center()));
-					hit_test = title_hit == HTCAPTION && gap_hit == HTCAPTION && save_hit == HTCLIENT
-						   ? QStringLiteral("PASS") : QStringLiteral("FAIL");
-				} else {
-					hit_test = QStringLiteral("FAIL");
-				}
-			}
-#endif
-			QFile report(QDir(state->out_dir).filePath("window_geometry.txt"));
-			if (report.open(QIODevice::WriteOnly | QIODevice::Text)) {
-				const auto describe = [](const QRect &rect) {
-					return QString("%1,%2 %3x%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height());
-				};
-				const QString result = QString("result=%1\nwork_area=%2\nmaximized_client=%3\nrestored=%4\n"
-							       "caption_hit_test=%5\ninitial_normal_client=%6\nrestored_client=%7\n")
-						.arg(fits && returned && hit_test != "FAIL" ? "PASS" : "FAIL", describe(work_area),
-						     describe(maximized), returned ? "yes" : "no", hit_test,
-						     describe(restored), describe(normal_client));
-				report.write(result.toUtf8());
-				report.write(("caption_routes=" + hit_routes + "\n").toUtf8());
-			}
+			const QString hit_test = caption_hit_test_result(state->window, hit_routes);
+			write_window_geometry_report(state->out_dir,
+						     {fits, returned, hit_test, hit_routes, work_area, maximized, restored, normal_client});
 			capture_source_dialogs(state);
 		});
 	});
@@ -461,6 +519,9 @@ void finish_after_maximize(const std::shared_ptr<TourState> &state)
 	QTimer::singleShot(100, window, [state]() { check_window_geometry(state); });
 }
 
+void apply_tour_window_size(const std::shared_ptr<TourState> &state);
+void capture_tour_step(const std::shared_ptr<TourState> &state);
+
 void next_step(const std::shared_ptr<TourState> &state)
 {
 	if (!state->workspace || !state->window) {
@@ -475,46 +536,253 @@ void next_step(const std::shared_ptr<TourState> &state)
 		return;
 	}
 	if (state->step_index == 0) {
-		if (state->use_maximized_work_area) {
-			state->window->showMaximized();
-		} else {
-			state->window->showNormal();
-			state->window->resize(state->sizes[state->size_index]);
-		}
+		apply_tour_window_size(state);
 	}
 
 	const TourStep &step = state->steps[state->step_index];
 	step.enter();
 
 	QTimer::singleShot(step.settle_ms > 0 ? step.settle_ms : kSettleMs, state->window, [state]() {
-		if (!state->window) {
-			return;
-		}
-		const QSize sz = state->sizes[state->size_index];
-		const TourStep &current = state->steps[state->step_index];
-		const QString file = QDir(state->out_dir)
-					     .filePath(QString("%1x%2_%3_%4.png")
-							       .arg(sz.width())
-							       .arg(sz.height())
-							       .arg(state->step_index + 1, 2, 10, QChar('0'))
-							       .arg(current.name));
-		if (state->window->grab().save(file, "PNG")) {
-			++state->saved;
-		} else {
-			Logger::warning("UI tour: could not save " + file.toStdString());
-		}
-		if (current.name == "clips" && state->size_index == 0) {
-			if (auto *library = state->workspace->clip_library();
-			    library && library->grab_preview_for_tour(QDir(state->out_dir).filePath("clip_hover_preview.png"))) {
-				++state->saved;
-			}
-		}
-		if (current.exit) {
-			current.exit();
-		}
-		++state->step_index;
-		next_step(state);
+		capture_tour_step(state);
 	});
+}
+
+void apply_tour_window_size(const std::shared_ptr<TourState> &state)
+{
+	if (state->use_maximized_work_area) {
+		state->window->showMaximized();
+		return;
+	}
+	state->window->showNormal();
+	state->window->resize(state->sizes[state->size_index]);
+}
+
+void capture_tour_step(const std::shared_ptr<TourState> &state)
+{
+	if (!state->window) {
+		return;
+	}
+	const QSize sz = state->sizes[state->size_index];
+	const TourStep &current = state->steps[state->step_index];
+	const QString file = QDir(state->out_dir)
+				     .filePath(QString("%1x%2_%3_%4.png")
+						       .arg(sz.width())
+						       .arg(sz.height())
+						       .arg(state->step_index + 1, 2, 10, QChar('0'))
+						       .arg(current.name));
+	if (state->window->grab().save(file, "PNG")) {
+		++state->saved;
+	} else {
+		Logger::warning("UI tour: could not save " + file.toStdString());
+	}
+	if (current.name == "clips" && state->size_index == 0) {
+		if (auto *library = state->workspace->clip_library();
+		    library && library->grab_preview_for_tour(QDir(state->out_dir).filePath("clip_hover_preview.png"))) {
+			++state->saved;
+		}
+	}
+	if (current.exit) {
+		current.exit();
+	}
+	++state->step_index;
+	next_step(state);
+}
+
+void push_tour_library_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }, 2200});
+	// UX-27: selection bar and card checkboxes; the exit callback restores the normal library.
+	state->steps.push_back({"clips-selected", [ws]() {
+					if (ws && ws->clip_library()) {
+						ws->clip_library()->set_selection_mode_for_demo(true);
+						ws->clip_library()->select_all_matching_for_demo();
+					}
+				}, 700, [ws]() {
+					if (ws && ws->clip_library()) {
+						ws->clip_library()->set_selection_mode_for_demo(false);
+					}
+				}});
+	// AP-04b: list view of the same library model (exit restores the grid).
+	state->steps.push_back({"clips-list", [ws]() { set_tour_list_view(ws, true); }, 900,
+				[ws]() { set_tour_list_view(ws, false); }});
+}
+
+void push_tour_home_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
+	// UI-02: the home page with a running buffer, then with a detected game (injected state).
+	for (const bool game : {false, true}) {
+		state->steps.push_back({game ? "games-detected" : "games-buffering",
+					[ws, game]() { if (ws) show_home_snapshot(ws, game); }, 700,
+					[ws]() { if (ws) ws->set_fixture_mode(false); }});
+	}
+	// AP-06c: integrations section at the bottom of the home scroll area.
+	push_tour_games_integrations_step(*state, ws);
+	push_tour_library_steps(state, ws);
+}
+
+void enter_source_lock_demo(PlayTapeWorkspace *ws, const std::shared_ptr<obs_scene_t> &fixture_scene,
+			    obs_sceneitem_t *item, bool locked)
+{
+	if (!ws || !fixture_scene) return;
+	obs_sceneitem_set_locked(item, locked);
+	obs_sceneitem_set_visible(item, !locked);
+	auto *studio = ws->findChild<StudioView *>();
+	if (!studio) return;
+	auto *list = studio->sources_list();
+	const QSignalBlocker blocker(list);
+	list->clear();
+	list->addItem(QStringLiteral("PlayTape"));
+	list->setCurrentRow(0);
+	studio->set_sources_available(true);
+	studio->set_selected_source(item);
+}
+
+void push_tour_source_lock_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	// Exercise the card with both lock states on a private scene, away from the active collection.
+	auto fixture_scene = std::shared_ptr<obs_scene_t>(obs_scene_create_private("PlayTape"), obs_scene_release);
+	auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr);
+	auto *item = fixture_scene && source ? obs_scene_add(fixture_scene.get(), source) : nullptr;
+	obs_source_release(source);
+	if (!item) {
+		Logger::warning("UI tour: could not create the selected source fixture.");
+		return;
+	}
+	for (const bool locked : {false, true}) {
+		state->steps.push_back({locked ? "studio-source-locked" : "studio-source-unlocked",
+			[ws, fixture_scene, item, locked]() { enter_source_lock_demo(ws, fixture_scene, item, locked); },
+			220, [ws]() {
+				if (ws) ws->refresh_sources_list();
+			}});
+	}
+}
+
+void push_tour_studio_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	// Studio is always available: scenes, sources, camera and overlays.
+	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }, 1400});
+	push_tour_source_lock_steps(state, ws);
+}
+
+void push_tour_settings_pages(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
+			       "settings-smartclips", "settings-application", "settings-diagnostics"};
+	for (int i = 0; i < 6; ++i) {
+		state->steps.push_back({pages[i], [ws, i]() {
+					if (!ws) return;
+					ws->switch_tab(WorkspaceTab::Settings);
+					if (auto *nav = ws->settings_nav()) nav->setCurrentRow(i);
+				}});
+	}
+}
+
+void push_tour_smart_ack_step(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	// UI-04: the Smart Clips page after the acknowledgement; the choice is restored right away.
+	const bool smart_ack = Config::instance().data().smart_clips_experimental_ack;
+	state->steps.push_back({"settings-smartclips-ack", [ws]() {
+					 if (!ws) return;
+					 ws->switch_tab(WorkspaceTab::Settings);
+					 if (auto *nav = ws->settings_nav()) nav->setCurrentRow(3);
+					 if (auto *page = ws->findChild<SmartClipsSettingsPage *>()) page->set_experimental_ack(true);
+				 }, 400, [ws, smart_ack]() {
+					 if (!ws) return;
+					 if (auto *page = ws->findChild<SmartClipsSettingsPage *>()) page->set_experimental_ack(smart_ack);
+				 }});
+}
+
+void enter_recording_draft_demo(PlayTapeWorkspace *ws)
+{
+	if (!ws) return;
+	ws->switch_tab(WorkspaceTab::Settings);
+	if (auto *nav = ws->settings_nav()) nav->setCurrentRow(0);
+	auto *page = ws->findChild<RecordingSettingsPage *>();
+	if (!page) return;
+	auto *fps = page->findChild<QComboBox *>("PlayTapeRecordingFps");
+	const bool fps_usable = fps && fps->isEnabled();
+	if (fps_usable && fps->count() > 1) {
+		fps->setCurrentIndex((fps->currentIndex() + 1) % fps->count());
+	}
+}
+
+void exit_recording_draft_demo(PlayTapeWorkspace *ws)
+{
+	if (!ws) return;
+	if (auto *discard = ws->findChild<QPushButton *>("PlayTapeRecordingDiscard")) {
+		discard->click();
+	}
+}
+
+void push_tour_recording_draft_step(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	// UX-03: preview the pending actions with a reversible edit in the portable UI tour.
+	state->steps.push_back({"recording-draft", [ws]() { enter_recording_draft_demo(ws); }, 400,
+				[ws]() { exit_recording_draft_demo(ws); }});
+}
+
+void push_tour_settings_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	push_tour_settings_pages(state, ws);
+	push_tour_smart_ack_step(state, ws);
+	push_tour_recording_draft_step(state, ws);
+}
+
+void close_tour_notification(QPointer<PlayTapeWorkspace> ws)
+{
+	if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
+}
+
+void push_tour_editor_open_step(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	std::weak_ptr<TourState> weak_state = state; // the steps live in the state: no shared_ptr cycle
+	state->steps.push_back({"editor", [ws, weak_state]() {
+					if (!ws) return;
+					const auto tour = weak_state.lock();
+					const bool has_tour_clip = tour && !tour->editor_clip.isEmpty() && QFile::exists(tour->editor_clip);
+					if (has_tour_clip) {
+						ws->open_clip_editor(tour->editor_clip);
+						return;
+					}
+					auto clips = core::ClipIndexManager::instance().get_all_clips();
+					for (const auto &clip : clips) {
+						const QString path = QString::fromStdString(clip.file_path);
+						if (QFile::exists(path)) {
+							ws->open_clip_editor(path);
+							return;
+						}
+					}
+					ws->switch_tab(WorkspaceTab::ClipEditor);
+				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
+}
+
+void push_tour_notice_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	// UX-14d: exercise the same notification slot without starting a capture or filling the drive.
+	state->steps.push_back({"replay-output-error", [ws]() {
+					if (!ws) return;
+					ws->switch_tab(WorkspaceTab::Games);
+					ws->show_output_error(true, true, OBS_OUTPUT_BAD_PATH);
+				}, 400, [ws]() { close_tour_notification(ws); }});
+	state->steps.push_back({"smartclips-notice", [ws]() {
+					if (!ws) return;
+					ws->switch_tab(WorkspaceTab::Games);
+					ws->show_smart_clips_notice();
+				}, 400, [ws]() { close_tour_notification(ws); }});
+	push_tour_editor_open_step(state, ws);
+	push_tour_editor_steps(*state, ws);
+	push_tour_mixer_step(*state, ws);
+}
+
+void build_tour_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
+{
+	push_tour_home_steps(state, ws);
+	push_tour_player_steps(*state, ws);
+	push_tour_studio_steps(state, ws);
+	push_tour_settings_steps(state, ws);
+	push_tour_notice_steps(state, ws);
+	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }});
 }
 
 } // namespace
@@ -539,138 +807,7 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 	}
 
 	QPointer<PlayTapeWorkspace> ws = workspace;
-	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
-	// UI-02: the home page with a running buffer, then with a detected game (injected state).
-	for (const bool game : {false, true}) {
-		state->steps.push_back({game ? "games-detected" : "games-buffering",
-					[ws, game]() { if (ws) show_home_snapshot(ws, game); }, 700,
-					[ws]() { if (ws) ws->set_fixture_mode(false); }});
-	}
-	// AP-06c: integrations section at the bottom of the home scroll area.
-	push_tour_games_integrations_step(*state, ws);
-	state->steps.push_back({"clips", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Clips); }, 2200});
-	// UX-27: selection bar and card checkboxes; the exit callback restores the normal library.
-	state->steps.push_back({"clips-selected", [ws]() {
-					if (ws && ws->clip_library()) {
-						ws->clip_library()->set_selection_mode_for_demo(true);
-						ws->clip_library()->select_all_matching_for_demo();
-					}
-				}, 700, [ws]() {
-					if (ws && ws->clip_library()) {
-						ws->clip_library()->set_selection_mode_for_demo(false);
-					}
-				}});
-	// AP-04b: list view of the same library model (exit restores the grid).
-	state->steps.push_back({"clips-list", [ws]() { set_tour_list_view(ws, true); }, 900,
-				[ws]() { set_tour_list_view(ws, false); }});
-	// AP-05a: embedded player (playing + unreadable file) on the fixture clip.
-	push_tour_player_steps(*state, ws);
-	// Studio is always available: scenes, sources, camera and overlays.
-	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }, 1400});
-	// Exercise the card with both lock states on a private scene, away from the active collection.
-	auto fixture_scene = std::shared_ptr<obs_scene_t>(obs_scene_create_private("PlayTape"), obs_scene_release);
-	auto *source = obs_source_create_private("color_source_v3", "PlayTape", nullptr);
-	auto *item = fixture_scene && source ? obs_scene_add(fixture_scene.get(), source) : nullptr;
-	obs_source_release(source);
-	if (item) {
-		for (const bool locked : {false, true}) {
-			state->steps.push_back({locked ? "studio-source-locked" : "studio-source-unlocked",
-				[ws, fixture_scene, item, locked]() {
-					if (ws && fixture_scene) {
-						obs_sceneitem_set_locked(item, locked);
-						obs_sceneitem_set_visible(item, !locked);
-						if (auto *studio = ws->findChild<StudioView *>()) {
-							auto *list = studio->sources_list();
-							const QSignalBlocker blocker(list);
-							list->clear();
-							list->addItem(QStringLiteral("PlayTape"));
-							list->setCurrentRow(0);
-							studio->set_sources_available(true);
-							studio->set_selected_source(item);
-						}
-					}
-				},
-				220, [ws]() {
-					if (ws) ws->refresh_sources_list();
-				}});
-		}
-	} else {
-		Logger::warning("UI tour: could not create the selected source fixture.");
-	}
-	const char *pages[] = {"settings-recording", "settings-audio",       "settings-hotkeys",
-			       "settings-smartclips", "settings-application", "settings-diagnostics"};
-	for (int i = 0; i < 6; ++i) {
-		state->steps.push_back({pages[i], [ws, i]() {
-						if (!ws) return;
-						ws->switch_tab(WorkspaceTab::Settings);
-						if (auto *nav = ws->settings_nav()) nav->setCurrentRow(i);
-					}});
-	}
-	// UI-04: the Smart Clips page after the acknowledgement; the choice is restored right away.
-	const bool smart_ack = Config::instance().data().smart_clips_experimental_ack;
-	state->steps.push_back({"settings-smartclips-ack", [ws]() {
-					 if (!ws) return;
-					 ws->switch_tab(WorkspaceTab::Settings);
-					 if (auto *nav = ws->settings_nav()) nav->setCurrentRow(3);
-					 if (auto *page = ws->findChild<SmartClipsSettingsPage *>()) page->set_experimental_ack(true);
-				 }, 400, [ws, smart_ack]() {
-					 if (!ws) return;
-					 if (auto *page = ws->findChild<SmartClipsSettingsPage *>()) page->set_experimental_ack(smart_ack);
-				 }});
-	// UX-03: preview the pending actions with a reversible edit in the portable UI tour.
-	state->steps.push_back({"recording-draft", [ws]() {
-					 if (!ws) return;
-					 ws->switch_tab(WorkspaceTab::Settings);
-					 if (auto *nav = ws->settings_nav()) nav->setCurrentRow(0);
-					 if (auto *page = ws->findChild<RecordingSettingsPage *>()) {
-						 auto *fps = page->findChild<QComboBox *>("PlayTapeRecordingFps");
-						 if (fps && fps->isEnabled() && fps->count() > 1) {
-							 fps->setCurrentIndex((fps->currentIndex() + 1) % fps->count());
-						 }
-					 }
-				 }, 400, [ws]() {
-					 if (ws) {
-						 if (auto *discard = ws->findChild<QPushButton *>("PlayTapeRecordingDiscard")) {
-							 discard->click();
-						 }
-					 }
-				 }});
-	// UX-14d: exercise the same notification slot without starting a capture or filling the drive.
-	state->steps.push_back({"replay-output-error", [ws]() {
-					if (!ws) return;
-					ws->switch_tab(WorkspaceTab::Games);
-					ws->show_output_error(true, true, OBS_OUTPUT_BAD_PATH);
-				}, 400, [ws]() {
-					if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
-				}});
-	state->steps.push_back({"smartclips-notice", [ws]() {
-					if (!ws) return;
-					ws->switch_tab(WorkspaceTab::Games);
-					ws->show_smart_clips_notice();
-				}, 400, [ws]() {
-					if (ws) QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
-				}});
-	std::weak_ptr<TourState> weak_state = state; // the steps live in the state: no shared_ptr cycle
-	state->steps.push_back({"editor", [ws, weak_state]() {
-					if (!ws) return;
-					const auto tour = weak_state.lock();
-					if (tour && !tour->editor_clip.isEmpty() && QFile::exists(tour->editor_clip)) {
-						ws->open_clip_editor(tour->editor_clip);
-						return;
-					}
-					auto clips = core::ClipIndexManager::instance().get_all_clips();
-					for (const auto &clip : clips) {
-						const QString path = QString::fromStdString(clip.file_path);
-						if (QFile::exists(path)) {
-							ws->open_clip_editor(path);
-							return;
-						}
-					}
-					ws->switch_tab(WorkspaceTab::ClipEditor);
-				}, 3000}); // the timeline filmstrip (ED-03) needs ~1-2 s of ffmpeg
-	push_tour_editor_steps(*state, ws);
-	push_tour_mixer_step(*state, ws);
-	state->steps.push_back({"studio", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Studio); }});
+	build_tour_steps(state, ws);
 
 	// UI-02: sample clips in the tour's own temp folder (core/ui_tour_fixture.hpp).
 	const QString fixture_root = core::UiTourFixture::active_root();
