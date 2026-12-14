@@ -264,6 +264,10 @@ void NativeVideoPlayer::consume_pipeline(qint64 target_ms)
 
 void NativeVideoPlayer::on_playback_timer_tick()
 {
+	if (window() && window()->isMinimized()) {
+		pause(); // minimized window: stop decoding/rendering instead of burning CPU off-screen
+		return;
+	}
 	if (!m_playing) return;
 	// A seek request resets the queues on the worker; consuming them now would
 	// display frames from the old position.
