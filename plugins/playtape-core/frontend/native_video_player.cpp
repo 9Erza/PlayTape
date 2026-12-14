@@ -15,6 +15,7 @@ extern "C" {
 }
 
 #include <QPainter>
+#include <QPainterPath>
 #include <QAudioFormat>
 #include <QAudioSink>
 #include <QMediaDevices>
@@ -308,7 +309,7 @@ void NativeVideoPlayer::set_muted(bool muted)
 void NativeVideoPlayer::paintEvent(QPaintEvent *)
 {
 	QPainter p(this);
-	p.fillRect(rect(), QColor("#000000"));
+	p.fillRect(rect(), m_letterbox);
 
 	QMutexLocker locker(&m_render_mutex);
 	if (m_current_image.isNull()) {
@@ -332,7 +333,19 @@ void NativeVideoPlayer::paintEvent(QPaintEvent *)
 	if (scaled != img_size) {
 		p.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	}
+	if (m_corner_radius > 0) {
+		QPainterPath corners;
+		corners.addRoundedRect(target_rect, m_corner_radius, m_corner_radius);
+		p.setClipPath(corners);
+	}
 	p.drawImage(target_rect, m_current_image);
+}
+
+void NativeVideoPlayer::set_frame_style(const QColor &letterbox, int corner_radius)
+{
+	m_letterbox = letterbox;
+	m_corner_radius = corner_radius;
+	update();
 }
 
 void NativeVideoPlayer::resizeEvent(QResizeEvent *)

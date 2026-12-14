@@ -1,4 +1,5 @@
 #include "playtape_workspace.hpp"
+#include "views/clip_text.hpp"
 #include "frontend/replay_status_text.hpp"
 #include "frontend/output_error_text.hpp"
 #include "frontend/ui_tour.hpp"
@@ -775,6 +776,7 @@ void PlayTapeWorkspace::open_clip_player(const QString &file_path)
 	if (library) library->suspend_previews();
 	switch_tab(WorkspaceTab::Player);
 	m_player_view->play_clip(file_path);
+	m_header_view_title->setText(library_breadcrumb(m_player_view->crumbs()));
 }
 
 void PlayTapeWorkspace::on_settings_category_changed(int index)

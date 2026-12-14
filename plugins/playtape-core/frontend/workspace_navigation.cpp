@@ -1,6 +1,7 @@
 // A-01: tab navigation and the Studio-only video preview, moved out of playtape_workspace.cpp.
 
 #include "playtape_workspace.hpp"
+#include "views/clip_text.hpp"
 #include "clip_editor_widget.hpp"
 #include "audio_mixer_card.hpp"
 #include "icon_helper.hpp"
@@ -158,6 +159,8 @@ void PlayTapeWorkspace::open_clip_editor(const QString &file_path)
 	if (m_clip_editor_widget) {
 		m_clip_editor_widget->load_clip(file_path);
 		switch_tab(WorkspaceTab::ClipEditor);
+		m_header_view_title->setText(library_breadcrumb(
+			{m_clip_editor_widget->title(), tr_text("PlayTape.Editor.Crumb", "Edytor")}));
 	}
 }
 

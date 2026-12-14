@@ -4,6 +4,7 @@
 #include "playtape_workspace.hpp"
 #include "../core/hotkey_manager.hpp"
 #include "audio_mixer_card.hpp"
+#include "capture_deck.hpp"
 #include "clip_library_widget.hpp"
 #include "tr_text.hpp"
 #include "views/clips_view.hpp"
@@ -41,6 +42,7 @@ void PlayTapeWorkspace::setup_player_view()
 	m_player_view = new ClipPlayerView(this);
 	connect(m_player_view, &ClipPlayerView::back_requested, this, [this]() { switch_tab(WorkspaceTab::Clips); });
 	connect(m_player_view, &ClipPlayerView::edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(m_player_view, &ClipPlayerView::fullscreen_changed, this, &PlayTapeWorkspace::set_player_immersive);
 	connect(m_player_view, &ClipPlayerView::diagnostics_requested, this,
 		&PlayTapeWorkspace::on_nav_diagnostics_clicked);
 	connect(m_player_view, &ClipPlayerView::copy_file_requested, this, [](const QString &path) {
@@ -131,6 +133,23 @@ void PlayTapeWorkspace::setup_clips_view()
 	connect(m_clip_library, &ClipLibraryWidget::capture_requested, this, &PlayTapeWorkspace::on_nav_home_clicked);
 	connect(clips_view, &ClipsView::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
 	connect(clips_view, &ClipsView::play_clip_requested, this, &PlayTapeWorkspace::open_clip_player);
+}
+
+// Full screen belongs to the video alone: the rest of the workspace steps aside.
+void PlayTapeWorkspace::set_player_immersive(bool on)
+{
+	if (!on) {
+		for (QWidget *widget : std::as_const(m_hidden_chrome)) widget->show();
+		m_hidden_chrome.clear();
+		return;
+	}
+	for (QWidget *widget : {static_cast<QWidget *>(m_nav_rail), static_cast<QWidget *>(m_header_frame),
+				static_cast<QWidget *>(m_deck), static_cast<QWidget *>(m_notification_banner),
+				static_cast<QWidget *>(m_crash_recovery_banner)}) {
+		if (!widget || widget->isHidden()) continue;
+		widget->hide();
+		m_hidden_chrome.append(widget);
+	}
 }
 
 void PlayTapeWorkspace::setup_studio_view()

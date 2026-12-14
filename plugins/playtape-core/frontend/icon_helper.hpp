@@ -69,6 +69,11 @@ public:
 	static QIcon link_icon(int size, const QColor &color);
 	static QIcon check_square_icon(int size, const QColor &color);
 	static QIcon file_x_icon(int size, const QColor &color);
+	static QIcon jump_icon(bool forward, int size, const QColor &color); // to the range's start or end
+	static QIcon seek_icon(bool forward, int size, const QColor &color); // a few seconds back or ahead
+	static QIcon download_icon(int size, const QColor &color);
+	static QIcon zoom_in_icon(int size, const QColor &color);
+	static QIcon fullscreen_icon(bool enter, int size, const QColor &color);
 	static QIcon audio_lines_icon(int size, const QColor &color);
 	static QIcon record_icon(int size, const QColor &color);
 	static QIcon power_icon(int size, const QColor &color);

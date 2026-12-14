@@ -18,6 +18,7 @@ extern "C" {
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QCoreApplication>
+#include <QKeyEvent>
 #include <QFrame>
 #include <QPushButton>
 
@@ -236,11 +237,36 @@ void check_player_view_error_state()
 	std::cout << "[PASS] AP-05a player view error state" << std::endl;
 }
 
+// APP-03: F hides the header and lays the controls over the picture; Esc brings everything back.
+void check_player_view_fullscreen()
+{
+	playtape::frontend::ClipPlayerView view;
+	view.resize(1280, 720);
+	view.show();
+	QList<bool> changes;
+	QObject::connect(&view, &playtape::frontend::ClipPlayerView::fullscreen_changed,
+			 [&changes](bool on) { changes << on; });
+	auto *overlay = view.findChild<QWidget *>("PlayTapePlayerOverlay");
+	PT_CHECK(overlay != nullptr);
+
+	QKeyEvent full(QEvent::KeyPress, Qt::Key_F, Qt::NoModifier);
+	QCoreApplication::sendEvent(&view, &full);
+	QCoreApplication::processEvents();
+	PT_CHECK(overlay && overlay->property("immersive").toBool());
+
+	QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+	QCoreApplication::sendEvent(&view, &escape);
+	PT_CHECK(overlay && !overlay->property("immersive").toBool());
+	PT_CHECK(changes == (QList<bool>{true, false}));
+	std::cout << "[PASS] APP-03 player full screen" << std::endl;
+}
+
 } // namespace
 
 void run_generated_clip_player_checks()
 {
 	check_player_view_error_state();
+	check_player_view_fullscreen();
 
 	QTemporaryDir dir;
 	// Polish letters on purpose: paths are UTF-8 strings (AGENTS.md).

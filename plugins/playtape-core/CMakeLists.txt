@@ -133,10 +133,14 @@ target_sources(
     frontend/delete_clip_dialog.cpp
     frontend/clip_player_view.hpp
     frontend/clip_player_view.cpp
+    frontend/clip_player_view_build.cpp
+    frontend/clip_player_view_fullscreen.cpp
+    frontend/seek_slider.hpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
     frontend/clip_editor_widget_build.cpp
     frontend/clip_editor_widget_export.cpp
+    frontend/clip_editor_widget_inspector.cpp
     frontend/clip_cover.hpp
     frontend/capture_view.hpp
     frontend/workspace_capture.cpp

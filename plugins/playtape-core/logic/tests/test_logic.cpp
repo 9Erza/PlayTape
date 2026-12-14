@@ -5,6 +5,7 @@
 #include "playtape/logic/capture_deck.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/clip_naming.hpp"
+#include "playtape/logic/clock_text.hpp"
 #include "playtape/logic/disk_space.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
@@ -538,6 +539,25 @@ static void test_grid_layout()
 	std::cout << "[PASS] logic: library date groups (L-08b)" << std::endl;
 }
 
+static void test_clock_text_and_zoom_level()
+{
+	PT_CHECK(format_clock(12400, 1, ',') == "0:12,4");
+	PT_CHECK(format_clock(12400, 3, '.') == "0:12.400");
+	PT_CHECK(format_clock(42000, 0, ',') == "0:42");
+	PT_CHECK(format_clock(3723000, 0, ',') == "1:02:03");
+	PT_CHECK(format_clock(-5, 1, ',') == "0:00,0");
+
+	TimelineView view;
+	view.reset(60000);
+	PT_CHECK(view.zoom_level() == 0);
+	view.set_zoom_level(100, 30000);
+	PT_CHECK(view.span_ms == TimelineView::kMinSpanMs && view.zoom_level() == 100);
+	view.set_zoom_level(50, 30000);
+	PT_CHECK(view.zoom_level() == 50);
+	view.set_zoom_level(0, 30000);
+	PT_CHECK(!view.zoomed());
+}
+
 static void test_session_summary()
 {
 	PT_CHECK(polish_plural(1) == PluralForm::One);
@@ -975,6 +995,7 @@ int main()
 	test_capture_deck_geometry();
 	test_obs_video_settings();
 	test_grid_layout();
+	test_clock_text_and_zoom_level();
 	test_session_summary();
 	test_quality_preset();
 	test_studio_source();

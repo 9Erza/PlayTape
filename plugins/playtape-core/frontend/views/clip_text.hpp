@@ -4,6 +4,8 @@
 
 #include "core/clip_metadata.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/workspace_theme.hpp"
+#include "playtape/logic/clock_text.hpp"
 
 #include <QDateTime>
 #include <QLocale>
@@ -18,6 +20,25 @@ inline QLocale ui_locale()
 {
 	const char *tag = obs_initialized() ? obs_get_locale() : nullptr; // headless tests run without libobs
 	return tag ? QLocale(QString::fromUtf8(tag)) : QLocale();
+}
+
+// "0:12,4": a position in a clip, with the UI language's decimal mark.
+inline QString clock_text(qint64 ms, int decimals)
+{
+	const char point = ui_locale().decimalPoint().startsWith(QLatin1Char(',')) ? ',' : '.';
+	return QString::fromStdString(logic::format_clock(ms, decimals, point));
+}
+
+// The title bar line of a page inside the library: "Library › Game › Clip".
+inline QString library_breadcrumb(const QStringList &parts)
+{
+	QString text = tr_text("PlayTape.Clips.Header", "Biblioteka").toHtmlEscaped();
+	const QString muted = theme_color("@textMuted@").name();
+	for (const QString &part : parts) {
+		text += QStringLiteral("<span style='color:%1; font-weight:400'>  \u203a  %2</span>") // PT_NO_LOC
+				.arg(muted, part.toHtmlEscaped());
+	}
+	return text;
 }
 
 inline QString clip_title(const core::ClipMetadata &clip)

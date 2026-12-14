@@ -1,6 +1,8 @@
 #include "clip_timeline_widget.hpp"
 #include "../core/clip_export_service.hpp"
 #include "../core/logger.hpp"
+#include "views/clip_text.hpp"
+#include "workspace_theme.hpp"
 #include "playtape/logic/filmstrip.hpp"
 
 #include <QPainter>
@@ -71,7 +73,7 @@ QStringList filmstrip_ffmpeg_args(const QString &clip_path, const QString &temp_
 ClipTimelineWidget::ClipTimelineWidget(QWidget *parent)
 	: QWidget(parent)
 {
-	setMinimumHeight(74);
+	setMinimumHeight(112);
 	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 	setMouseTracking(true);
 }
@@ -86,6 +88,7 @@ void ClipTimelineWidget::set_duration(qint64 ms)
 	const qint64 new_duration = std::max<qint64>(1000, ms);
 	if (new_duration != m_view.duration_ms) {
 		m_view.reset(new_duration); // ED-01c: a new clip starts unzoomed
+		emit zoom_changed(0);
 	}
 	m_duration_ms = new_duration;
 	m_in_ms = std::clamp<qint64>(m_in_ms, 0, m_duration_ms);
@@ -238,6 +241,14 @@ qint64 ClipTimelineWidget::ms_from_x(int x) const
 void ClipTimelineWidget::reset_zoom()
 {
 	m_view.reset(m_duration_ms);
+	emit zoom_changed(0);
+	update();
+}
+
+void ClipTimelineWidget::set_zoom_level(int level)
+{
+	if (level == m_view.zoom_level()) return;
+	m_view.set_zoom_level(level, m_position_ms);
 	update();
 }
 
@@ -257,6 +268,7 @@ void ClipTimelineWidget::wheelEvent(QWheelEvent *event)
 		}
 		const qint64 anchor = ms_from_x(static_cast<int>(event->position().x()));
 		m_view.zoom_at(anchor, std::pow(1.25, notches_y / 120.0));
+		emit zoom_changed(m_view.zoom_level());
 		event->accept();
 		update();
 		return;
@@ -286,19 +298,19 @@ QRect ClipTimelineWidget::out_handle_rect() const
 
 QRect ClipTimelineWidget::playhead_head_rect() const
 {
-	int pos_x = x_from_ms(m_position_ms);
-	return QRect(pos_x - 6, 4, 12, 14);
+	const int pos_x = x_from_ms(m_position_ms);
+	return QRect(std::clamp(pos_x - 26, 0, std::max(0, width() - 52)), 0, 52, 18);
 }
 
 bool ClipTimelineWidget::near_in_handle(const QPoint &pos) const
 {
-	return in_handle_rect().adjusted(-4, -4, 4, 4).contains(pos) ||
+	return in_handle_rect().adjusted(-6, -4, 6, 4).contains(pos) ||
 	       std::abs(pos.x() - x_from_ms(m_in_ms)) <= 6;
 }
 
 bool ClipTimelineWidget::near_out_handle(const QPoint &pos) const
 {
-	return out_handle_rect().adjusted(-4, -4, 4, 4).contains(pos) ||
+	return out_handle_rect().adjusted(-6, -4, 6, 4).contains(pos) ||
 	       std::abs(pos.x() - x_from_ms(m_out_ms)) <= 6;
 }
 
@@ -310,47 +322,37 @@ bool ClipTimelineWidget::near_playhead(const QPoint &pos) const
 
 void ClipTimelineWidget::paint_perforation(QPainter &p, int track_w)
 {
-	// AP-05b: filmstrip perforation motif above the track (mock C 10%).
 	p.setPen(Qt::NoPen);
-	p.setBrush(QColor("#05060A"));
-	for (int x = MARGIN_X; x + 12 < MARGIN_X + track_w; x += 26) {
-		p.drawRoundedRect(QRect(x, 22, 12, 6), 2, 2);
+	p.setBrush(theme_color("@canvas@"));
+	for (int x = MARGIN_X + 6; x + 10 < MARGIN_X + track_w; x += 24) {
+		p.drawRoundedRect(QRect(x, track_top() + 2, 10, 6), 2, 2);
+		p.drawRoundedRect(QRect(x, track_bottom() - 8, 10, 6), 2, 2);
 	}
 }
 
-void ClipTimelineWidget::paint_ruler(QPainter &p, int w, int track_w)
+// ED-01c: ticks over the visible window, spaced so labels never overlap.
+void ClipTimelineWidget::paint_ruler(QPainter &p, int track_w)
 {
-	// 1. Time Ruler (0 .. 18px)
-	p.fillRect(QRect(0, 0, w, 18), QColor("#171233"));
-	p.setPen(QPen(QColor("#332B63"), 1));
-	p.drawLine(0, 18, w, 18);
-
-	paint_perforation(p, track_w);
-
-	// ED-01c: ticks over the visible window, spaced so labels never overlap.
-	p.save();
-	p.setClipRect(QRect(0, 0, w, height()));
+	QFont font(QStringLiteral("Red Hat Mono")); // PT_NO_LOC
+	font.setStyleHint(QFont::Monospace);
+	font.setPixelSize(10);
+	p.setFont(font);
 	const qint64 step_ms = logic::ruler_step_ms(m_view.span_ms, track_w);
-	p.setFont(QFont("Segoe UI", 8));
 	const qint64 first_tick = ((m_view.start_ms + step_ms - 1) / step_ms) * step_ms;
 	for (qint64 tick_ms = first_tick; tick_ms <= m_view.end_ms(); tick_ms += step_ms) {
 		const int tx = x_from_ms(tick_ms);
-
-		p.setPen(QPen(QColor("#4F4390"), 1));
-		p.drawLine(tx, 12, tx, 18);
-
-		const qint64 sec = (tick_ms / 1000) % 60;
-		const qint64 min = (tick_ms / 1000) / 60;
-		const QString label = QString("%1:%2").arg(min, 2, 10, QChar('0')).arg(sec, 2, 10, QChar('0'));
-		p.setPen(QColor("#A8A4C9"));
-		p.drawText(QRect(tx - 20, 1, 40, 12), Qt::AlignCenter, label);
+		p.setPen(theme_color("@strokeHover@"));
+		p.drawLine(tx, 16, tx, 22);
+		p.setPen(theme_color("@textMuted@"));
+		if (tx + 34 <= MARGIN_X + track_w) { // a label cut in half says nothing
+			p.drawText(QRect(tx + 3, 4, 46, 14), Qt::AlignLeft | Qt::AlignVCenter, clock_text(tick_ms, 0));
+		}
 	}
-	p.restore();
 }
 
 void ClipTimelineWidget::paint_zoom_bar(QPainter &p, int track_w)
 {
-	// ED-01c: while zoomed, a thin bar on the ruler shows which part of the clip is visible.
+	// ED-01c: while zoomed, a thin bar under the ruler shows which part of the clip is visible.
 	if (!m_view.zoomed()) {
 		return;
 	}
@@ -358,73 +360,71 @@ void ClipTimelineWidget::paint_zoom_bar(QPainter &p, int track_w)
 	const double frac_span = static_cast<double>(m_view.span_ms) / m_duration_ms;
 	const int bar_x = MARGIN_X + static_cast<int>(frac_start * track_w);
 	const int bar_w = std::max(6, static_cast<int>(frac_span * track_w));
-	p.fillRect(QRect(MARGIN_X, 16, track_w, 2), QColor("#332B63"));
-	p.fillRect(QRect(bar_x, 16, bar_w, 2), QColor("#7A5CFF"));
+	p.fillRect(QRect(MARGIN_X, 21, track_w, 2), theme_color("@stroke@"));
+	p.fillRect(QRect(bar_x, 21, bar_w, 2), theme_color("@accentStrong@"));
 }
 
 void ClipTimelineWidget::paint_handles(QPainter &p)
 {
-	// 5. IN Handle (Left bracket grip)
-	const QRect in_box = in_handle_rect();
-	QPainterPath in_path;
-	in_path.addRoundedRect(in_box, 3, 3);
-	p.fillPath(in_path, m_hover_in ? QColor("#2A9D7F") : QColor("#1E7A5F"));
-	p.setPen(QPen(QColor("#5FD4AE"), 1));
-	p.drawPath(in_path);
+	const struct {
+		QRect box;
+		bool hover;
+	} handles[] = {{in_handle_rect(), m_hover_in}, {out_handle_rect(), m_hover_out}};
+	for (const auto &handle : handles) {
+		p.setPen(Qt::NoPen);
+		p.setBrush(theme_color(handle.hover ? "@accent@" : "@accentStrong@"));
+		p.drawRoundedRect(handle.box, 4, 4);
+		p.setPen(QPen(Qt::white, 2));
+		const int x = handle.box.center().x() + 1;
+		p.drawLine(x, handle.box.center().y() - 9, x, handle.box.center().y() + 9);
+	}
+}
 
-	// Grip lines on IN handle
-	p.setPen(QPen(QColor("#ffffff"), 1));
-	p.drawLine(in_box.center().x(), in_box.top() + 8, in_box.center().x(), in_box.bottom() - 8);
-
-	// 6. OUT Handle (Right bracket grip)
-	const QRect out_box = out_handle_rect();
-	QPainterPath out_path;
-	out_path.addRoundedRect(out_box, 3, 3);
-	p.fillPath(out_path, m_hover_out ? QColor("#D14F6B") : QColor("#B03A50"));
-	p.setPen(QPen(QColor("#FF8FA3"), 1));
-	p.drawPath(out_path);
-
-	// Grip lines on OUT handle
-	p.setPen(QPen(QColor("#ffffff"), 1));
-	p.drawLine(out_box.center().x(), out_box.top() + 8, out_box.center().x(), out_box.bottom() - 8);
+// What stays in the export: everything else is dimmed, the range gets an accent frame.
+void ClipTimelineWidget::paint_range(QPainter &p, int track_w)
+{
+	const int in_x = x_from_ms(m_in_ms);
+	const int out_x = x_from_ms(m_out_ms);
+	const QColor dim(5, 5, 7, 175);
+	p.fillRect(QRect(MARGIN_X, track_top(), std::max(0, in_x - MARGIN_X), track_height()), dim);
+	p.fillRect(QRect(out_x, track_top(), std::max(0, MARGIN_X + track_w - out_x), track_height()), dim);
+	p.setPen(QPen(theme_color("@accentStrong@"), 3));
+	p.drawLine(in_x, track_top() + 1, out_x, track_top() + 1);
+	p.drawLine(in_x, track_bottom() - 1, out_x, track_bottom() - 1);
 }
 
 void ClipTimelineWidget::paint_highlight_marker(QPainter &p)
 {
-	// 6.5. Smart Highlight Marker (M4-B)
+	// M4-B: the Smart Clip moment, an amber line with a flag on the ruler.
 	if (m_highlight_marker_ms < 0 || m_highlight_marker_ms > m_duration_ms) {
 		return;
 	}
 	const int mark_x = x_from_ms(m_highlight_marker_ms);
-	p.setPen(QPen(QColor("#B79CFF"), 2, Qt::DashLine));
-	p.drawLine(mark_x, track_top(), mark_x, track_bottom());
-
-	QPolygon diamond;
-	diamond << QPoint(mark_x, 4) << QPoint(mark_x + 5, 10) << QPoint(mark_x, 16) << QPoint(mark_x - 5, 10);
-	p.setBrush(QColor("#7A5CFF"));
-	p.setPen(QPen(QColor("#ffffff"), 1));
-	p.drawPolygon(diamond);
+	const QColor amber = theme_color("@warning@");
+	p.fillRect(QRect(mark_x - 1, 8, 2, track_bottom() - 8), amber);
+	p.setPen(Qt::NoPen);
+	p.setBrush(amber);
+	p.drawPolygon(QPolygon({QPoint(mark_x, 6), QPoint(mark_x + 9, 9), QPoint(mark_x, 13)}));
 }
 
-void ClipTimelineWidget::paint_playhead(QPainter &p, int pos_x)
+void ClipTimelineWidget::paint_playhead(QPainter &p)
 {
-	// 7. Playhead
-	p.setPen(QPen(QColor("#ffffff"), 2));
-	p.drawLine(pos_x, track_top(), pos_x, track_bottom());
+	const int pos_x = x_from_ms(m_position_ms);
+	p.fillRect(QRect(pos_x - 1, 16, 2, track_bottom() - 16), Qt::white);
+}
 
-	// Playhead top head
-	const QRect head = playhead_head_rect();
-	QPainterPath head_path;
-	head_path.moveTo(head.left(), head.top());
-	head_path.lineTo(head.right(), head.top());
-	head_path.lineTo(head.right(), head.top() + 7);
-	head_path.lineTo(head.center().x(), head.bottom());
-	head_path.lineTo(head.left(), head.top() + 7);
-	head_path.closeSubpath();
-
-	p.fillPath(head_path, m_hover_playhead ? QColor("#B79CFF") : QColor("#7A5CFF"));
-	p.setPen(QPen(QColor("#ffffff"), 1));
-	p.drawPath(head_path);
+// The playhead's time, in a white tag that is also its drag handle.
+void ClipTimelineWidget::paint_time_tag(QPainter &p)
+{
+	const QRect tag = playhead_head_rect();
+	p.setPen(Qt::NoPen);
+	p.setBrush(m_hover_playhead ? theme_color("@accent@") : QColor(Qt::white));
+	p.drawRoundedRect(tag, 4, 4);
+	QFont font = p.font();
+	font.setBold(true);
+	p.setFont(font);
+	p.setPen(theme_color("@canvas@"));
+	p.drawText(tag, Qt::AlignCenter, clock_text(m_position_ms, 1));
 }
 
 void ClipTimelineWidget::paint_filmstrip_tiles(QPainter &p, int track_w)
@@ -443,15 +443,14 @@ void ClipTimelineWidget::paint_filmstrip_tiles(QPainter &p, int track_w)
 		if (off_screen) {
 			continue;
 		}
-		QRect tile_rect(x0, track_top(), std::max(1, x1 - x0), track_height());
+		QRect tile_rect(x0, track_top() + PERFORATION, std::max(1, x1 - x0), track_height() - 2 * PERFORATION);
 		p.drawPixmap(tile_rect, m_thumbnails[i].pixmap);
 	}
 }
 
 void ClipTimelineWidget::paint_filmstrip_placeholder(QPainter &p, int track_w)
 {
-	// Placeholder filmstrip design
-	p.setPen(QPen(QColor("#211A4D"), 1));
+	p.setPen(theme_color("@stroke@"));
 	for (int x = MARGIN_X; x < MARGIN_X + track_w; x += 32) {
 		p.drawLine(x, track_top(), x, track_bottom());
 	}
@@ -459,47 +458,25 @@ void ClipTimelineWidget::paint_filmstrip_placeholder(QPainter &p, int track_w)
 
 void ClipTimelineWidget::paintEvent(QPaintEvent *)
 {
+	const int track_w = width() - (2 * MARGIN_X);
+	if (track_w <= 0) return;
 	QPainter p(this);
 	p.setRenderHint(QPainter::Antialiasing, true);
 
-	int w = width();
-	int track_w = w - (2 * MARGIN_X);
-	if (track_w <= 0) return;
-
-	int in_x = x_from_ms(m_in_ms);
-	int out_x = x_from_ms(m_out_ms);
-	int pos_x = x_from_ms(m_position_ms);
-
-	paint_ruler(p, w, track_w);
-	paint_zoom_bar(p, track_w);
-
-	// Track content is clipped so off-screen parts of a zoomed timeline never spill into the margins.
+	// Content is clipped so off-screen parts of a zoomed timeline never spill into the margins.
 	p.save();
 	p.setClipRect(QRect(MARGIN_X - 2, 0, track_w + 4, height()));
-
-	// 2. Filmstrip / Track Area
-	QRect track_rect(MARGIN_X, track_top(), track_w, track_height());
-	p.fillRect(track_rect, QColor("#0A0914"));
-
+	paint_ruler(p, track_w);
+	p.fillRect(QRect(MARGIN_X, track_top(), track_w, track_height()), theme_color("@surface2@"));
 	paint_filmstrip_tiles(p, track_w);
-
-	// 3. Darken outside range
-	p.fillRect(QRect(MARGIN_X, track_top(), std::max(0, in_x - MARGIN_X), track_height()), QColor(8, 10, 14, 190));
-	p.fillRect(QRect(out_x, track_top(), std::max(0, (MARGIN_X + track_w) - out_x), track_height()), QColor(8, 10, 14, 190));
-
-	// 4. Highlight Selection Range [in_x, out_x]
-	QRect sel_rect(in_x, track_top(), std::max(1, out_x - in_x), track_height());
-	p.fillRect(sel_rect, QColor(122, 92, 255, 35));
-
-	// Selection Top/Bottom glowing bar
-	p.setPen(QPen(QColor("#7A5CFF"), 2));
-	p.drawLine(in_x, track_top() + 1, out_x, track_top() + 1);
-	p.drawLine(in_x, track_bottom() - 1, out_x, track_bottom() - 1);
-
+	paint_perforation(p, track_w);
+	paint_range(p, track_w);
 	paint_handles(p);
 	paint_highlight_marker(p);
-	paint_playhead(p, pos_x);
+	paint_playhead(p);
 	p.restore();
+	paint_zoom_bar(p, track_w);
+	paint_time_tag(p);
 }
 
 void ClipTimelineWidget::mousePressEvent(QMouseEvent *event)

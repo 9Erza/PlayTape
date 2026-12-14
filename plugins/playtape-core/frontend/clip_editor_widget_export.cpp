@@ -1,8 +1,8 @@
 // QA-12a: the clip editor's export flow: options from the UI, progress, failure texts, retry.
 
 #include "clip_editor_widget.hpp"
-#include "pt_style.hpp"
 #include "tr_text.hpp"
+#include "views/clip_text.hpp"
 #include "playtape/logic/export_recovery.hpp"
 #include "playtape/logic/share_export.hpp"
 #include "../core/clip_export_service.hpp"
@@ -120,32 +120,30 @@ core::ClipExportMode mode_for_preset(ExportPreset preset)
 
 void ClipEditorWidget::simulate_progress_for_screenshot(int percent)
 {
-	m_export_btn->setEnabled(false);
 	m_export_progress->setValue(percent);
-	m_export_progress->setVisible(true);
-	m_export_status_lbl->setText(QString(tr_text("PlayTape.Editor.ExportingPct", "Eksportowanie... %1%")).arg(percent));
-	m_export_status_lbl->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 12px;");
-	m_export_status_lbl->setVisible(true);
-	m_export_cancel_btn->setVisible(true);
+	m_export_progress->show();
+	m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportingPct", "Eksportowanie... %1%").arg(percent));
+	m_export_status_lbl->show();
+	m_export_cancel_btn->show();
+	set_export_state(ExportState::Busy);
 }
 
 void ClipEditorWidget::simulate_export_idle_for_screenshot()
 {
-	m_export_progress->setVisible(false);
-	m_export_cancel_btn->setVisible(false);
-	m_export_status_lbl->setVisible(false);
-	m_export_btn->setEnabled(true);
+	m_export_progress->hide();
+	m_export_cancel_btn->hide();
+	m_export_status_lbl->hide();
+	set_export_state(ExportState::Idle);
 }
 
 void ClipEditorWidget::simulate_export_error_for_screenshot()
 {
-	m_export_progress->setVisible(false);
-	m_export_cancel_btn->setVisible(false);
-	m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportFailedShort", "Eksport nie powiódł się"));
-	set_pt_class(m_export_status_lbl, "ptBannerErrText");
-	m_export_status_lbl->setVisible(true);
-	m_export_retry_btn->setVisible(true);
-	m_export_btn->setEnabled(false);
+	m_export_progress->hide();
+	m_export_cancel_btn->hide();
+	m_export_status_lbl->setText(failure_status_text(ExportFailureKind::SizeLimitExceeded));
+	m_export_status_lbl->show();
+	m_export_retry_btn->show();
+	set_export_state(ExportState::Failed);
 }
 
 bool ClipEditorWidget::export_preconditions_met()
@@ -181,6 +179,7 @@ void ClipEditorWidget::begin_export_ui()
 	m_exported_path.clear();
 	m_export_retry_btn->hide();
 	m_copy_export_btn->hide();
+	m_folder_btn->hide();
 	update_controls();
 	m_export_status_lbl->setToolTip({});
 	m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportingZero", "Eksportowanie... 0%"));
@@ -188,6 +187,7 @@ void ClipEditorWidget::begin_export_ui()
 	m_export_progress->setValue(0);
 	m_export_progress->show();
 	m_export_cancel_btn->show();
+	set_export_state(ExportState::Busy);
 }
 
 void ClipEditorWidget::on_export_clicked()
@@ -246,12 +246,15 @@ void ClipEditorWidget::on_export_progress(int percent, qint64, qint64)
 void ClipEditorWidget::show_export_success(const QString &output_path)
 {
 	m_exported_path = output_path;
-	m_export_status_lbl->setText(tr_text("PlayTape.Editor.Saved", "Zapisano pomyślnie!"));
+	const QFileInfo saved(output_path);
+	m_export_status_lbl->setText(tr_text("PlayTape.Editor.Saved", "Zapisano pomyślnie!") + QLatin1Char('\n') +
+				     dotted({saved.fileName(), size_text(static_cast<uint64_t>(saved.size()))}));
 	m_export_status_lbl->setToolTip(output_path);
 	m_export_retry_btn->hide();
 	m_last_failure_kind = 0;
 	m_last_failure_retryable = false;
 	m_copy_export_btn->show();
+	m_folder_btn->show();
 	emit clip_exported(output_path);
 }
 
@@ -274,12 +277,15 @@ void ClipEditorWidget::on_export_completed(bool success, const QString &output_p
 
 	if (success) {
 		show_export_success(output_path);
+		set_export_state(ExportState::Done);
 	} else if (cancelled) {
 		m_export_status_lbl->setText(tr_text("PlayTape.Editor.ExportCancelled", "Eksport anulowany."));
 		m_export_status_lbl->setToolTip({});
 		m_export_retry_btn->hide();
+		set_export_state(ExportState::Note);
 	} else {
 		show_export_failure(error_message);
+		set_export_state(ExportState::Failed);
 	}
 }
 
