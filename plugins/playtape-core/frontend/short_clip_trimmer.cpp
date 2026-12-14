@@ -27,7 +27,7 @@ void recycle_original(const QString &clip_path)
 	}
 	auto &index = core::ClipIndexManager::instance();
 	if (auto original = index.get_clip_by_path(path)) {
-		index.delete_clip(original->id, true);
+		index.delete_clip(original->id);
 	} else {
 		core::ClipIndexManager::move_to_recycle_bin(path);
 	}
