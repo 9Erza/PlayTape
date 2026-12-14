@@ -321,3 +321,11 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Ustawienia → Smart Clips: zaznaczenie zgody pokazuje okno z ostrzeżeniem, domyślny przycisk „Anuluj”; po „Tak” odblokowuje się główny przełącznik.
 - [ ] Konfiguracja ze starszej wersji z włączonymi Smart Clips: po starcie funkcja wyłączona, komunikat pojawia się raz.
 - [ ] Testy SC-08 i inne testy Smart Clips wymagają teraz najpierw tej zgody.
+
+## APP-01 - Start i dolny pas A++ (2026-12-14)
+
+- [ ] W grze: pas pokazuje „Bufor aktywny”, skrót z ustawień i długość bufora; „Zapisz powtórkę” zapisuje klip, który pojawia się w panelu sesji.
+- [ ] Nagrywanie ze Startu: czas i rozmiar rosną, „Zatrzymaj” kończy plik; bufor można włączyć i wyłączyć przyciskiem obok.
+- [ ] Zmniejsz okno poniżej 1360 px: zapis, nagrywanie i bufor nadal dostępne w kompaktowym pasie.
+- [ ] Krótki klip i „Oznacz moment” z panelu sesji działają jak ich skróty.
+

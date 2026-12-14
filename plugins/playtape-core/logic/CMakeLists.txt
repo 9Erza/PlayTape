@@ -19,6 +19,7 @@ add_library(
   playtape-logic
   STATIC
   include/playtape/logic/aspect_fit.hpp
+  include/playtape/logic/capture_deck.hpp
   include/playtape/logic/audio_channels.hpp
   include/playtape/logic/capture_source_plan.hpp
   include/playtape/logic/clip_naming.hpp
@@ -69,6 +70,7 @@ add_library(
   src/release_info.cpp
   src/editor_keys.cpp
   src/resolution_choice.cpp
+  src/ui_tour_design.cpp
   src/ui_tour_fixture.cpp
   src/vdf_parser.cpp
   src/version_compare.cpp

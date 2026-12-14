@@ -13,15 +13,12 @@
 #include "frontend/icon_helper.hpp"
 #include "frontend/pt_style.hpp"
 #include "frontend/replay_status_text.hpp"
-#include "core/clip_index_manager.hpp"
-#include "frontend/clip_cover.hpp"
-#include <QDate>
-#include <QDateTime>
-#include <QFile>
 #include <algorithm>
 #include <vector>
 #include "frontend/tr_text.hpp"
-#include "frontend/views/recent_clip_card.hpp"
+#include "core/clip_index_manager.hpp"
+#include <QDate>
+#include <QDateTime>
 #include "playtape/logic/encoder_selection.hpp"
 
 #include <obs-frontend-api.h>
@@ -31,7 +28,6 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -39,32 +35,6 @@
 namespace playtape::frontend {
 
 namespace {
-
-class ReplayRuler final : public QWidget {
-public:
-	explicit ReplayRuler(QWidget *parent) : QWidget(parent)
-	{
-		setFixedHeight(24);
-	}
-
-protected:
-	void paintEvent(QPaintEvent *) override
-	{
-		QPainter painter(this);
-		const int mid = height() / 2;
-		const int right = width() - 2;
-		painter.setPen(QColor("#675483"));
-		painter.drawLine(1, mid, right, mid);
-		constexpr int intervals = 24;
-		for (int tick = 0; tick <= intervals; ++tick) {
-			const int x = 1 + (right - 1) * tick / intervals;
-			const bool quarter = tick % 6 == 0;
-			painter.setPen(quarter ? QColor("#BEA8EE") : QColor("#66547C"));
-			const int half_height = quarter ? 8 : 3;
-			painter.drawLine(x, mid - half_height, x, mid + half_height);
-		}
-	}
-};
 
 struct OutputVideo {
 	uint32_t width = 1920;
@@ -142,74 +112,7 @@ int method_index_for(const QString &details)
 	return 0;
 }
 
-// AP-03: up to `limit` existing clips for the strip, excluding the hero clip.
-std::vector<core::ClipMetadata> strip_candidates(const std::vector<core::ClipMetadata> &clips, const QString &hero,
-											 int limit)
-{
-	std::vector<core::ClipMetadata> out;
-	for (const auto &clip : clips) {
-		if (static_cast<int>(out.size()) >= limit) break;
-		const QString path = QString::fromStdString(clip.file_path);
-		if (!hero.isEmpty() && path == hero) continue;
-		if (!QFile::exists(path)) continue;
-		out.push_back(clip);
-	}
-	return out;
-}
-
-QString edit_tile_subtitle(const QString &hero)
-{
-	if (hero.isEmpty()) return tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek");
-	if (auto known = core::ClipIndexManager::instance().get_clip_by_path(hero.toStdString()))
-		return QString::fromStdString(known->display_title.empty() ? known->file_name : known->display_title);
-	return tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek");
-}
-
 } // namespace
-
-// AP-03: clickable quick-action tile (icon + two-line text, transparent hit button on top).
-struct TileSpec {
-	const char *object;
-	QIcon icon;
-	QString title;
-	QString sub;
-	QLabel **sub_out = nullptr;
-};
-
-QPushButton *make_tile(QWidget *parent, const TileSpec &spec)
-{
-	auto *tile = new QFrame(parent);
-	tile->setProperty("class", "PlayTapeHomeTile");
-	auto *grid = new QGridLayout(tile);
-	grid->setContentsMargins(0, 0, 0, 0);
-	grid->setSpacing(0);
-	auto *inner = new QHBoxLayout();
-	inner->setContentsMargins(14, 12, 14, 12);
-	inner->setSpacing(12);
-	auto *icon_lbl = new QLabel(tile);
-	icon_lbl->setPixmap(spec.icon.pixmap(22, 22));
-	icon_lbl->setAlignment(Qt::AlignVCenter);
-	inner->addWidget(icon_lbl);
-	auto *texts = new QVBoxLayout();
-	texts->setSpacing(2);
-	auto *ttl = new QLabel(spec.title, tile);
-	ttl->setProperty("class", "PlayTapeTileTitle");
-	texts->addWidget(ttl);
-	auto *sub_lbl = new QLabel(spec.sub, tile);
-	sub_lbl->setProperty("class", "PlayTapeRecentMeta");
-	texts->addWidget(sub_lbl);
-	if (spec.sub_out) *spec.sub_out = sub_lbl;
-	inner->addLayout(texts, 1);
-	grid->addLayout(inner, 0, 0);
-	auto *hit = new QPushButton(tile);
-	hit->setObjectName(spec.object);
-	hit->setProperty("class", "PlayTapeTileHit");
-	hit->setCursor(Qt::PointingHandCursor);
-	hit->setAccessibleName(spec.title);
-	hit->setToolTip(spec.title);
-	grid->addWidget(hit, 0, 0);
-	return hit;
-}
 
 GamesView::GamesView(QWidget *parent) : QWidget(parent)
 {
@@ -232,17 +135,8 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(16);
 
-	// AP-03: hero (latest clip, full width) first, then the capture session panel,
-	// the recent-clips strip and quick-action tiles (mock AP1a order).
-	m_recent_clip_widget = new RecentClipCard(content);
-	connect(m_recent_clip_widget, &RecentClipCard::play_requested, this, &GamesView::recent_play_requested);
-	connect(m_recent_clip_widget, &RecentClipCard::edit_requested, this, &GamesView::recent_edit_requested);
-	connect(m_recent_clip_widget, &RecentClipCard::library_requested, this, &GamesView::open_clips_requested);
-	layout->addWidget(m_recent_clip_widget);
-
 	auto *capture = new QFrame(content);
 	capture->setObjectName("PlayTapeCaptureOverview");
-	capture->setMinimumHeight(346);
 	capture->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 	auto *capture_layout = new QVBoxLayout(capture);
 	capture_layout->setContentsMargins(24, 22, 24, 22);
@@ -258,9 +152,6 @@ GamesView::GamesView(QWidget *parent) : QWidget(parent)
 	build_idle_card(capture);
 	capture_layout->addWidget(m_game_empty_card, 1);
 	layout->addWidget(capture);
-
-	layout->addWidget(build_recent_strip(content));
-	layout->addLayout(build_tiles(content));
 
 	layout->addWidget(build_details(content));
 	layout->addWidget(build_integrations(content)); // AP-06c
@@ -411,41 +302,7 @@ void GamesView::build_idle_card(QWidget *capture)
 	m_game_empty_subtitle->setWordWrap(true);
 	empty_layout->addWidget(m_game_empty_subtitle);
 
-	empty_layout->addStretch(1);
-
-	empty_layout->addWidget(build_buffer_readout());
-	empty_layout->addStretch(1);
 	build_idle_actions(empty_layout);
-	build_candidate_row(empty_layout);
-}
-
-QFrame *GamesView::build_buffer_readout()
-{
-	auto *buffer_readout = new QFrame(m_game_empty_card);
-	buffer_readout->setObjectName("PlayTapeBufferReadout");
-	auto *readout_layout = new QVBoxLayout(buffer_readout);
-	readout_layout->setContentsMargins(14, 8, 14, 10);
-	readout_layout->setSpacing(2);
-	auto *readout_header = new QHBoxLayout();
-	readout_header->setSpacing(12);
-	readout_layout->addLayout(readout_header);
-	auto *buffer_label = new QLabel(tr_text("PlayTape.Dashboard.BufferLength", "Długość powtórki"), buffer_readout);
-	buffer_label->setObjectName("PlayTapeReadoutLabel");
-	readout_header->addWidget(buffer_label, 1);
-	m_buffer_duration = new QLabel(buffer_readout);
-	m_buffer_duration->setObjectName("PlayTapeBufferDuration");
-	readout_header->addWidget(m_buffer_duration, 0, Qt::AlignVCenter);
-	readout_layout->addWidget(new ReplayRuler(buffer_readout));
-	auto *legend = new QHBoxLayout();
-	m_buffer_start = new QLabel(buffer_readout);
-	m_buffer_start->setProperty("class", "PlayTapeBufferTick");
-	legend->addWidget(m_buffer_start);
-	legend->addStretch(1);
-	auto *now = new QLabel(tr_text("PlayTape.Dashboard.BufferNow", "Teraz"), buffer_readout);
-	now->setProperty("class", "PlayTapeBufferTick");
-	legend->addWidget(now);
-	readout_layout->addLayout(legend);
-	return buffer_readout;
 }
 
 void GamesView::build_idle_actions(QVBoxLayout *empty_layout)
@@ -461,30 +318,6 @@ void GamesView::build_idle_actions(QVBoxLayout *empty_layout)
 	empty_studio_row->addStretch(1);
 	empty_layout->addSpacing(8);
 	empty_layout->addLayout(empty_studio_row);
-}
-
-// D-01a: "is this a game?" for an unknown app in the foreground.
-void GamesView::build_candidate_row(QVBoxLayout *empty_layout)
-{
-	m_candidate_row = new QFrame(m_game_empty_card);
-	m_candidate_row->setObjectName("PlayTapeCandidateRow");
-	auto *cand_layout = new QHBoxLayout(m_candidate_row);
-	cand_layout->setContentsMargins(14, 10, 14, 10);
-	cand_layout->setSpacing(10);
-	m_candidate_label = new QLabel(m_candidate_row);
-	m_candidate_label->setProperty("class", "PlayTapeCandidateText");
-	m_candidate_label->setWordWrap(true);
-	cand_layout->addWidget(m_candidate_label, 1);
-	auto *mark_btn = new QPushButton(tr_text("PlayTape.Discovery.MarkGame", "To gra — nagrywaj"), m_candidate_row);
-	mark_btn->setProperty("class", "PlayTapePrimaryBtn");
-	connect(mark_btn, &QPushButton::clicked, this, &GamesView::mark_game_requested);
-	cand_layout->addWidget(mark_btn);
-	auto *ignore_btn = new QPushButton(tr_text("PlayTape.Discovery.Ignore", "Nigdy nie nagrywaj"), m_candidate_row);
-	ignore_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	connect(ignore_btn, &QPushButton::clicked, this, &GamesView::ignore_game_requested);
-	cand_layout->addWidget(ignore_btn);
-	m_candidate_row->setVisible(false);
-	empty_layout->addWidget(m_candidate_row);
 }
 
 // Recording settings at a glance; every chip opens them.
@@ -528,123 +361,6 @@ void GamesView::showEvent(QShowEvent *event)
 	update_video_chips();
 	update_disk_chip();
 	refresh_integrations();
-}
-
-// The lower strip exposes technical details and their settings at a glance.
-QFrame *GamesView::build_recent_strip(QWidget *parent)
-{
-	m_recent_strip = new QFrame(parent);
-	m_recent_strip->setObjectName("PlayTapeRecentStrip");
-	auto *layout = new QVBoxLayout(m_recent_strip);
-	layout->setContentsMargins(0, 0, 0, 0);
-	layout->setSpacing(8);
-	auto *heading = new QLabel(tr_text("PlayTape.Home.RecentClips", "Ostatnie klipy"), m_recent_strip);
-	heading->setObjectName("PlayTapeRecentHeading");
-	layout->addWidget(heading);
-	auto *row = new QHBoxLayout();
-	row->setSpacing(12);
-	for (int i = 0; i < 4; ++i) {
-		auto *card = new QFrame(m_recent_strip);
-		card->setObjectName("PlayTapeRecentStripCard");
-		auto *grid = new QGridLayout(card);
-		grid->setContentsMargins(0, 0, 0, 0);
-		grid->setSpacing(0);
-		auto *inner = new QVBoxLayout();
-		inner->setContentsMargins(10, 10, 10, 10);
-		inner->setSpacing(6);
-		auto *thumb = new ClipCover(card);
-		thumb->setMinimumHeight(96);
-		thumb->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-		inner->addWidget(thumb);
-		auto *title = new QLabel(card);
-		title->setProperty("class", "PlayTapeStripTitle");
-		title->setTextFormat(Qt::PlainText);
-		inner->addWidget(title);
-		auto *meta = new QLabel(card);
-		meta->setProperty("class", "PlayTapeRecentMeta");
-		meta->setTextFormat(Qt::PlainText);
-		inner->addWidget(meta);
-		grid->addLayout(inner, 0, 0);
-		auto *hit = new QPushButton(card);
-		hit->setObjectName("PlayTapeRecentStripHit");
-		hit->setProperty("class", "PlayTapeStripHit");
-		hit->setCursor(Qt::PointingHandCursor);
-		grid->addWidget(hit, 0, 0);
-		connect(hit, &QPushButton::clicked, this, [this, hit]() {
-			const QString path = hit->property("clipPath").toString();
-			if (!path.isEmpty()) emit recent_play_requested(path);
-		});
-		m_strip_cards[i] = {card, thumb, title, meta, hit};
-		row->addWidget(card, 1);
-	}
-	layout->addLayout(row);
-	return m_recent_strip;
-}
-
-void GamesView::refresh_recent_strip()
-{
-	if (!m_recent_clip_widget) return;
-	const QString hero = m_recent_clip_widget->current_clip_path();
-	const auto clips = core::ClipIndexManager::instance().get_all_clips();
-	const auto candidates = strip_candidates(clips, hero, 4);
-	int shown = 0;
-	for (const auto &clip : candidates) {
-		fill_strip_card(m_strip_cards[shown], clip, QString::fromStdString(clip.file_path));
-		++shown;
-	}
-	for (int i = shown; i < 4; ++i) m_strip_cards[i].card->setVisible(false);
-	if (m_recent_strip) m_recent_strip->setVisible(shown > 0);
-	if (m_edit_tile_sub) m_edit_tile_sub->setText(edit_tile_subtitle(hero));
-}
-
-void GamesView::fill_strip_card(StripCard &slot, const core::ClipMetadata &clip, const QString &path)
-{
-	slot.card->setVisible(true);
-	slot.hit->setProperty("clipPath", path);
-	const QString title = QString::fromStdString(clip.display_title.empty() ? clip.file_name : clip.display_title);
-	slot.hit->setToolTip(title);
-	slot.hit->setAccessibleName(title);
-	slot.title->setText(title);
-	QString meta = QString::fromStdString(clip.game_name);
-	const QString dur = QString::fromStdString(clip.formatted_duration());
-	if (!meta.isEmpty() && !dur.isEmpty()) meta += " \u2022 ";
-	meta += dur;
-	slot.meta->setText(meta);
-	QPixmap pm;
-	if (!clip.thumbnail_path.empty() && pm.load(QString::fromStdString(clip.thumbnail_path))) {
-		slot.thumb->setPixmap(pm);
-	} else {
-		slot.thumb->setPixmap(QPixmap());
-		core::ClipIndexManager::instance().request_thumbnail(clip.id, true);
-	}
-}
-
-QHBoxLayout *GamesView::build_tiles(QWidget *parent)
-{
-	auto *row = new QHBoxLayout();
-	row->setSpacing(12);
-	const QColor accent2("#B79CFF");
-	const QString short_key = hotkey_text(core::PlayTapeHotkeyId::SaveShortReplay);
-	const QString mark_key = hotkey_text(core::PlayTapeHotkeyId::MarkMoment);
-	auto *short_hit = make_tile(parent, {"PlayTapeTileShortClip", IconHelper::zap_icon(22, accent2),
-		tr_text("PlayTape.Home.ShortClip", "Krótki klip"),
-		tr_text("PlayTape.Home.ShortClipHint", "Ostatnie 30 s \u00b7 %1").arg(short_key), nullptr});
-	connect(short_hit, &QPushButton::clicked, this, &GamesView::short_clip_requested);
-	row->addWidget(short_hit->parentWidget(), 1);
-	auto *mark_hit = make_tile(parent, {"PlayTapeTileMarkMoment", IconHelper::pin_icon(false, 22, accent2),
-		tr_text("PlayTape.Hotkeys.MarkMoment", "Oznacz moment"),
-		tr_text("PlayTape.Home.MarkHint", "Marker w osi czasu \u00b7 %1").arg(mark_key), nullptr});
-	connect(mark_hit, &QPushButton::clicked, this, &GamesView::mark_moment_requested);
-	row->addWidget(mark_hit->parentWidget(), 1);
-	auto *edit_hit = make_tile(parent, {"PlayTapeTileEditLatest", IconHelper::scissors_icon(22, accent2),
-		tr_text("PlayTape.Home.EditLatest", "Edytuj ostatni klip"),
-		tr_text("PlayTape.Recent.None", "Brak zapisanych powtórek"), &m_edit_tile_sub});
-	connect(edit_hit, &QPushButton::clicked, this, [this]() {
-		const QString path = m_recent_clip_widget ? m_recent_clip_widget->current_clip_path() : QString();
-		if (!path.isEmpty()) emit recent_edit_requested(path);
-	});
-	row->addWidget(edit_hit->parentWidget(), 1);
-	return row;
 }
 
 QFrame *GamesView::build_details(QWidget *content)
@@ -733,8 +449,7 @@ void GamesView::show_game_audio_waiting()
 
 void GamesView::set_hotkey(uint32_t duration_sec, const QString &hotkey)
 {
-	m_buffer_duration->setText(tr_text("PlayTape.Dashboard.Seconds", "%1 s").arg(duration_sec));
-	m_buffer_start->setText(tr_text("PlayTape.Dashboard.BufferStart", "−%1 s").arg(duration_sec));
+	m_buffer_chip->setText(tr_text("PlayTape.Dashboard.Seconds", "%1 s").arg(duration_sec));
 	m_game_empty_subtitle->setText(hotkey.isEmpty()
 		? tr_text("PlayTape.Dashboard.OnScreenHint", "Zapisz ostatnie sekundy przyciskiem, gdy bufor działa.")
 		: tr_text("PlayTape.Dashboard.SaveHint", "Gdy bufor działa, zapisz powtórkę skrótem %1.").arg(hotkey));
@@ -777,8 +492,6 @@ void GamesView::set_replay_state(ReplayState state, uint32_t duration_sec)
 					: replay_activity_title(state));
 	m_buffer_chip->setText(tr_text("PlayTape.Dashboard.Seconds", "%1 s").arg(duration_sec));
 	m_idle_title->setToolTip(replay_status_line(kind, duration_sec));
-	m_buffer_duration->setText(tr_text("PlayTape.Dashboard.Seconds", "%1 s").arg(duration_sec));
-	m_buffer_start->setText(tr_text("PlayTape.Dashboard.BufferStart", "−%1 s").arg(duration_sec));
 	m_hero_badge->setText("●  " + (auto_on ? tr_text("PlayTape.ReplayStatus.AutoOn", "Auto-replay włączony")
 					 : tr_text("PlayTape.ReplayStatus.AutoOff", "Auto-replay wyłączony")));
 }
@@ -811,20 +524,6 @@ void GamesView::set_smart_status(const QString &text, const QString & /*style*/)
 	refresh_smart_rows();
 }
 
-void GamesView::set_candidate(const QString &title, const QString &exe)
-{
-	if (!m_candidate_row) {
-		return;
-	}
-	if (exe.isEmpty()) {
-		m_candidate_row->setVisible(false);
-		return;
-	}
-	m_candidate_label->setText(tr_text("PlayTape.Discovery.Question", "<b>%1</b> (%2) działał na pełnym ekranie. Czy to gra?")
-					   .arg(title.toHtmlEscaped(), exe.toHtmlEscaped()));
-	m_candidate_row->setVisible(true);
-}
-
 void GamesView::set_studio_available(bool available)
 {
 	if (m_studio_btn) {
@@ -835,12 +534,9 @@ void GamesView::set_studio_available(bool available)
 	}
 }
 
-void GamesView::refresh_recent_clip()
+// After a saved or deleted clip: the free space chip and the detected games list.
+void GamesView::refresh_library_info()
 {
-	if (m_recent_clip_widget) {
-		m_recent_clip_widget->refresh();
-	}
-	refresh_recent_strip();
 	update_disk_chip();
 	refresh_integrations();
 }

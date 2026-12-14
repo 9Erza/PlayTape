@@ -49,7 +49,7 @@
 #include "views/settings/smart_clips_page.hpp"
 #include "views/settings/recording_page.hpp"
 #include "views/clips_view.hpp"
-#include "views/recent_clip_card.hpp"
+#include "views/dashboard_view.hpp"
 #include "views/games_view.hpp"
 #include "views/project_links_footer.hpp"
 #include "views/studio_view.hpp"
@@ -419,7 +419,6 @@ void PlayTapeWorkspace::refresh_status()
 	update_game_status_ui();
 	update_capture_status_ui();
 	update_replay_status_ui();
-	update_record_button_state();
 	// Disk, encoder and profile queries are wasted while the page is not on screen.
 	if (m_diagnostics_page && m_diagnostics_page->isVisible()) {
 		m_diagnostics_page->refresh();
@@ -660,9 +659,9 @@ void PlayTapeWorkspace::refresh_clips_library()
 }
 
 // Navigation Slots
-void PlayTapeWorkspace::on_nav_games_clicked()
+void PlayTapeWorkspace::on_nav_home_clicked()
 {
-	switch_tab(WorkspaceTab::Games);
+	switch_tab(WorkspaceTab::Home);
 }
 
 void PlayTapeWorkspace::on_nav_clips_clicked()
@@ -683,8 +682,6 @@ void PlayTapeWorkspace::on_nav_settings_clicked()
 void PlayTapeWorkspace::on_nav_games_discovery_clicked()
 {
 	switch_tab(WorkspaceTab::Games);
-	m_nav_highlight_index = 2;
-	update_nav_rail(WorkspaceTab::Games);
 }
 
 void PlayTapeWorkspace::on_nav_mixer_clicked()
@@ -694,10 +691,7 @@ void PlayTapeWorkspace::on_nav_mixer_clicked()
 
 void PlayTapeWorkspace::on_nav_diagnostics_clicked()
 {
-	switch_tab(WorkspaceTab::Settings);
-	m_nav_highlight_index = 5;
-	update_nav_rail(WorkspaceTab::Settings);
-	if (m_settings_nav_list) m_settings_nav_list->setCurrentRow(5);
+	open_settings_page(5);
 }
 
 void PlayTapeWorkspace::on_nav_classic_clicked()
@@ -806,7 +800,7 @@ void PlayTapeWorkspace::on_save_replay_clicked()
 void PlayTapeWorkspace::on_record_toggle_clicked()
 {
 	core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::ToggleRecording, true);
-	update_record_button_state();
+	update_capture_ui();
 }
 
 void PlayTapeWorkspace::on_preview_toggle_clicked()
@@ -925,25 +919,11 @@ void PlayTapeWorkspace::on_open_audio_settings_requested()
 
 void PlayTapeWorkspace::update_hotkey_labels()
 {
-	std::string save_combo = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString key_text = QString::fromStdString(save_combo);
-	uint32_t dur = Config::instance().data().replay_buffer_seconds;
-
-	if (m_save_replay_btn) {
-		if (!key_text.isEmpty()) {
-			m_save_replay_btn->setText(QString(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)")).arg(key_text));
-		} else {
-			m_save_replay_btn->setText(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"));
-		}
-	}
-
-	if (m_header_hotkey_badge) {
-		m_header_hotkey_badge->setText(key_text);
-	}
-
 	if (m_games_view_page) {
-		m_games_view_page->set_hotkey(dur, key_text.isEmpty() ? QString() : key_text);
+		m_games_view_page->set_hotkey(Config::instance().data().replay_buffer_seconds,
+					      hotkey_text(core::PlayTapeHotkeyId::SaveReplay));
 	}
+	update_capture_ui();
 }
 
 void PlayTapeWorkspace::update_window_title()
@@ -956,7 +936,11 @@ void PlayTapeWorkspace::update_window_title()
 void PlayTapeWorkspace::update_recent_clip_display()
 {
 	if (m_games_view_page) {
-		m_games_view_page->refresh_recent_clip();
+		m_games_view_page->refresh_library_info();
+	}
+	if (m_dashboard) {
+		m_dashboard->refresh_clips();
+		update_title_context();
 	}
 }
 
@@ -1012,7 +996,7 @@ void PlayTapeWorkspace::on_crash_dismiss_clicked()
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
 {
 	QWidget::resizeEvent(event);
-	apply_compact_header();
+	fit_deck();
 	if (!s_main_window || !m_view_stack) return;
 	if (m_view_stack->currentIndex() != static_cast<int>(WorkspaceTab::Studio)) return;
 	if (Config::instance().data().preview_enabled) QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");

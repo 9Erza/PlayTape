@@ -1,4 +1,5 @@
 #include "frontend/ui_tour.hpp"
+#include "frontend/views/dashboard_view.hpp"
 
 #include "core/config.hpp"
 #include "core/clip_export_service.hpp"
@@ -194,31 +195,82 @@ void push_tour_editor_steps(TourState &state, PlayTapeWorkspace *ws)
 			       [ws]() { simulate_tour_editor_idle(ws); }});
 }
 
-void show_home_snapshot(PlayTapeWorkspace *ws, bool game_detected)
+// The capture states of the A++ Start page, injected without starting any capture.
+enum class HomeState { Buffering, Waiting, Recording, Saving, SaveFailed, LowDisk, Empty };
+
+QString tour_game_icon()
 {
-	ws->switch_tab(WorkspaceTab::Games);
+	const QString art = qEnvironmentVariable("PLAYTAPE_UI_TOUR_ART");
+	return art.isEmpty() ? QString() : art + QStringLiteral("/generated.png");
+}
+
+UiStateSnapshot game_snapshot()
+{
+	UiStateSnapshot snapshot;
+	snapshot.active_game = true;
+	snapshot.game_title = QStringLiteral("Counter-Strike 2"); // PT_DEV_ONLY
+	snapshot.game_exe = QStringLiteral("cs2.exe"); // PT_DEV_ONLY
+	snapshot.pid = 4242;
+	snapshot.duration = QStringLiteral("00:42:17"); // PT_DEV_ONLY
+	snapshot.session_seconds = 42 * 60 + 17;
+	snapshot.game_source = QStringLiteral("Steam"); // PT_DEV_ONLY
+	snapshot.game_icon = tour_game_icon();
+	snapshot.profile_name = QStringLiteral("Counter-Strike 2"); // PT_DEV_ONLY
+	snapshot.capture_state = core::CaptureState::Capturing;
+	snapshot.capture_details = tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny") + " [1920x1080]";
+	snapshot.replay_state = ReplayState::Buffering;
+	snapshot.mark_ages = {12.0, 38.0};
+	return snapshot;
+}
+
+UiStateSnapshot home_snapshot(HomeState state)
+{
+	UiStateSnapshot snapshot = game_snapshot();
+	switch (state) {
+	case HomeState::Waiting:
+	case HomeState::Empty:
+		snapshot = UiStateSnapshot();
+		break;
+	case HomeState::Recording:
+		snapshot.recording_time = QStringLiteral("00:12:47"); // PT_DEV_ONLY
+		snapshot.recording_size = QStringLiteral("2,1 GB"); // PT_DEV_ONLY
+		snapshot.video = QStringLiteral("AV1 · 2560×1440 · 60 FPS"); // PT_DEV_ONLY
+		break;
+	case HomeState::Saving:
+		snapshot.replay_state = ReplayState::Saving;
+		break;
+	case HomeState::SaveFailed:
+		snapshot.save_failed = true;
+		break;
+	case HomeState::LowDisk:
+		snapshot.free_space = QStringLiteral("212 MB"); // PT_DEV_ONLY
+		break;
+	default:
+		break;
+	}
+	return snapshot;
+}
+
+void show_capture_state(PlayTapeWorkspace *ws, WorkspaceTab tab, HomeState state)
+{
 	ws->set_fixture_mode(true);
-	if (game_detected) {
-		const QString capture = tr_text("PlayTape.CaptureState.Capturing", "Obraz: Aktywny") + " [1920x1080]";
-		UiStateSnapshot snapshot;
-		snapshot.active_game = true;
-		snapshot.game_title = QStringLiteral("Counter-Strike 2"); // PT_DEV_ONLY
-		snapshot.game_exe = QStringLiteral("cs2.exe"); // PT_DEV_ONLY
-		snapshot.pid = 4242;
-		snapshot.duration = QStringLiteral("00:42:17"); // PT_DEV_ONLY
-		snapshot.profile_name = QStringLiteral("Counter-Strike 2"); // PT_DEV_ONLY
-		snapshot.capture_state = core::CaptureState::Capturing;
-		snapshot.capture_details = capture;
-		snapshot.replay_state = ReplayState::Buffering;
-		ws->apply_ui_state_snapshot(snapshot);
-	} else {
-		UiStateSnapshot snapshot;
-		snapshot.replay_state = ReplayState::Buffering;
-		ws->apply_ui_state_snapshot(snapshot);
+	ws->switch_tab(tab);
+	auto *dashboard = ws->findChild<DashboardView *>();
+	ws->apply_ui_state_snapshot(home_snapshot(state));
+	if (dashboard) {
+		dashboard->refresh_clips();
+		if (state == HomeState::Empty) dashboard->show_empty_for_tour();
 	}
-	if (auto *games = ws->findChild<GamesView *>()) {
-		games->refresh_recent_clip();
-	}
+	// The title bar says what the page shows: apply once more now that the page is filled.
+	ws->apply_ui_state_snapshot(home_snapshot(state));
+	if (state == HomeState::SaveFailed) ws->show_output_error(true, false, OBS_OUTPUT_BAD_PATH);
+}
+
+void leave_capture_state(PlayTapeWorkspace *ws)
+{
+	QMetaObject::invokeMethod(ws, "on_notification_close_clicked");
+	ws->set_fixture_mode(false);
+	if (auto *dashboard = ws->findChild<DashboardView *>()) dashboard->refresh_clips();
 }
 
 // UI-02: wait (at most ~20 s) until the sample clips are probed and have thumbnails.
@@ -392,7 +444,7 @@ qint64 native_hit_test_at(QWidget *host, const QPoint &local, QString &hit_route
 #endif
 }
 
-// Win32 hit-test of the custom caption: title/gap must be HTCAPTION, the save button HTCLIENT.
+// Win32 hit-test of the custom caption: title/gap must be HTCAPTION, a caption button HTCLIENT.
 QString caption_hit_test_result(QWidget *host, QString &hit_routes)
 {
 	QString hit_test = QStringLiteral("native frame");
@@ -402,7 +454,7 @@ QString caption_hit_test_result(QWidget *host, QString &hit_routes)
 	}
 	const auto *header = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeader"));
 	const auto *title = host->findChild<QWidget *>(QStringLiteral("PlayTapeViewTitle"));
-	const auto *save = host->findChild<QWidget *>(QStringLiteral("PlayTapeHeaderSave"));
+	const auto *save = host->findChild<QWidget *>(QStringLiteral("PlayTapeWindowMinimize"));
 	const bool have_targets = header && title && save;
 	if (!have_targets) {
 		return QStringLiteral("FAIL");
@@ -611,13 +663,24 @@ void push_tour_library_steps(const std::shared_ptr<TourState> &state, QPointer<P
 
 void push_tour_home_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
 {
-	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
-	// UI-02: the home page with a running buffer, then with a detected game (injected state).
-	for (const bool game : {false, true}) {
-		state->steps.push_back({game ? "games-detected" : "games-buffering",
-					[ws, game]() { if (ws) show_home_snapshot(ws, game); }, 700,
-					[ws]() { if (ws) ws->set_fixture_mode(false); }});
+	static const struct {
+		const char *name;
+		HomeState state;
+	} starts[] = {{"start-buffering", HomeState::Buffering}, {"start-empty", HomeState::Empty},
+		      {"start-waiting", HomeState::Waiting},     {"start-recording", HomeState::Recording},
+		      {"start-saving", HomeState::Saving},       {"start-error", HomeState::SaveFailed},
+		      {"start-lowdisk", HomeState::LowDisk}}; // PT_NO_LOC
+	for (const auto &start : starts) {
+		const HomeState value = start.state;
+		state->steps.push_back(
+			{start.name,
+			 [ws, value]() { if (ws) show_capture_state(ws, WorkspaceTab::Home, value); }, 900,
+			 [ws]() { if (ws) leave_capture_state(ws); }});
 	}
+	state->steps.push_back({"games", [ws]() { if (ws) ws->switch_tab(WorkspaceTab::Games); }});
+	state->steps.push_back({"games-detected",
+				[ws]() { if (ws) show_capture_state(ws, WorkspaceTab::Games, HomeState::Buffering); },
+				700, [ws]() { if (ws) leave_capture_state(ws); }});
 	// AP-06c: integrations section at the bottom of the home scroll area.
 	push_tour_games_integrations_step(*state, ws);
 	push_tour_library_steps(state, ws);
@@ -777,6 +840,25 @@ void push_tour_notice_steps(const std::shared_ptr<TourState> &state, QPointer<Pl
 	push_tour_mixer_step(*state, ws);
 }
 
+// UI-02: sample clips in the tour's own temp folder (core/ui_tour_fixture.hpp).
+void create_tour_samples(const std::shared_ptr<TourState> &state, PlayTapeWorkspace *workspace)
+{
+	const QString fixture_root = core::UiTourFixture::active_root();
+	if (fixture_root.isEmpty()) return;
+	const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+				 std::chrono::system_clock::now().time_since_epoch()).count();
+	const QString art = qEnvironmentVariable("PLAYTAPE_UI_TOUR_ART"); // mockup pictures, dev only
+	core::UiTourFixture::create_sample_clips(
+		fixture_root, core::ClipExportService::find_ffmpeg_executable(),
+		art.isEmpty() ? logic::tour_sample_clips() : logic::tour_design_clips(art.toStdString()), now, true);
+	for (const auto &clip : core::ClipIndexManager::instance().get_all_clips()) {
+		if (clip.is_favorite) {
+			state->editor_clip = QString::fromStdString(clip.file_path);
+		}
+	}
+	workspace->refresh_clips_library();
+}
+
 void build_tour_steps(const std::shared_ptr<TourState> &state, QPointer<PlayTapeWorkspace> ws)
 {
 	push_tour_home_steps(state, ws);
@@ -809,26 +891,13 @@ void run_ui_tour(PlayTapeWorkspace *workspace, QMainWindow *main_window, const Q
 		// Screenshot the real usable viewport at this scale, not oversized logical test windows.
 		state->sizes = {main_window->screen()->availableGeometry().size()};
 	} else {
-		state->sizes = {QSize(1024, 640), QSize(1280, 720), QSize(1920, 1080)}; // AP-08a: compact reflow guard
+		state->sizes = {QSize(1024, 640), QSize(1280, 720), QSize(1440, 900), QSize(1920, 1080)}; // AP-08a: compact reflow guard
 	}
 
 	QPointer<PlayTapeWorkspace> ws = workspace;
 	build_tour_steps(state, ws);
 
-	// UI-02: sample clips in the tour's own temp folder (core/ui_tour_fixture.hpp).
-	const QString fixture_root = core::UiTourFixture::active_root();
-	if (!fixture_root.isEmpty()) {
-		const auto now = std::chrono::duration_cast<std::chrono::seconds>(
-					 std::chrono::system_clock::now().time_since_epoch()).count();
-		core::UiTourFixture::create_sample_clips(fixture_root, core::ClipExportService::find_ffmpeg_executable(),
-							 logic::tour_sample_clips(), now, true);
-		for (const auto &clip : core::ClipIndexManager::instance().get_all_clips()) {
-			if (clip.is_favorite) {
-				state->editor_clip = QString::fromStdString(clip.file_path);
-			}
-		}
-		workspace->refresh_clips_library();
-	}
+	create_tour_samples(state, workspace);
 
 	Logger::info("UI tour: starting, output " + state->out_dir.toStdString());
 	wait_for_samples(state, 80, [state]() {

@@ -61,12 +61,20 @@ std::vector<TourSampleClip> tour_sample_clips()
 std::vector<std::string> tour_sample_ffmpeg_args(const TourSampleClip &clip, const std::string &out_path)
 {
 	const std::string duration = std::to_string(std::max(1, clip.duration_sec));
-	return {"-hide_banner", "-loglevel", "error", "-y",
-		"-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=" + duration,
-		"-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", // silence: tour renders must never beep
-		"-vf", "hue=h=" + std::to_string(clip.hue),
-		"-c:v", "libx264", "-preset", "ultrafast", "-crf", "35", "-pix_fmt", "yuv420p", "-threads", "2",
-		"-c:a", "aac", "-b:a", "64k", "-shortest", out_path};
+	std::vector<std::string> args = {"-hide_banner", "-loglevel", "error", "-y"};
+	const bool still = !clip.art.empty();
+	if (still) {
+		args.insert(args.end(), {"-loop", "1", "-framerate", "30", "-t", duration, "-i", clip.art});
+	} else {
+		args.insert(args.end(), {"-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=" + duration});
+	}
+	// Silence: tour renders must never beep.
+	args.insert(args.end(), {"-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"});
+	const std::string filter = still ? std::string("scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080")
+					 : "hue=h=" + std::to_string(clip.hue);
+	args.insert(args.end(), {"-vf", filter, "-c:v", "libx264", "-preset", "ultrafast", "-crf", still ? "26" : "35",
+				 "-pix_fmt", "yuv420p", "-threads", "2", "-c:a", "aac", "-b:a", "64k", "-shortest", out_path});
+	return args;
 }
 
 std::string tour_sample_file_stem(const TourSampleClip &clip, int year, int month, int day, int hour, int minute,

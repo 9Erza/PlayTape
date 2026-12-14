@@ -2,7 +2,9 @@
 
 #include "core/logger.hpp"
 
+#include <QDir>
 #include <QFile>
+#include <QFontDatabase>
 #include <QResource>
 
 static void register_workspace_theme()
@@ -14,34 +16,48 @@ namespace playtape::frontend {
 
 namespace {
 
+// A++ design tokens: the QSS placeholders and the colours of the painted widgets.
 constexpr struct {
 	const char *name;
 	const char *value;
 } workspace_palette[] = {
-	{"@canvas@", "#0A0914"},
-	{"@navigation@", "#120E26"},
-	{"@surface@", "#171233"},
-	{"@surface2@", "#211A4D"},
-	{"@control@", "#211A4D"},
-	{"@hover@", "#2A2450"},
-	{"@stroke@", "#332B63"},
-	{"@strokeHover@", "#4F4390"},
-	{"@text@", "#F3F1FF"},
-	{"@textSecondary@", "#A8A4C9"},
-	{"@textMuted@", "#8F8AB0"},
+	{"@canvas@", "#0B0B0F"},
+	{"@navigation@", "#101015"},
+	{"@surface@", "#15151C"},
+	{"@surface2@", "#1C1C25"},
+	{"@control@", "#1C1C25"},
+	{"@hover@", "#23232E"},
+	{"@stroke@", "#24242F"},
+	{"@strokeHover@", "#353546"},
+	{"@text@", "#F3F2F8"},
+	{"@textSecondary@", "#BEBCCB"},
+	{"@textMuted@", "#8E8CA0"},
 	{"@accent@", "#B79CFF"},
-	{"@accentStrong@", "#7A5CFF"},
-	{"@accentStrongHover@", "#8A6FFF"},
-	{"@record@", "#FF4655"},
-	{"@success@", "#35D49A"},
-	{"@warning@", "#F5B544"},
-	{"@danger@", "#FF5C5C"},
+	{"@accentStrong@", "#7354F7"},
+	{"@accentStrongHover@", "#7D60FA"},
+	{"@record@", "#FF4D5E"},
+	{"@success@", "#3DD68C"},
+	{"@warning@", "#F5B13D"},
+	{"@danger@", "#FF6B6B"},
+	{"@video@", "#050507"},
 };
+
+// Red Hat (SIL OFL 1.1) ships inside the module: registered for this process only, never installed.
+void register_theme_fonts()
+{
+	const QDir fonts(QStringLiteral(":/playtape/theme/fonts"));
+	for (const QString &file : fonts.entryList({QStringLiteral("*.ttf")}, QDir::Files)) {
+		if (QFontDatabase::addApplicationFont(fonts.filePath(file)) < 0) {
+			Logger::warning("PlayTape: could not load font " + file.toStdString());
+		}
+	}
+}
 
 QString load_stylesheet(const QString &path)
 {
 	static const bool registered = [] {
 		register_workspace_theme();
+		register_theme_fonts();
 		return true;
 	}();
 	Q_UNUSED(registered);
@@ -58,6 +74,22 @@ QString load_stylesheet(const QString &path)
 }
 
 } // namespace
+
+QStringList mono_families()
+{
+	return {QStringLiteral("Red Hat Mono"), QStringLiteral("Cascadia Mono"), QStringLiteral("Consolas")}; // PT_NO_LOC
+}
+
+QColor theme_color(const char *token)
+{
+	for (const auto &[name, value] : workspace_palette) {
+		if (qstrcmp(name, token) == 0) {
+			return QColor(QLatin1String(value));
+		}
+	}
+	Q_ASSERT_X(false, "theme_color", token);
+	return {};
+}
 
 const QString &get_workspace_stylesheet()
 {

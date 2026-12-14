@@ -69,6 +69,17 @@ Etapy jako osobne PR-y; każdy z tour offscreen, obejrzeniem zrzutów i bramkami
 | ✅ [#235](https://github.com/9Erza/PlayTape/pull/235) | AP-08a | Kompakt 1024×640: rozmiar touru, zwężany nagłówek, wysokości suwaków |
 | ✅ [#236](https://github.com/9Erza/PlayTape/pull/236) | AP-08b | Audyt DPI 125%/150% i EN (tour offscreen) + raport końcowy |
 
+## A++ Sonnet — wdrożenie (decyzja właściciela 2026-12-14)
+
+Docelowy kierunek wizualny (`PlayTape.pen`, strona „A++ · Sonnet Premium Gaming Capture”; eksporty i
+`SPECYFIKACJA-QT.md` w `C:\PlayTapeDesign\Export\Sonnet-APlusPlus`). Zastępuje A+. Bramka: porównanie renderów Qt
+z makietami i akceptacja właściciela; do tego czasu **nie scalać**.
+
+| Stan | ID | Etap |
+|---|---|---|
+| 🧪 | APP-01 | Fundament: tokeny, nawigacja, pasek tytułu, dolny pas przechwytywania, Start (z materiałami, pusty, stany) |
+| ❓ | APP-02 | Biblioteka, odtwarzacz, edytor, Studio, mikser, ustawienia, kreator — po akceptacji APP-01 |
+
 ## Refaktoryzacja CodeHealth
 
 Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). Otwarte PR czekające na test właściciela

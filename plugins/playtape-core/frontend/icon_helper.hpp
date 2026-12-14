@@ -59,6 +59,15 @@ public:
 	static QIcon minimize_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
 	static QIcon maximize_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
 	static QIcon restore_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
+
+	// A++ shell: navigation, capture deck and Start page
+	static QIcon audio_lines_icon(int size, const QColor &color);
+	static QIcon record_icon(int size, const QColor &color);
+	static QIcon power_icon(int size, const QColor &color);
+	static QIcon flag_icon(int size, const QColor &color);
+	static QIcon keyboard_icon(int size, const QColor &color);
+	static QIcon arrow_right_icon(int size, const QColor &color);
+	static QIcon chevron_right_icon(int size, const QColor &color);
 };
 
 } // namespace playtape::frontend

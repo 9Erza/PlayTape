@@ -7,6 +7,8 @@
 #include "frontend/short_clip_trimmer.hpp"
 #include "tr_text.hpp"
 #include "pt_style.hpp"
+#include "icon_helper.hpp"
+#include "workspace_theme.hpp"
 #include "../core/clip_save_pipeline.hpp"
 #include "../core/logger.hpp"
 #include "../core/notification_manager.hpp"
@@ -55,14 +57,18 @@ void PlayTapeWorkspace::show_output_error(bool replay, bool starting, int code)
 	const QString message = output_error_text(replay, starting, code);
 	if (message.isEmpty()) return;
 
-	const bool repeated = !m_notification_banner->isHidden() && m_notification_label->text() == message;
-	const bool settings_relevant = is_settings_error(code);
-	const QString action_text = settings_relevant ? tr_text("PlayTape.Output.OpenRecording", "Ustawienia nagrywania")
-						      : tr_text("PlayTape.Output.OpenDiagnostics", "Diagnostyka");
-	show_notification(message, true, action_text, [this, settings_relevant]() {
+	const QString banner = titled_error(message);
+	const bool repeated = !m_notification_banner->isHidden() && m_notification_label->text() == banner_markup(banner);
+	const auto open_settings = [this](int row) {
 		switch_tab(WorkspaceTab::Settings);
-		m_settings_nav_list->setCurrentRow(settings_relevant ? 0 : 5);
-	});
+		m_settings_nav_list->setCurrentRow(row);
+	};
+	show_notification(banner, true, tr_text("PlayTape.Output.OpenDiagnostics", "Diagnostyka"),
+			  [open_settings]() { open_settings(5); });
+	if (is_settings_error(code)) {
+		set_banner_link(tr_text("PlayTape.Output.OpenRecording", "Ustawienia nagrywania"),
+				[open_settings]() { open_settings(0); });
+	}
 	m_notification_timer->stop(); // Keep the recovery action available on return from the tray.
 
 	// Without a visible window nobody sees the banner: tell the tray once per message.
@@ -74,14 +80,26 @@ void PlayTapeWorkspace::style_banner(bool is_error)
 {
 	set_pt_class(m_notification_banner, is_error ? "ptBannerErr" : "ptBannerOk");
 	set_pt_class(m_notification_label, is_error ? "ptBannerErrText" : "ptBannerOkText");
+	set_pt_class(m_notification_action_btn, is_error ? "PlayTapeSecondaryBtn" : "PlayTapePrimaryBtn");
+	m_notification_icon->setVisible(is_error);
+	m_notification_icon->setPixmap(IconHelper::alert_icon(18, theme_color("@danger@")).pixmap(18, 18));
+}
+
+void PlayTapeWorkspace::set_banner_link(const QString &text, std::function<void()> action)
+{
+	m_notification_link = std::move(action);
+	m_notification_link_btn->setText(text);
+	m_notification_link_btn->setVisible(true);
 }
 
 void PlayTapeWorkspace::show_notification(const QString &text, bool is_error, const QString &action_text, std::function<void()> action)
 {
 	if (!m_notification_banner || !m_notification_label) return;
 
-	m_notification_label->setText(text);
+	m_notification_label->setText(banner_markup(text));
 	m_notification_action = action;
+	m_notification_link = nullptr;
+	m_notification_link_btn->setVisible(false);
 	style_banner(is_error);
 
 	const bool has_action = !action_text.isEmpty() && action;

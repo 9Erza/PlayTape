@@ -107,18 +107,9 @@ void PlayTapeWorkspace::setup_games_view()
 	m_games_view_page = new GamesView(this);
 	m_games_view = m_games_view_page;
 	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
-	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
 	connect(m_games_view_page, &GamesView::open_settings_requested, this, [this]() {
 		switch_tab(WorkspaceTab::Settings);
 		m_settings_nav_list->setCurrentRow(0);
-	});
-	// D-01a: the user decides about an unknown app in the foreground.
-	connect(m_games_view_page, &GamesView::mark_game_requested, this, []() {
-		ServiceManager::instance().discovery_service().mark_candidate_as_game();
-	});
-	connect(m_games_view_page, &GamesView::ignore_game_requested, this, [this]() {
-		ServiceManager::instance().discovery_service().ignore_candidate();
-		if (m_games_view_page) m_games_view_page->set_candidate(QString(), QString());
 	});
 	connect(m_games_view_page, &GamesView::open_audio_settings_requested, this, [this]() {
 		switch_tab(WorkspaceTab::Settings);
@@ -131,21 +122,13 @@ void PlayTapeWorkspace::setup_games_view()
 		switch_tab(WorkspaceTab::Settings);
 		if (m_settings_nav_list) m_settings_nav_list->setCurrentRow(3); // Smart Clips page
 	});
-	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
-	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
-	connect(m_games_view_page, &GamesView::short_clip_requested, this, [this]() {
-		core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::SaveShortReplay, true);
-	});
-	connect(m_games_view_page, &GamesView::mark_moment_requested, this, [this]() {
-		core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::MarkMoment, true);
-	});
 }
 void PlayTapeWorkspace::setup_clips_view()
 {
 	auto *clips_view = new ClipsView(this);
 	m_clips_view = clips_view;
 	m_clip_library = clips_view->library();
-	connect(m_clip_library, &ClipLibraryWidget::capture_requested, this, &PlayTapeWorkspace::on_nav_games_clicked);
+	connect(m_clip_library, &ClipLibraryWidget::capture_requested, this, &PlayTapeWorkspace::on_nav_home_clicked);
 	connect(clips_view, &ClipsView::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
 	connect(clips_view, &ClipsView::play_clip_requested, this, &PlayTapeWorkspace::open_clip_player);
 }

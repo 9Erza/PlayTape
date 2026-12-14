@@ -6,7 +6,7 @@
 QWidget#PlayTapeWorkspace {
     background-color: @canvas@;
     color: @text@;
-    font-family: "Inter", "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: "Red Hat Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     font-size: 13px;
 }
 
@@ -86,9 +86,9 @@ QPushButton#PlayTapeNotificationDismiss:focus {
 /* Navigation and workspace header */
 QFrame#PlayTapeHeader {
     background-color: @canvas@;
-    border-bottom: 1px solid @stroke@;
-    min-height: 55px;
-    max-height: 55px;
+    border: none;
+    min-height: 44px;
+    max-height: 44px;
 }
 
 /* WIN-06: PlayTape-owned window controls in the header. */
@@ -125,14 +125,33 @@ QToolButton#PlayTapeWindowClose:pressed {
 
 QLabel#PlayTapeViewTitle {
     color: @text@;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 700;
 }
 
-QLabel#PlayTapeLogo {
-    font-size: 20px;
-    font-weight: 800;
-    color: @text@;
+QLabel#PlayTapeViewContext {
+    color: @textMuted@;
+    font-size: 13px;
+}
+
+QToolButton#PlayTapeLogo {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0;
+}
+
+QToolButton#PlayTapeLogo:hover {
+    background: @hover@;
+}
+
+QToolButton#PlayTapeLogo:focus {
+    border-color: @accent@;
+}
+
+QToolButton#PlayTapeLogo::menu-indicator {
+    image: none;
+    width: 0;
 }
 
 QFrame#PlayTapeNavRail {
@@ -145,39 +164,25 @@ QFrame#PlayTapeNavRail {
 QToolButton.PlayTapeNavBtn {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 12px;
-    color: @textSecondary@;
-    font-size: 9px;
-    font-weight: 600;
-    padding: 7px 0 5px 0;
+    border-radius: 8px;
+    color: @textMuted@;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 9px 0 6px 0;
 }
 
 QToolButton.PlayTapeNavBtn:hover {
-    background-color: @control@;
+    background-color: @hover@;
     color: @text@;
 }
 
 QToolButton.PlayTapeNavBtn:checked {
-    background-color: @accentStrong@;
-    color: #FFFFFF;
-    border-color: @accentStrong@;
-    font-weight: 700;
+    background-color: rgba(122, 92, 255, 0.16);
+    color: @text@;
 }
 
 QToolButton.PlayTapeNavBtn:focus {
     border-color: @accent@;
-}
-
-QPushButton#PlayTapeHeaderMenu,
-QPushButton#PlayTapeHeaderSave {
-    min-height: 20px;
-    padding-top: 7px;
-    padding-bottom: 7px;
-}
-
-QPushButton#PlayTapeHeaderMenu {
-    padding-left: 0;
-    padding-right: 0;
 }
 
 QFrame#PlayTapeProjectFooter {
@@ -261,7 +266,6 @@ QWidget#PlayTapeGamesView {
 }
 
 QFrame#PlayTapeCaptureOverview,
-QFrame#PlayTapeRecentPanel,
 QFrame#PlayTapeDashboardDetails {
     background-color: @surface@;
     border: 1px solid @stroke@;
@@ -291,42 +295,22 @@ QLabel#PlayTapeCaptureHint {
     font-size: 14px;
 }
 
-QFrame#PlayTapeBufferReadout {
-    background-color: @navigation@;
-    border: 1px solid @stroke@;
-    border-radius: 7px;
-}
 
-QLabel#PlayTapeReadoutLabel {
-    color: @textSecondary@;
-    font-size: 13px;
-    font-weight: 600;
-}
 
-QLabel#PlayTapeBufferDuration {
-    color: @accent@;
-    font-size: 28px;
-    font-weight: 700;
-}
-QLabel.PlayTapeBufferTick {
-    color: @textMuted@;
-    font-size: 11px;
-}
 
 QPushButton.PlayTapeDashboardLink {
     background-color: transparent;
     border: 1px solid transparent;
     border-radius: 6px;
     color: @accent@;
-    font-size: 12px;
-    font-weight: 650;
-    padding: 5px 8px;
-    min-height: 22px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 8px;
+    min-height: 20px;
 }
 
 QPushButton.PlayTapeDashboardLink:hover {
     background-color: @hover@;
-    border-color: @strokeHover@;
     color: @text@;
 }
 
@@ -398,15 +382,6 @@ QLabel.PlayTapePillIndigo {
 }
 
 /* Hotkey Badge */
-QLabel.PlayTapeHotkeyBadge {
-    background-color: @control@;
-    border: 1px solid @stroke@;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: @accent@;
-}
 
 /* -------------------------------------------------------------------------
    Buttons (Primary Iris, Secondary Charcoal, Danger Crimson, Success)
@@ -414,40 +389,46 @@ QLabel.PlayTapeHotkeyBadge {
 QPushButton.PlayTapePrimaryBtn {
     background-color: @accentStrong@;
     color: #FFFFFF;
-    border: 1px solid #977FFF;
-    border-radius: 7px;
+    border: 1px solid @accentStrong@;
+    border-radius: 6px;
     font-size: 13px;
     font-weight: 700;
-    padding: 8px 18px;
+    padding: 8px 16px;
+    min-height: 18px;
 }
 
 QPushButton.PlayTapePrimaryBtn:hover {
     background-color: @accentStrongHover@;
+    border-color: @accentStrongHover@;
 }
 
 QPushButton.PlayTapePrimaryBtn:pressed {
     background-color: #6847E8;
 }
 
+QPushButton.PlayTapePrimaryBtn:focus {
+    border-color: @text@;
+}
+
 QPushButton.PlayTapePrimaryBtn:disabled {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
+    background-color: rgba(115, 84, 247, 0.30);
+    border: 1px solid transparent;
     color: @textMuted@;
 }
 
 QPushButton.PlayTapeSecondaryBtn {
     background-color: @control@;
-    border: 1px solid @stroke@;
-    border-radius: 7px;
+    border: 1px solid @strokeHover@;
+    border-radius: 6px;
     color: @text@;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 16px;
+    min-height: 18px;
 }
 
 QPushButton.PlayTapeSecondaryBtn:hover {
-    background-color: @stroke@;
-    border-color: @strokeHover@;
+    background-color: @hover@;
     color: #FFFFFF;
 }
 
@@ -455,37 +436,46 @@ QPushButton.PlayTapeSecondaryBtn:pressed {
     background-color: @control@;
 }
 
-QPushButton.PlayTapeSecondaryBtn:checked {
-    background-color: @accent@;
-    color: #FFFFFF;
+QPushButton.PlayTapeSecondaryBtn:focus {
     border-color: @accent@;
+}
+
+QPushButton.PlayTapeSecondaryBtn:checked {
+    background-color: @accentStrong@;
+    color: #FFFFFF;
+    border-color: @accentStrong@;
 }
 
 QPushButton.PlayTapeSecondaryBtn:disabled {
     background-color: @navigation@;
-    border: 1px solid @hover@;
-    color: @strokeHover@;
+    border: 1px solid @stroke@;
+    color: @textMuted@;
 }
 
 QPushButton.PlayTapeDangerBtn {
-    background-color: rgba(255, 92, 92, 0.12);
-    border: 1px solid @danger@;
-    border-radius: 8px;
-    color: #FFA5B0;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 7px 14px;
+    background-color: rgba(255, 77, 94, 0.14);
+    border: 1px solid @record@;
+    border-radius: 6px;
+    color: #FFC2C8;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 16px;
+    min-height: 18px;
 }
 
 QPushButton.PlayTapeDangerBtn:hover {
-    background-color: @danger@;
+    background-color: rgba(255, 77, 94, 0.28);
     color: #FFFFFF;
+}
+
+QPushButton.PlayTapeDangerBtn:focus {
+    border-color: @text@;
 }
 
 QPushButton.PlayTapeDangerBtn:disabled {
     background-color: @navigation@;
-    border: 1px solid @hover@;
-    color: @strokeHover@;
+    border: 1px solid @stroke@;
+    color: @textMuted@;
 }
 
 /* -------------------------------------------------------------------------
@@ -854,14 +844,7 @@ QPushButton.PlayTapeDashboardLink:focus {
 }
 
 /* AP-03 home: tiles, recent strip, session/banner/pin tones */
-QFrame[class~="PlayTapeHomeTile"] { background-color: @surface@; border: 1px solid @stroke@; border-radius: 14px; }
-QPushButton.PlayTapeTileHit { background: transparent; border: none; border-radius: 14px; }
-QPushButton.PlayTapeTileHit:hover { background-color: @hover@; }
 QLabel.PlayTapeTileTitle { color: @text@; font-size: 14px; font-weight: 600; background: transparent; }
-QFrame#PlayTapeRecentStripCard { background-color: @surface@; border: 1px solid @stroke@; border-radius: 12px; }
-QLabel.PlayTapeStripTitle { color: @text@; font-size: 13px; font-weight: 600; background: transparent; }
-QPushButton.PlayTapeStripHit { background: transparent; border: none; border-radius: 12px; }
-QPushButton.PlayTapeStripHit:hover { background-color: @hover@; }
 QLabel.PlayTapeSessionTime { color: @success@; font-size: 13px; font-weight: 600; background: transparent; }
 QLabel.PlayTapeSessionProfile { color: @accent@; font-size: 13px; font-weight: 600; background: transparent; }
 QLabel.PlayTapeControlLabel { color: @textSecondary@; font-size: 12px; font-weight: 600; background: transparent; }
@@ -872,7 +855,7 @@ QFrame[class~="ptBannerOk"] { background-color: rgba(53, 212, 154, 0.12); border
 QLabel[class~="ptBannerOkText"] { color: @success@; font-size: 13px; font-weight: 600; background: transparent; }
 QFrame[class~="ptBannerErr"] { background-color: rgba(255, 92, 92, 0.12); border: 1px solid @danger@; border-radius: 6px; }
 QLabel[class~="ptBannerErrText"] { color: @danger@; font-size: 13px; font-weight: 600; background: transparent; }
-QFrame[class~="ptBannerBusy"] { background-color: @surface@; border: 1px solid @stroke@; border-radius: 6px; }
+QFrame[class~="ptBannerBusy"] { background-color: rgba(245, 177, 61, 0.10); border: 1px solid @warning@; border-radius: 6px; }
 QLabel[class~="ptBannerBusyText"] { color: @warning@; font-size: 13px; font-weight: 600; background: transparent; }
 QPushButton[class~="ptPinOn"] { background-color: rgba(245, 181, 68, 0.18); border: 1px solid @warning@; color: @warning@; font-weight: 700; }
 QPushButton[class~="ptPinOff"] { background-color: @control@; border: 1px solid @stroke@; color: @textSecondary@; }
@@ -880,63 +863,18 @@ QPushButton[class~="ptPinOff"] { background-color: @control@; border: 1px solid 
 /* Recent clip */
 
 QLabel#PlayTapeRecentHeading {
-    font-weight: 750;
+    font-family: "Red Hat Display", "Segoe UI Variable Display", "Segoe UI";
+    font-weight: 700;
     color: @text@;
     font-size: 17px;
 }
 
-#PlayTapeScoped_thumb_box {
-    background-color: @navigation@;
-    border: 1px solid @stroke@;
-    border-radius: 8px;
-}
 
-QLabel#PlayTapeRecentGame {
-    background-color: rgba(16, 20, 29, 0.85);
-    border: 1px solid @stroke@;
-    border-radius: 4px;
-    color: @text@;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-}
 
-QLabel#PlayTapeRecentQuality {
-    background-color: rgba(16, 20, 29, 0.85);
-    border: 1px solid @stroke@;
-    border-radius: 4px;
-    color: @success@;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-}
 
-QLabel#PlayTapeRecentDuration {
-    background-color: rgba(0, 0, 0, 0.85);
-    border-radius: 4px;
-    color: @text@;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-}
 
-#PlayTapeScoped_empty_box {
-    background-color: @navigation@;
-    border: 1px solid @stroke@;
-    border-radius: 8px;
-}
 
-QLabel#PlayTapeRecentEmpty {
-    color: @textMuted@;
-    font-size: 12px;
-    font-weight: 600;
-}
 
-QLabel#PlayTapeRecentTitle {
-    color: @text@;
-    font-size: 15px;
-    font-weight: 700;
-}
 
 QLabel#PlayTapeRecentMeta {
     color: @textMuted@;
@@ -1399,7 +1337,6 @@ QLabel[class~="ptWizardStepTodo"] { border: 1px solid @strokeHover@; color: @tex
 QLabel[class~="ptWizardStepNameNow"] { color: @text@; font-weight: 600; font-size: 13px; }
 QLabel[class~="ptWizardStepNameIdle"] { color: @textMuted@; font-size: 13px; }
 /* AP-08a: compact header (<1180px) — narrower capture cluster, no text scaling */
-QFrame#PlayTapeHeader[compactHeader="true"] QPushButton { padding-left: 8px; padding-right: 8px; }
 /* AP-07c: dialogs (mock AP10) */
 QDialog#PlayTapeDeleteClipDialog { background-color: @surface@; border: 1px solid @stroke@; border-radius: 14px; color: @text@; }
 QFrame#PlayTapeScoped_icon_frame { background-color: rgba(255, 92, 92, 0.15); border: 1px solid @danger@; border-radius: 21px; }
@@ -1466,4 +1403,259 @@ QPushButton[class~="ptDialogBtn"] {
     padding: 6px;
     font-weight: 600;
     color: @text@;
+}
+
+/* =========================================================================
+   A++: capture bar, Start page, empty library
+   ========================================================================= */
+QWidget#PlayTapeDashboard {
+    background-color: @canvas@;
+}
+
+QFrame#PlayTapeDeck {
+    background-color: @navigation@;
+    border: none;
+    border-top: 1px solid @stroke@;
+}
+
+QLabel#PlayTapeDeckTitle {
+    color: @text@;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QLabel#PlayTapeDeckDetail {
+    color: @textMuted@;
+    font-size: 12px;
+}
+
+QFrame#PlayTapeDeck QPushButton.PlayTapePrimaryBtn,
+QFrame#PlayTapeDeck QPushButton.PlayTapeSecondaryBtn,
+QFrame#PlayTapeDeck QPushButton.PlayTapeDangerBtn,
+QFrame#PlayTapeDeck QPushButton.PlayTapeWarnBtn {
+    padding: 0 18px;
+    min-height: 40px;
+}
+
+QPushButton.PlayTapeWarnBtn {
+    background-color: rgba(245, 177, 61, 0.14);
+    border: 1px solid @warning@;
+    border-radius: 6px;
+    color: @text@;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 16px;
+}
+
+QPushButton.PlayTapeWarnBtn:hover {
+    background-color: rgba(245, 177, 61, 0.28);
+}
+
+QPushButton.PlayTapeIconBtn,
+QToolButton#PlayTapeDeckMore {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0;
+    min-width: 30px;
+    min-height: 30px;
+}
+
+QPushButton.PlayTapeIconBtn:hover,
+QToolButton#PlayTapeDeckMore:hover {
+    background-color: @hover@;
+}
+
+QPushButton.PlayTapeIconBtn:focus,
+QToolButton#PlayTapeDeckMore:focus,
+QPushButton.PlayTapeWarnBtn:focus {
+    border-color: @accent@;
+}
+
+QToolButton#PlayTapeDeckMore::menu-indicator {
+    image: none;
+    width: 0;
+}
+
+QLabel.ptDot {
+    background-color: @textMuted@;
+    border-radius: 4px;
+}
+
+QLabel.ptDotOk {
+    background-color: @success@;
+}
+
+QLabel.ptDotRec {
+    background-color: @record@;
+}
+
+QLabel.ptDotBusy {
+    background-color: @accent@;
+}
+
+QLabel.ptDotErr {
+    background-color: @danger@;
+}
+
+QLabel.ptDotWarn {
+    background-color: @warning@;
+}
+
+QLabel.ptErrText {
+    color: @danger@;
+}
+
+QLabel.ptWarnText {
+    color: @warning@;
+}
+
+QLabel.ptKeycap {
+    background-color: @control@;
+    border: 1px solid @strokeHover@;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    color: @text@;
+    font-family: "Red Hat Mono", "Cascadia Mono", "Consolas";
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 14px;
+    min-height: 20px;
+    padding: 0 6px;
+}
+
+QWidget[class~="ptKeycapsBig"] QLabel.ptKeycap {
+    font-size: 22px;
+    min-width: 40px;
+    min-height: 62px;
+    padding: 0 14px;
+    border: 1px solid @accentStrong@;
+    border-bottom-width: 3px;
+    border-radius: 8px;
+}
+
+/* Session panel */
+/* Banners sit on the page margins, not across the whole window. */
+QFrame#PlayTapeNotificationBanner,
+QFrame#PlayTapeCrashBanner {
+    margin: 0 32px 8px 32px;
+}
+
+QFrame#PlayTapeSessionPanel {
+    background-color: @surface@;
+    border: none;
+    border-radius: 10px;
+}
+
+QLabel.ptGameIcon {
+    background-color: @control@;
+    border-radius: 6px;
+}
+
+QLabel.ptPanelTitle {
+    font-family: "Red Hat Display", "Segoe UI Variable Display", "Segoe UI";
+    color: @text@;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+QLabel.ptPanelSub {
+    color: @textMuted@;
+    font-size: 12px;
+}
+
+QLabel.ptPanelBody {
+    color: @textSecondary@;
+    font-size: 13px;
+}
+
+QFrame.ptDivider {
+    background-color: @stroke@;
+    border: none;
+}
+
+QLabel.ptSectionLabel {
+    color: @textSecondary@;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QFrame#PlayTapeRecCard {
+    background-color: rgba(255, 77, 94, 0.10);
+    border: 1px solid rgba(255, 77, 94, 0.45);
+    border-radius: 8px;
+}
+
+QLabel.ptRecTitle {
+    color: @text@;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel.ptMonoStrong {
+    color: @text@;
+    font-family: "Red Hat Mono", "Cascadia Mono", "Consolas";
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel.ptMonoMuted {
+    color: @textMuted@;
+    font-family: "Red Hat Mono", "Cascadia Mono", "Consolas";
+    font-size: 11px;
+}
+
+QPushButton.ptQuickRow {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0;
+}
+
+QPushButton.ptQuickRow:hover {
+    background-color: @hover@;
+}
+
+QPushButton.ptQuickRow:focus {
+    border-color: @accent@;
+}
+
+QLabel.ptQuickLabel {
+    color: @text@;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel.ptQuickLabel:disabled {
+    color: @textMuted@;
+}
+
+/* Empty library */
+QLabel.ptEmptyTitle {
+    font-family: "Red Hat Display", "Segoe UI Variable Display", "Segoe UI";
+    color: @text@;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+QLabel.ptEmptyText {
+    color: @textSecondary@;
+    font-size: 15px;
+}
+
+QFrame.ptStepCard {
+    background-color: @surface@;
+    border: none;
+    border-radius: 10px;
+}
+
+QLabel.ptStepTitle {
+    color: @text@;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel.ptStepText {
+    color: @textMuted@;
+    font-size: 13px;
 }
