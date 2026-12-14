@@ -7,6 +7,7 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 
 | ID | PR | Pliki | Code Health przed → po | Co usunięto | Weryfikacja |
 |---|---|---|---|---|---|
+| QP-04d | [#244](https://github.com/9Erza/PlayTape/pull/244) | `frontend/ui_tour.cpp` (**6,55 → 10,0**) | `run_ui_tour` cc 55 → buildery kroków per obszar (home/library, studio/locki, ustawienia, powiadomienia/edytor); `next_step` → rozmiar+zapis kroku; geometria: `native_hit_test_at`, `caption_hit_test_result`, `maximized_fits_work_area`, raport przez `WindowGeometryReport`; `grab_tour_menus` | zakres i kolejność kroków bez zmian (101 PNG) | `agent-check -TourOffscreen` GREEN, safeguard + analyze improved; **NOT TESTED**: `-Tour` z oknami |
 | QP-07a | [#243](https://github.com/9Erza/PlayTape/pull/243) | `core/clip_index_cleanup.cpp`, `clip_index_manager.hpp` (10,0) | usunięta gałąź trwałego usuwania z `delete_clip` (martwy parametr `move_to_trash`); `discard_file` wchłonięty | na zwykłym dysku bez zmian; API nie umie usunąć na stałe | `agent-check` GREEN, safeguard + analyze passed; **NOT TESTED**: dysk bez Kosza |
 | QP-04c | [#241](https://github.com/9Erza/PlayTape/pull/241) | `core/smart_clip_manager.cpp` (**6,40 → 10,0**), `.hpp` 10,0 | `refresh_configuration` cc 21 → `refresh_*_provider` (mutex trzymany jak dotąd); `handle_game_session_changed` cc 22 → `start_providers_for_game`; wspólne `start_if_stopped`/`stop_if_running`; `event_provider_enabled`; status → `connected_`/`waiting_telemetry_status` | bez zmian zachowania (testy Smart Clips) | `agent-check -TourOffscreen` GREEN, safeguard + analyze improved; **NOT TESTED**: prawdziwy mecz (DEC-9) |
 | QP-04b | [#240](https://github.com/9Erza/PlayTape/pull/240) | `frontend/workspace_hotkeys.cpp` (**6,89 → 10,0**) | `on_hk_switch_tab` z indeksem w `data` zamiast 4 kopii; `run_on_demo_target` zamiast 5 handlerów demo (duplikacja); `newest_recording_path()` z `on_hk_open_editor` | bez zmian zachowania; identyfikatory hotkeyów OBS te same | `agent-check -TourOffscreen` GREEN + kompilacja osobno z `PLAYTAPE_DEV_TOOLS=ON`; safeguard + analyze improved; **NOT TESTED**: żywe hotkeye OBS |
@@ -56,8 +57,7 @@ kodu). **10,0:** 126 · **9–10:** 60 · **8–9:** 26 · **7–8:** 19 · **po
    #201 (`audio_manager.cpp` 5,17).
 2. Poniżej 7 poza otwartymi PR: `studio_source_actions.cpp` 5,94 i `composition_doctor.cpp` 5,97 (żywe operacje na
    scenie OBS — refaktor wymaga testu w aplikacji), `foundation_dock.cpp` 5,96 (stary dok diagnostyczny trybu OBS;
-   usunięcie to decyzja właściciela), `ui_tour.cpp` 6,55
-   (narzędzie deweloperskie) (następny do refaktoryzacji).
+   usunięcie to decyzja właściciela).
    `clip_timeline_widget.cpp` zrobione w QP-04a (6,87 → 10,0), `workspace_hotkeys.cpp` w QP-04b (6,89 → 10,0).
 3. Testy: `test_core_foundation.cpp` 3,88 i `test_clip_library.cpp` 6,04 — długie funkcje; nowe przypadki idą do
    osobnych funkcji.

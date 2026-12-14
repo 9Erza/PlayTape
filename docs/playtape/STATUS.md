@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · QP-04.** [#244](https://github.com/9Erza/PlayTape/pull/244): `ui_tour` Code Health 6,55 → 10,0 — kroki budowane per obszar (buildery `push_tour_*`), rozmiar/zapis kroku, hit-test geometrii i raport osobno; zakres renderów bez zmian (101 PNG). `agent-check -TourOffscreen` GREEN. **NOT TESTED**: tour z oknami.
+
 **2026-12-14 · QP-07.** [#243](https://github.com/9Erza/PlayTape/pull/243): audyt bezpieczeństwa nagrań — wszystkie ścieżki usuwania idą przez Kosz/`recycle_bin_accepts()`; usunięta martwa gałąź trwałego usuwania w `delete_clip` (parametr `move_to_trash`), teraz API fizycznie nie umie usunąć na stałe. `agent-check` GREEN. **NOT TESTED**: dysk bez Kosza.
 
 **2026-12-14 · QP-12.** [#242](https://github.com/9Erza/PlayTape/pull/242): dokumentacja po A+ — stara paleta w BACKLOG zastąpiona tokenami A+, werdykty UI-05…UI-15 (mapowanie po A+) w ROADMAP, osadzony odtwarzacz w ARCHITECTURE. Tylko dokumenty.
