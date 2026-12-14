@@ -47,10 +47,15 @@ Zakres: tylko kod autorski PlayTape, nie upstream OBS. Ocena = `code_health_scor
 | QA-08b | [#185](https://github.com/9Erza/PlayTape/pull/185) | `playtape_workspace.cpp`, nowy `workspace_mode.cpp` | 2,68 → (patrz niżej); nowy plik 9,38 | `set_playtape_mode` (cc 43, 132 linie) → `enter/leave_playtape_mode` + 6 krótkich metod (kanwa OBS, okno hosta, pasek/menu/dock) | `agent-check -TourOffscreen` GREEN, `safeguard` passed |
 | UI-03a | [#183](https://github.com/9Erza/PlayTape/pull/183) | `audio_mixer_card.cpp`, `theme/playtape.qss`, `pt_style.hpp`, `scripts/check-ui-styles.py` | 7,81 → 7,92 | 43 style inline → klasy QSS, `set_pt_class`, zapadka stylów w `agent-check` | `agent-check -TourOffscreen` GREEN, zrzuty miksera bez różnic |
 
-## Stan po etapie (pomiar 2026-12-12)
+## Stan po etapie (pomiar 2026-12-14, po programie QP)
 
-`code_health_score` wszystkich 322 plików `.cpp/.hpp` wtyczki i skryptów; 243 dostały ocenę (reszta to nagłówki bez
-kodu). **10,0:** 126 · **9–10:** 60 · **8–9:** 26 · **7–8:** 19 · **poniżej 7:** 12. To ocena kodu PlayTape, nie forka OBS.
+`code_health_score` wszystkich 323 plików `.cpp/.hpp` wtyczki i skryptów; 243 dostały ocenę (reszta to nagłówki bez
+kodu). **10,0:** 133 · **9–10:** 57 · **8–9:** 27 · **7–8:** 18 · **poniżej 7:** 8. To ocena kodu PlayTape, nie forka OBS.
+Pomiar 2026-12-12 dla porównania: 126 · 60 · 26 · 19 · 12. Cztery pliki wyciągnięte do 10,0 w QP: timeline,
+hotkeys, smart_clip_manager, ui_tour. Poniżej 7 zostają: `test_core_foundation.cpp` 4,00; pliki objęte otwartymi
+PR #199–201 (`capture_state_manager.cpp` 4,59, `replay_controller.cpp` 4,94, `audio_manager.cpp` 5,17);
+`studio_source_actions.cpp` 5,94 i `composition_doctor.cpp` 5,97 (żywe OBS — wymagają testu w aplikacji),
+`foundation_dock.cpp` 5,96 (decyzja właściciela), `test_clip_library.cpp` 6,04.
 
 ## Do zrobienia (kolejność)
 
