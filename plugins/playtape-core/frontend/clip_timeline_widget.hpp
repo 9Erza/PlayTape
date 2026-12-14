@@ -66,6 +66,21 @@ private:
 	QRect in_handle_rect() const;
 	QRect out_handle_rect() const;
 	QRect playhead_head_rect() const;
+	bool near_in_handle(const QPoint &pos) const;
+	bool near_out_handle(const QPoint &pos) const;
+	bool near_playhead(const QPoint &pos) const;
+	void paint_filmstrip_tiles(QPainter &p, int track_w);
+	void paint_filmstrip_placeholder(QPainter &p, int track_w);
+	void update_hover(const QMouseEvent *event);
+	void paint_ruler(QPainter &p, int w, int track_w);
+	void paint_zoom_bar(QPainter &p, int track_w);
+	void paint_handles(QPainter &p);
+	void paint_highlight_marker(QPainter &p);
+	void paint_playhead(QPainter &p, int pos_x);
+	void apply_drag(int mx);
+	void finish_filmstrip_load(int exit_code, const QString &temp_dir, qint64 step_ms,
+				   int frames);
+	void release_thumbnail_proc();
 	int track_top() const { return 30; } // AP-05b: room for the perforation row
 	void paint_perforation(QPainter &p, int track_w);
 	int track_bottom() const { return height() - 6; }
