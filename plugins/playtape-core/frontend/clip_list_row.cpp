@@ -1,332 +1,211 @@
 #include "clip_list_row.hpp"
+
 #include "clip_cover.hpp"
 #include "icon_helper.hpp"
 #include "tr_text.hpp"
+#include "views/clip_text.hpp"
+#include "workspace_theme.hpp"
 
-#include <QAction>
 #include <QCheckBox>
-#include <QDesktopServices>
-#include <QFile>
-#include <QFileInfo>
 #include <QHBoxLayout>
-#include <QKeyEvent>
-#include <QMenu>
-#include <QMouseEvent>
-#include <QSignalBlocker>
-#include <QStyle>
-#include <QUrl>
-#include <QVBoxLayout>
-#include <algorithm>
+#include <QLabel>
+#include <QPushButton>
+#include <QResizeEvent>
 
 namespace playtape::frontend {
 
 namespace {
 
-struct RowButtonSpec {
-	const char *object;
-	QIcon icon;
-	QString tooltip;
-	const char *css_class = nullptr;
-	QString text;
+// Fixed columns after the stretching name (design: Game 170 … Date 120). Audio and resolution go
+// first when the window is narrow.
+struct ColumnSpec {
+	int width;
+	int min_table; // the column shows from this table width on
 };
+constexpr ColumnSpec kColumns[] = {{170, 0}, {80, 0}, {120, 1000}, {90, 1100}, {90, 0}, {120, 0}};
+constexpr int kThumbWidth = 60;
+constexpr int kCellSpacing = 12;
 
-QPushButton *make_row_button(QWidget *parent, const RowButtonSpec &spec)
+void add_row_margins(QHBoxLayout *layout)
 {
-	auto *btn = new QPushButton(spec.text, parent);
-	btn->setObjectName(spec.object);
-	btn->setIcon(spec.icon);
-	if (spec.css_class) btn->setProperty("class", spec.css_class);
-	btn->setToolTip(spec.tooltip);
-	btn->setAccessibleName(spec.tooltip);
-	btn->setCursor(Qt::PointingHandCursor);
-	return btn;
+	layout->setContentsMargins(12, 4, 12, 4);
+	layout->setSpacing(kCellSpacing);
 }
+
+void fit_columns(const QVector<QWidget *> &cells, int table_width)
+{
+	for (int i = 0; i < cells.size(); ++i) cells[i]->setVisible(table_width >= kColumns[i].min_table);
+}
+
+QString row_date(int64_t created_at)
+{
+	const QString day = clip_day(created_at);
+	const QDateTime when = QDateTime::fromSecsSinceEpoch(created_at);
+	// Today already carries the time.
+	if (created_at <= 0 || when.date() == QDate::currentDate()) return day;
+	return day + QLatin1Char(' ') + when.toString(QStringLiteral("HH:mm"));
+}
+
+QString or_dash(const QString &text)
+{
+	return text.isEmpty() ? QStringLiteral("—") : text;
+}
+
+class ListHeader final : public QWidget {
+public:
+	ListHeader(QWidget *parent, const std::function<void(ClipListColumn)> &sort_by) : QWidget(parent)
+	{
+		setObjectName("PlayTapeLibraryColumns");
+		setAttribute(Qt::WA_StyledBackground);
+		auto *layout = new QHBoxLayout(this);
+		add_row_margins(layout);
+		layout->addWidget(heading(tr_text("PlayTape.Clips.ColName", "Nazwa"), ColumnName, sort_by), 1);
+		const QString names[] = {
+			tr_text("PlayTape.Clips.ColGame", "Gra"),          tr_text("PlayTape.Clips.ColLength", "Długość"),
+			tr_text("PlayTape.Clips.ColResolution", "Rozdzielczość"), tr_text("PlayTape.Clips.ColAudio", "Audio"),
+			tr_text("PlayTape.Clips.ColSize", "Rozmiar"),      tr_text("PlayTape.Clips.ColDate", "Data"),
+		};
+		for (int i = 0; i < 6; ++i) {
+			QPushButton *cell = heading(names[i], static_cast<ClipListColumn>(i), sort_by);
+			cell->setFixedWidth(kColumns[i].width);
+			layout->addWidget(cell);
+			m_cells.push_back(cell);
+		}
+	}
+
+protected:
+	void resizeEvent(QResizeEvent *event) override
+	{
+		QWidget::resizeEvent(event);
+		fit_columns(m_cells, width());
+	}
+
+private:
+	QPushButton *heading(const QString &text, ClipListColumn column, const std::function<void(ClipListColumn)> &sort_by)
+	{
+		auto *button = new QPushButton(text, this);
+		button->setProperty("class", "PlayTapeColumnHeading");
+		button->setProperty("column", column);
+		button->setLayoutDirection(Qt::RightToLeft); // the arrow follows the name
+		const bool sortable = column == ColumnName || column == ColumnLength || column == ColumnSize ||
+				      column == ColumnDate;
+		if (!sortable) {
+			button->setFocusPolicy(Qt::NoFocus);
+			button->setAttribute(Qt::WA_TransparentForMouseEvents);
+			return button;
+		}
+		button->setCursor(Qt::PointingHandCursor);
+		connect(button, &QPushButton::clicked, this, [sort_by, column] { sort_by(column); });
+		return button;
+	}
+
+	QVector<QWidget *> m_cells;
+};
 
 } // namespace
 
-
 ClipListRowWidget::ClipListRowWidget(const core::ClipMetadata &metadata, QWidget *parent)
-	: ClipItemWidget(parent)
-	, m_meta(metadata)
+	: ClipItemWidget(metadata, parent)
 {
 	setObjectName("PlayTapeClipListRow");
-	setFocusPolicy(Qt::StrongFocus);
 	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-	setFixedHeight(74);
+	setFixedHeight(44);
 
-	setup_ui();
-	refresh_display();
-	setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(this, &QWidget::customContextMenuRequested, this, [this](const QPoint &) { on_more_menu_requested(); });
-	setToolTip(tr_text("PlayTape.Clips.CardHint", "Dwuklik: odtwórz • Przeciągnij: wyślij plik do Discorda lub folderu"));
-}
-
-void ClipListRowWidget::setup_ui()
-{
 	auto *layout = new QHBoxLayout(this);
-	layout->setContentsMargins(10, 8, 10, 8);
-	layout->setSpacing(12);
-
-	m_select_check = new QCheckBox(this);
-	m_select_check->setObjectName("PlayTapeClipSelect");
-	m_select_check->setToolTip(tr_text("PlayTape.Clips.SelectOne", "Zaznacz ten klip do akcji zbiorczych"));
-	m_select_check->setVisible(false);
-	connect(m_select_check, &QCheckBox::toggled, this, &ClipListRowWidget::on_selection_check_toggled);
-	layout->addWidget(m_select_check, 0, Qt::AlignVCenter);
-
+	add_row_margins(layout);
+	layout->addWidget(make_select_check(this), 0, Qt::AlignVCenter);
 	m_thumb = new ClipCover(this);
 	m_thumb->setObjectName("PlayTapeClipListThumb");
-	m_thumb->setFixedSize(104, 58);
-	m_thumb->setCursor(Qt::PointingHandCursor);
-	m_thumb->installEventFilter(this);
+	m_thumb->setFixedSize(kThumbWidth, 34);
 	layout->addWidget(m_thumb, 0, Qt::AlignVCenter);
 
-	auto *texts = new QVBoxLayout();
-	texts->setSpacing(2);
+	auto *name = new QHBoxLayout();
+	name->setSpacing(8);
 	m_title = new QLabel(this);
 	m_title->setProperty("class", "PlayTapeListTitle");
 	m_title->setTextFormat(Qt::PlainText);
-	m_title->setCursor(Qt::PointingHandCursor);
-	m_title->installEventFilter(this);
-	texts->addWidget(m_title);
-	m_meta_lbl = new QLabel(this);
-	m_meta_lbl->setProperty("class", "PlayTapeRecentMeta");
-	m_meta_lbl->setTextFormat(Qt::PlainText);
-	texts->addWidget(m_meta_lbl);
-	layout->addLayout(texts, 1);
+	m_title->setMinimumWidth(80);
+	name->addWidget(m_title);
+	m_mark = new QLabel(this);
+	name->addWidget(m_mark);
+	name->addStretch(1);
+	layout->addLayout(name, 1);
 
-	m_smart_badge = new QLabel(this);
-	m_smart_badge->setProperty("class", "PlayTapeClipBadgeSmart");
-	m_smart_badge->setVisible(false);
-	layout->addWidget(m_smart_badge, 0, Qt::AlignVCenter);
-
-	m_missing_badge = new QLabel(tr_text("PlayTape.Clips.BadgeMissing", "Brak pliku"), this);
-	m_missing_badge->setObjectName("PlayTapeClipMissing");
-	m_missing_badge->setVisible(false);
-	layout->addWidget(m_missing_badge, 0, Qt::AlignVCenter);
-
-	m_duration_badge = new QLabel(this);
-	m_duration_badge->setProperty("class", "PlayTapeClipBadgeDuration");
-	layout->addWidget(m_duration_badge, 0, Qt::AlignVCenter);
-
-	m_fav_btn = make_row_button(this, {"PlayTapeClipFav", IconHelper::star_icon(false, 14, QColor("#8B87AD")),
-		tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych")});
-	m_fav_btn->setFixedSize(26, 26);
-	connect(m_fav_btn, &QPushButton::clicked, this, &ClipListRowWidget::on_favorite_clicked);
-	layout->addWidget(m_fav_btn, 0, Qt::AlignVCenter);
-
-	m_play_btn = make_row_button(this, {"PlayTapeClipListPlay", IconHelper::play_icon(14, QColor("#B79CFF")),
-		tr_text("PlayTape.Clips.Play", "Odtwórz"), "PlayTapeClipAction"});
-	m_play_btn->setFixedSize(34, 30);
-	connect(m_play_btn, &QPushButton::clicked, this, &ClipListRowWidget::on_play_clicked);
-	layout->addWidget(m_play_btn, 0, Qt::AlignVCenter);
-
-	m_edit_btn = make_row_button(this, {"PlayTapeClipListEdit", IconHelper::scissors_icon(12, QColor("#F3F1FF")),
-		tr_text("PlayTape.Clips.Edit", "Edytuj"), "PlayTapeClipAction", tr_text("PlayTape.Clips.Edit", "Edytuj")});
-	m_edit_btn->setFixedHeight(30);
-	connect(m_edit_btn, &QPushButton::clicked, this, &ClipListRowWidget::on_edit_clicked);
-	layout->addWidget(m_edit_btn, 0, Qt::AlignVCenter);
-
-	m_menu_btn = make_row_button(this, {"PlayTapeClipListMenu", IconHelper::more_vert_icon(14, QColor("#8F8AB0")),
-		tr_text("PlayTape.Clips.MoreOptions", "Więcej opcji..."), "PlayTapeClipAction"});
-	m_menu_btn->setFixedSize(32, 30);
-	connect(m_menu_btn, &QPushButton::clicked, this, &ClipListRowWidget::on_more_menu_requested);
-	layout->addWidget(m_menu_btn, 0, Qt::AlignVCenter);
+	for (int i = 0; i < 6; ++i) {
+		auto *cell = new QLabel(this);
+		cell->setProperty("class", i == ColumnGame ? "PlayTapeListCell" : "PlayTapeListMono");
+		cell->setTextFormat(Qt::PlainText);
+		cell->setFixedWidth(kColumns[i].width);
+		layout->addWidget(cell);
+		m_cells.push_back(cell);
+	}
+	refresh_display();
 }
 
 void ClipListRowWidget::refresh_display()
 {
-	const QString title = QString::fromStdString(m_meta.display_title.empty() ? m_meta.file_name : m_meta.display_title);
-	m_title->setText(title);
-	m_title->setToolTip(title);
+	m_title->setText(title());
+	m_title->setToolTip(title());
 
-	QStringList meta_parts;
-	const QString game = m_meta.game_name.empty() ? tr_text("PlayTape.Clips.OtherGame", "Inne nagrania")
-						       : QString::fromStdString(m_meta.game_name);
-	meta_parts << game << QString::fromStdString(m_meta.formatted_date()) << QString::fromStdString(m_meta.formatted_size());
-	if (!m_meta.audio_tracks_badge().empty()) meta_parts << QString::fromStdString(m_meta.audio_tracks_badge());
-	m_meta_lbl->setText(meta_parts.join(" \u2022 "));
-
-	update_badges();
-	update_favorite_button();
-
-	const QString thumb = QString::fromStdString(m_meta.thumbnail_path);
-	QPixmap pm;
-	if (!thumb.isEmpty() && pm.load(thumb)) {
-		m_thumb->setPixmap(pm);
-	} else {
-		m_thumb->setPixmap(QPixmap());
+	setProperty("missing", m_meta.is_missing);
+	if (m_meta.is_missing) {
+		m_mark->setObjectName("PlayTapeClipMissing");
+		m_mark->setText(tr_text("PlayTape.Clips.BadgeMissing", "Plik niedostępny"));
+	} else if (m_meta.is_favorite) {
+		m_mark->setPixmap(IconHelper::star_icon(true, 14, theme_color("@warning@")).pixmap(14, 14));
+		m_mark->setAccessibleName(tr_text("PlayTape.Clips.BulkFavorite", "Ulubione"));
 	}
+	m_mark->setVisible(m_meta.is_missing || m_meta.is_favorite);
+
+	const QString resolution =
+		m_meta.width > 0 && m_meta.height > 0 ? QStringLiteral("%1×%2").arg(m_meta.width).arg(m_meta.height) : QString();
+	const QString values[] = {
+		clip_game(m_meta),
+		or_dash(clip_length(m_meta)),
+		or_dash(resolution),
+		or_dash(QString::fromStdString(m_meta.audio_tracks_badge())),
+		m_meta.is_missing ? or_dash(QString()) : clip_size(m_meta),
+		or_dash(row_date(m_meta.created_at)),
+	};
+	for (int i = 0; i < m_cells.size(); ++i) m_cells[i]->setText(values[i]);
+	setAccessibleName(dotted({title(), values[0], values[1], values[5]}));
+
+	QPixmap picture(QString::fromStdString(m_meta.thumbnail_path));
+	m_thumb->setPixmap(picture);
 }
 
-void ClipListRowWidget::update_badges()
+void ClipListRowWidget::resizeEvent(QResizeEvent *event)
 {
-	m_duration_badge->setText(QString::fromStdString(m_meta.formatted_duration()));
-	m_duration_badge->setVisible(m_meta.duration_seconds > 0.0);
-	m_missing_badge->setVisible(m_meta.is_missing);
-	m_play_btn->setEnabled(!m_meta.is_missing);
-	m_edit_btn->setEnabled(!m_meta.is_missing);
-	m_smart_badge->setVisible(m_meta.is_smart_clip && !m_meta.is_missing);
-	if (m_meta.is_smart_clip) {
-		m_smart_badge->setText(m_meta.smart_event_type.empty()
-					       ? QStringLiteral("SMART")
-					       : QString::fromStdString(m_meta.smart_event_type));
-		m_smart_badge->setToolTip(QString::fromStdString(m_meta.smart_event_description));
-	}
-}
-
-void ClipListRowWidget::update_favorite_button()
-{
-	m_fav_btn->setIcon(IconHelper::star_icon(m_meta.is_favorite, 14,
-					  m_meta.is_favorite ? QColor("#F5B544") : QColor("#8B87AD")));
-	m_fav_btn->setProperty("favorite", m_meta.is_favorite);
-	m_fav_btn->style()->unpolish(m_fav_btn);
-	m_fav_btn->style()->polish(m_fav_btn);
-	m_fav_btn->setToolTip(m_meta.is_favorite ? tr_text("PlayTape.Clips.Unfavorite", "Usuń z ulubionych")
-						 : tr_text("PlayTape.Clips.Favorite", "Dodaj do ulubionych"));
+	ClipItemWidget::resizeEvent(event);
+	QVector<QWidget *> cells(m_cells.begin(), m_cells.end());
+	fit_columns(cells, width());
 }
 
 void ClipListRowWidget::update_thumbnail(const QString &thumb_path)
 {
 	m_meta.thumbnail_path = thumb_path.toStdString();
-	QPixmap pm;
-	if (pm.load(thumb_path)) m_thumb->setPixmap(pm);
+	const QPixmap picture(thumb_path);
+	if (!picture.isNull()) m_thumb->setPixmap(picture);
 }
 
-void ClipListRowWidget::set_selection_mode(bool enabled)
+QPixmap ClipListRowWidget::drag_pixmap() const
 {
-	if (m_selection_mode == enabled) return;
-	m_selection_mode = enabled;
-	if (m_select_check) m_select_check->setVisible(enabled);
-	if (!enabled) set_selected(false);
+	return m_thumb->pixmap();
 }
 
-void ClipListRowWidget::set_selected(bool selected)
+void mark_clip_list_sort(QWidget *header, ClipListColumn column, bool descending)
 {
-	m_selected = selected;
-	if (m_select_check) {
-		const QSignalBlocker blocker(m_select_check);
-		m_select_check->setChecked(selected);
+	const QColor ink = theme_color("@text@");
+	for (QPushButton *button : header->findChildren<QPushButton *>()) {
+		const bool sorted = button->property("column").toInt() == column;
+		button->setIcon(sorted ? (descending ? IconHelper::arrow_down_icon(12, ink) : IconHelper::arrow_up_icon(12, ink))
+				       : QIcon());
 	}
-	setProperty("clipSelected", selected);
-	style()->unpolish(this);
-	style()->polish(this);
-	update();
 }
 
-void ClipListRowWidget::on_selection_check_toggled(bool selected)
+QWidget *make_clip_list_header(QWidget *parent, const std::function<void(ClipListColumn column)> &sort_by)
 {
-	m_selected = selected;
-	setProperty("clipSelected", selected);
-	style()->unpolish(this);
-	style()->polish(this);
-	update();
-	emit selection_toggled(QString::fromStdString(m_meta.id), selected);
-}
-
-void ClipListRowWidget::on_play_clicked()
-{
-	if (!m_meta.is_missing) emit play_requested(QString::fromStdString(m_meta.file_path));
-}
-
-void ClipListRowWidget::on_edit_clicked()
-{
-	if (!m_meta.is_missing) emit edit_requested(QString::fromStdString(m_meta.file_path));
-}
-
-void ClipListRowWidget::on_favorite_clicked()
-{
-	m_meta.is_favorite = !m_meta.is_favorite;
-	refresh_display();
-	emit favorite_toggled(QString::fromStdString(m_meta.id), m_meta.is_favorite);
-}
-
-void ClipListRowWidget::on_more_menu_requested()
-{
-	QMenu menu(this);
-	const QString path = QString::fromStdString(m_meta.file_path);
-
-	auto *act_copy_file =
-		menu.addAction(tr_text("PlayTape.Clips.CopyFile", "Kopiuj plik (wklej w Discordzie lub folderze)"));
-	act_copy_file->setEnabled(!m_meta.is_missing);
-	connect(act_copy_file, &QAction::triggered, this, [this, path]() { emit copy_file_requested(path); });
-	auto *act_folder = menu.addAction(tr_text("PlayTape.Clips.ShowInFolder", "Pokaż w folderze"));
-	connect(act_folder, &QAction::triggered, this, [this, path]() { emit show_in_folder_requested(path); });
-	auto *act_ext_play = menu.addAction(tr_text("PlayTape.Clips.OpenExternal", "Odtwórz w odtwarzaczu systemowym"));
-	act_ext_play->setEnabled(!m_meta.is_missing);
-	connect(act_ext_play, &QAction::triggered, this, [path]() {
-		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-	});
-	menu.addSeparator();
-	auto *act_rename = menu.addAction(tr_text("PlayTape.Clips.Rename", "Zmień nazwę wyświetlaną..."));
-	connect(act_rename, &QAction::triggered, this, [this]() {
-		emit rename_requested(QString::fromStdString(m_meta.id));
-	});
-	auto *act_fav = menu.addAction(m_meta.is_favorite ? tr_text("PlayTape.Clips.Unfavorite", "Usuń z ulubionych")
-								  : tr_text("PlayTape.Clips.Favorite", "Oznacz jako ulubione"));
-	connect(act_fav, &QAction::triggered, this, [this](bool) { on_favorite_clicked(); });
-	auto *act_copy = menu.addAction(tr_text("PlayTape.Clips.CopyPath", "Kopiuj ścieżkę pliku"));
-	connect(act_copy, &QAction::triggered, this, [this, path]() { emit copy_path_requested(path); });
-	menu.addSeparator();
-	auto *act_del = menu.addAction(tr_text("PlayTape.Clips.Delete", "Przenieś do Kosza..."));
-	connect(act_del, &QAction::triggered, this, [this]() {
-		emit delete_requested(QString::fromStdString(m_meta.id));
-	});
-
-	const QPoint position = m_menu_btn->hasFocus() && !rect().contains(mapFromGlobal(QCursor::pos()))
-		? m_menu_btn->mapToGlobal(QPoint(0, m_menu_btn->height())) : QCursor::pos();
-	menu.exec(position);
-}
-
-bool ClipListRowWidget::handle_row_press(const QMouseEvent *event)
-{
-	setFocus(Qt::MouseFocusReason);
-	const bool select = m_selection_mode || (event->modifiers() & Qt::ControlModifier);
-	if (select) {
-		set_selected(!m_selected);
-		emit selection_toggled(QString::fromStdString(m_meta.id), m_selected);
-	} else if (!m_meta.is_missing) {
-		emit play_requested(QString::fromStdString(m_meta.file_path));
-	}
-	return true;
-}
-
-bool ClipListRowWidget::eventFilter(QObject *watched, QEvent *event)
-{
-	if (event->type() != QEvent::MouseButtonPress) return QFrame::eventFilter(watched, event);
-	const QObject *targets[] = {m_thumb, m_title};
-	const bool on_press_target = std::find(std::begin(targets), std::end(targets), watched) != std::end(targets);
-	if (!on_press_target) return QFrame::eventFilter(watched, event);
-	const auto *press = static_cast<QMouseEvent *>(event);
-	if (press->button() != Qt::LeftButton) return QFrame::eventFilter(watched, event);
-	return handle_row_press(press);
-}
-
-void ClipListRowWidget::mousePressEvent(QMouseEvent *event)
-{
-	if (event->button() == Qt::LeftButton) {
-		setFocus(Qt::MouseFocusReason);
-		if (m_selection_mode || (event->modifiers() & Qt::ControlModifier)) {
-			set_selected(!m_selected);
-			emit selection_toggled(QString::fromStdString(m_meta.id), m_selected);
-			event->accept();
-			return;
-		}
-	}
-	QFrame::mousePressEvent(event);
-}
-
-void ClipListRowWidget::keyPressEvent(QKeyEvent *event)
-{
-	static const Qt::Key activate_keys[] = {Qt::Key_Return, Qt::Key_Enter, Qt::Key_Space};
-	const bool activate = std::find(std::begin(activate_keys), std::end(activate_keys), event->key()) !=
-			  std::end(activate_keys);
-	if (activate && !m_meta.is_missing) {
-		emit play_requested(QString::fromStdString(m_meta.file_path));
-		event->accept();
-		return;
-	}
-	QFrame::keyPressEvent(event);
+	return new ListHeader(parent, sort_by);
 }
 
 } // namespace playtape::frontend

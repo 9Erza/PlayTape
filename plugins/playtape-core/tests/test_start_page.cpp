@@ -5,7 +5,9 @@
 #include "../frontend/output_error_text.hpp"
 #include "../frontend/views/dashboard_view.hpp"
 #include "../frontend/views/games_view.hpp"
+#include "../frontend/workspace_theme.hpp"
 
+#include <QDir>
 #include <QFrame>
 #include <QLabel>
 #include <QPushButton>
@@ -155,6 +157,18 @@ void check_banner_text()
 	std::cout << "[PASS] A++ banner text" << std::endl;
 }
 
+// A++ typography ships inside the module. The headless platform cannot load fonts, so this checks
+// the resources; which family the app really uses is logged at start.
+void check_embedded_fonts()
+{
+	playtape::frontend::get_workspace_stylesheet(); // registers the theme resources
+	const QDir fonts(QStringLiteral(":/playtape/theme/fonts"));
+	PT_CHECK(fonts.entryList({QStringLiteral("RedHatDisplay-*.ttf")}, QDir::Files).size() == 2);
+	PT_CHECK(fonts.entryList({QStringLiteral("RedHatText-*.ttf")}, QDir::Files).size() == 4);
+	PT_CHECK(fonts.entryList({QStringLiteral("RedHatMono-*.ttf")}, QDir::Files).size() == 3);
+	std::cout << "[PASS] A++ embedded fonts" << std::endl;
+}
+
 } // namespace
 
 void run_start_page_tests()
@@ -163,4 +177,5 @@ void run_start_page_tests()
 	check_start_page_actions();
 	check_capture_deck();
 	check_banner_text();
+	check_embedded_fonts();
 }

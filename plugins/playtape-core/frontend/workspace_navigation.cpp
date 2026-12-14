@@ -32,7 +32,7 @@ namespace {
 QString view_title(WorkspaceTab tab)
 {
 	const QString titles[] = {
-		tr_text("PlayTape.Nav.Games", "Gry"), tr_text("PlayTape.Nav.Clips", "Klipy"),
+		tr_text("PlayTape.Nav.Games", "Gry"), tr_text("PlayTape.Clips.Header", "Biblioteka"),
 		tr_text("PlayTape.Nav.Studio", "Studio"), tr_text("PlayTape.Nav.Settings", "Ustawienia"),
 		tr_text("PlayTape.Editor.TitleDefault", "Edytor klipów"),
 		tr_text("PlayTape.Player.Title", "Odtwarzacz nagrań PlayTape"),

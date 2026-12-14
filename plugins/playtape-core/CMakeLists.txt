@@ -156,6 +156,7 @@ target_sources(
     frontend/capture_deck.cpp
     frontend/clip_card_widget.hpp
     frontend/clip_item_widget.hpp
+    frontend/clip_item_widget.cpp
     frontend/clip_card_widget.cpp
     frontend/clip_list_row.hpp
     frontend/clip_list_row.cpp

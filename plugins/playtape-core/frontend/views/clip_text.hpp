@@ -16,7 +16,7 @@ namespace playtape::frontend {
 
 inline QLocale ui_locale()
 {
-	const char *tag = obs_get_locale();
+	const char *tag = obs_initialized() ? obs_get_locale() : nullptr; // headless tests run without libobs
 	return tag ? QLocale(QString::fromUtf8(tag)) : QLocale();
 }
 
@@ -43,11 +43,16 @@ inline QString clip_length(const core::ClipMetadata &clip)
 }
 
 // "38,4 MB", "214 MB", "1,2 GB".
-inline QString clip_size(const core::ClipMetadata &clip)
+inline QString size_text(uint64_t bytes)
 {
-	const double mb = static_cast<double>(clip.file_size_bytes) / (1024.0 * 1024.0);
+	const double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
 	if (mb >= 1024.0) return ui_locale().toString(mb / 1024.0, 'f', 1) + QStringLiteral(" GB"); // PT_NO_LOC
 	return ui_locale().toString(mb, 'f', mb < 100.0 ? 1 : 0) + QStringLiteral(" MB");          // PT_NO_LOC
+}
+
+inline QString clip_size(const core::ClipMetadata &clip)
+{
+	return size_text(clip.file_size_bytes);
 }
 
 // "dziś 21:04", "wczoraj", "pon.", "9 gru".

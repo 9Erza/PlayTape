@@ -61,6 +61,14 @@ public:
 	static QIcon restore_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
 
 	// A++ shell: navigation, capture deck and Start page
+	static QIcon search_icon(int size, const QColor &color);
+	static QIcon search_x_icon(int size, const QColor &color);
+	static QIcon copy_icon(int size, const QColor &color);
+	static QIcon external_icon(int size, const QColor &color);
+	static QIcon pencil_icon(int size, const QColor &color);
+	static QIcon link_icon(int size, const QColor &color);
+	static QIcon check_square_icon(int size, const QColor &color);
+	static QIcon file_x_icon(int size, const QColor &color);
 	static QIcon audio_lines_icon(int size, const QColor &color);
 	static QIcon record_icon(int size, const QColor &color);
 	static QIcon power_icon(int size, const QColor &color);

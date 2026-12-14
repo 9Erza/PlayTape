@@ -329,3 +329,9 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Zmniejsz okno poniżej 1360 px: zapis, nagrywanie i bufor nadal dostępne w kompaktowym pasie.
 - [ ] Krótki klip i „Oznacz moment” z panelu sesji działają jak ich skróty.
 
+## APP-02 - Biblioteka A++ (2026-12-14)
+
+- [ ] Siatka i lista na prawdziwych klipach: miniatury, długie nazwy, sortowanie po nagłówkach listy.
+- [ ] Prawy przycisk na klipie: odtwórz, przytnij, kopiuj plik, zmień nazwę, Kosz. Delete i Enter z klawiatury.
+- [ ] Przeciągnij klip do Discorda lub folderu; zaznacz kilka (Ctrl+klik) i przenieś do Kosza.
+

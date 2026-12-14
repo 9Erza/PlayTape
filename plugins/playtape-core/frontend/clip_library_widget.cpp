@@ -200,11 +200,35 @@ void ClipLibraryWidget::update_game_filter_items()
 void ClipLibraryWidget::resizeEvent(QResizeEvent *event)
 {
 	QWidget::resizeEvent(event);
+	arrange_filters();
 	if (!m_card_widgets.empty()) {
 		relayout_grid();
 	}
 }
 
+
+// A narrow window moves the pills to a second row and hides game and date behind "Filters".
+void ClipLibraryWidget::arrange_filters()
+{
+	const int margin = width() >= kLibraryWideWidth ? 32 : 24;
+	layout()->setContentsMargins(margin, 12, margin, 0);
+	const bool narrow = width() < kLibraryNarrowWidth;
+	if (narrow != m_filters_narrow) {
+		m_filters_narrow = narrow;
+		QHBoxLayout *from = narrow ? m_filter_row : m_filter_row_narrow;
+		from->removeWidget(m_chips);
+		from->removeWidget(m_extra_filters);
+		if (narrow) {
+			m_filter_row_narrow->insertWidget(0, m_chips);
+			m_filter_row_narrow->insertWidget(1, m_extra_filters);
+		} else {
+			m_filter_row->insertWidget(1, m_chips);
+			m_filter_row->insertWidget(m_filter_row->indexOf(m_filters_btn), m_extra_filters);
+		}
+	}
+	m_filters_btn->setVisible(narrow);
+	m_extra_filters->setVisible(!narrow || m_filters_btn->isChecked());
+}
 
 void ClipLibraryWidget::on_search_text_changed(const QString &)
 {
@@ -331,10 +355,9 @@ void ClipLibraryWidget::handle_thumbnail_ready(const std::string &clip_id, const
 
 void ClipLibraryWidget::set_smart_clips_unlocked(bool unlocked)
 {
-	const QString name = tr_text("PlayTape.Clips.SmartClips", "⚡ Smart Clips");
+	const QString name = tr_text("PlayTape.Clips.SmartClips", "Smart Clips");
 	m_cat_smart_btn->setText(unlocked ? name
-					  : name + QStringLiteral(" (") +
-						    tr_text("PlayTape.Smart.ExperimentalShort", "eksp.") + QLatin1Char(')'));
+					  : name + QStringLiteral(" · ") + tr_text("PlayTape.Smart.ExperimentalShort", "eksp."));
 	m_cat_smart_btn->setToolTip(unlocked ? QString()
 					     : tr_text("PlayTape.Smart.LockedTip",
 						       "Funkcja eksperymentalna — włącz w Ustawienia → Smart Clips"));

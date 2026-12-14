@@ -2,6 +2,12 @@
    PlayTape workspace
    ========================================================================= */
 
+/* The OBS theme sets its own family on every QWidget, so ours has to be set per widget too.
+   Lowest specificity: any PlayTape rule with its own family (Display, Mono) still wins. */
+QWidget {
+    font-family: "Red Hat Text", "Segoe UI Variable Text", "Segoe UI";
+}
+
 /* Root Workspace Canvas */
 QWidget#PlayTapeWorkspace {
     background-color: @canvas@;
@@ -698,10 +704,14 @@ QMenu::item {
     font-size: 12px;
 }
 
+QMenu::icon { padding-left: 10px; }
+
 QMenu::item:selected {
     background-color: @hover@;
     color: #FFFFFF;
 }
+
+QMenu::item:disabled { color: @textMuted@; }
 
 QMenu::separator {
     height: 1px;
@@ -908,6 +918,11 @@ QLabel#PlayTapeSettingsHeading {
     font-weight: 700;
 }
 
+QLabel#PlayTapeLibraryHeading {
+    font-family: "Red Hat Display", "Segoe UI Variable Display", "Segoe UI";
+    font-size: 22px;
+}
+
 QFrame#PlayTapeRecordingActions {
     background-color: @surface@;
     border: 1px solid @stroke@;
@@ -926,56 +941,67 @@ QLabel#PlayTapeHotkeysDescription {
     font-size: 12px;
 }
 
-QFrame#PlayTapeLibraryFilters {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
-    border-radius: 10px;
+QLabel#PlayTapeLibraryCount,
+QLabel#PlayTapeLibrarySize {
+    font-family: "Red Hat Mono", "Cascadia Mono", "Consolas";
 }
 
-QLineEdit#PlayTapeLibrarySearch {
-    background-color: @control@;
-    border-radius: 7px;
-    padding: 7px 11px;
-    font-size: 12px;
-}
-
-QPushButton.PlayTapeLibraryCategory,
-QPushButton#PlayTapeLibraryReset {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    color: @textSecondary@;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 7px 11px;
-}
-
-QPushButton.PlayTapeLibraryCategory:hover,
-QPushButton#PlayTapeLibraryReset:hover {
-    background-color: @control@;
-    color: @text@;
-}
-
-QPushButton.PlayTapeLibraryCategory:disabled {
-    color: @textMuted@;
-}
-
-QPushButton.PlayTapeLibraryCategory:checked {
+QWidget#PlayTapeClipLibrary QPushButton.PlayTapeSecondaryBtn { padding: 0 14px; }
+QWidget#PlayTapeClipLibrary QPushButton#PlayTapeLibraryRefresh { padding: 0; min-width: 34px; max-width: 34px; }
+QWidget#PlayTapeClipLibrary QPushButton#PlayTapeLibrarySelectMode:checked {
     background-color: @accentStrong@;
     border-color: @accentStrong@;
     color: #FFFFFF;
 }
+QFrame#PlayTapeViewSwitch { background: @surface@; border: 1px solid @strokeHover@; border-radius: 6px; }
+QFrame#PlayTapeLibraryBulk QPushButton.PlayTapeDangerBtn { min-height: 34px; padding: 0 14px; }
 
-QPushButton.PlayTapeLibraryCategory:focus,
-QPushButton#PlayTapeLibraryReset:focus,
-QPushButton.PlayTapeClipAction:focus,
-QWidget#PlayTapeClipEditor QPushButton:focus {
-    border: 1px solid @accent@;
+QLineEdit#PlayTapeLibrarySearch {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 6px;
+    padding: 0 8px;
+    min-height: 34px;
+    font-size: 12px;
 }
+QLineEdit#PlayTapeLibrarySearch:focus { border-color: @accentStrong@; }
+QWidget#PlayTapeClipLibrary QComboBox { min-height: 34px; max-height: 34px; padding-top: 0; padding-bottom: 0; }
 
-QPushButton#PlayTapeLibraryReset:disabled {
-    color: #657087;
+QPushButton.PlayTapeLibraryCategory {
+    background: transparent;
+    border: 1px solid @strokeHover@;
+    border-radius: 15px;
+    color: @textSecondary@;
+    font-size: 12px;
+    font-weight: 500;
+    min-height: 28px;
+    padding: 0 14px;
 }
+QPushButton.PlayTapeLibraryCategory:hover { background-color: @control@; color: @text@; }
+QPushButton.PlayTapeLibraryCategory:disabled { color: @textMuted@; border-color: @stroke@; }
+QPushButton.PlayTapeLibraryCategory:checked {
+    background-color: rgba(122, 92, 255, 0.14);
+    border-color: @accentStrong@;
+    color: @text@;
+}
+QPushButton.PlayTapeLibraryCategory:focus { border: 1px solid @accent@; }
+QWidget#PlayTapeClipEditor QPushButton:focus { border: 1px solid @accent@; }
+
+QPushButton.PlayTapeLinkBtn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: @accent@;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+}
+QPushButton.PlayTapeLinkBtn:hover { color: @text@; }
+QPushButton.PlayTapeLinkBtn:focus { border-color: @accent@; border-radius: 6px; }
+QPushButton.PlayTapeLinkBtn:disabled { color: @textMuted@; }
+
+QFrame#PlayTapeLibraryBulk { background: @surface@; border: 1px solid @accentStrong@; border-radius: 10px; }
+QLabel#PlayTapeLibraryBulkCount { background: transparent; color: @text@; font-size: 13px; font-weight: 700; }
+QLabel#PlayTapeLibraryBulkStatus { background: transparent; color: @textMuted@; font-size: 11px; }
 
 QFrame#PlayTapeLibraryEmpty {
     background: transparent;
@@ -994,107 +1020,69 @@ QLabel#PlayTapeLibraryEmptyDescription {
 }
 
 QLabel#PlayTapeLibraryDate {
-    color: @text@;
-    font-size: 15px;
-    font-weight: 700;
-}
-
-QLabel#PlayTapeClipMissing {
-    background-color: #362536;
-    color: #F3BACD;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 6px;
-}
-
-QPushButton[quickSource="true"] {
-    padding: 4px 6px;
-}
-
-QFrame#PlayTapeClipCard {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
-    border-radius: 10px;
-}
-
-QFrame#PlayTapeClipCard[clipSelected="true"] {
-    border: 2px solid @accentStrong@;
-    background-color: @hover@;
-}
-
-QFrame#PlayTapeClipCard:hover {
-    border-color: @strokeHover@;
-    background-color: @hover@;
-}
-
-QFrame#PlayTapeClipPoster {
-    background-color: @canvas@;
-    border: 1px solid @stroke@;
-    border-radius: 7px;
-}
-
-QLabel#PlayTapeClipGame,
-QLabel#PlayTapeClipTitle,
-QLabel#PlayTapeClipMeta,
-QLabel#PlayTapeClipArt {
     background: transparent;
-    border: none;
-}
-
-QLabel#PlayTapeClipGame {
-    color: @accent@;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-QLabel#PlayTapeClipTitle {
     color: @text@;
     font-size: 13px;
     font-weight: 700;
 }
+QLabel#PlayTapeLibraryDate[list="true"] { color: @accent@; font-size: 12px; }
+QLabel#PlayTapeLibraryDateCount {
+    background: transparent;
+    color: @textMuted@;
+    font-family: "Red Hat Mono", "Cascadia Mono", "Consolas";
+    font-size: 11px;
+}
+QFrame#PlayTapeLibraryRule { background: @stroke@; border: none; }
 
-QLabel#PlayTapeClipMeta {
+QLabel#PlayTapeClipMissing { background: rgba(10, 9, 20, 0.8); color: @warning@; border-radius: 20px; font-size: 11px; }
+QFrame#PlayTapeClipListRow QLabel#PlayTapeClipMissing { background: transparent; }
+
+QFrame#PlayTapeClipCard { background: transparent; border: none; }
+QFrame#PlayTapeClipPoster { background: @surface2@; border: 2px solid transparent; border-radius: 10px; }
+QFrame#PlayTapeClipCard[clipSelected="true"] QFrame#PlayTapeClipPoster { border-color: @accentStrong@; }
+QFrame#PlayTapeClipPoster[ring="hover"] { border-color: @strokeHover@; }
+QFrame#PlayTapeClipPoster[ring="focus"] { border-color: @accent@; }
+
+QLabel#PlayTapeClipTitle,
+QLabel#PlayTapeClipMeta,
+QLabel#PlayTapeClipArt { background: transparent; }
+QLabel#PlayTapeClipTitle { color: @text@; font-size: 13px; font-weight: 600; }
+QLabel#PlayTapeClipMeta { color: @textMuted@; font-size: 12px; }
+QLabel#PlayTapeClipMeta[missing="true"] { color: @warning@; }
+
+QCheckBox#PlayTapeClipSelect { background: transparent; spacing: 0; }
+QCheckBox#PlayTapeClipSelect::indicator { width: 18px; height: 18px; border-radius: 5px; }
+QCheckBox#PlayTapeClipSelect::indicator:unchecked { background: rgba(10, 9, 20, 0.85); border: 1px solid @textMuted@; }
+QCheckBox#PlayTapeClipSelect::indicator:checked { background: @accentStrong@; border: 1px solid @accent@; image: url(:/playtape/theme/checkmark.svg); }
+QLabel.PlayTapeClipBadgeSmart { background-color: @accentStrong@; color: #FFFFFF; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+QLabel.PlayTapeClipBadgeDuration { background-color: rgba(5, 5, 7, 0.82); color: @text@; font-family: "Red Hat Mono", "Cascadia Mono", "Consolas"; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 4px; }
+QPushButton#PlayTapeClipFav { background-color: rgba(5, 5, 7, 0.8); border: 1px solid transparent; border-radius: 6px; }
+QPushButton#PlayTapeClipFav:hover { border-color: @warning@; }
+
+/* AP-04b: table rows, headings and view toggle (same tokens as cards) */
+QFrame#PlayTapeClipListRow { background: transparent; border: 1px solid transparent; border-radius: 8px; }
+QFrame#PlayTapeClipListRow[zebra="true"] { background-color: @surface@; }
+QFrame#PlayTapeClipListRow:hover { background-color: @hover@; }
+QFrame#PlayTapeClipListRow[clipSelected="true"] { border-color: @accentStrong@; background-color: rgba(122, 92, 255, 0.14); }
+QFrame#PlayTapeClipListRow:focus { border-color: @accent@; }
+QFrame#PlayTapeClipListRow QLabel { background: transparent; }
+QFrame#PlayTapeClipListRow QLabel.PlayTapeListTitle { color: @text@; font-size: 13px; font-weight: 600; }
+QFrame#PlayTapeClipListRow[missing="true"] QLabel.PlayTapeListTitle { color: @textMuted@; }
+QLabel.PlayTapeListCell { color: @textSecondary@; font-size: 12px; }
+QLabel.PlayTapeListMono { color: @textSecondary@; font-family: "Red Hat Mono", "Cascadia Mono", "Consolas"; font-size: 11px; }
+QWidget#PlayTapeLibraryColumns { background: transparent; border-bottom: 1px solid @stroke@; }
+QPushButton.PlayTapeColumnHeading {
+    background: transparent;
+    border: none;
     color: @textMuted@;
     font-size: 11px;
+    font-weight: 700;
+    padding: 4px 0;
+    text-align: left;
 }
+QPushButton.PlayTapeColumnHeading:hover,
+QPushButton.PlayTapeColumnHeading:focus { color: @text@; }
 
-QPushButton.PlayTapeClipAction {
-    background-color: @control@;
-    border: 1px solid @stroke@;
-    border-radius: 6px;
-    color: @text@;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 8px;
-}
-
-QPushButton.PlayTapeClipAction:hover {
-    background-color: @hover@;
-    border-color: @strokeHover@;
-}
-
-/* AP-04 clip card badges/states (moved from inline styles in clip_card_widget.cpp) */
-#PlayTapeClipArt { border-radius: 7px; background: transparent; }
-QCheckBox#PlayTapeClipSelect { background-color: rgba(10, 9, 20, 0.85); border: 1px solid rgba(183, 156, 255, 0.35); border-radius: 6px; padding: 4px 6px; }
-QCheckBox#PlayTapeClipSelect::indicator { width: 16px; height: 16px; }
-QCheckBox#PlayTapeClipSelect::indicator:unchecked { background: @canvas@; border: 1px solid @textMuted@; border-radius: 4px; }
-QCheckBox#PlayTapeClipSelect::indicator:checked { background: @accentStrong@; border: 1px solid @accent@; border-radius: 4px; }
-QLabel.PlayTapeClipBadgeExport { background-color: @accentStrong@; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
-QLabel.PlayTapeClipBadgeSmart { background-color: @accentStrong@; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
-QLabel.PlayTapeClipBadgeCodec { background-color: rgba(10, 9, 20, 0.8); color: @textSecondary@; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
-QLabel.PlayTapeClipBadgeDuration { background-color: rgba(10, 9, 20, 0.85); color: @text@; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
-QPushButton#PlayTapeClipFav { background-color: rgba(10, 9, 20, 0.75); border: 1px solid rgba(183, 156, 255, 0.25); border-radius: 13px; }
-QPushButton#PlayTapeClipFav:hover { background-color: rgba(10, 9, 20, 0.95); border: 1px solid @warning@; }
-QPushButton#PlayTapeClipFav[favorite="true"] { background-color: rgba(245, 181, 68, 0.25); border: 1px solid @warning@; }
-QFrame#PlayTapeClipCard:focus { border-color: @accent@; }
-
-/* AP-04b library list view */
-QFrame#PlayTapeClipListRow { background-color: @surface@; border: 1px solid @stroke@; border-radius: 12px; }
-QFrame#PlayTapeClipListRow:hover { background-color: @hover@; }
-QFrame#PlayTapeClipListRow[clipSelected="true"] { border: 2px solid @accentStrong@; background-color: @hover@; }
-QFrame#PlayTapeClipListRow:focus { border-color: @accent@; }
-QLabel.PlayTapeListTitle { color: @text@; font-size: 13px; font-weight: 600; background: transparent; }
 QToolButton.PlayTapeViewToggle { background-color: transparent; border: 1px solid @stroke@; border-radius: 8px; padding: 0; }
 QToolButton.PlayTapeViewToggle:hover { background-color: @control@; }
 QToolButton.PlayTapeViewToggle:checked { background-color: @accentStrong@; border-color: @accentStrong@; }

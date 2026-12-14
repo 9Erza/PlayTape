@@ -137,8 +137,8 @@ static void run_theme_checks()
 	PT_CHECK(theme.contains("#15151C")); // A++: surface
 	PT_CHECK(theme.contains("QFrame#PlayTapeDeck"));
 	PT_CHECK(theme.contains("min-width: 76px")); // AP-02: rail width
-	PT_CHECK(theme.contains("QFrame#PlayTapeClipCard:focus")); // AP-04: card focus ring
-	PT_CHECK(theme.contains("PlayTapeClipBadgeExport")); // AP-04: card badges are QSS classes
+	PT_CHECK(theme.contains("QFrame#PlayTapeClipPoster[ring=\"focus\"]")); // AP-04: card focus ring
+	PT_CHECK(theme.contains("PlayTapeClipBadgeSmart")); // AP-04: card badges are QSS classes
 	PT_CHECK(theme.contains("QToolButton.PlayTapeNavBtn"));
 	PT_CHECK(theme.contains("\"Red Hat Text\", \"Segoe UI Variable Text\""));
 	PT_CHECK(theme.contains("checkmark.svg"));
