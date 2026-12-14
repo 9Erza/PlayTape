@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk).
-- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (następne w planie UI: reszta UI-05, potem UI-06).
+- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (po programie A+: resztówki kart UI-05…UI-15 wg mapowania pod tabelą planu oraz audyt jakości QP).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape

@@ -12,10 +12,10 @@ Przegląd zrzutów `--ui-tour` z 2026-12-10 (1280×720, 1920×1080).
 
 ### Zasady projektu (obowiązują każdą kartę UI)
 
-- Kolory, pismo, odstępy i promienie tylko z tokenów (klasy w `frontend/theme/playtape.qss`, `set_pt_class`):
-  tło `#0D1017`, karta `#171C27`, powierzchnia podniesiona `#1D2431`, pola i przyciski drugorzędne `#232B3A`,
-  obrys `#2B3545`, akcent `#8178FF` (hover `#9690FF`, wciśnięty `#6860DC`); tekst `#F3F5FC` / `#B0BACC` / `#8390A5`;
-  sukces `#38D6A2`, ostrzeżenie `#F0BE62`, błąd `#F16B7A`; pismo 26/18/15/13/12 px; odstępy 4–32 px; promień 8 px.
+- Kolory, pismo, odstępy i promienie tylko z tokenów (klasy w `frontend/theme/playtape.qss`, `set_pt_class`).
+  Obowiązuje paleta A+ (`@surface@`, `@accentStrong@` itd. z `workspace_theme`, AP-01 #222); wartości hexów
+  sprzed A+ nie są już design systemem — jedyne źródło prawdy to tokeny w QSS. Pismo min. 12 px docelowo (UI-13),
+  odstępy 4–32 px, promień 8 px (karty poniżej opisują resztówki wobec implementacji A+; mapa: `ROADMAP.md`).
 - `check-ui-styles.py` to zapadka: każdy PR UI zmniejsza liczbę stylów inline, kolorów hex i pisma < 12 px, nigdy nie zwiększa.
 - Nawigacja po lewej pokazuje aktywny widok, stały nagłówek pokazuje stan powtórek. Elementy równorzędne mają równą
   szerokość i wspólne krawędzie; wideo zachowuje proporcje; kolor statusu ma odpowiednik w tekście.
