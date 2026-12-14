@@ -4,6 +4,31 @@
 #include "logger.hpp"
 
 namespace playtape::core {
+namespace {
+
+template <typename Provider>
+void start_if_stopped(Provider *provider)
+{
+	if (!provider) {
+		return;
+	}
+	if (!provider->is_running()) {
+		provider->start();
+	}
+}
+
+template <typename Provider>
+void stop_if_running(Provider *provider)
+{
+	if (!provider) {
+		return;
+	}
+	if (provider->is_running()) {
+		provider->stop();
+	}
+}
+
+} // namespace
 
 SmartClipManager &SmartClipManager::instance()
 {
@@ -113,54 +138,68 @@ void SmartClipManager::set_test_mode(bool test_mode)
 
 void SmartClipManager::refresh_configuration()
 {
-	const auto &cfg = Config::instance().data();
-
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		if (!initialized_) return;
 
-		if (cs2_provider_) {
-			cs2_provider_->set_port(effective_cs2_gsi_port());
-			cs2_provider_->set_auth_token(ensure_cs2_gsi_token());
-
-			if (cfg.smart_clips_active() && (cfg.smart_cs2_enabled || cfg.smart_dota2_enabled) && !test_mode_) {
-				if (!cs2_provider_->is_running()) {
-					cs2_provider_->start();
-				}
-			} else {
-				if (cs2_provider_->is_running()) {
-					cs2_provider_->stop();
-				}
-				// REL-12: do not delete files from the game folder when Smart
-				// Clips is disabled. An existing GSI cfg is left untouched; the
-				// settings page offers an explicit Remove action.
-			}
-		}
-
-		if (dota2_provider_) {
-			dota2_provider_->set_auth_token(ensure_cs2_gsi_token());
-			dota2_provider_->set_port_for_status(effective_cs2_gsi_port());
-			if (cfg.smart_clips_active() && cfg.smart_dota2_enabled && !test_mode_) {
-				dota2_provider_->start();
-			} else if (dota2_provider_->is_running()) {
-				dota2_provider_->stop();
-			}
-		}
-
-		if (lol_provider_) {
-			if (cfg.smart_clips_active() && cfg.smart_lol_enabled && lol_session_active_ && !test_mode_) {
-				if (!lol_provider_->is_running()) {
-					lol_provider_->start();
-				}
-			} else {
-				if (lol_provider_->is_running()) {
-					lol_provider_->stop();
-				}
-			}
-		}
+		refresh_cs2_provider();
+		refresh_dota2_provider();
+		refresh_lol_provider();
 	}
 
 	notify_status_changed();
+}
+
+void SmartClipManager::refresh_cs2_provider()
+{
+	if (!cs2_provider_) {
+		return;
+	}
+	const auto &cfg = Config::instance().data();
+	cs2_provider_->set_port(effective_cs2_gsi_port());
+	cs2_provider_->set_auth_token(ensure_cs2_gsi_token());
+
+	// The shared GSI server runs for CS2 or Dota 2 (SC-08).
+	const bool server_wanted = cfg.smart_cs2_enabled || cfg.smart_dota2_enabled;
+	const bool clips_allowed = cfg.smart_clips_active() && !test_mode_;
+	if (clips_allowed && server_wanted) {
+		start_if_stopped(cs2_provider_.get());
+		return;
+	}
+	stop_if_running(cs2_provider_.get());
+	// REL-12: do not delete files from the game folder when Smart Clips is
+	// disabled. An existing GSI cfg is left untouched; the settings page
+	// offers an explicit Remove action.
+}
+
+void SmartClipManager::refresh_dota2_provider()
+{
+	if (!dota2_provider_) {
+		return;
+	}
+	const auto &cfg = Config::instance().data();
+	dota2_provider_->set_auth_token(ensure_cs2_gsi_token());
+	dota2_provider_->set_port_for_status(effective_cs2_gsi_port());
+	const bool clips_allowed = cfg.smart_clips_active() && !test_mode_;
+	if (clips_allowed && cfg.smart_dota2_enabled) {
+		dota2_provider_->start();
+		return;
+	}
+	stop_if_running(dota2_provider_.get());
+}
+
+void SmartClipManager::refresh_lol_provider()
+{
+	if (!lol_provider_) {
+		return;
+	}
+	const auto &cfg = Config::instance().data();
+	const bool polling_wanted = cfg.smart_clips_active() && cfg.smart_lol_enabled && lol_session_active_;
+	if (polling_wanted && !test_mode_) {
+		start_if_stopped(lol_provider_.get());
+		return;
+	}
+	stop_if_running(lol_provider_.get());
 }
 
 void SmartClipManager::handle_game_session_changed(const playtape::GameSessionInfo &session)
@@ -176,35 +215,49 @@ void SmartClipManager::handle_game_session_changed(const playtape::GameSessionIn
 	if (!cfg.smart_clips_active() || test_mode_) return;
 
 	if (session.has_active_game()) {
-		std::string name = session.identity.game_name;
-		if (name == "Counter-Strike 2" && cfg.smart_cs2_enabled) {
-			if (cs2_provider_ && !cs2_provider_->is_running()) {
-				cs2_provider_->start();
-			}
-			// REL-12: no automatic GSI writes on game start; the user must
-			// install the cfg explicitly from Settings -> Smart Clips.
-		} else if (name == "Dota 2" && cfg.smart_dota2_enabled) {
-			// SC-08: the shared GSI server must listen; no automatic cfg writes (REL-12).
-			if (cs2_provider_ && !cs2_provider_->is_running()) {
-				cs2_provider_->start();
-			}
-			if (dota2_provider_ && !dota2_provider_->is_running()) {
-				dota2_provider_->start();
-			}
-		} else if (name == "League of Legends" && cfg.smart_lol_enabled) {
-			if (lol_provider_ && !lol_provider_->is_running()) {
-				lol_provider_->start();
-			}
-		}
+		start_providers_for_game(session.identity.game_name);
 	}
 
 	// SC-04: stop polling the Live Client API as soon as the match ends (or when another
 	// game is detected). The LoL client alone does not start the provider.
-	if (lol_provider_ && !lol_session && lol_provider_->is_running()) {
-		lol_provider_->stop();
+	if (!lol_session) {
+		stop_if_running(lol_provider_.get());
 	}
 
 	notify_status_changed();
+}
+
+void SmartClipManager::start_providers_for_game(const std::string &game_name)
+{
+	const auto &cfg = Config::instance().data();
+	// REL-12: no automatic GSI writes on game start; the cfg is installed explicitly
+	// from Settings -> Smart Clips. SC-08: Dota 2 also needs the shared GSI server.
+	if (game_name == "Counter-Strike 2" && cfg.smart_cs2_enabled) {
+		start_if_stopped(cs2_provider_.get());
+	} else if (game_name == "Dota 2" && cfg.smart_dota2_enabled) {
+		start_if_stopped(cs2_provider_.get());
+		start_if_stopped(dota2_provider_.get());
+	} else if (game_name == "League of Legends" && cfg.smart_lol_enabled) {
+		start_if_stopped(lol_provider_.get());
+	}
+}
+
+bool SmartClipManager::event_provider_enabled(const GameEvent &event) const
+{
+	if (test_mode_) {
+		return true;
+	}
+	const auto &cfg = Config::instance().data();
+	if (event.game_name == "Counter-Strike 2") {
+		return cfg.smart_cs2_enabled;
+	}
+	if (event.game_name == "League of Legends") {
+		return cfg.smart_lol_enabled;
+	}
+	if (event.game_name == "Dota 2") {
+		return cfg.smart_dota2_enabled;
+	}
+	return true;
 }
 
 void SmartClipManager::handle_game_event(const GameEvent &event)
@@ -213,16 +266,7 @@ void SmartClipManager::handle_game_event(const GameEvent &event)
 	if (!cfg.smart_clips_active() && !test_mode_) {
 		return;
 	}
-
-	if (event.game_name == "Counter-Strike 2" && !cfg.smart_cs2_enabled && !test_mode_) {
-		return;
-	}
-
-	if (event.game_name == "League of Legends" && !cfg.smart_lol_enabled && !test_mode_) {
-		return;
-	}
-
-	if (event.game_name == "Dota 2" && !cfg.smart_dota2_enabled && !test_mode_) {
+	if (!event_provider_enabled(event)) {
 		return;
 	}
 
@@ -280,6 +324,20 @@ bool SmartClipManager::is_lol_connected() const
 	return lol_provider_ ? lol_provider_->is_connected() : false;
 }
 
+std::string SmartClipManager::connected_telemetry_status() const
+{
+	if (is_cs2_connected()) {
+		return core_text("PlayTape.Smart.StatusCs2", "Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia");
+	}
+	if (is_dota2_connected()) {
+		return core_text("PlayTape.Smart.StatusDota2", "Smart Clips: Połączono z Dota 2 GSI • Oczekiwanie na zdarzenia");
+	}
+	if (is_lol_connected()) {
+		return core_text("PlayTape.Smart.StatusLol", "Smart Clips: Połączono z Riot Live Client API • Oczekiwanie na zdarzenia");
+	}
+	return {};
+}
+
 std::string SmartClipManager::combined_telemetry_status() const
 {
 	const auto &cfg = Config::instance().data();
@@ -287,18 +345,15 @@ std::string SmartClipManager::combined_telemetry_status() const
 		return core_text("PlayTape.Smart.StatusOff", "Smart Clips: Wyłączone");
 	}
 
-	if (is_cs2_connected()) {
-		return core_text("PlayTape.Smart.StatusCs2", "Smart Clips: Połączono z CS2 GSI • Oczekiwanie na zdarzenia");
+	if (const std::string connected = connected_telemetry_status(); !connected.empty()) {
+		return connected;
 	}
 
-	if (is_dota2_connected()) {
-		return core_text("PlayTape.Smart.StatusDota2", "Smart Clips: Połączono z Dota 2 GSI • Oczekiwanie na zdarzenia");
-	}
+	return waiting_telemetry_status(cfg);
+}
 
-	if (is_lol_connected()) {
-		return core_text("PlayTape.Smart.StatusLol", "Smart Clips: Połączono z Riot Live Client API • Oczekiwanie na zdarzenia");
-	}
-
+std::string SmartClipManager::waiting_telemetry_status(const ConfigData &cfg) const
+{
 	if (is_dota2_running() && !cfg.smart_cs2_enabled) {
 		return core_text_arg("PlayTape.Smart.StatusDota2Waiting", "Smart Clips: Dota 2 GSI (%1) • Oczekiwanie na grę",
 				     std::to_string(effective_cs2_gsi_port()));
