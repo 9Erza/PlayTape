@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-15 · APP-03.** Odtwarzacz i edytor A++ (pełny ekran z nakładką, oś czasu z uchwytami i powiększeniem, panel eksportu ze stanami). Naprawione ucinanie przycisków: motyw OBS wymuszał ich wysokość 24 px. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 13–20. **NOT TESTED**: prawdziwe nagrania, dźwięk, pełny ekran w widocznym oknie.
+
 **2026-12-14 · APP-02.** Właściciel zaakceptował APP-01 (#247 zmergowany). Biblioteka A++ (karty, lista-tabela, filtry, stan bez wyników, jedno menu dla kart i wierszy) i czcionki Red Hat wbudowane w moduł (motyw OBS nadpisywał rodzinę). `agent-check -TourOffscreen` GREEN, rendery porównane z makietami 08–11. **NOT TESTED**: prawdziwa biblioteka z dużą liczbą klipów, przeciąganie.
 
 **2026-12-14 · APP-01.** [#247](https://github.com/9Erza/PlayTape/pull/247) (draft, czeka na odbiór właściciela): fundament A++ i nowy Start (dolny pas, panel sesji, pusta biblioteka, stany). `agent-check` GREEN, CodeScene OK, rendery porównane z makietami. **NOT TESTED**: gra, nagrywanie, widoczne okno.

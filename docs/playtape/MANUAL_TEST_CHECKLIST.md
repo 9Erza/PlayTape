@@ -335,3 +335,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Prawy przycisk na klipie: odtwórz, przytnij, kopiuj plik, zmień nazwę, Kosz. Delete i Enter z klawiatury.
 - [ ] Przeciągnij klip do Discorda lub folderu; zaznacz kilka (Ctrl+klik) i przenieś do Kosza.
 
+## APP-03 - Odtwarzacz i edytor A++ (2026-12-15)
+
+- [ ] Odtwarzacz: F włącza pełny ekran, po 2 s bez ruchu kontrolki i kursor znikają, Esc wraca; dźwięk i przewijanie działają.
+- [ ] Edytor na nagraniu z gry: przeciąganie uchwytów i głowicy, suwak i Ctrl+kółko powiększają oś, I/O ustawiają zakres.
+- [ ] Eksport: kopia strumienia i Discord 10 MB; postęp, anulowanie, „Kopiuj plik” i „Folder” po zapisie.
