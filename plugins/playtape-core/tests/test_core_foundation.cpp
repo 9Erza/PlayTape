@@ -84,6 +84,7 @@ void run_clip_editor_tests();
 void run_clip_library_tests();
 void run_clip_save_pipeline_tests();
 void run_background_runtime_tests();
+void run_start_page_tests(); // tests/test_start_page.cpp
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -130,15 +131,16 @@ static void run_theme_checks()
 	const auto &theme = playtape::frontend::get_workspace_stylesheet();
 	PT_CHECK(theme.contains("QWidget#PlayTapeWorkspace"));
 	PT_CHECK(theme.contains("QLabel#PlayTapeRecentHeading"));
-	PT_CHECK(theme.contains("background-color: #0A0914;"));
-	PT_CHECK(theme.contains("#7A5CFF")); // A+: accentStrong (primary actions, selected clip)
-	PT_CHECK(theme.contains("#FF4655")); // A+: record (window-close hover / REC family)
-	PT_CHECK(theme.contains("#171233")); // A+: surface
+	PT_CHECK(theme.contains("background-color: #0B0B0F;"));
+	PT_CHECK(theme.contains("#7354F7")); // A++: accentStrong (primary actions, selected clip)
+	PT_CHECK(theme.contains("#FF4D5E")); // A++: record (window-close hover / REC family)
+	PT_CHECK(theme.contains("#15151C")); // A++: surface
+	PT_CHECK(theme.contains("QFrame#PlayTapeDeck"));
 	PT_CHECK(theme.contains("min-width: 76px")); // AP-02: rail width
 	PT_CHECK(theme.contains("QFrame#PlayTapeClipCard:focus")); // AP-04: card focus ring
 	PT_CHECK(theme.contains("PlayTapeClipBadgeExport")); // AP-04: card badges are QSS classes
 	PT_CHECK(theme.contains("QToolButton.PlayTapeNavBtn"));
-	PT_CHECK(theme.contains("\"Inter\", \"Segoe UI Variable Display\""));
+	PT_CHECK(theme.contains("\"Red Hat Text\", \"Segoe UI Variable Text\""));
 	PT_CHECK(theme.contains("checkmark.svg"));
 	PT_CHECK(QFile(QStringLiteral(":/playtape/theme/checkmark.svg")).exists());
 	PT_CHECK(theme.contains("QWidget#PlayTapeCaptionButtons"));
@@ -199,7 +201,7 @@ static void run_theme_checks()
 	const QColor sample = shot.pixelColor(viewport_center);
 	std::cout << "source dialog viewport rgb=" << sample.red() << "," << sample.green() << ","
 		  << sample.blue() << std::endl;
-	PT_CHECK(sample == QColor(10, 9, 20));
+	PT_CHECK(sample == QColor(11, 11, 15)); // @canvas@
 	probe.hide();
 }
 
@@ -868,26 +870,6 @@ static void check_mixer_follows_screen()
 	PT_CHECK(!mixer.meter_updates_active());
 }
 
-// UX-29: Studio sits below the buffer buttons, so save and stop keep the card width to themselves.
-// (Headless test fonts are far wider than the app's, so text widths are checked on the tour PNGs.)
-static void check_home_button_rows()
-{
-	playtape::frontend::GamesView games;
-	games.set_replay_state(playtape::ReplayState::Buffering, 60);
-	games.resize(1040, 664); // the content area of a 1280x720 window
-	games.show();
-	QCoreApplication::processEvents();
-	// AP-03: header capture bar owns save/buffer actions; quick-action tiles remain.
-	PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardSave") == nullptr);
-	PT_CHECK(games.findChild<QPushButton *>("PlayTapeManualReplay") == nullptr);
-	PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardStudio") != nullptr);
-	PT_CHECK(games.findChild<QFrame *>("PlayTapeGamesIntegrations") != nullptr); // AP-06c section exists
-	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileShortClip") != nullptr);
-	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileMarkMoment") != nullptr);
-	PT_CHECK(games.findChild<QPushButton *>("PlayTapeTileEditLatest") != nullptr);
-	std::cout << "[PASS] AP-03 home tiles replace card buttons" << std::endl;
-}
-
 // UI-05: the chips open the recording settings and the title says how much is being recorded.
 static void check_home_chips()
 {
@@ -1442,40 +1424,8 @@ int main(int argc, char *argv[])
 			PT_CHECK(opened);
 		}
 	}
-	check_home_button_rows();
+	run_start_page_tests();
 	check_home_chips();
-	{
-		playtape::frontend::GamesView games;
-		auto *library_button = games.findChild<QPushButton *>("PlayTapeDashboardLibrary");
-		auto *duration = games.findChild<QLabel *>("PlayTapeBufferDuration");
-		PT_CHECK(library_button && duration);
-		// AP-03: per-card save/manual buttons are gone; the header capture bar owns those actions.
-		PT_CHECK(games.findChild<QPushButton *>("PlayTapeDashboardSave") == nullptr);
-		PT_CHECK(games.findChild<QPushButton *>("PlayTapeManualReplay") == nullptr);
-		if (library_button && duration) {
-			int opened = 0;
-			int shortened = 0;
-			int marked = 0;
-			QObject::connect(&games, &playtape::frontend::GamesView::open_clips_requested,
-						 &games, [&opened]() { ++opened; });
-			QObject::connect(&games, &playtape::frontend::GamesView::short_clip_requested,
-						 &games, [&shortened]() { ++shortened; });
-			QObject::connect(&games, &playtape::frontend::GamesView::mark_moment_requested,
-						 &games, [&marked]() { ++marked; });
-			games.set_hotkey(95, QStringLiteral("F8"));
-			games.set_replay_state(playtape::ReplayState::Idle, 95);
-			PT_CHECK(duration->text() == QStringLiteral("95 s"));
-			games.set_replay_state(playtape::ReplayState::Buffering, 95);
-			auto *short_tile = games.findChild<QPushButton *>("PlayTapeTileShortClip");
-			auto *mark_tile = games.findChild<QPushButton *>("PlayTapeTileMarkMoment");
-			PT_CHECK(short_tile && mark_tile);
-			if (short_tile) short_tile->click();
-			if (mark_tile) mark_tile->click();
-			library_button->click();
-			PT_CHECK(shortened == 1 && marked == 1 && opened == 1);
-		}
-	}
-
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
 	playtape::ConfigData cfg;
 	PT_CHECK(cfg.enabled == true);

@@ -2,6 +2,7 @@
 #include "pt_check.hpp"
 #include "playtape/logic/aspect_fit.hpp"
 #include "playtape/logic/audio_channels.hpp"
+#include "playtape/logic/capture_deck.hpp"
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/disk_space.hpp"
@@ -446,6 +447,56 @@ static void test_replay_status()
 	PT_CHECK(replay_status_kind(true, true, true) == ReplayStatusKind::Saving);
 	PT_CHECK(replay_status_kind(false, true, false) == ReplayStatusKind::Saving);
 	std::cout << "[PASS] logic: replay status kind (UX-09)" << std::endl;
+}
+
+// A++: the capture bar draws the real marks as ages before now.
+static void test_bookmark_ages()
+{
+	BookmarkLog log;
+	const long long now = 1'000'000;
+	log.add(now - 8'000);
+	PT_CHECK(log.ages_seconds(now) == std::vector<double>{8.0});
+}
+
+// A++: the mockup library uses its own pictures and titles, still with silent sound.
+static void test_ui_tour_design_clips()
+{
+	const auto design = tour_design_clips("C:/art");
+	PT_CHECK(design.size() == 9 && design[0].title == "Clutch 1v3 na Mirage");
+	const auto still = tour_sample_ffmpeg_args(design[0], "C:/t/out.mp4");
+	PT_CHECK(std::find(still.begin(), still.end(), "C:/art/generated.png") != still.end());
+	PT_CHECK(std::find(still.begin(), still.end(), "anullsrc=channel_layout=stereo:sample_rate=48000") != still.end());
+}
+
+static void test_capture_deck_states()
+{
+	PT_CHECK(deck_kind({true, false, false, true, false}) == DeckKind::Buffering);
+	PT_CHECK(deck_kind({false, false, false, true, false}) == DeckKind::Waiting);
+	PT_CHECK(deck_kind({false, false, false, false, false}) == DeckKind::Off);
+	PT_CHECK(deck_kind({true, true, true, true, true}) == DeckKind::Saving); // the write in flight wins
+	PT_CHECK(deck_kind({true, false, true, true, false}) == DeckKind::SaveFailed);
+	PT_CHECK(deck_kind({false, false, true, true, false}) == DeckKind::Waiting); // stale failure, no buffer
+	PT_CHECK(deck_kind({true, false, true, true, true}) == DeckKind::LowDisk);
+	PT_CHECK(!deck_is_compact(1440, true));
+	PT_CHECK(deck_is_compact(1359, true));
+	PT_CHECK(deck_is_compact(1920, false));
+	std::cout << "[PASS] logic: capture deck states" << std::endl;
+}
+
+static void test_capture_deck_geometry()
+{
+	PT_CHECK((tape_tick_seconds(120) == std::array<int, 4>{120, 90, 60, 30}));
+	const auto marks = tape_mark_positions({0.0, 60.0, 120.0, 121.0, -1.0}, 120.0);
+	PT_CHECK((marks == std::vector<double>{1.0, 0.5, 0.0}));
+	PT_CHECK(tape_mark_positions({1.0}, 0.0).empty());
+	PT_CHECK(session_panel_width(1179) == 0 && session_panel_width(1280) == 324 && session_panel_width(1440) == 424);
+	PT_CHECK(session_panel_width(1920) == 440);
+	PT_CHECK(recent_clip_columns(100) == 1);
+	PT_CHECK(recent_clip_columns(899) == 4);  // 1024 px window
+	PT_CHECK(recent_clip_columns(1156) == 5); // 1280 px window
+	PT_CHECK(recent_clip_columns(1300) == 5); // 1440 px window
+	PT_CHECK(recent_clip_columns(1780) == 6); // 1920 px window
+	std::cout << "[PASS] logic: capture deck and Start page geometry" << std::endl;
 }
 
 static void test_obs_video_settings()
@@ -920,6 +971,8 @@ int main()
 	test_audio_channels();
 	test_encoder_selection();
 	test_replay_status();
+	test_capture_deck_states();
+	test_capture_deck_geometry();
 	test_obs_video_settings();
 	test_grid_layout();
 	test_session_summary();
@@ -928,6 +981,8 @@ int main()
 	test_export_recovery();
 	test_library_selection();
 	test_ui_tour_fixture();
+	test_ui_tour_design_clips();
+	test_bookmark_ages();
 	run_parser_tests();
 	const int failures = playtape::tests::pt_failures();
 	std::cout << "playtape-logic tests: " << failures << " failures" << std::endl;

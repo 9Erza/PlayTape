@@ -19,13 +19,19 @@ struct TourSampleClip {
 	bool favorite = false;
 	bool smart = false;
 	int hue = 0;           // ffmpeg hue shift, so the thumbnails differ per game
+	std::string title;     // display title; empty = the file name
+	std::string art;       // still image for the picture; empty = the test pattern
 };
 
 // 10 clips, 2 named games + other recordings, one favorite, one Smart Clip, spread over today,
 // yesterday, this week and older.
 std::vector<TourSampleClip> tour_sample_clips();
 
-// ffmpeg arguments (without the executable) for a 1280x720 30 fps H.264 + AAC test clip.
+// The library of the A++ mockups (same titles and pictures), for reference-to-render comparisons.
+// `art_dir` holds generated*.png; used only when PLAYTAPE_UI_TOUR_ART points at it.
+std::vector<TourSampleClip> tour_design_clips(const std::string &art_dir);
+
+// ffmpeg arguments (without the executable) for a 30 fps H.264 + AAC test clip.
 std::vector<std::string> tour_sample_ffmpeg_args(const TourSampleClip &clip, const std::string &out_path);
 
 // "Counter-Strike 2 2026-12-10 21-14-03" style base name (no extension) from local time parts.

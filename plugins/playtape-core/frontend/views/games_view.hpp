@@ -17,14 +17,7 @@ class QLabel;
 class QPushButton;
 class QVBoxLayout;
 
-namespace playtape::core {
-struct ClipMetadata;
-}
-
 namespace playtape::frontend {
-
-class RecentClipCard;
-class ClipCover;
 
 class GamesView : public QWidget {
 	Q_OBJECT
@@ -38,11 +31,9 @@ public:
 	void set_hotkey(uint32_t duration_sec, const QString &hotkey);
 	void set_aspect_index(int index);
 	void set_smart_status(const QString &text, const QString &style);
-	void refresh_recent_clip();
+	void refresh_library_info();
 	// A-04b: hide every entry point into Studio while it is an advanced, hidden mode.
 	void set_studio_available(bool available);
-	// D-01a: an unknown app is in the foreground; empty title hides the question.
-	void set_candidate(const QString &title, const QString &exe);
 	void apply_snapshot(const UiStateSnapshot &snapshot);
 	void apply_snapshot_game(const UiStateSnapshot &snapshot);
 	void apply_snapshot_capture(const UiStateSnapshot &snapshot);
@@ -50,14 +41,7 @@ public:
 signals:
 	void open_studio_requested();
 	void open_audio_settings_requested();
-	void mark_game_requested();
-	void ignore_game_requested();
-	void open_clips_requested();
 	void open_settings_requested();
-	void recent_play_requested(const QString &file_path);
-	void recent_edit_requested(const QString &file_path);
-	void short_clip_requested();
-	void mark_moment_requested();
 	void open_smart_settings_requested(); // AP-06c
 
 protected:
@@ -73,12 +57,7 @@ private:
 	void build_capture_controls(QVBoxLayout *active_layout);
 	void build_capture_actions(QVBoxLayout *active_layout);
 	void build_idle_card(QWidget *capture);
-	QFrame *build_buffer_readout();
 	void build_idle_actions(QVBoxLayout *empty_layout);
-	void build_candidate_row(QVBoxLayout *empty_layout);
-	QFrame *build_recent_strip(QWidget *parent);
-	void refresh_recent_strip();
-	QHBoxLayout *build_tiles(QWidget *parent);
 	QFrame *build_details(QWidget *content);
 	QFrame *build_integrations(QWidget *parent);
 	QHBoxLayout *build_chips(QWidget *details);
@@ -112,10 +91,6 @@ private:
 	QLabel *m_game_empty_subtitle = nullptr;
 	QLabel *m_hero_badge = nullptr;
 	QLabel *m_idle_title = nullptr;
-	QLabel *m_buffer_duration = nullptr;
-	QLabel *m_buffer_start = nullptr;
-	QFrame *m_candidate_row = nullptr;
-	QLabel *m_candidate_label = nullptr;
 
 	QPushButton *m_encoder_chip = nullptr;
 	QPushButton *m_video_chip = nullptr;
@@ -124,20 +99,6 @@ private:
 	QLabel *m_game_audio_status_lbl = nullptr;
 	QLabel *m_game_smart_status_lbl = nullptr;
 
-	RecentClipCard *m_recent_clip_widget = nullptr;
-
-	struct StripCard {
-		QFrame *card = nullptr;
-		ClipCover *thumb = nullptr;
-		QLabel *title = nullptr;
-		QLabel *meta = nullptr;
-		QPushButton *hit = nullptr;
-	};
-
-	void fill_strip_card(StripCard &slot, const core::ClipMetadata &clip, const QString &path);
-	StripCard m_strip_cards[4];
-	QFrame *m_recent_strip = nullptr;
-	QLabel *m_edit_tile_sub = nullptr;
 	bool m_updating_combos = false;
 	// AP-06c: integrations section (detected games, Smart Clips, never-record, today's events)
 	QVBoxLayout *m_detected_rows = nullptr;

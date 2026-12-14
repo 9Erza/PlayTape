@@ -5,7 +5,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/playtape-version.cmake")
 # T-02: platform-independent logic (also builds standalone on Linux, see logic/CMakeLists.txt)
 add_subdirectory(logic)
 
-find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network)
+find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network Svg)
 find_package(FFmpeg 8.0 REQUIRED avcodec avformat avutil swscale swresample)
 
 # U-03: screenshot capture suite and --demo-* / --simulate-* flags are developer tools only.
@@ -138,6 +138,22 @@ target_sources(
     frontend/clip_editor_widget_build.cpp
     frontend/clip_editor_widget_export.cpp
     frontend/clip_cover.hpp
+    frontend/capture_view.hpp
+    frontend/workspace_capture.cpp
+    frontend/views/clip_text.hpp
+    frontend/views/dashboard_widgets.hpp
+    frontend/views/dashboard_widgets.cpp
+    frontend/views/session_panel.hpp
+    frontend/views/session_panel.cpp
+    frontend/views/empty_library.hpp
+    frontend/views/empty_library.cpp
+    frontend/views/dashboard_view.hpp
+    frontend/views/dashboard_view.cpp
+    frontend/keycaps.hpp
+    frontend/buffer_tape.hpp
+    frontend/buffer_tape.cpp
+    frontend/capture_deck.hpp
+    frontend/capture_deck.cpp
     frontend/clip_card_widget.hpp
     frontend/clip_item_widget.hpp
     frontend/clip_card_widget.cpp
@@ -196,8 +212,6 @@ target_sources(
     frontend/views/settings/recording_page_apply.cpp
     frontend/views/clips_view.hpp
     frontend/views/clips_view.cpp
-    frontend/views/recent_clip_card.hpp
-    frontend/views/recent_clip_card.cpp
     frontend/views/project_links_footer.hpp
     frontend/views/project_links_footer.cpp
     frontend/views/games_view.hpp
@@ -283,6 +297,7 @@ target_link_libraries(
     Qt::Multimedia
     Qt::MultimediaWidgets
     Qt::Network
+    Qt::Svg
     FFmpeg::avcodec
     FFmpeg::avformat
     FFmpeg::avutil
@@ -394,6 +409,7 @@ add_executable(
   tests/test_diagnostics_and_updates.cpp
   tests/test_smart_clips.cpp
   tests/test_native_video_player.cpp
+  tests/test_start_page.cpp
 )
 
 target_link_libraries(test-playtape-core PRIVATE playtape-core-static)
