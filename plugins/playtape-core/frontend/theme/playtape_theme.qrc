@@ -5,5 +5,15 @@
     <file>checkmark.svg</file>
     <file>github.png</file>
     <file>buymeacoffee.png</file>
+    <file>fonts/OFL.txt</file>
+    <file>fonts/RedHatDisplay-Bold.ttf</file>
+    <file>fonts/RedHatDisplay-SemiBold.ttf</file>
+    <file>fonts/RedHatMono-Bold.ttf</file>
+    <file>fonts/RedHatMono-Regular.ttf</file>
+    <file>fonts/RedHatMono-SemiBold.ttf</file>
+    <file>fonts/RedHatText-Bold.ttf</file>
+    <file>fonts/RedHatText-Medium.ttf</file>
+    <file>fonts/RedHatText-Regular.ttf</file>
+    <file>fonts/RedHatText-SemiBold.ttf</file>
   </qresource>
 </RCC>

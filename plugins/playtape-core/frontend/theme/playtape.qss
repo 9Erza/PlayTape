@@ -2,6 +2,12 @@
    PlayTape workspace
    ========================================================================= */
 
+/* The OBS theme sets its own family on every QWidget, so ours has to be set per widget too.
+   Lowest specificity: any PlayTape rule with its own family (Display, Mono) still wins. */
+QWidget {
+    font-family: "Red Hat Text", "Segoe UI Variable Text", "Segoe UI";
+}
+
 /* Root Workspace Canvas */
 QWidget#PlayTapeWorkspace {
     background-color: @canvas@;

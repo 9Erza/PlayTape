@@ -13,6 +13,7 @@ in the `licenses/` directory of this package. This file is a summary, not a repl
 | curl | curl license | See `licenses/obs-deps/`. |
 | zlib, Lua, libdatachannel, librist, SRT, mbedTLS and other bundled dependencies | permissive/GPL-compatible licenses | See the matching directories under `licenses/obs-deps/`. |
 | OBS win-capture hooks | GPL-2.0-or-later | Official OBS 33.0.1 binaries; signatures preserved. |
+| Red Hat Display, Text and Mono fonts (embedded in `playtape-core.dll`, not installed into Windows) | SIL OFL 1.1 | Copyright 2021 The Red Hat Project Authors; licence text in `plugins/playtape-core/frontend/theme/fonts/OFL.txt`. |
 | Lucide icon shapes (in `plugins/playtape-core/frontend/icon_helper.cpp`) | ISC; parts derived from Feather are MIT | Copyright (c) Lucide Contributors; Feather portions Copyright (c) 2013-2023 Cole Bemis. |
 
 Source code of the prebuilt dependencies is not part of the PlayTape source archive; versions and upstream

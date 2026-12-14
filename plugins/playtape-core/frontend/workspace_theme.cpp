@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFontDatabase>
+#include <QFontInfo>
 #include <QResource>
 
 static void register_workspace_theme()
@@ -51,6 +52,9 @@ void register_theme_fonts()
 			Logger::warning("PlayTape: could not load font " + file.toStdString());
 		}
 	}
+	// Says in the log whether the UI really gets the family or a fallback.
+	const QString used = QFontInfo(QFont(QStringLiteral("Red Hat Text"))).family();
+	Logger::info("PlayTape: UI font family " + used.toStdString());
 }
 
 QString load_stylesheet(const QString &path)
