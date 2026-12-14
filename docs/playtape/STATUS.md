@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-14 · QP-02.** [#239](https://github.com/9Erza/PlayTape/pull/239): usunięty zweryfikowany martwy kod po A+ (−278 linii): 106 kluczy locale ×2 pliki, 3 martwe sygnały z połączeniami, 2 nieużywane klasy QSS, stałe `COLOR_*` IconHelpera, martwe akcesory wzorca testowego. Bez zmian zachowania; podejrzane seam-y (mock API diagnostyki, `seek_finished`, `data/playtape.png`) zostawione. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe okno.
+
 **2026-12-14 · QP-08.** [#238](https://github.com/9Erza/PlayTape/pull/238): koniec pracy w tle bez ekranu — strona Smart Clips odświeża się 1 Hz tylko gdy jest widoczna (wcześniej skan Steam i rejestr co sekundę zawsze), timer statusu stoi w trybie Classic, odtwarzacz pauzuje przy minimalizacji, cache podglądów klipów wstrzymuje się przy minimalizacji. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe okno Classic/minimalizacja, pomiar CPU (wymaga właściciela).
 
 **2026-12-14 · QP-04.** [#237](https://github.com/9Erza/PlayTape/pull/237): `clip_timeline_widget` Code Health 6,87 → 10,0 — malowanie, ładowanie paska klatek i przeciąganie podzielone na nazwane kroki; wspólne predykaty trafień uchwytów i jedno ładowanie klatek (cache i ekstrakcja), bez zmian wyglądu ani zachowania. `agent-check -TourOffscreen` GREEN, safeguard + analyze improved. **NOT TESTED**: żywe okno edytora.
