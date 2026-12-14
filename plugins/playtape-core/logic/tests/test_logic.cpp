@@ -855,6 +855,9 @@ static void test_ui_tour_fixture()
 	const auto args = tour_sample_ffmpeg_args(clips[0], "C:/t/out.mp4");
 	PT_CHECK(args.back() == "C:/t/out.mp4");
 	PT_CHECK(std::find(args.begin(), args.end(), "testsrc2=size=1280x720:rate=30:duration=45") != args.end());
+	// QP-09: tour sample audio is silence — playing a sample in the tour must never beep.
+	PT_CHECK(std::find(args.begin(), args.end(), "anullsrc=channel_layout=stereo:sample_rate=48000") != args.end());
+	PT_CHECK(std::none_of(args.begin(), args.end(), [](const std::string &a) { return a.rfind("sine=", 0) == 0; }));
 	PT_CHECK(std::find(args.begin(), args.end(), "-y") != args.end());
 
 	PT_CHECK(tour_sample_file_stem(clips[0], 2026, 12, 3, 9, 5, 7) == "Counter-Strike 2 2026-12-03 09-05-07");

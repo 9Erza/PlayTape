@@ -72,6 +72,9 @@ public:
 	void set_muted(bool muted);
 	bool is_muted() const { return m_muted; }
 
+	// Tests/tour: never open the default output device; decode runs, PCM is discarded.
+	static void set_test_mode(bool on);
+
 signals:
 	void position_changed(qint64 ms);
 	void duration_changed(qint64 ms);
@@ -173,6 +176,7 @@ private:
 	QSize decode_target_size();
 	void free_ffmpeg_resources();
 	void init_audio_sink();
+	void create_default_audio_sink();
 	void cleanup_audio_sink();
 
 	QString m_file_path;
@@ -243,6 +247,7 @@ private:
 	qint64 m_pcm_start_ms = 0;
 
 	// Audio output (UI thread only)
+	static bool s_test_mode;
 	QPointer<QIODevice> m_external_audio;
 	QAudioSink *m_audio_sink = nullptr;
 	QIODevice *m_audio_io = nullptr;
