@@ -37,7 +37,6 @@ public slots:
 
 signals:
 	void open_audio_settings_requested();
-	void collapsed_changed(bool collapsed);
 
 private slots:
 	// Game Audio

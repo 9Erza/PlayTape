@@ -22,7 +22,6 @@ public:
 
 signals:
 	void combo_recorded(const QString &combo);
-	void recording_cancelled();
 
 protected:
 	void keyPressEvent(QKeyEvent *event) override;
@@ -31,7 +30,7 @@ protected:
 
 private:
 	void start_recording();
-	void stop_recording(bool cancel);
+	void stop_recording();
 	void update_display();
 
 	bool m_recording = false;
