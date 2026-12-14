@@ -27,6 +27,16 @@ void set_visible_if(QWidget *widget, bool visible)
 	if (widget) widget->setVisible(visible);
 }
 
+void start_status_timer(QTimer *timer)
+{
+	if (timer && !timer->isActive()) timer->start(1000);
+}
+
+void stop_status_timer(QTimer *timer)
+{
+	if (timer) timer->stop();
+}
+
 } // namespace
 
 void PlayTapeWorkspace::set_playtape_mode(bool enable)
@@ -127,6 +137,7 @@ void PlayTapeWorkspace::enter_playtape_mode()
 	if (s_view_menu_action) s_view_menu_action->setChecked(true);
 	Config::instance().update([](ConfigData &d) { d.classic_ui = false; });
 
+	start_status_timer(s_instance ? s_instance->m_refresh_timer : nullptr);
 	s_instance->refresh_status();
 	s_instance->refresh_profiles_list();
 	s_instance->refresh_scenes_list();
@@ -161,6 +172,7 @@ void PlayTapeWorkspace::leave_playtape_mode()
 {
 	Logger::info("Switching to Classic OBS Studio mode.");
 	if (s_instance) s_instance->set_preview_display_enabled(false);
+	stop_status_timer(s_instance ? s_instance->m_refresh_timer : nullptr); // no 1 Hz UI wakeups in Classic
 	if (s_host_window) s_host_window->hide();
 	if (s_main_window) {
 		s_main_window->show();

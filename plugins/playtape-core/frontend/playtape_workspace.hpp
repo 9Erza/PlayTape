@@ -419,6 +419,8 @@ private:
 	// PERF-04: status timer, meters and preview pause while the window is minimized.
 	MinimizePowerSave *m_minimize_power_save = nullptr;
 	void setup_minimize_power_save();
+	void suspend_for_minimize();
+	void resume_from_minimize();
 	void watch_window_for_power_save(QWidget *window);
 	bool m_preview_before_minimize = false;
 
