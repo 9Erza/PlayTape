@@ -174,6 +174,7 @@ void ReplayController::take_pending_restart_locked(FrontendEffects &fx)
 void ReplayController::on_buffer_stopped_locked(FrontendEffects &fx)
 {
 	ownership_ = ReplayOwnership::None;
+	bookmarks_.clear(); // marks point into the footage that just went away
 	pending_playtape_start_.store(false);
 	pending_playtape_manual_start_.store(false);
 	deferred_stop_queued_ = false;

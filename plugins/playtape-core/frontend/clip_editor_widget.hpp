@@ -7,11 +7,13 @@
 #include <QComboBox>
 #include <QProgressBar>
 #include <QKeyEvent>
+#include <QIcon>
 #include "native_video_player.hpp"
 #include "playtape/logic/editor_keys.hpp"
 
+class QButtonGroup;
+class QFrame;
 class QStackedWidget;
-class QGridLayout;
 class QHBoxLayout;
 class QVBoxLayout;
 
@@ -34,12 +36,15 @@ public:
 	void load_clip(const QString &file_path);
 	void unload_clip();
 	const QString &current_clip_path() const { return m_clip_path; }
+	const QString &title() const { return m_clip_title; }
 	ClipTimelineWidget *timeline() const { return m_timeline; }
 
 	// Demo / Presentation helpers
 	void set_export_preset_index(int idx);
 	void set_trim_range_for_demo(qint64 in_ms, qint64 out_ms);
 	void simulate_progress_for_screenshot(int percent);
+	void simulate_export_idle_for_screenshot();
+	void simulate_export_error_for_screenshot();
 
 signals:
 	void back_to_library_requested();
@@ -84,20 +89,30 @@ private slots:
 
 private:
 	qint64 m_frame_ms = 17; // ED-01: one frame at the clip's FPS (default 60 FPS)
-	// UI construction (clip_editor_widget_build.cpp)
+	// What the export panel is showing.
+	enum class ExportState { Idle, Busy, Done, Failed, Note };
+
+	// UI construction (clip_editor_widget_build.cpp, clip_editor_widget_inspector.cpp)
 	void setup_ui();
 	void build_header(QVBoxLayout *root);
-	void build_screen(QVBoxLayout *media_column);
-	void build_preview_stack(QWidget *screen, QVBoxLayout *screen_layout);
-	QWidget *build_transport(QWidget *screen);
-	QPushButton *add_transport_button(QHBoxLayout *row, const QString &text, const QString &tooltip, int width);
-	QWidget *build_volume_controls(QWidget *parent);
-	void build_timeline_panel(QVBoxLayout *media_column);
+	void build_screen(QHBoxLayout *workbench);
+	QPushButton *add_transport_button(QHBoxLayout *row, const QIcon &icon, const QString &tooltip);
+	void build_transport(QHBoxLayout *row);
+	void build_volume_controls(QHBoxLayout *row);
+	void build_zoom_controls(QHBoxLayout *row);
+	void build_timeline_panel(QVBoxLayout *root);
 	void build_inspector(QHBoxLayout *workbench);
 	void build_trim_section(QVBoxLayout *layout, QWidget *inspector);
+	void build_marker_section(QVBoxLayout *layout, QWidget *inspector);
+	void build_preset_choice(QVBoxLayout *layout, QWidget *inspector);
 	void build_export_section(QVBoxLayout *layout, QWidget *inspector);
+	void build_result_buttons(QVBoxLayout *layout, QWidget *card);
+	void build_export_card(QVBoxLayout *layout, QWidget *actions);
 	void build_export_actions(QVBoxLayout *container, QWidget *frame);
-	void finish_setup(QVBoxLayout *root);
+	void finish_setup();
+	void set_export_state(ExportState state);
+	void on_preset_changed(int index);
+	void fit_width(int width);
 
 	// Playback and keys
 	void perform_key_action(const logic::EditorKeyResult &result);
@@ -106,6 +121,7 @@ private:
 	qint64 key_step_ms(const logic::EditorKeyResult &result) const;
 	QString media_badge_text() const;
 	void apply_smart_clip_info(const QString &file_path, qint64 duration_ms);
+	void update_marker_button();
 	void prepare_timeline_for_clip(const QString &file_path, qint64 duration_ms);
 	QString export_estimate_text() const;
 
@@ -117,7 +133,6 @@ private:
 	void show_export_failure(const QString &error_message);
 
 	void update_controls();
-	void layout_transport(bool compact);
 	void update_time_display();
 	void update_range_display();
 	void update_media_badge_from_player();
@@ -133,13 +148,19 @@ private:
 	QStackedWidget *m_preview_stack = nullptr;
 	QLabel *m_preview_empty = nullptr;
 	QWidget *m_transport = nullptr;
-	QGridLayout *m_transport_layout = nullptr;
-	QWidget *m_transport_actions = nullptr;
-	QWidget *m_transport_volume = nullptr;
-	bool m_transport_compact = true;
 	QWidget *m_timeline_panel = nullptr;
 	QWidget *m_inspector = nullptr;
 	QLabel *m_keys_hint = nullptr;
+	QLabel *m_original_note = nullptr;
+	QLabel *m_time_badge = nullptr;
+	QLabel *m_zoom_icon = nullptr;
+	QSlider *m_zoom_slider = nullptr;
+	QWidget *m_marker_section = nullptr;
+	QWidget *m_preset_radios = nullptr;
+	QButtonGroup *m_preset_group = nullptr;
+	QFrame *m_export_card = nullptr;
+	QPushButton *m_folder_btn = nullptr;
+	QString m_clip_title;
 
 	// UI Controls
 	QPushButton *m_back_btn = nullptr;
@@ -162,6 +183,8 @@ private:
 	QPushButton *m_mark_out_btn = nullptr;
 	QPushButton *m_reset_range_btn = nullptr;
 	QLabel *m_range_label = nullptr;
+	QPushButton *m_marker_btn = nullptr;
+	qint64 m_marker_ms = -1;
 	QLabel *m_estimate_label = nullptr;
 	QPushButton *m_preview_range_btn = nullptr;
 	bool m_export_running = false;

@@ -5,7 +5,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/playtape-version.cmake")
 # T-02: platform-independent logic (also builds standalone on Linux, see logic/CMakeLists.txt)
 add_subdirectory(logic)
 
-find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network)
+find_package(Qt6 REQUIRED Widgets Multimedia MultimediaWidgets Network Svg)
 find_package(FFmpeg 8.0 REQUIRED avcodec avformat avutil swscale swresample)
 
 # U-03: screenshot capture suite and --demo-* / --simulate-* flags are developer tools only.
@@ -124,8 +124,12 @@ target_sources(
     frontend/audio_meter_widget.hpp
     frontend/audio_meter_widget.cpp
     frontend/audio_mixer_card.hpp
+    frontend/mixer_channel_strip.hpp
+    frontend/mixer_side_panel.hpp
     frontend/pt_style.hpp
     frontend/audio_mixer_card.cpp
+    frontend/mixer_channel_strip.cpp
+    frontend/mixer_side_panel.cpp
     frontend/clip_timeline_widget.hpp
     frontend/clip_timeline_widget.cpp
     frontend/native_video_player.hpp
@@ -135,15 +139,40 @@ target_sources(
     frontend/native_video_player_internal.hpp
     frontend/delete_clip_dialog.hpp
     frontend/delete_clip_dialog.cpp
-    frontend/clip_player_dialog.hpp
-    frontend/clip_player_dialog.cpp
+    frontend/clip_player_view.hpp
+    frontend/clip_player_view.cpp
+    frontend/clip_player_view_build.cpp
+    frontend/clip_player_view_fullscreen.cpp
+    frontend/seek_slider.hpp
+    frontend/toggle_switch.hpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
     frontend/clip_editor_widget_build.cpp
     frontend/clip_editor_widget_export.cpp
+    frontend/clip_editor_widget_inspector.cpp
     frontend/clip_cover.hpp
+    frontend/capture_view.hpp
+    frontend/workspace_capture.cpp
+    frontend/views/clip_text.hpp
+    frontend/views/dashboard_widgets.hpp
+    frontend/views/dashboard_widgets.cpp
+    frontend/views/session_panel.hpp
+    frontend/views/session_panel.cpp
+    frontend/views/empty_library.hpp
+    frontend/views/empty_library.cpp
+    frontend/views/dashboard_view.hpp
+    frontend/views/dashboard_view.cpp
+    frontend/keycaps.hpp
+    frontend/buffer_tape.hpp
+    frontend/buffer_tape.cpp
+    frontend/capture_deck.hpp
+    frontend/capture_deck.cpp
     frontend/clip_card_widget.hpp
+    frontend/clip_item_widget.hpp
+    frontend/clip_item_widget.cpp
     frontend/clip_card_widget.cpp
+    frontend/clip_list_row.hpp
+    frontend/clip_list_row.cpp
     frontend/clip_preview_cache.hpp
     frontend/clip_preview_cache.cpp
     frontend/clip_library_widget.hpp
@@ -197,8 +226,6 @@ target_sources(
     frontend/views/settings/recording_page_apply.cpp
     frontend/views/clips_view.hpp
     frontend/views/clips_view.cpp
-    frontend/views/recent_clip_card.hpp
-    frontend/views/recent_clip_card.cpp
     frontend/views/project_links_footer.hpp
     frontend/views/project_links_footer.cpp
     frontend/views/games_view.hpp
@@ -207,6 +234,8 @@ target_sources(
     frontend/views/selected_source_card.cpp
     frontend/views/studio_view.hpp
     frontend/views/studio_view.cpp
+    frontend/views/studio_view_layers.cpp
+    frontend/views/studio_view_top.cpp
     frontend/views/studio_source_actions.cpp
     frontend/views/studio_scene_dialog.hpp
     frontend/views/studio_scene_dialog.cpp
@@ -284,6 +313,7 @@ target_link_libraries(
     Qt::Multimedia
     Qt::MultimediaWidgets
     Qt::Network
+    Qt::Svg
     FFmpeg::avcodec
     FFmpeg::avformat
     FFmpeg::avutil
@@ -396,6 +426,7 @@ add_executable(
   tests/test_diagnostics_and_updates.cpp
   tests/test_smart_clips.cpp
   tests/test_native_video_player.cpp
+  tests/test_start_page.cpp
 )
 
 target_link_libraries(test-playtape-core PRIVATE playtape-core-static)

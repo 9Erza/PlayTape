@@ -1,6 +1,7 @@
 #include "output_error_text.hpp"
 
 #include "tr_text.hpp"
+#include "workspace_theme.hpp"
 
 #include <obs-defs.h>
 
@@ -33,6 +34,22 @@ QString output_error_text(bool replay, bool starting, int code)
 	default:
 		return summary + " " + tr_text("PlayTape.Output.SeeDiagnostics", "Szczegóły znajdziesz w diagnostyce.");
 	}
+}
+
+QString titled_error(const QString &message)
+{
+	const qsizetype cut = message.indexOf(QStringLiteral(". "));
+	return cut < 0 ? message : message.left(cut) + '\n' + message.mid(cut + 2);
+}
+
+QString banner_markup(const QString &text)
+{
+	const qsizetype cut = text.indexOf('\n');
+	if (cut < 0) return text;
+	return QStringLiteral("<span style='color:%1; font-weight:700'>%2</span><br>" // PT_NO_LOC
+			      "<span style='color:%3; font-weight:400'>%4</span>")        // PT_NO_LOC
+		.arg(theme_color("@text@").name(), text.left(cut).toHtmlEscaped(), theme_color("@textSecondary@").name(),
+		     text.mid(cut + 1).toHtmlEscaped());
 }
 
 } // namespace playtape::frontend

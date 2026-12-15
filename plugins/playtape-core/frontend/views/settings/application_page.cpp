@@ -5,6 +5,10 @@
 #include "core/playtape_version.hpp"
 #include "frontend/about_dialog.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/icon_helper.hpp"
+#include "frontend/pt_style.hpp"
+#include "frontend/views/settings/settings_widgets.hpp"
+#include "frontend/workspace_theme.hpp"
 #include "platform/windows/autostart_manager.hpp"
 
 #include <QCheckBox>
@@ -26,13 +30,19 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	outer->setSpacing(16);
 	outer->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 
-	auto *form_host = new QWidget(this);
-	form_host->setMaximumWidth(960);
-	form_host->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-	auto *form_layout = new QVBoxLayout(form_host);
-	form_layout->setContentsMargins(0, 0, 0, 0);
-	form_layout->setSpacing(16);
+	auto *form_host = new TwoColumns(this);
 	outer->addWidget(form_host);
+
+	auto make_card = [this](const char *key, const char *fallback, QFrame *&card) {
+		card = new QFrame(this);
+		card->setProperty("class", "PlayTapeCard");
+		auto *layout = new QVBoxLayout(card);
+		layout->setSpacing(8);
+		auto *header = new QLabel(tr_text(key, fallback), card);
+		set_pt_class(header, "ptSectionTitle");
+		layout->addWidget(header);
+		return layout;
+	};
 
 	// --- Interface mode card ---
 	auto *ui_card = new QFrame(this);
@@ -41,7 +51,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	ui_layout->setSpacing(10);
 
 	auto *ui_hdr = new QLabel(tr_text("PlayTape.Settings.InterfaceGroup", "Interfejs Użytkownika"), ui_card);
-	ui_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	set_pt_class(ui_hdr, "ptSectionTitle");
 	ui_layout->addWidget(ui_hdr);
 
 #ifdef PLAYTAPE_DEV_TOOLS
@@ -60,7 +70,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	mode_row->addWidget(m_ui_mode_combo, 1);
 	ui_layout->addLayout(mode_row);
 
-	m_studio_visible_check = new QCheckBox(
+	m_studio_visible_check = new ToggleCheck(
 		tr_text("PlayTape.Settings.StudioVisible",
 			"Pokaż skrót do klasycznego OBS (tryb zaawansowany)"),
 		ui_card);
@@ -75,26 +85,18 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	auto *bg_layout = new QVBoxLayout(bg_card);
 	bg_layout->setSpacing(12);
 
-	auto *bg_hdr = new QLabel(tr_text("PlayTape.Settings.BgGroup", "Aplikacja i Działanie w Tle"), bg_card);
-	bg_hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
+	auto *bg_hdr = new QLabel(tr_text("PlayTape.Settings.BgGroup", "Start i działanie w tle"), bg_card);
+	set_pt_class(bg_hdr, "ptSectionTitle");
 	bg_layout->addWidget(bg_hdr);
 
-	auto *bg_desc = new QLabel(
-		tr_text("PlayTape.Settings.BgDesc",
-			"Konfiguracja autostartu z systemem Windows, zachowania zasobnika systemowego oraz powiadomień."),
-		bg_card);
-	bg_desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
-	bg_layout->addWidget(bg_desc);
-
-	m_autostart_checkbox = new QCheckBox(
+	m_autostart_checkbox = new ToggleCheck(
 		tr_text("PlayTape.Settings.Autostart", "Uruchamiaj PlayTape razem ze startem systemu Windows"), bg_card);
 	m_autostart_checkbox->setChecked(Config::instance().data().autostart_with_windows);
 	connect(m_autostart_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_autostart_toggled);
 	bg_layout->addWidget(m_autostart_checkbox);
 
 	auto *min_indent_layout = new QHBoxLayout();
-	min_indent_layout->setContentsMargins(24, 0, 0, 0);
-	m_start_minimized_checkbox = new QCheckBox(
+	m_start_minimized_checkbox = new ToggleCheck(
 		tr_text("PlayTape.Settings.StartMinimized", "Uruchamiaj zminimalizowany do zasobnika systemowego"), bg_card);
 	m_start_minimized_checkbox->setChecked(Config::instance().data().start_minimized_to_tray);
 	connect(m_start_minimized_checkbox, &QCheckBox::toggled, this,
@@ -105,7 +107,7 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	auto *close_row = new QHBoxLayout();
 	auto *close_lbl =
 		new QLabel(tr_text("PlayTape.Settings.CloseAction", "Zachowanie przycisku zamknięcia (X):"), bg_card);
-	close_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 220px;");
+	set_pt_class(close_lbl, "ptFieldLabel"); close_lbl->setMinimumWidth(220);
 	close_row->addWidget(close_lbl);
 
 	m_close_action_combo = new QComboBox(bg_card);
@@ -120,86 +122,80 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	close_row->addWidget(m_close_action_combo, 1);
 	bg_layout->addLayout(close_row);
 
-	auto *sep_notif = new QFrame(bg_card);
-	sep_notif->setFrameShape(QFrame::HLine);
-	sep_notif->setStyleSheet("color: #232838; margin: 4px 0;");
-	bg_layout->addWidget(sep_notif);
+	QFrame *notif_card = nullptr;
+	auto *notif_layout = make_card("PlayTape.Settings.NotifGroup", "Powiadomienia", notif_card);
 
-	m_notifications_enabled_checkbox = new QCheckBox(
-		tr_text("PlayTape.Settings.NotificationsEnabled", "Włącz powiadomienia w zasobniku systemowym"), bg_card);
+	m_notifications_enabled_checkbox = new ToggleCheck(
+		tr_text("PlayTape.Settings.NotificationsEnabled", "Włącz powiadomienia w zasobniku systemowym"), notif_card);
 	m_notifications_enabled_checkbox->setChecked(Config::instance().data().notifications_enabled);
 	connect(m_notifications_enabled_checkbox, &QCheckBox::toggled, this,
 		&ApplicationSettingsPage::on_notifications_toggled);
-	bg_layout->addWidget(m_notifications_enabled_checkbox);
+	notif_layout->addWidget(m_notifications_enabled_checkbox);
 
 	auto *notif_indent_layout = new QVBoxLayout();
-	notif_indent_layout->setContentsMargins(24, 0, 0, 0);
+	notif_indent_layout->setContentsMargins(0, 0, 0, 0);
 	notif_indent_layout->setSpacing(6);
 
-	m_notify_saved_checkbox = new QCheckBox(
-		tr_text("PlayTape.Settings.NotifySaved", "Powiadamiaj o pomyślnym zapisaniu powtórki"), bg_card);
+	m_notify_saved_checkbox = new ToggleCheck(
+		tr_text("PlayTape.Settings.NotifySaved", "Powiadamiaj o pomyślnym zapisaniu powtórki"), notif_card);
 	m_notify_saved_checkbox->setChecked(Config::instance().data().notify_on_replay_saved);
 	m_notify_saved_checkbox->setEnabled(Config::instance().data().notifications_enabled);
 	connect(m_notify_saved_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_notify_saved_toggled);
 	notif_indent_layout->addWidget(m_notify_saved_checkbox);
 
-	m_notify_errors_checkbox = new QCheckBox(
+	m_notify_errors_checkbox = new ToggleCheck(
 		tr_text("PlayTape.Settings.NotifyErrors",
 			"Powiadamiaj o błędach i niskim poziomie miejsca na dysku (< 2 GB)"),
-		bg_card);
+		notif_card);
 	m_notify_errors_checkbox->setChecked(Config::instance().data().notify_on_errors);
 	m_notify_errors_checkbox->setEnabled(Config::instance().data().notifications_enabled);
 	connect(m_notify_errors_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_notify_errors_toggled);
 	notif_indent_layout->addWidget(m_notify_errors_checkbox);
 
-	bg_layout->addLayout(notif_indent_layout);
+	notif_layout->addLayout(notif_indent_layout);
 
 	// UX-01: confirmation / error sounds
-	auto *sep_sound = new QFrame(bg_card);
-	sep_sound->setFrameShape(QFrame::HLine);
-	sep_sound->setStyleSheet("color: #232838; margin: 4px 0;");
-	bg_layout->addWidget(sep_sound);
+	QFrame *sound_card = nullptr;
+	auto *sound_layout = make_card("PlayTape.Settings.SoundGroup", "Dźwięki powiadomień", sound_card);
 
-	auto *sound_hdr = new QLabel(tr_text("PlayTape.Settings.SoundGroup", "Dźwięki powiadomień"), bg_card);
-	sound_hdr->setStyleSheet("font-weight: 700; color: #cbd5e1; font-size: 12px;");
-	bg_layout->addWidget(sound_hdr);
-
-	m_ingame_toast_checkbox = new QCheckBox(
+	m_ingame_toast_checkbox = new ToggleCheck(
 		tr_text("PlayTape.Settings.IngameToast",
 			"Pokazuj krótki komunikat „Klip zapisany” nad grą (nie zabiera fokusu)"),
-		bg_card);
+		sound_card);
 	m_ingame_toast_checkbox->setChecked(Config::instance().data().ingame_toast_enabled);
 	connect(m_ingame_toast_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_ingame_toast_toggled);
-	bg_layout->addWidget(m_ingame_toast_checkbox);
+	sound_layout->addWidget(m_ingame_toast_checkbox);
 
-	m_sound_save_checkbox = new QCheckBox(
-		tr_text("PlayTape.Settings.SoundOnSave", "Odtwarzaj dźwięk po zapisaniu klipu"), bg_card);
+	m_sound_save_checkbox = new ToggleCheck(
+		tr_text("PlayTape.Settings.SoundOnSave", "Odtwarzaj dźwięk po zapisaniu klipu"), sound_card);
 	m_sound_save_checkbox->setChecked(Config::instance().data().sound_on_save);
 	connect(m_sound_save_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_sound_save_toggled);
-	bg_layout->addWidget(m_sound_save_checkbox);
+	sound_layout->addWidget(m_sound_save_checkbox);
 
-	m_sound_error_checkbox = new QCheckBox(
-		tr_text("PlayTape.Settings.SoundOnError", "Odtwarzaj dźwięk przy błędzie zapisu"), bg_card);
+	m_sound_error_checkbox = new ToggleCheck(
+		tr_text("PlayTape.Settings.SoundOnError", "Odtwarzaj dźwięk przy błędzie zapisu"), sound_card);
 	m_sound_error_checkbox->setChecked(Config::instance().data().sound_on_error);
 	connect(m_sound_error_checkbox, &QCheckBox::toggled, this, &ApplicationSettingsPage::on_sound_error_toggled);
-	bg_layout->addWidget(m_sound_error_checkbox);
+	sound_layout->addWidget(m_sound_error_checkbox);
 
 	auto *sound_volume_row = new QHBoxLayout();
 	auto *sound_volume_lbl =
-		new QLabel(tr_text("PlayTape.Settings.SoundVolume", "Głośność dźwięków:"), bg_card);
-	sound_volume_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 180px;");
+		new QLabel(tr_text("PlayTape.Settings.SoundVolume", "Głośność dźwięków:"), sound_card);
+	set_pt_class(sound_volume_lbl, "ptFieldLabel"); sound_volume_lbl->setMinimumWidth(180);
 	sound_volume_row->addWidget(sound_volume_lbl);
 
-	m_sound_volume_slider = new QSlider(Qt::Horizontal, bg_card);
-	m_sound_volume_slider->setMaximumWidth(360);
+	m_sound_volume_slider = new QSlider(Qt::Horizontal, sound_card);
 	m_sound_volume_slider->setRange(0, 100);
 	m_sound_volume_slider->setValue(Config::instance().data().sound_volume);
 	sound_volume_row->addWidget(m_sound_volume_slider, 1);
 
-	m_sound_volume_spin = new QSpinBox(bg_card);
-	m_sound_volume_spin->setMaximumWidth(120);
+	m_sound_volume_spin = new QSpinBox(sound_card);
+	m_sound_volume_spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+	set_pt_class(m_sound_volume_spin, "ptValueSpin");
+	m_sound_volume_spin->setAlignment(Qt::AlignRight);
+	m_sound_volume_spin->setMaximumWidth(64);
 	m_sound_volume_spin->setRange(0, 100);
-	m_sound_volume_spin->setSuffix(" %");
+	m_sound_volume_spin->setSuffix("%");
 	m_sound_volume_spin->setValue(Config::instance().data().sound_volume);
 	sound_volume_row->addWidget(m_sound_volume_spin);
 	connect(m_sound_volume_slider, &QSlider::valueChanged, m_sound_volume_spin, &QSpinBox::setValue);
@@ -207,41 +203,41 @@ ApplicationSettingsPage::ApplicationSettingsPage(QWidget *parent) : QWidget(pare
 	connect(m_sound_volume_spin, &QSpinBox::valueChanged, this, &ApplicationSettingsPage::on_sound_volume_changed);
 
 	auto *test_sound_btn =
-		new QPushButton(tr_text("PlayTape.Settings.SoundTest", "Testuj dźwięk"), bg_card);
+		new QPushButton(tr_text("PlayTape.Settings.SoundTest", "Testuj dźwięk"), sound_card);
 	test_sound_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(test_sound_btn, &QPushButton::clicked, this, &ApplicationSettingsPage::on_test_sound_clicked);
-	sound_volume_row->addWidget(test_sound_btn);
-	bg_layout->addLayout(sound_volume_row);
-
-	auto *sep_about = new QFrame(bg_card);
-	sep_about->setFrameShape(QFrame::HLine);
-	sep_about->setStyleSheet("color: #232838; margin: 4px 0;");
-	bg_layout->addWidget(sep_about);
+	test_sound_btn->setIcon(IconHelper::volume_icon(false, 16, theme_color("@text@")));
+	sound_layout->addLayout(sound_volume_row);
+	sound_layout->addWidget(test_sound_btn, 0, Qt::AlignLeft);
 
 	auto *about_row = new QHBoxLayout();
 	auto *ver_lbl = new QLabel(
 		QString("PlayTape v%1 (%2%3)").arg(playtape::version(), playtape::commit_hash(), playtape::dirty_suffix()),
-		bg_card);
-	ver_lbl->setStyleSheet("color: #64748b; font-size: 11px;");
-	about_row->addWidget(ver_lbl);
-	about_row->addStretch(1);
+		ui_card);
+	set_pt_class(ver_lbl, "ptCaptionDim");
+	ui_layout->addWidget(ver_lbl);
 
-	auto *wizard_btn = new QPushButton(tr_text("PlayTape.Settings.RunWizard", "Uruchom kreator konfiguracji"), bg_card);
+	auto *wizard_btn = new QPushButton(tr_text("PlayTape.Settings.RunWizard", "Uruchom kreator konfiguracji"), ui_card);
 	wizard_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	wizard_btn->setCursor(Qt::PointingHandCursor);
+	wizard_btn->setIcon(IconHelper::filters_icon(16, theme_color("@text@")));
 	connect(wizard_btn, &QPushButton::clicked, this, &ApplicationSettingsPage::first_run_wizard_requested);
 	about_row->addWidget(wizard_btn);
 
-	auto *about_btn = new QPushButton(tr_text("PlayTape.Settings.AboutBtn", "O programie PlayTape..."), bg_card);
-	about_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	auto *about_btn = new QPushButton(tr_text("PlayTape.Settings.AboutBtn", "O programie PlayTape..."), ui_card);
+	about_btn->setProperty("class", "PlayTapeLinkBtn");
+	about_btn->setIcon(IconHelper::info_icon(16, theme_color("@accent@")));
 	about_btn->setCursor(Qt::PointingHandCursor);
 	connect(about_btn, &QPushButton::clicked, this, &ApplicationSettingsPage::on_about_clicked);
 	about_row->addWidget(about_btn);
+	about_row->addStretch(1);
 
-	bg_layout->addLayout(about_row);
+	ui_layout->addLayout(about_row);
 
-	form_layout->addWidget(bg_card);
-	form_layout->addWidget(ui_card);
+	form_host->add_left(bg_card);
+	form_host->add_left(notif_card);
+	form_host->add_right(sound_card);
+	form_host->add_right(ui_card);
 }
 
 void ApplicationSettingsPage::on_ui_mode_changed(int index)

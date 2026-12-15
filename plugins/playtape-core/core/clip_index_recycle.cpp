@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -51,6 +52,11 @@ bool ClipIndexManager::move_to_recycle_bin(const std::string &file_path)
 	}
 
 #if defined(_WIN32)
+	// The shell call below deletes for good what the bin cannot hold, without asking.
+	if (!recycle_bin_accepts(file_path, static_cast<uint64_t>(QFileInfo(qpath).size()))) {
+		return false;
+	}
+
 	QString native_path = QDir::toNativeSeparators(qpath);
 	std::wstring wpath = native_path.toStdWString();
 	wpath.push_back(L'\0'); // Double null-terminated string required for SHFILEOPSTRUCTW

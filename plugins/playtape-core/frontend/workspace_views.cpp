@@ -2,10 +2,15 @@
 // signal wiring, moved out of playtape_workspace.cpp.
 
 #include "playtape_workspace.hpp"
+#include "../core/hotkey_manager.hpp"
 #include "audio_mixer_card.hpp"
+#include "capture_deck.hpp"
 #include "clip_library_widget.hpp"
+#include "icon_helper.hpp"
 #include "tr_text.hpp"
+#include "workspace_theme.hpp"
 #include "views/clips_view.hpp"
+#include "clip_player_view.hpp"
 #include "views/games_view.hpp"
 #include "views/settings/application_page.hpp"
 #include "views/settings/audio_page.hpp"
@@ -15,7 +20,9 @@
 #include "views/settings/smart_clips_page.hpp"
 #include "views/studio_view.hpp"
 #include "../core/config.hpp"
+#include "../core/clip_index_manager.hpp"
 #include "../core/game_discovery_service.hpp"
+#include "../core/recording_diagnostics.hpp"
 #include "../core/service_manager.hpp"
 
 #include <QHBoxLayout>
@@ -24,29 +31,60 @@
 #include <QMainWindow>
 #include <QScrollArea>
 #include <QStackedWidget>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QMimeData>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace playtape::frontend {
+
+void PlayTapeWorkspace::setup_player_view()
+{
+	m_player_view = new ClipPlayerView(this);
+	connect(m_player_view, &ClipPlayerView::back_requested, this, [this]() { switch_tab(WorkspaceTab::Clips); });
+	connect(m_player_view, &ClipPlayerView::edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(m_player_view, &ClipPlayerView::fullscreen_changed, this, &PlayTapeWorkspace::set_player_immersive);
+	connect(m_player_view, &ClipPlayerView::diagnostics_requested, this,
+		&PlayTapeWorkspace::on_nav_diagnostics_clicked);
+	connect(m_player_view, &ClipPlayerView::copy_file_requested, this, [](const QString &path) {
+		auto *mime = new QMimeData;
+		mime->setUrls({QUrl::fromLocalFile(path)});
+		QGuiApplication::clipboard()->setMimeData(mime);
+	});
+}
+
+// AP-06a: the mixer is its own page (mock AP5) instead of a strip under the Studio canvas.
+void PlayTapeWorkspace::setup_mixer_view()
+{
+	auto *page = new QWidget(this);
+	page->setObjectName("PlayTapeMixerView");
+	setAttribute(Qt::WA_StyledBackground, true);
+	auto *outer = new QVBoxLayout(page);
+	outer->setContentsMargins(24, 24, 24, 20);
+	auto *scroll = new QScrollArea(page);
+	scroll->setWidgetResizable(true);
+	scroll->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	scroll->setFrameShape(QFrame::NoFrame);
+	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
+	m_audio_mixer_card = new AudioMixerCard();
+	m_audio_mixer_card->setMaximumWidth(1600);
+	connect(m_audio_mixer_card, &AudioMixerCard::open_audio_settings_requested, this,
+		&PlayTapeWorkspace::on_open_audio_settings_requested);
+	scroll->setWidget(m_audio_mixer_card);
+	outer->addWidget(scroll);
+	m_mixer_view = page;
+}
 
 void PlayTapeWorkspace::setup_games_view()
 {
 	m_games_view_page = new GamesView(this);
 	m_games_view = m_games_view_page;
-	connect(m_games_view_page, &GamesView::save_replay_requested, this, &PlayTapeWorkspace::on_save_replay_clicked);
-	connect(m_games_view_page, &GamesView::toggle_replay_requested, this, &PlayTapeWorkspace::on_toggle_replay_clicked);
 	connect(m_games_view_page, &GamesView::open_studio_requested, this, &PlayTapeWorkspace::on_nav_studio_clicked);
-	connect(m_games_view_page, &GamesView::open_clips_requested, this, &PlayTapeWorkspace::on_nav_clips_clicked);
 	connect(m_games_view_page, &GamesView::open_settings_requested, this, [this]() {
 		switch_tab(WorkspaceTab::Settings);
 		m_settings_nav_list->setCurrentRow(0);
-	});
-	// D-01a: the user decides about an unknown app in the foreground.
-	connect(m_games_view_page, &GamesView::mark_game_requested, this, []() {
-		ServiceManager::instance().discovery_service().mark_candidate_as_game();
-	});
-	connect(m_games_view_page, &GamesView::ignore_game_requested, this, [this]() {
-		ServiceManager::instance().discovery_service().ignore_candidate();
-		if (m_games_view_page) m_games_view_page->set_candidate(QString(), QString());
 	});
 	connect(m_games_view_page, &GamesView::open_audio_settings_requested, this, [this]() {
 		switch_tab(WorkspaceTab::Settings);
@@ -55,17 +93,36 @@ void PlayTapeWorkspace::setup_games_view()
 		}
 	});
 	m_games_view_page->set_studio_available(true);
-	connect(m_games_view_page, &GamesView::recent_play_requested, this, &PlayTapeWorkspace::open_clip_player);
-	connect(m_games_view_page, &GamesView::recent_edit_requested, this, &PlayTapeWorkspace::open_clip_editor);
+	connect(m_games_view_page, &GamesView::open_smart_settings_requested, this, [this]() {
+		switch_tab(WorkspaceTab::Settings);
+		if (m_settings_nav_list) m_settings_nav_list->setCurrentRow(3); // Smart Clips page
+	});
 }
 void PlayTapeWorkspace::setup_clips_view()
 {
 	auto *clips_view = new ClipsView(this);
 	m_clips_view = clips_view;
 	m_clip_library = clips_view->library();
-	connect(m_clip_library, &ClipLibraryWidget::capture_requested, this, &PlayTapeWorkspace::on_nav_games_clicked);
+	connect(m_clip_library, &ClipLibraryWidget::capture_requested, this, &PlayTapeWorkspace::on_nav_home_clicked);
 	connect(clips_view, &ClipsView::edit_clip_requested, this, &PlayTapeWorkspace::open_clip_editor);
 	connect(clips_view, &ClipsView::play_clip_requested, this, &PlayTapeWorkspace::open_clip_player);
+}
+
+// Full screen belongs to the video alone: the rest of the workspace steps aside.
+void PlayTapeWorkspace::set_player_immersive(bool on)
+{
+	if (!on) {
+		for (QWidget *widget : std::as_const(m_hidden_chrome)) widget->show();
+		m_hidden_chrome.clear();
+		return;
+	}
+	for (QWidget *widget : {static_cast<QWidget *>(m_nav_rail), static_cast<QWidget *>(m_header_frame),
+				static_cast<QWidget *>(m_deck), static_cast<QWidget *>(m_notification_banner),
+				static_cast<QWidget *>(m_crash_recovery_banner)}) {
+		if (!widget || widget->isHidden()) continue;
+		widget->hide();
+		m_hidden_chrome.append(widget);
+	}
 }
 
 void PlayTapeWorkspace::setup_studio_view()
@@ -88,7 +145,6 @@ void PlayTapeWorkspace::connect_studio_profile_signals()
 #ifdef PLAYTAPE_DEV_TOOLS
 	connect(m_studio_view, &StudioView::composition_doctor_requested, this, &PlayTapeWorkspace::on_composition_doctor_clicked);
 #endif
-	connect(m_studio_view, &StudioView::audio_settings_requested, this, &PlayTapeWorkspace::on_open_audio_settings_requested);
 }
 
 // Source list actions: selection, visibility, order, transform shortcuts, properties.
@@ -142,39 +198,25 @@ void PlayTapeWorkspace::connect_studio_scene_signals()
 	connect(m_studio_view, &StudioView::scene_new_requested, this, &PlayTapeWorkspace::on_scene_new_requested);
 	connect(m_studio_view, &StudioView::scene_rename_requested, this, &PlayTapeWorkspace::on_scene_rename_requested);
 	connect(m_studio_view, &StudioView::scene_delete_requested, this, &PlayTapeWorkspace::on_scene_delete_requested);
-	connect(m_studio_view, &StudioView::preview_size_changed, this, []() {
-		if (s_main_window && Config::instance().data().preview_enabled) {
-			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
-		}
-	});
 }
 
 namespace {
 
-const char *kSettingsNavStyle =
-	"QListWidget { background-color: #171C27; border: 1px solid #2B3545; border-radius: 10px; padding: 8px 4px; }"
-	"QListWidget::item { padding: 10px 14px; font-weight: 600; font-size: 13px; border-radius: 6px; color: #B0BACC; margin-bottom: 4px; }"
-	"QListWidget::item:hover { background-color: #232B3A; color: #F3F5FC; }"
-	"QListWidget::item:selected { background-color: #232B3A; color: #FFFFFF; border-left: 3px solid #8178FF; }";
 
-// A heading plus the page, in a scroll area with an opaque background: a transparent viewport
+// The page in a scroll area with an opaque background: a transparent viewport
 // left stale pixels from the previous page after switching to a shorter one.
-QScrollArea *make_scroll_page(QWidget *parent, const QString &heading, QWidget *card)
+QScrollArea *make_scroll_page(QWidget *parent, QWidget *card)
 {
 	auto *scroll = new QScrollArea(parent);
 	scroll->setWidgetResizable(true);
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	scroll->setFrameShape(QFrame::NoFrame);
-	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: #0D1017; border: none; }");
+	scroll->setObjectName("PlayTapeSettingsScroll");
 
 	auto *page = new QWidget();
 	auto *layout = new QVBoxLayout(page);
 	layout->setContentsMargins(0, 0, 16, 16);
 	layout->setSpacing(16);
-	auto *title = new QLabel(heading, page);
-	title->setObjectName("PlayTapeSettingsHeading");
-	title->setWordWrap(true);
-	layout->addWidget(title);
 	layout->addWidget(card);
 	layout->addStretch(1);
 	scroll->setWidget(page);
@@ -188,27 +230,40 @@ void PlayTapeWorkspace::setup_settings_view()
 	m_settings_view = new QWidget(this);
 	m_settings_view->setObjectName("PlayTapeSettingsView");
 	m_settings_view->setAttribute(Qt::WA_StyledBackground, true);
-	m_settings_view->setStyleSheet("QWidget#PlayTapeSettingsView { background-color: #0D1017; }");
 	auto *outer_layout = new QHBoxLayout(m_settings_view);
 	outer_layout->setContentsMargins(20, 16, 20, 16);
 	outer_layout->setSpacing(16);
 
 	m_settings_nav_list = new QListWidget(m_settings_view);
 	m_settings_nav_list->setFixedWidth(220);
-	m_settings_nav_list->setProperty("class", "PlayTapeList");
-	m_settings_nav_list->setStyleSheet(kSettingsNavStyle);
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavRecording", "🎥  Nagrywanie"));
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavAudio", "🔊  Dźwięk"));
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavHotkeys", "⌨  Skróty klawiszowe"));
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavSmart", "⚡  Smart Clips"));
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavApp", "⚙  Aplikacja"));
-	m_settings_nav_list->addItem(tr_text("PlayTape.Ws.NavDiag", "🛠  Diagnostyka"));
-	outer_layout->addWidget(m_settings_nav_list);
+	m_settings_nav_list->setMinimumHeight(6 * 46); // six categories at the A++ item height
+	m_settings_nav_list->setProperty("class", "ptSettingsNav");
+	m_settings_nav_list->setIconSize(QSize(18, 18));
+	const QColor ink = theme_color("@textSecondary@");
+	const std::pair<QString, QIcon> categories[] = {
+		{tr_text("PlayTape.Ws.NavRecording", "Nagrywanie"), IconHelper::record_icon(18, ink)},
+		{tr_text("PlayTape.Ws.NavAudio", "Dźwięk"), IconHelper::audio_icon(18, ink)},
+		{tr_text("PlayTape.Ws.NavHotkeys", "Skróty klawiszowe"), IconHelper::keyboard_icon(18, ink)},
+		{tr_text("PlayTape.Ws.NavSmart", "Smart Clips"), IconHelper::zap_icon(18, ink)},
+		{tr_text("PlayTape.Ws.NavApp", "Aplikacja"), IconHelper::settings_icon(18, ink)},
+		{tr_text("PlayTape.Ws.NavDiag", "Diagnostyka"), IconHelper::activity_icon(18, ink)},
+	};
+	for (const auto &[text, icon] : categories) m_settings_nav_list->addItem(new QListWidgetItem(icon, text));
+	auto *left_column = new QWidget(m_settings_view);
+	auto *left_layout = new QVBoxLayout(left_column);
+	left_layout->setContentsMargins(0, 0, 0, 0);
+	left_layout->setSpacing(12);
+	auto *title = new QLabel(tr_text("PlayTape.Ws.SettingsTitle", "Ustawienia"), left_column);
+	title->setObjectName("PlayTapeSettingsHeading");
+	left_layout->addWidget(title);
+	left_layout->addWidget(m_settings_nav_list);
+	left_layout->addStretch(1);
+	outer_layout->addWidget(left_column);
 
 	m_settings_stack = new QStackedWidget(m_settings_view);
 	// Keep the page area opaque so switching between differently sized
 	// settings pages cannot leave fragments of the previous page behind.
-	m_settings_stack->setStyleSheet("QStackedWidget { background-color: #0D1017; }");
+	m_settings_stack->setObjectName("PlayTapeSettingsStack");
 	connect(m_settings_nav_list, &QListWidget::currentRowChanged, this, &PlayTapeWorkspace::on_settings_category_changed);
 
 	QWidget *content = m_settings_stack;
@@ -221,11 +276,11 @@ void PlayTapeWorkspace::setup_settings_view()
 
 	// Pages in the order of the category list.
 	m_settings_stack->addWidget(m_recording_page);
-	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, tr_text("PlayTape.Ws.PageAudio", "Dźwięk, Mikrofon i Miksowanie"), m_audio_settings_page));
-	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, tr_text("PlayTape.Ws.PageHotkeys", "Globalne Skróty Klawiszowe"), m_hotkeys_page));
-	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, tr_text("PlayTape.Ws.PageSmart", "Smart Clips — Automatyczne Zdarzenia z Gier"), m_smart_clips_page));
-	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, tr_text("PlayTape.Ws.PageApp", "Ustawienia Aplikacji i Działanie w Tle"), m_application_settings_page));
-	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, tr_text("PlayTape.Ws.PageDiag", "Aktualizacje, Diagnostyka i Stan Systemu"), m_diagnostics_page));
+	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, m_audio_settings_page));
+	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, m_hotkeys_page));
+	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, m_smart_clips_page));
+	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, m_application_settings_page));
+	m_settings_stack->addWidget(make_scroll_page(m_settings_stack, m_diagnostics_page));
 
 	outer_layout->addWidget(m_settings_stack, 1);
 	m_settings_nav_list->setCurrentRow(0);
@@ -305,7 +360,7 @@ void PlayTapeWorkspace::on_smart_clips_status_changed(const QString &status, boo
 	if (!m_games_view_page) return;
 	m_games_view_page->set_smart_status(
 		enabled ? QString("⚡ %1").arg(status) : tr_text("PlayTape.Ws.SmartOff", "⚡ Smart Clips: Wyłączone"),
-		"color: #8995A9; font-size: 11px; font-weight: 600;");
+		"color: #A8A4C9; font-size: 11px; font-weight: 600;");
 }
 
 void PlayTapeWorkspace::show_banner(const QString &text)

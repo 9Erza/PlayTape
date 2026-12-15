@@ -2,6 +2,7 @@
 
 #include "clip_library_widget.hpp"
 #include "tr_text.hpp"
+#include "views/clip_text.hpp"
 
 #include "playtape/logic/library_selection.hpp"
 
@@ -64,15 +65,20 @@ QSet<QString> ids_left_selected(const logic::LibraryDeletePlan &plan, const std:
 // ---------------------------------------------------------------------------------------------
 // Selection mode
 
+std::vector<ClipItemWidget *> ClipLibraryWidget::all_clip_items() const
+{
+	std::vector<ClipItemWidget *> items;
+	items.reserve(m_card_widgets.size() + m_list_rows.size());
+	for (auto *card : m_card_widgets) items.push_back(card);
+	for (auto *row : m_list_rows) items.push_back(row);
+	return items;
+}
+
 void ClipLibraryWidget::apply_selection_mode(bool enabled)
 {
 	m_selection_mode = enabled;
 	if (!enabled) m_selected_ids.clear();
-	for (auto *card : m_card_widgets) {
-		if (!card) continue;
-		card->set_selection_mode(enabled);
-		if (!enabled) card->set_selected(false);
-	}
+	for (auto *item : all_clip_items()) item->set_selection_mode(enabled);
 }
 
 void ClipLibraryWidget::sync_select_mode_button(bool enabled)
@@ -104,8 +110,8 @@ void ClipLibraryWidget::set_selection_mode(bool enabled)
 
 void ClipLibraryWidget::refresh_card_selection()
 {
-	for (auto *card : m_card_widgets) {
-		if (card) card->set_selected(m_selected_ids.contains(QString::fromStdString(card->clip_id())));
+	for (auto *item : all_clip_items()) {
+		if (item) item->set_selected(m_selected_ids.contains(QString::fromStdString(item->clip_id())));
 	}
 }
 
@@ -163,7 +169,10 @@ void ClipLibraryWidget::update_bulk_actions()
 {
 	if (!m_bulk_bar || !m_bulk_count_label) return;
 	const int count = static_cast<int>(m_selected_ids.size());
-	m_bulk_count_label->setText(tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(count));
+	uint64_t bytes = 0;
+	for (const auto &clip : selected_clips()) bytes += clip.file_size_bytes;
+	const QString selected = tr_text("PlayTape.Clips.SelectedCount", "Zaznaczono: %1").arg(count);
+	m_bulk_count_label->setText(count > 0 ? dotted({selected, size_text(bytes)}) : selected);
 	const bool has_selection = count > 0;
 	set_enabled(m_bulk_fav_btn, has_selection);
 	set_enabled(m_bulk_copy_btn, has_selection);

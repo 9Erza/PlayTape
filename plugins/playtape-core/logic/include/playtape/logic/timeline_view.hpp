@@ -56,6 +56,25 @@ struct TimelineView {
 		clamp();
 	}
 
+	// The zoom slider: 0 shows the whole clip, 100 the shortest span; equal steps zoom by equal factors.
+	int zoom_level() const
+	{
+		const int64_t min_span = std::min(kMinSpanMs, duration_ms);
+		if (!zoomed() || min_span >= duration_ms) return 0;
+		const double range = std::log(static_cast<double>(duration_ms) / static_cast<double>(min_span));
+		const double done = std::log(static_cast<double>(duration_ms) / static_cast<double>(span_ms));
+		return static_cast<int>(std::lround(100.0 * done / range));
+	}
+
+	void set_zoom_level(int level, int64_t anchor_ms)
+	{
+		const int64_t min_span = std::min(kMinSpanMs, duration_ms);
+		if (min_span <= 0 || span_ms <= 0) return;
+		const double range = static_cast<double>(duration_ms) / static_cast<double>(min_span);
+		const double span = duration_ms / std::pow(range, std::clamp(level, 0, 100) / 100.0);
+		zoom_at(anchor_ms, static_cast<double>(span_ms) / span);
+	}
+
 	void scroll_by(int64_t delta_ms)
 	{
 		start_ms += delta_ms;

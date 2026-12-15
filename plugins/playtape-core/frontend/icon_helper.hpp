@@ -9,20 +9,18 @@ namespace playtape::frontend {
 
 class IconHelper {
 public:
-	// Palette defaults
-	static constexpr const char *COLOR_DEFAULT = "#b9c2d1";
-	static constexpr const char *COLOR_ACCENT = "#8b7bff";
-	static constexpr const char *COLOR_ACTIVE = "#ffffff";
-	static constexpr const char *COLOR_MUTED = "#8995a9";
-	static constexpr const char *COLOR_SUCCESS = "#35d5a1";
-	static constexpr const char *COLOR_WARNING = "#f0b861";
-	static constexpr const char *COLOR_DANGER = "#f06c7d";
-
 	// Navigation icons
 	static QIcon gamepad_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon film_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon studio_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon settings_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon home_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon activity_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon zap_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon alert_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon send_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon grid_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
+	static QIcon list_icon(int size = 18, const QColor &color = QColor("#b9c2d1"));
 	static QIcon back_icon(int size = 18, const QColor &color = QColor("#8995a9"));
 
 	// Layer & Tool icons
@@ -61,6 +59,30 @@ public:
 	static QIcon minimize_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
 	static QIcon maximize_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
 	static QIcon restore_icon(int size = 14, const QColor &color = QColor("#cbd5e1"));
+
+	// A++ shell: navigation, capture deck and Start page
+	static QIcon search_icon(int size, const QColor &color);
+	static QIcon search_x_icon(int size, const QColor &color);
+	static QIcon copy_icon(int size, const QColor &color);
+	static QIcon external_icon(int size, const QColor &color);
+	static QIcon pencil_icon(int size, const QColor &color);
+	static QIcon link_icon(int size, const QColor &color);
+	static QIcon check_square_icon(int size, const QColor &color);
+	static QIcon file_x_icon(int size, const QColor &color);
+	static QIcon jump_icon(bool forward, int size, const QColor &color); // to the range's start or end
+	static QIcon seek_icon(bool forward, int size, const QColor &color); // a few seconds back or ahead
+	static QIcon download_icon(int size, const QColor &color);
+	static QIcon zoom_in_icon(int size, const QColor &color);
+	static QIcon source_icon(const QString &source_id, int size, const QColor &color); // by OBS source type
+	static QIcon fullscreen_icon(bool enter, int size, const QColor &color);
+	static QIcon audio_lines_icon(int size, const QColor &color);
+	static QIcon record_icon(int size, const QColor &color);
+	static QIcon power_icon(int size, const QColor &color);
+	static QIcon info_icon(int size, const QColor &color);
+	static QIcon flag_icon(int size, const QColor &color);
+	static QIcon keyboard_icon(int size, const QColor &color);
+	static QIcon arrow_right_icon(int size, const QColor &color);
+	static QIcon chevron_right_icon(int size, const QColor &color);
 };
 
 } // namespace playtape::frontend

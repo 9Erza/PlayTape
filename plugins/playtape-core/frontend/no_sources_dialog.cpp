@@ -16,13 +16,13 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	setFixedWidth(480);
 
 	setStyleSheet(
-		"QDialog { background-color: #161B26; color: #F5F6FC; border: 1px solid #303847; border-radius: 14px; }"
-		"QLabel { color: #F5F6FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }"
-		"QPushButton.PlayTapePrimaryBtn { background-color: #8B7BFF; color: #FFFFFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 9px 18px; }"
-		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #A095FF; }"
-		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; border: 1px solid #303847; border-radius: 8px; color: #F5F6FC; font-size: 12px; font-weight: 600; padding: 8px 14px; }"
-		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #252D3C; border-color: #8B7BFF; color: #FFFFFF; }"
-		"QPushButton.PlayTapePrimaryBtn:focus, QPushButton.PlayTapeSecondaryBtn:focus { border: 1px solid #CAB8FF; }"
+		"QDialog { background-color: #171233; color: #F3F1FF; border: 1px solid #332B63; border-radius: 14px; }"
+		"QLabel { color: #F3F1FF; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }"
+		"QPushButton.PlayTapePrimaryBtn { background-color: #7A5CFF; color: #FFFFFF; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 9px 18px; }"
+		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #8A6FFF; }"
+		"QPushButton.PlayTapeSecondaryBtn { background-color: #211A4D; border: 1px solid #332B63; border-radius: 8px; color: #F3F1FF; font-size: 12px; font-weight: 600; padding: 8px 14px; }"
+		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #2A2450; border-color: #7A5CFF; color: #FFFFFF; }"
+		"QPushButton.PlayTapePrimaryBtn:focus, QPushButton.PlayTapeSecondaryBtn:focus { border: 1px solid #B79CFF; }"
 	);
 
 	auto *main_layout = new QVBoxLayout(this);
@@ -34,7 +34,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	header_row->setSpacing(12);
 
 	auto *icon_lbl = new QLabel(this);
-	icon_lbl->setPixmap(IconHelper::film_icon(32, QColor("#8B7BFF")).pixmap(32, 32));
+	icon_lbl->setPixmap(IconHelper::film_icon(32, QColor("#7A5CFF")).pixmap(32, 32));
 	header_row->addWidget(icon_lbl);
 
 	auto *title_vbox = new QVBoxLayout();
@@ -47,7 +47,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 
 	auto *sub_lbl = new QLabel((tr_text("PlayTape.NoSources.Subtitle", "Oczekiwanie na uruchomienie gry lub dodanie źródła")), this);
 	sub_lbl->setWordWrap(true);
-	sub_lbl->setStyleSheet("font-size: 12px; color: #8390A5;");
+	sub_lbl->setStyleSheet("font-size: 12px; color: #8F8AB0;");
 	title_vbox->addWidget(sub_lbl);
 
 	header_row->addLayout(title_vbox, 1);
@@ -59,7 +59,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 		   "oraz nie wykryto uruchomionej gry.\n\n"
 		   "Możesz przejść do widoku Studio, aby dodać źródło, albo uruchomić bufor w tle.")), this);
 	desc_lbl->setWordWrap(true);
-	desc_lbl->setStyleSheet("font-size: 12px; color: #B0BACC; line-height: 1.4;");
+	desc_lbl->setStyleSheet("font-size: 12px; color: #A8A4C9; line-height: 1.4;");
 	main_layout->addWidget(desc_lbl);
 
 	// Action buttons row
@@ -75,7 +75,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 	btn_layout->addWidget(add_src_btn);
 
 	auto *studio_btn = new QPushButton((tr_text("PlayTape.NoSources.OpenStudio", "Otwórz Studio i dostosuj scenę")), this);
-	studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#E2E8F0")));
+	studio_btn->setIcon(IconHelper::studio_icon(14, QColor("#F3F1FF")));
 	studio_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(studio_btn, &QPushButton::clicked, this, [this]() {
 		m_action = NoSourcesAction::OpenStudio;
@@ -88,7 +88,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 
 	auto *start_anyway_btn = new QPushButton((tr_text("PlayTape.NoSources.StartAnyway", "Uruchom mimo to")), this);
 	start_anyway_btn->setProperty("class", "PlayTapeSecondaryBtn");
-	start_anyway_btn->setStyleSheet("font-size: 11px; padding: 6px 10px; color: #8390A5;");
+	start_anyway_btn->setStyleSheet("font-size: 11px; padding: 6px 10px; color: #8F8AB0;");
 	connect(start_anyway_btn, &QPushButton::clicked, this, [this]() {
 		m_action = NoSourcesAction::StartAnyway;
 		accept();

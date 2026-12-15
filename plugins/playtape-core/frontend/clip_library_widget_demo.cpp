@@ -5,6 +5,7 @@
 
 #include <QButtonGroup>
 #include <QLabel>
+#include <QStackedWidget>
 
 #include <algorithm>
 #include <string>
@@ -59,6 +60,11 @@ void ClipLibraryWidget::select_all_matching_for_demo()
 	on_bulk_select_all_clicked();
 }
 
+void ClipLibraryWidget::set_view_mode_for_demo(bool list)
+{
+	set_view_mode(list ? 1 : 0);
+}
+
 void ClipLibraryWidget::set_search_query_for_demo(const QString &text)
 {
 	if (m_search_input) m_search_input->setText(text);
@@ -91,6 +97,7 @@ void ClipLibraryWidget::populate_fixture_clips_for_demo(int count)
 {
 	clear_grid_layout(true);
 	m_card_widgets.clear();
+	clear_list_rows();
 	m_matching_clips.clear();
 
 	m_matching_clips.reserve(count);
@@ -99,21 +106,34 @@ void ClipLibraryWidget::populate_fixture_clips_for_demo(int count)
 	}
 
 	const int limit = std::min(count, m_visible_limit);
-	m_visible_count_label->setText(tr_text("PlayTape.Clips.ShownOf", "Wyświetlane: %1 z %2").arg(limit).arg(count));
-	m_size_label->setText(tr_text("PlayTape.Clips.TotalGB", "Łącznie: %1 GB").arg(count * 0.12, 0, 'f', 1));
+	update_library_summary(limit, count);
 
 	m_empty_state_frame->setVisible(false);
 	if (m_empty_state_reset_btn) m_empty_state_reset_btn->setVisible(false);
 	if (m_load_more_btn) m_load_more_btn->setVisible(count > limit);
 
+	populate_fixture_widgets(limit);
+}
+
+void ClipLibraryWidget::populate_fixture_widgets(int limit)
+{
+	if (m_view_mode == LibraryViewMode::List) {
+		if (m_view_stack) m_view_stack->setCurrentWidget(m_list_container);
+		for (int i = 0; i < limit; ++i) {
+			m_list_rows.push_back(create_row(m_matching_clips[i]));
+		}
+		relayout_list();
+		return;
+	}
+	if (m_view_stack) m_view_stack->setCurrentWidget(m_grid_container);
 	for (int i = 0; i < limit; ++i) {
 		const auto &meta = m_matching_clips[i];
 		auto *card = new ClipCardWidget(meta, m_grid_container);
+		connect_item(card);
 		card->set_selection_mode(m_selection_mode);
 		card->set_selected(m_selected_ids.contains(QString::fromStdString(meta.id)));
 		m_card_widgets.push_back(card);
 	}
-
 	relayout_grid();
 }
 

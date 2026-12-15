@@ -326,6 +326,15 @@ void ReplayController::mark_moment()
 	Logger::info("UX-13: moment marked (" + std::to_string(bookmarks_.size()) + " in the buffer window).");
 }
 
+std::vector<double> ReplayController::mark_ages_seconds() const
+{
+	const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+				    std::chrono::system_clock::now().time_since_epoch())
+				    .count();
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return bookmarks_.ages_seconds(now);
+}
+
 double ReplayController::mark_seconds_before_end_of_last_save(double duration_sec) const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);

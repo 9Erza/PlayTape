@@ -5,6 +5,10 @@
 #include "core/encoder_manager.hpp"
 #include "core/hotkey_manager.hpp"
 #include "frontend/hotkey_recorder_widget.hpp"
+#include "frontend/icon_helper.hpp"
+#include "frontend/pt_style.hpp"
+#include "frontend/views/settings/settings_widgets.hpp"
+#include "frontend/workspace_theme.hpp"
 #include "frontend/tr_text.hpp"
 
 #include <QButtonGroup>
@@ -30,7 +34,7 @@ namespace {
 QLabel *make_title(const QString &text, QWidget *parent)
 {
 	auto *lbl = new QLabel(text, parent);
-	lbl->setStyleSheet("font-size: 20px; font-weight: 800; color: #F5F6FC;");
+	set_pt_class(lbl, "ptWizardTitle");
 	lbl->setWordWrap(true);
 	return lbl;
 }
@@ -38,7 +42,7 @@ QLabel *make_title(const QString &text, QWidget *parent)
 QLabel *make_text(const QString &text, QWidget *parent)
 {
 	auto *lbl = new QLabel(text, parent);
-	lbl->setStyleSheet("font-size: 13px; color: #9AA5B8;");
+	set_pt_class(lbl, "ptWizardText");
 	lbl->setWordWrap(true);
 	return lbl;
 }
@@ -49,48 +53,43 @@ FirstRunWizard::FirstRunWizard(QWidget *parent) : QDialog(parent)
 {
 	setWindowTitle(tr_text("PlayTape.Wizard.WindowTitle", "Witaj w PlayTape"));
 	setModal(true);
-	setMinimumSize(640, 460);
+	setMinimumSize(920, 600);
 	setObjectName("PlayTapeFirstRunWizard");
-	setStyleSheet(
-		"#PlayTapeFirstRunWizard { background-color: #0D1017; }"
-		"QCheckBox, QRadioButton { color: #E2E8F0; font-size: 13px; spacing: 8px; }"
-		"QPushButton { background-color: #252D3C; border: 1px solid #303847; border-radius: 8px; color: #F5F6FC;"
-		" font-size: 13px; font-weight: 600; padding: 8px 16px; }"
-		"QPushButton:hover { background-color: #303847; }"
-		"QPushButton#PlayTapeWizardNext { background-color: #8B7BFF; border: none; color: #FFFFFF; font-weight: 700; }"
-		"QPushButton#PlayTapeWizardNext:hover { background-color: #A095FF; }"
-		"QPushButton#PlayTapeWizardSkip { background: transparent; border: none; color: #8390A5; }"
-		"QPushButton:focus, QPushButton#PlayTapeWizardNext:focus, QPushButton#PlayTapeWizardSkip:focus,"
-		" QComboBox:focus { border: 1px solid #CAB8FF; }"
-		"QComboBox { background-color: #161B26; border: 1px solid #303847; border-radius: 6px; color: #E2E8F0;"
-		" padding: 6px 10px; }"
-		"QFrame#PlayTapeWizardQuality { background-color: #161B26; border: 1px solid #303847; border-radius: 10px; }");
+	setStyleSheet(get_workspace_stylesheet()); // AP-07b: top-level dialog outside the workspace stylesheet root
 
-	auto *outer = new QVBoxLayout(this);
-	outer->setContentsMargins(28, 24, 28, 20);
-	outer->setSpacing(16);
+	auto *outer = new QHBoxLayout(this);
+	outer->setContentsMargins(0, 0, 0, 0);
+	outer->setSpacing(0);
+	outer->addWidget(build_rail());
 
-	m_step_label = new QLabel(this);
-	m_step_label->setStyleSheet("color: #8B7BFF; font-size: 12px; font-weight: 700; letter-spacing: 1px;");
-	outer->addWidget(m_step_label);
+	auto *right = new QWidget(this);
+	auto *layout = new QVBoxLayout(right);
+	layout->setContentsMargins(36, 28, 36, 24);
+	layout->setSpacing(16);
 
-	m_pages = new QStackedWidget(this);
+	m_step_label = new QLabel(right);
+	set_pt_class(m_step_label, "ptWizardStepLabel");
+
+	m_pages = new QStackedWidget(right);
 	m_pages->addWidget(build_hotkey_page());
 	m_pages->addWidget(build_audio_page());
 	m_pages->addWidget(build_clips_page());
 	m_pages->addWidget(build_quality_page());
-	outer->addWidget(m_pages, 1);
+	layout->addWidget(m_pages, 1);
 
-	auto *buttons = new QHBoxLayout();
-	m_skip_btn = new QPushButton(tr_text("PlayTape.Wizard.Skip", "Pomiń (użyj zalecanych ustawień)"), this);
+	auto *footer = new QFrame(right);
+	footer->setObjectName("PlayTapeWizardFooter");
+	auto *buttons = new QHBoxLayout(footer);
+	buttons->setContentsMargins(0, 14, 0, 0);
+	buttons->setSpacing(12);
+	m_skip_btn = new QPushButton(tr_text("PlayTape.Wizard.Skip", "Pomiń (użyj zalecanych ustawień)"), right);
 	m_skip_btn->setObjectName("PlayTapeWizardSkip");
+	m_skip_btn->setProperty("class", "PlayTapeDashboardLink");
 	connect(m_skip_btn, &QPushButton::clicked, this, [this]() { done(UseRecommended); });
-	buttons->addWidget(m_skip_btn);
-	buttons->addStretch(1);
-	m_back_btn = new QPushButton(tr_text("PlayTape.Wizard.Back", "Wstecz"), this);
+	m_back_btn = new QPushButton(tr_text("PlayTape.Wizard.Back", "Wstecz"), right);
+	m_back_btn->setProperty("class", "PlayTapeDashboardLink");
 	connect(m_back_btn, &QPushButton::clicked, this, [this]() { show_page(m_pages->currentIndex() - 1); });
-	buttons->addWidget(m_back_btn);
-	m_next_btn = new QPushButton(this);
+	m_next_btn = new QPushButton(right);
 	m_next_btn->setObjectName("PlayTapeWizardNext");
 	for (auto *button : findChildren<QPushButton *>()) {
 		button->setAutoDefault(false);
@@ -103,8 +102,15 @@ FirstRunWizard::FirstRunWizard(QWidget *parent) : QDialog(parent)
 			show_page(m_pages->currentIndex() + 1);
 		}
 	});
+	m_next_btn->setIcon(IconHelper::arrow_right_icon(16, QColor("#FFFFFF")));
+	m_next_btn->setLayoutDirection(Qt::RightToLeft);
+	buttons->addWidget(m_skip_btn);
+	buttons->addStretch(1);
+	buttons->addWidget(m_step_label);
+	buttons->addWidget(m_back_btn);
 	buttons->addWidget(m_next_btn);
-	outer->addLayout(buttons);
+	layout->addWidget(footer);
+	outer->addWidget(right, 1);
 
 	m_recommended_choices = choices();
 	show_page(0);
@@ -124,15 +130,20 @@ QWidget *FirstRunWizard::build_hotkey_page()
 		page));
 
 	m_hotkey_btn = new HotkeyRecorderButton(page);
-	m_hotkey_btn->setMinimumHeight(44);
+	m_hotkey_btn->setMinimumHeight(96);
 	m_hotkey_btn->set_current_combo(
 		QString::fromStdString(core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay)));
 	connect(m_hotkey_btn, &HotkeyRecorderButton::combo_recorded, this,
 		[this](const QString &combo) { update_hotkey_conflict(combo); });
-	layout->addWidget(m_hotkey_btn);
+	auto *hotkey_card = new QFrame(page);
+	hotkey_card->setProperty("class", "PlayTapeCard");
+	auto *hotkey_layout = new QVBoxLayout(hotkey_card);
+	hotkey_layout->setContentsMargins(24, 24, 24, 24);
+	hotkey_layout->addWidget(m_hotkey_btn);
+	layout->addWidget(hotkey_card);
 
 	m_hotkey_conflict = new QLabel(page);
-	m_hotkey_conflict->setStyleSheet("color: #facc15; font-size: 12px;");
+	set_pt_class(m_hotkey_conflict, "ptWarnText");
 	m_hotkey_conflict->setWordWrap(true);
 	layout->addWidget(m_hotkey_conflict);
 	layout->addWidget(make_text(tr_text("PlayTape.Wizard.HotkeyTip",
@@ -154,9 +165,17 @@ QWidget *FirstRunWizard::build_audio_page()
 					    "wyłączone dla prywatności."),
 				    page));
 
-	m_mic_check = new QCheckBox(tr_text("PlayTape.Wizard.Mic", "Nagrywaj mój mikrofon"), page);
+	auto *mic_card = new QFrame(page);
+	mic_card->setProperty("class", "PlayTapeCard");
+	auto *mic_layout = new QVBoxLayout(mic_card);
+	mic_layout->setContentsMargins(16, 14, 16, 14);
+	mic_layout->setSpacing(8);
+	m_mic_check = new ToggleCheck(tr_text("PlayTape.Wizard.Mic", "Nagrywaj mój mikrofon"), mic_card);
 	m_mic_check->setChecked(core::AudioManager::instance().is_mic_enabled());
-	layout->addWidget(m_mic_check);
+	mic_layout->addWidget(m_mic_check);
+	mic_layout->addWidget(make_text(tr_text("PlayTape.Wizard.MicDesc",
+		"Twój głos w klipach — tylko gdy włączysz. Wskaźnik w grze pokazuje aktywny mikrofon."), mic_card));
+	layout->addWidget(mic_card);
 
 	m_mic_combo = new QComboBox(page);
 	for (const auto &dev : core::AudioManager::instance().get_available_microphones()) {
@@ -168,19 +187,26 @@ QWidget *FirstRunWizard::build_audio_page()
 	}
 	m_mic_combo->setEnabled(m_mic_check->isChecked());
 	connect(m_mic_check, &QCheckBox::toggled, m_mic_combo, &QWidget::setEnabled);
-	layout->addWidget(m_mic_combo);
+	mic_layout->addWidget(m_mic_combo);
 
-	m_system_check = new QCheckBox(
-		tr_text("PlayTape.Wizard.System", "Nagrywaj też dźwięki systemu (Discord, przeglądarka, muzyka)"), page);
+	auto *system_card = new QFrame(page);
+	system_card->setProperty("class", "PlayTapeCard");
+	auto *system_layout = new QVBoxLayout(system_card);
+	system_layout->setContentsMargins(16, 14, 16, 14);
+	system_layout->setSpacing(8);
+	m_system_check = new ToggleCheck(
+		tr_text("PlayTape.Wizard.System", "Nagrywaj też dźwięki systemu (Discord, przeglądarka, muzyka)"), system_card);
 	m_system_check->setChecked(Config::instance().data().system_audio_enabled);
-	layout->addWidget(m_system_check);
+	system_layout->addWidget(m_system_check);
+	system_layout->addWidget(make_text(tr_text("PlayTape.Wizard.SystemDesc", "Discord, przeglądarka, muzyka."), system_card));
 	auto *warn = make_text(tr_text("PlayTape.Wizard.SystemWarn",
 				       "Uwaga: dźwięk systemu zawiera też dźwięk gry, więc gra może być głośniejsza."),
-			       page);
-	warn->setStyleSheet("font-size: 12px; color: #facc15;");
+			       system_card);
+	set_pt_class(warn, "ptWarnText");
 	warn->setVisible(m_system_check->isChecked());
 	connect(m_system_check, &QCheckBox::toggled, warn, &QWidget::setVisible);
-	layout->addWidget(warn);
+	system_layout->addWidget(warn);
+	layout->addWidget(system_card);
 	layout->addStretch(1);
 	return page;
 }
@@ -200,10 +226,10 @@ QWidget *FirstRunWizard::build_clips_page()
 	auto *folder_row = new QHBoxLayout();
 	m_folder_label = new QLabel(QDir::toNativeSeparators(folder), page);
 	m_folder_label->setProperty("path", folder);
-	m_folder_label->setStyleSheet("background-color: #161B26; border: 1px solid #303847; border-radius: 6px;"
-				      " color: #E2E8F0; padding: 8px 10px;");
+	set_pt_class(m_folder_label, "ptDiagBox");
 	folder_row->addWidget(m_folder_label, 1);
 	auto *browse = new QPushButton(tr_text("PlayTape.Settings.Browse", "Przeglądaj..."), page);
+	browse->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(browse, &QPushButton::clicked, this, [this]() {
 		const QString dir = QFileDialog::getExistingDirectory(this, QString(), m_folder_label->property("path").toString());
 		if (!dir.isEmpty()) {
@@ -222,10 +248,11 @@ QWidget *FirstRunWizard::build_clips_page()
 	m_buffer_slider->setRange(15, 300);
 	m_buffer_slider->setSingleStep(15);
 	m_buffer_slider->setPageStep(30);
+	m_buffer_slider->setFixedHeight(16);
 	m_buffer_slider->setValue(static_cast<int>(Config::instance().data().replay_buffer_seconds));
 	m_buffer_value = new QLabel(page);
 	m_buffer_value->setMinimumWidth(60);
-	m_buffer_value->setStyleSheet("color: #F5F6FC; font-size: 14px; font-weight: 700;");
+	set_pt_class(m_buffer_value, "ptDiagValue");
 	auto update_value = [this](int v) { m_buffer_value->setText(QString("%1 s").arg(v)); };
 	update_value(m_buffer_slider->value());
 	connect(m_buffer_slider, &QSlider::valueChanged, this, update_value);
@@ -295,11 +322,11 @@ QWidget *FirstRunWizard::build_quality_page()
 		auto *card_layout = new QVBoxLayout(card);
 		card_layout->setContentsMargins(14, 10, 14, 10);
 		auto *radio = new QRadioButton(tr_text(opt.key, opt.title), card);
-		radio->setStyleSheet("font-weight: 700;");
+		set_pt_class(radio, "ptCardTitle");
 		m_quality_group->addButton(radio, static_cast<int>(opt.preset));
 		card_layout->addWidget(radio);
 		auto *desc = make_text(tr_text(opt.desc_key, opt.desc), card);
-		desc->setStyleSheet("font-size: 12px; color: #8390A5; padding-left: 26px;");
+		set_pt_class(desc, "ptInfoText");
 		card_layout->addWidget(desc);
 		layout->addWidget(card);
 	}
@@ -331,11 +358,87 @@ void FirstRunWizard::show_page(int index)
 	update_buttons();
 }
 
+QFrame *FirstRunWizard::build_rail()
+{
+	auto *rail = new QFrame(this);
+	rail->setObjectName("PlayTapeWizardRail");
+	rail->setFixedWidth(300);
+	auto *layout = new QVBoxLayout(rail);
+	layout->setContentsMargins(28, 28, 24, 24);
+	layout->setSpacing(14);
+
+	auto *logo = new QLabel(rail);
+	logo->setAccessibleName(QStringLiteral("PlayTape"));
+	const QPixmap wordmark(QStringLiteral(":/res/images/playtape-wordmark.png"));
+	if (!wordmark.isNull()) {
+		logo->setPixmap(wordmark.scaled(QSize(190, 64), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+	} else {
+		logo->setText(QStringLiteral("PlayTape"));
+		set_pt_class(logo, "ptWizardTitle");
+	}
+	layout->addWidget(logo);
+
+	auto *tagline = new QLabel(tr_text("PlayTape.Wizard.Tagline", "Ostatnie momenty. Zawsze gotowe."), rail);
+	tagline->setProperty("class", "ptWizardTagline");
+	tagline->setWordWrap(true);
+	layout->addWidget(tagline);
+	layout->addSpacing(18);
+
+	const struct {
+		const char *key;
+		const char *fallback;
+	} steps[] = {
+		{"PlayTape.Wizard.StepHotkey", "Skrót zapisu"},
+		{"PlayTape.Wizard.StepAudio", "Audio i prywatność"},
+		{"PlayTape.Wizard.StepClips", "Folder i długość bufora"},
+		{"PlayTape.Wizard.StepQuality", "Jakość nagrania"},
+	};
+	for (int i = 0; i < 4; ++i) {
+		auto *row_frame = new QFrame(rail);
+		row_frame->setProperty("class", "ptWizardRow");
+		auto *row = new QHBoxLayout(row_frame);
+		row->setContentsMargins(10, 8, 10, 8);
+		row->setSpacing(12);
+		auto *circle = new QLabel(QString::number(i + 1), rail);
+		circle->setFixedSize(26, 26);
+		circle->setAlignment(Qt::AlignCenter);
+		set_pt_class(circle, "ptWizardStepTodo");
+		row->addWidget(circle);
+		auto *name = new QLabel(tr_text(steps[i].key, steps[i].fallback), rail);
+		name->setProperty("class", "ptWizardStepNameIdle");
+		name->setWordWrap(true);
+		row->addWidget(name, 1);
+		layout->addWidget(row_frame);
+		m_step_rows[i] = row_frame;
+		m_step_circles[i] = circle;
+		m_step_names[i] = name;
+	}
+	layout->addStretch(1);
+	auto *privacy = new QLabel(tr_text("PlayTape.Wizard.Privacy", "Wszystko zostaje na tym komputerze — bez konta i bez chmury."), rail);
+	set_pt_class(privacy, "ptWizardText");
+	privacy->setWordWrap(true);
+	layout->addWidget(privacy);
+	return rail;
+}
+
+void FirstRunWizard::refresh_step_rows(int current, int count)
+{
+	for (int i = 0; i < count; ++i) {
+		const bool done = i < current;
+		const bool now = i == current;
+		m_step_circles[i]->setText(done ? QStringLiteral("✓") : QString::number(i + 1));
+		set_pt_class(m_step_circles[i], done ? "ptWizardStepDone" : now ? "ptWizardStepNow" : "ptWizardStepTodo");
+		set_pt_class(m_step_rows[i], now ? "ptWizardRow ptWizardRowNow" : "ptWizardRow");
+		set_pt_class(m_step_names[i], now ? "ptWizardStepNameNow" : "ptWizardStepNameIdle");
+	}
+}
+
 void FirstRunWizard::update_buttons()
 {
 	const int idx = m_pages->currentIndex();
 	const int count = m_pages->count();
-	m_step_label->setText(tr_text("PlayTape.Wizard.Step", "KROK %1 Z %2").arg(idx + 1).arg(count));
+	m_step_label->setText(tr_text("PlayTape.Wizard.Step", "Krok %1 z %2").arg(idx + 1).arg(count));
+	refresh_step_rows(idx, count);
 	m_back_btn->setVisible(idx > 0);
 	m_next_btn->setText(idx + 1 >= count ? tr_text("PlayTape.Wizard.Finish", "Gotowe — zaczynamy")
 					     : tr_text("PlayTape.Wizard.Next", "Dalej"));
@@ -359,7 +462,7 @@ FirstRunChoices FirstRunWizard::choices() const
 int FirstRunWizard::grab_pages(const QString &out_dir, const QString &prefix)
 {
 	int saved = 0;
-	resize(720, 500);
+	resize(980, 620);
 	for (int i = 0; i < m_pages->count(); ++i) {
 		show_page(i);
 		if (grab().save(QDir(out_dir).filePath(QString("%1_%2.png").arg(prefix).arg(i + 1)), "PNG")) {

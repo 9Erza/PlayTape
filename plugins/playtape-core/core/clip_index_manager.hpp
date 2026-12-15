@@ -105,7 +105,8 @@ public:
 	// UX-27: one index save and one UI notification for a whole selection.
 	int set_favorites(const std::vector<std::string> &ids, bool favorite);
 	bool set_display_title(const std::string &id, const std::string &title);
-	bool delete_clip(const std::string &id, bool move_to_trash = true);
+	// Always Recycle Bin (never permanent); false when the bin refused the file.
+	bool delete_clip(const std::string &id);
 	// UX-27: bulk deletion keeps the same Recycle Bin guarantees; failed ids are reported.
 	int delete_clips(const std::vector<std::string> &ids, std::vector<std::string> *failed_ids = nullptr);
 	bool remove_from_index(const std::string &id);
