@@ -80,7 +80,11 @@ $hasManifest = Test-Path -LiteralPath $sourceManifest -PathType Leaf
 if ($hasArchive -ne $hasManifest -or ($Publish -and -not $hasArchive)) {
     throw "Corresponding source archive and manifest must be present together. Run package-sources.ps1 for this candidate."
 }
-$files = @($setupPath)
+$portablePath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
+if (-not (Test-Path -LiteralPath $portablePath -PathType Leaf)) {
+    throw "Missing portable package: $portablePath"
+}
+$files = @($setupPath, $portablePath)
 if ($hasArchive) {
     $archiveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceArchive).Hash.ToLowerInvariant()
     $manifest = Get-Content -LiteralPath $sourceManifest -Raw
@@ -157,7 +161,7 @@ if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $manifestCommit) {
 }
 $releaseArgs = @(
     "release", "create", "v$Version",
-    $setupPath, $sourceArchive, $sourceManifest, $checksumsPath) + $dependencySources + @(
+    $setupPath, $portablePath, $sourceArchive, $sourceManifest, $checksumsPath) + $dependencySources + @(
     "--repo", "9Erza/PlayTape",
     "--verify-tag",
     "--title", "PlayTape $Version",
