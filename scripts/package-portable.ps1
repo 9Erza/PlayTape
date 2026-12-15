@@ -226,6 +226,11 @@ $licenseTexts = Join-Path $repoRoot "docs\playtape\release\licenses"
 Copy-Item -LiteralPath (Join-Path $licenseTexts "COPYING.GPLv3") -Destination (Join-Path $licenseDir "obs-deps\FFmpeg\COPYING.GPLv3") -Force
 Copy-Item -LiteralPath (Join-Path $licenseTexts "LGPL-3.0-only.txt") -Destination (Join-Path $licenseDir "qt6\LGPL-3.0-only.txt") -Force
 Copy-Item -LiteralPath (Join-Path $licenseTexts "COPYING.GPLv3") -Destination (Join-Path $licenseDir "qt6\GPL-3.0.txt") -Force
+# REL-19: notices for what PlayTape and Qt embed in their own binaries (fonts, icon shapes, Qt's bundled libraries).
+New-Item -ItemType Directory -Force -Path (Join-Path $licenseDir "playtape") | Out-Null
+Copy-Item -LiteralPath (Join-Path $repoRoot "plugins\playtape-core\frontend\theme\fonts\OFL.txt") -Destination (Join-Path $licenseDir "playtape\OFL-RedHat-fonts.txt") -Force
+Copy-Item -LiteralPath (Join-Path $licenseTexts "LUCIDE-LICENSE.txt") -Destination (Join-Path $licenseDir "playtape\LUCIDE-LICENSE.txt") -Force
+Copy-Item -LiteralPath (Join-Path $licenseTexts "QT-THIRD-PARTY-NOTICES.txt") -Destination (Join-Path $licenseDir "qt6\QT-THIRD-PARTY-NOTICES.txt") -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot "docs\playtape\release\THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stagingDir "THIRD_PARTY_NOTICES.md") -Force
 
 # 6. Create clean PlayTape distribution README.md

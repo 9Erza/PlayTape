@@ -57,22 +57,9 @@ potrzebne do uruchomienia PlayTape:
 
 ## 2. Wykaz licencji
 
-| Komponent | Licencja | Wymaganie przy dystrybucji |
-|---|---|---|
-| PlayTape + OBS/libobs/frontend | GPL-2.0-or-later | Udostępnić odpowiadające źródła dokładnie tego builda; zachować `COPYING`, `AUTHORS`, nagłówki. |
-| Qt 6 (DLL) | LGPL-3.0 / GPL-3.0 | Dołączyć tekst LGPL; zapewnić możliwość podmiany DLL (dynamiczne linkowanie) i wskazać źródła Qt. |
-| FFmpeg (DLL + CLI) | GPL-3.0-or-later dla dołączonego buildu | FFmpeg n8.1.2, opcje --enable-gpl i --enable-version3. Tekst GPLv3 w paczce. Źródła i konfiguracja dokładnego buildu do potwierdzenia. [Dokumentacja FFmpeg](https://ffmpeg.org/doxygen/8.1/md_LICENSE.html) |
-| x264 (`libx264-164.dll`) | GPL-2.0-or-later | Część buildu GPL; źródła i tekst licencji. |
-| CEF | BSD-3-Clause i licencje komponentów | Pliki LICENSE.txt i CREDITS.html w paczce. |
-| curl | curl license (MIT-like) | Dołączyć tekst licencji. |
-| zlib | zlib license | Dołączyć tekst licencji. |
-| Lua 5.1 | MIT | Dołączyć tekst licencji. |
-| libdatachannel / librist / SRT / mbedTLS i pozostałe DLL | sprawdzić w `.deps` dla dokładnego builda | Dołączyć teksty/noty każdej biblioteki obecnej w stagingu. |
-| Hooki OBS | GPL-2.0-or-later | Te same źródła OBS 33.0.1; zachować podpisy i atrybucję. |
-
-> **Stan licencji:** staging zawiera `LICENSE`, `AUTHORS`, `THIRD_PARTY_NOTICES.md` oraz teksty
-> licencji z `.deps` (obs-deps, Qt6, CEF). `verify-package.ps1` wymaga tych elementów. Przed
-> publikacją właściciel powinien potwierdzić tabelę z dokładnym składem DLL w paczce.
+Zweryfikowany wykaz składników, wymagań i otwartych punktów jest w [`../LICENSING.md`](../LICENSING.md) (sekcja 3),
+jedyne miejsce tych faktów. `verify-package.ps1` wymaga w stagingu i instalacji: `LICENSE`, `AUTHORS`,
+`THIRD_PARTY_NOTICES.md`, tekstów z `licenses/` (obs-deps, Qt, CEF, `playtape/`).
 
 ## 3. Odpowiadające źródła
 
