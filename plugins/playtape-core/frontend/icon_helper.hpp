@@ -73,6 +73,7 @@ public:
 	static QIcon seek_icon(bool forward, int size, const QColor &color); // a few seconds back or ahead
 	static QIcon download_icon(int size, const QColor &color);
 	static QIcon zoom_in_icon(int size, const QColor &color);
+	static QIcon source_icon(const QString &source_id, int size, const QColor &color); // by OBS source type
 	static QIcon fullscreen_icon(bool enter, int size, const QColor &color);
 	static QIcon audio_lines_icon(int size, const QColor &color);
 	static QIcon record_icon(int size, const QColor &color);

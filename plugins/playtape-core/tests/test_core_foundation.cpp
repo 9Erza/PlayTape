@@ -746,13 +746,9 @@ static void run_studio_empty_layout_checks()
 		const char *english_text;
 	};
 	const QuickAction quick_actions[] = {
-		{"PlayTapeStudioAddGame", "+ Game"},
-		{"PlayTapeStudioAddWindow", "+ Window"},
-		{"PlayTapeStudioAddDisplay", "+ Screen"},
-		{"PlayTapeStudioAddCamera", "+ Camera"},
-		{"PlayTapeStudioAddImage", "+ Image"},
-		{"PlayTapeStudioAddText", "+ Text"},
-		{"PlayTapeStudioAddOverlay", "+ Overlay"},
+		{"PlayTapeStudioAddGame", "Game capture"},
+		{"PlayTapeStudioAddDisplay", "Screen capture"},
+		{"PlayTapeStudioAddOther", "Other source"},
 	};
 
 	playtape::frontend::StudioView studio;
@@ -797,6 +793,10 @@ static void run_studio_empty_layout_checks()
 		PT_CHECK(studio.rect().contains(button_rect.topLeft()));
 		PT_CHECK(studio.rect().contains(button_rect.bottomRight()));
 	}
+
+	// A scene with sources shows the picture instead of the offers.
+	studio.set_sources_available(true);
+	QCoreApplication::processEvents();
 
 	if (preview) {
 		PT_CHECK(preview->isVisible());
@@ -868,6 +868,31 @@ static void check_mixer_follows_screen()
 	mixer.hide();
 	QCoreApplication::processEvents();
 	PT_CHECK(!mixer.meter_updates_active());
+}
+
+// APP-04: a layer's eye acts on that layer; the mixer's mode buttons change the microphone mode.
+static void check_layer_row_and_mic_mode()
+{
+	playtape::frontend::StudioView studio;
+	auto *list = studio.sources_list();
+	studio.set_layer_row(new QListWidgetItem(list), {"game_capture", "Gra"});
+	studio.set_layer_row(new QListWidgetItem(list), {"image_source", "Logo"});
+	int asked_row = -1;
+	QObject::connect(&studio, &playtape::frontend::StudioView::source_visibility_requested, &studio,
+			 [&]() { asked_row = list->currentRow(); });
+	list->itemWidget(list->item(1))->findChildren<QPushButton *>().value(0)->click();
+	PT_CHECK(asked_row == 1);
+
+	auto &audio = playtape::core::AudioManager::instance();
+	const auto mode = audio.get_mic_hotkey_mode();
+	const bool muted = audio.is_mic_muted();
+	playtape::frontend::AudioMixerCard mixer;
+	for (auto *button : mixer.findChildren<QPushButton *>()) {
+		if (button->text() == "PTT") button->click();
+	}
+	PT_CHECK(audio.get_mic_hotkey_mode() == playtape::core::MicHotkeyMode::PushToTalk);
+	audio.set_mic_hotkey_mode(mode);
+	audio.set_mic_muted(muted);
 }
 
 // UI-05: the chips open the recording settings and the title says how much is being recorded.
@@ -1068,16 +1093,12 @@ int main(int argc, char *argv[])
 
 	check_studio_view_basics();
 
-	// STUDIO-03: metadata can wrap independently, and an empty card shows no phantom source status.
+	// STUDIO-03: without a selection the action bar offers nothing.
 	{
 		playtape::frontend::SelectedSourceCard card;
-		for (const auto *name : {"PlayTapeStudioSourceType", "PlayTapeStudioSourceVisibility",
-					"PlayTapeStudioSourceLock", "PlayTapeStudioSourceTransform"}) {
-			const auto *label = card.findChild<QLabel *>(name);
-			PT_CHECK(label && label->wordWrap() && label->isHidden());
-		}
 		const auto *fit = card.findChild<QPushButton *>("PlayTapeStudioFitBtn");
-		PT_CHECK(fit && !fit->isEnabled());
+		const auto *actions = card.findChild<QWidget *>("PlayTapeStudioSourceActions");
+		PT_CHECK(fit && actions && actions->isHidden() && !actions->isEnabled());
 	}
 
 	// STUDIO-02: compact scene actions are keyboard reachable and protect the last scene.
@@ -1095,7 +1116,7 @@ int main(int argc, char *argv[])
 			PT_CHECK(actions.size() == 2);
 			PT_CHECK(!new_scene->icon().isNull() && !options->icon().isNull());
 			PT_CHECK(!new_scene->accessibleName().isEmpty() && !options->accessibleName().isEmpty());
-			PT_CHECK(!new_scene->text().isEmpty() && new_scene->minimumHeight() >= 34 && options->size() == QSize(38, 38)); // AP-06b
+			PT_CHECK(new_scene->size() == QSize(36, 36) && options->size() == QSize(36, 36));
 			PT_CHECK(new_scene->isEnabled() && !options->isEnabled());
 			studio.set_scenes({QStringLiteral("Main")}, QStringLiteral("Main"));
 			PT_CHECK(options->isEnabled());
@@ -1147,10 +1168,10 @@ int main(int argc, char *argv[])
 		QObject::connect(&studio, &playtape::frontend::StudioView::source_list_changed, &studio,
 				 [&changes]() { ++changes; });
 		for (const auto *name : {"PlayTapeStudioAddCamera", "PlayTapeStudioAddOverlay"}) {
-			auto *button = studio.findChild<QPushButton *>(name);
-			PT_CHECK(button != nullptr);
-			if (button) {
-				button->click();
+			auto *action = studio.findChild<QAction *>(name);
+			PT_CHECK(action != nullptr);
+			if (action) {
+				action->trigger();
 			}
 		}
 		PT_CHECK(failures.size() == 2);
@@ -1190,6 +1211,7 @@ int main(int argc, char *argv[])
 		PT_CHECK(combo->toolTip() == QStringLiteral("Counter-Strike 2 (PlayTape - Counter-Strike 2)"));
 
 		check_mixer_follows_screen();
+	check_layer_row_and_mic_mode();
 	}
 
 	// QA-01: every settings control can receive keyboard focus (Tab traversal).

@@ -81,6 +81,12 @@ constexpr const char *k_zoom_in = R"(<circle cx="11" cy="11" r="8"/><path d="m21
 constexpr const char *k_enter_fullscreen = R"(<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>)";
 constexpr const char *k_leave_fullscreen = R"(<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>)";
 
+constexpr const char *k_monitor = R"(<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>)";
+constexpr const char *k_app_window = R"(<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>)";
+constexpr const char *k_video = R"(<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>)";
+constexpr const char *k_image = R"(<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>)";
+constexpr const char *k_type = R"(<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>)";
+constexpr const char *k_globe = R"(<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>)";
 // Rendered at three times the logical size so the icon stays sharp on scaled displays.
 QIcon svg_icon(const char *shape, int size, const QColor &color, bool filled = false)
 {
@@ -398,6 +404,19 @@ QIcon IconHelper::zoom_in_icon(int size, const QColor &color)
 QIcon IconHelper::fullscreen_icon(bool enter, int size, const QColor &color)
 {
 	return svg_icon(enter ? k_enter_fullscreen : k_leave_fullscreen, size, color);
+}
+
+QIcon IconHelper::source_icon(const QString &source_id, int size, const QColor &color)
+{
+	static const std::pair<const char *, const char *> shapes[] = {
+		{"window_capture", k_app_window}, {"monitor_capture", k_monitor}, {"dshow_input", k_video},
+		{"image_source", k_image},        {"text_", k_type},              {"browser_source", k_globe},
+	};
+	if (source_id == QLatin1String("game_capture")) return gamepad_icon(size, color);
+	for (const auto &[prefix, shape] : shapes) {
+		if (source_id.startsWith(QLatin1String(prefix))) return svg_icon(shape, size, color);
+	}
+	return svg_icon(k_square, size, color);
 }
 
 QIcon IconHelper::audio_lines_icon(int size, const QColor &color)

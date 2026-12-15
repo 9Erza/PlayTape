@@ -4,9 +4,11 @@
 #include "core/game_profile_manager.hpp"
 #include "core/logger.hpp"
 #include "core/service_manager.hpp"
+#include "frontend/icon_helper.hpp"
 #include "frontend/source_filters_dialog.hpp"
 #include "frontend/source_properties_dialog.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/workspace_theme.hpp"
 #include "playtape/logic/studio_source.hpp"
 
 #include <obs-frontend-api.h>
@@ -44,77 +46,75 @@ std::string get_unique_source_name(const std::string &base_name)
 
 } // namespace
 
-void StudioView::add_quick_source(const QString &id, const QString &name)
+namespace {
+
+using SourceRef = std::unique_ptr<obs_source_t, decltype(&obs_source_release)>;
+
+// The picture of a new image source, which also names it; false when the user backs out.
+bool ask_for_image(QWidget *parent, obs_data_t *settings, QString &name)
 {
-	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
-	if (!current_scene_source) return;
+	const QString file = QFileDialog::getOpenFileName(
+		parent, tr_text("PlayTape.Studio.SelectImage", "Wybierz plik graficzny (PNG/JPG)"), QString(),
+		"Obrazy (*.png *.jpg *.jpeg *.bmp *.webp);;Wszystkie pliki (*.*)");
+	if (file.isEmpty()) return false;
+	obs_data_set_string(settings, "file", file.toUtf8().constData());
+	const QString base = QFileInfo(file).baseName();
+	name = base.isEmpty() ? QStringLiteral("Logo") : base;
+	return true;
+}
 
-	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
-	if (!scene) {
-		obs_source_release(current_scene_source);
-		return;
+bool ask_for_caption(QWidget *parent, obs_data_t *settings)
+{
+	bool ok = false;
+	const QString text = QInputDialog::getText(parent, tr_text("PlayTape.Studio.AddTextTitle", "Dodaj tekst"),
+						   tr_text("PlayTape.Studio.AddTextPrompt", "Wprowadź napis:"),
+						   QLineEdit::Normal,
+						   tr_text("PlayTape.Studio.DefaultText", "PlayTape"), &ok);
+	if (!ok || text.isEmpty()) return false;
+	obs_data_set_string(settings, "text", text.toUtf8().constData());
+	return true;
+}
+
+// Sets up what a new source needs, asking the user where it cannot be guessed.
+bool ask_for_content(QWidget *parent, const QString &id, obs_data_t *settings, QString &name)
+{
+	if (id == "image_source") return ask_for_image(parent, settings, name);
+	if (playtape::logic::is_text_source_id(id.toStdString())) return ask_for_caption(parent, settings);
+	if (id == "game_capture") obs_data_set_string(settings, "capture_mode", "any");
+	return true;
+}
+
+// Text sources exist in three generations; the newest available one wins.
+obs_source_t *create_source(const QString &id, const std::string &name, obs_data_t *settings)
+{
+	if (!playtape::logic::is_text_source_id(id.toStdString())) {
+		return obs_source_create(id.toUtf8().constData(), name.c_str(), settings, nullptr);
 	}
-
-	std::string unique_name = get_unique_source_name(name.toStdString());
-	obs_source_t *src = nullptr;
-
-	if (id == "game_capture") {
-		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "capture_mode", "any");
-		src = obs_source_create("game_capture", unique_name.c_str(), settings, nullptr);
-		obs_data_release(settings);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM);
-			obs_source_release(src);
-		}
-	} else if (id == "window_capture") {
-		src = obs_source_create("window_capture", unique_name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (id == "monitor_capture") {
-		src = obs_source_create("monitor_capture", unique_name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (id == "image_source") {
-		QString file = QFileDialog::getOpenFileName(
-			this,
-			tr_text("PlayTape.Studio.SelectImage", "Wybierz plik graficzny (PNG/JPG)"),
-			QString(),
-			"Obrazy (*.png *.jpg *.jpeg *.bmp *.webp);;Wszystkie pliki (*.*)");
-		if (!file.isEmpty()) {
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "file", file.toUtf8().constData());
-			src = obs_source_create("image_source", unique_name.c_str(), settings, nullptr);
-			obs_data_release(settings);
-			if (src) {
-				obs_scene_add(scene, src);
-				obs_source_release(src);
-			}
-		}
-	} else if (playtape::logic::is_text_source_id(id.toStdString())) {
-		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "text",
-				    tr_text("PlayTape.Studio.DefaultText", "PlayTape").toUtf8().constData());
-		src = obs_source_create("text_gdiplus_v3", unique_name.c_str(), settings, nullptr);
-		if (!src) {
-			src = obs_source_create("text_gdiplus_v2", unique_name.c_str(), settings, nullptr);
-		}
-		if (!src) {
-			src = obs_source_create("text_gdiplus", unique_name.c_str(), settings, nullptr);
-		}
-		obs_data_release(settings);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
+	for (const char *text_id : {"text_gdiplus_v3", "text_gdiplus_v2", "text_gdiplus"}) {
+		if (obs_source_t *source = obs_source_create(text_id, name.c_str(), settings, nullptr)) return source;
 	}
+	return nullptr;
+}
 
-	obs_source_release(current_scene_source);
+} // namespace
+
+void StudioView::add_source(const QString &id, const QString &base_name)
+{
+	const SourceRef target(obs_frontend_get_current_scene(), obs_source_release);
+	obs_scene_t *scene = target ? obs_scene_from_source(target.get()) : nullptr;
+	if (!scene) return;
+
+	const std::unique_ptr<obs_data_t, decltype(&obs_data_release)> settings(obs_data_create(), obs_data_release);
+	QString name = base_name;
+	if (!ask_for_content(this, id, settings.get(), name)) return;
+
+	const SourceRef source(create_source(id, get_unique_source_name(name.toStdString()), settings.get()),
+			       obs_source_release);
+	if (source) {
+		obs_sceneitem_t *item = obs_scene_add(scene, source.get());
+		// A game fills the frame, so it goes under the camera and overlays.
+		if (id == "game_capture") obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM);
+	}
 	obs_frontend_save();
 	emit source_list_changed();
 }
@@ -195,120 +195,35 @@ void StudioView::add_camera_or_overlay(bool overlay)
 	emit source_list_changed();
 }
 
+QMenu *StudioView::build_add_source_menu()
+{
+	auto *menu = new QMenu(this);
+	const auto add = [this, menu](const char *object_name, const QString &id, const QString &text) {
+		QAction *action = menu->addAction(IconHelper::source_icon(id, 16, theme_color("@textSecondary@")), text);
+		action->setObjectName(object_name);
+		connect(action, &QAction::triggered, this, [this, id, text]() {
+			if (id == "dshow_input" || id == "browser_source") {
+				add_camera_or_overlay(id == "browser_source");
+			} else {
+				add_source(id, text);
+			}
+		});
+	};
+	add("PlayTapeStudioAddGameItem", "game_capture", tr_text("PlayTape.Studio.SourceGameCapture", "Przechwytywanie gry"));
+	add("PlayTapeStudioAddWindow", "window_capture", tr_text("PlayTape.Studio.SourceWindowCapture", "Przechwytywanie okna"));
+	add("PlayTapeStudioAddScreenItem", "monitor_capture",
+	    tr_text("PlayTape.Studio.SourceDisplayCapture", "Przechwytywanie ekranu (Pulpit)"));
+	add("PlayTapeStudioAddCamera", "dshow_input", tr_text("PlayTape.Studio.SourceWebcam", "Kamera internetowa"));
+	add("PlayTapeStudioAddImage", "image_source", tr_text("PlayTape.Studio.SourceImage", "Obraz / Logo"));
+	add("PlayTapeStudioAddText", "text_gdiplus_v2", tr_text("PlayTape.Studio.SourceText", "Tekst / Napis"));
+	add("PlayTapeStudioAddOverlay", "browser_source", tr_text("PlayTape.Studio.SourceOverlay", "Nakładka (URL)"));
+	add("PlayTapeStudioAddColor", "color_source_v3", tr_text("PlayTape.Studio.SourceColor", "Źródło koloru"));
+	return menu;
+}
+
 void StudioView::show_add_source_menu()
 {
-	QMenu menu(this);
-	auto *act_game = menu.addAction("🎮  " + tr_text("PlayTape.Studio.SourceGameCapture", "Przechwytywanie gry"));
-	auto *act_win = menu.addAction("🪟  " + tr_text("PlayTape.Studio.SourceWindowCapture", "Przechwytywanie okna"));
-	auto *act_disp = menu.addAction("🖥  " + tr_text("PlayTape.Studio.SourceDisplayCapture", "Przechwytywanie ekranu (Pulpit)"));
-	auto *act_cam = menu.addAction("📹  " + tr_text("PlayTape.Studio.SourceWebcam", "Kamera internetowa"));
-	auto *act_img = menu.addAction("🖼  " + tr_text("PlayTape.Studio.SourceImage", "Obraz / Logo"));
-	auto *act_text = menu.addAction("✍  " + tr_text("PlayTape.Studio.SourceText", "Tekst / Napis"));
-	auto *act_overlay = menu.addAction("🌐  " + tr_text("PlayTape.Studio.SourceOverlay", "Nakładka (URL)"));
-	auto *act_color = menu.addAction("🎨  " + tr_text("PlayTape.Studio.SourceColor", "Źródło koloru"));
-
-	QAction *selected = menu.exec(QCursor::pos());
-	if (!selected) return;
-
-	if (selected == act_cam || selected == act_overlay) {
-		add_camera_or_overlay(selected == act_overlay);
-		return;
-	}
-
-	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
-	if (!current_scene_source) return;
-
-	obs_scene_t *scene = obs_scene_from_source(current_scene_source);
-	if (!scene) {
-		obs_source_release(current_scene_source);
-		return;
-	}
-
-	if (selected == act_game) {
-		std::string name = get_unique_source_name("Przechwytywanie gry");
-		obs_data_t *settings = obs_data_create();
-		obs_data_set_string(settings, "capture_mode", "any");
-		obs_source_t *src = obs_source_create("game_capture", name.c_str(), settings, nullptr);
-		obs_data_release(settings);
-		if (src) {
-			obs_sceneitem_t *item = obs_scene_add(scene, src);
-			obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM);
-			obs_source_release(src);
-		}
-	} else if (selected == act_win) {
-		std::string name = get_unique_source_name("Przechwytywanie okna");
-		obs_source_t *src = obs_source_create("window_capture", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (selected == act_disp) {
-		std::string name = get_unique_source_name("Przechwytywanie ekranu");
-		obs_source_t *src = obs_source_create("monitor_capture", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	} else if (selected == act_img) {
-		QString file = QFileDialog::getOpenFileName(
-			this,
-			tr_text("PlayTape.Studio.SelectImage", "Wybierz plik graficzny (PNG/JPG)"),
-			QString(),
-			"Obrazy (*.png *.jpg *.jpeg *.bmp *.webp);;Wszystkie pliki (*.*)");
-
-		if (!file.isEmpty()) {
-			QFileInfo fi(file);
-			std::string base = fi.baseName().isEmpty() ? "Logo" : fi.baseName().toStdString();
-			std::string name = get_unique_source_name(base);
-
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "file", file.toUtf8().constData());
-			obs_source_t *src = obs_source_create("image_source", name.c_str(), settings, nullptr);
-			obs_data_release(settings);
-			if (src) {
-				obs_scene_add(scene, src);
-				obs_source_release(src);
-			}
-		}
-	} else if (selected == act_text) {
-		bool ok = false;
-		QString text = QInputDialog::getText(
-			this,
-			tr_text("PlayTape.Studio.AddTextTitle", "Dodaj tekst"),
-			tr_text("PlayTape.Studio.AddTextPrompt", "Wprowadź napis:"),
-			QLineEdit::Normal,
-			"PlayTape",
-			&ok);
-
-		if (ok && !text.isEmpty()) {
-			std::string name = get_unique_source_name("Tekst");
-			obs_data_t *settings = obs_data_create();
-			obs_data_set_string(settings, "text", text.toUtf8().constData());
-			obs_source_t *src = obs_source_create("text_gdiplus_v3", name.c_str(), settings, nullptr);
-			if (!src) {
-				src = obs_source_create("text_gdiplus_v2", name.c_str(), settings, nullptr);
-			}
-			if (!src) {
-				src = obs_source_create("text_gdiplus", name.c_str(), settings, nullptr);
-			}
-			obs_data_release(settings);
-			if (src) {
-				obs_scene_add(scene, src);
-				obs_source_release(src);
-			}
-		}
-	} else if (selected == act_color) {
-		std::string name = get_unique_source_name(tr_text("PlayTape.Studio.ColorSourceName", "Źródło koloru").toStdString());
-		obs_source_t *src = obs_source_create("color_source_v3", name.c_str(), nullptr, nullptr);
-		if (src) {
-			obs_scene_add(scene, src);
-			obs_source_release(src);
-		}
-	}
-
-	obs_source_release(current_scene_source);
-	obs_frontend_save();
-	emit source_list_changed();
+	m_add_menu->popup(QCursor::pos());
 }
 
 void StudioView::remove_source(obs_sceneitem_t *item)

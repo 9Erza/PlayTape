@@ -59,6 +59,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-15 · APP-04.** Studio A++ (listy scen i warstw z okiem i kłódką, pasek akcji pod podglądem, stan pustej sceny) i mikser A++ (trzy kanały z pionowymi miernikami i suwakami, panel ścieżek, czystego głosu i skrótu). Skrót „mikser” otwiera teraz tę stronę. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 21–27 i 46. **NOT TESTED**: żywy podgląd, prawdziwe źródła, poziomy dźwięku.
+
 **2026-12-15 · APP-03.** Odtwarzacz i edytor A++ (pełny ekran z nakładką, oś czasu z uchwytami i powiększeniem, panel eksportu ze stanami). Naprawione ucinanie przycisków: motyw OBS wymuszał ich wysokość 24 px. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 13–20. **NOT TESTED**: prawdziwe nagrania, dźwięk, pełny ekran w widocznym oknie.
 
 **2026-12-14 · APP-02.** Właściciel zaakceptował APP-01 (#247 zmergowany). Biblioteka A++ (karty, lista-tabela, filtry, stan bez wyników, jedno menu dla kart i wierszy) i czcionki Red Hat wbudowane w moduł (motyw OBS nadpisywał rodzinę). `agent-check -TourOffscreen` GREEN, rendery porównane z makietami 08–11. **NOT TESTED**: prawdziwa biblioteka z dużą liczbą klipów, przeciąganie.
