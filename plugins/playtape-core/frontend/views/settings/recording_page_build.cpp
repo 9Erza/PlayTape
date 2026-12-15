@@ -8,6 +8,7 @@
 #include "frontend/encoder_label.hpp"
 #include "frontend/tr_text.hpp"
 #include "frontend/pt_style.hpp"
+#include "frontend/views/settings/settings_widgets.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 
 #include <QCheckBox>
@@ -56,7 +57,7 @@ QLabel *make_hint(const QString &text, QWidget *parent)
 
 QCheckBox *make_checkbox(const QString &text, bool checked, QWidget *parent)
 {
-	auto *box = new QCheckBox(text, parent);
+	auto *box = new ToggleCheck(text, parent);
 	box->setChecked(checked);
 	return box;
 }
@@ -84,13 +85,12 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 	auto *outer = new QVBoxLayout(this);
 	outer->setContentsMargins(0, 0, 0, 0);
 	outer->setSpacing(16);
-	QVBoxLayout *form_layout = build_scaffold(outer);
+	TwoColumns *columns = build_scaffold(outer);
 
-	QFrame *recording_card = build_recording_card();
-	QFrame *folder_card = build_folder_card();
-	// Folder first: choosing where clips go is a more frequent decision than encoder tuning.
-	form_layout->addWidget(folder_card);
-	form_layout->addWidget(recording_card);
+	// Folder and automation on the left: choosing where clips go is a more frequent decision than encoder tuning.
+	columns->add_left(build_folder_card());
+	columns->add_left(build_automation_card());
+	columns->add_right(build_recording_card());
 
 	build_action_bar(outer);
 
@@ -102,7 +102,7 @@ RecordingSettingsPage::RecordingSettingsPage(QWidget *parent) : QWidget(parent)
 }
 
 // Scrolling page with the heading; returns the layout the cards go into.
-QVBoxLayout *RecordingSettingsPage::build_scaffold(QVBoxLayout *outer)
+TwoColumns *RecordingSettingsPage::build_scaffold(QVBoxLayout *outer)
 {
 	auto *scroll = new QScrollArea(this);
 	scroll->setWidgetResizable(true);
@@ -117,21 +117,13 @@ QVBoxLayout *RecordingSettingsPage::build_scaffold(QVBoxLayout *outer)
 	auto *page_layout = new QVBoxLayout(page);
 	page_layout->setContentsMargins(0, 0, 16, 16);
 	page_layout->setSpacing(16);
-	auto *heading = new QLabel(tr_text("PlayTape.Ws.PageRecording", "Ustawienia Nagrywania i Akceleracji GPU"), page);
-	heading->setObjectName("PlayTapeSettingsHeading");
-	heading->setWordWrap(true);
-	page_layout->addWidget(heading);
 	scroll->setWidget(page);
 
-	m_form_host = new QWidget(page);
-	m_form_host->setMaximumWidth(960);
-	m_form_host->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-	auto *form_layout = new QVBoxLayout(m_form_host);
-	form_layout->setContentsMargins(0, 0, 0, 0);
-	form_layout->setSpacing(16);
-	page_layout->addWidget(m_form_host);
+	auto *columns = new TwoColumns(page);
+	m_form_host = columns;
+	page_layout->addWidget(columns);
 	page_layout->addStretch(1);
-	return form_layout;
+	return columns;
 }
 
 // M4-E: video and encoder parameters, automation checkboxes, advanced section.
@@ -142,7 +134,7 @@ QFrame *RecordingSettingsPage::build_recording_card()
 	auto *layout = new QVBoxLayout(card);
 	layout->setSpacing(14);
 
-	auto *header = new QLabel(tr_text("PlayTape.Rec.MainHeader", "Główne Parametry Nagrywania i Enkoderów"), card);
+	auto *header = new QLabel(tr_text("PlayTape.Rec.MainHeader", "Enkoder i obraz"), card);
 	set_pt_class(header, "ptSectionTitle");
 	layout->addWidget(header);
 	build_hardware_badges(layout, card);
@@ -162,13 +154,13 @@ QFrame *RecordingSettingsPage::build_recording_card()
 	m_ram_calc_lbl = new QLabel(
 		tr_text("PlayTape.Rec.RamInitial", "Szacowane zużycie RAM bufora: ~256 MB (dynamicznie przydzielane)"), card);
 	set_pt_class(m_ram_calc_lbl, "ptDiagBox");
+	m_ram_calc_lbl->setWordWrap(true);
 	layout->addWidget(m_ram_calc_lbl);
 
-	build_automation_checks(layout, card);
 	build_advanced_section(layout, card);
 
 	auto *reset_btn = new QPushButton(tr_text("PlayTape.Settings.RestoreRecommended", "Przywróć zalecane"), card);
-	reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	reset_btn->setProperty("class", "PlayTapeLinkBtn");
 	connect(reset_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_reset_clicked);
 	layout->addWidget(reset_btn, 0, Qt::AlignLeft);
 	return card;
@@ -209,7 +201,7 @@ void RecordingSettingsPage::build_hardware_badges(QVBoxLayout *layout, QWidget *
 // Replay duration: the most frequent decision, so it comes first.
 void RecordingSettingsPage::build_buffer_row(QGridLayout *grid, QWidget *card)
 {
-	add_field_label(grid, 0, tr_text("PlayTape.Rec.BufferLength", "Długość bufora powtórek:"), card);
+	add_field_label(grid, 0, tr_text("PlayTape.Rec.BufferLength", "Długość bufora powtórek"), card);
 
 	const int seconds = static_cast<int>(Config::instance().data().replay_buffer_seconds);
 	auto *box = new QHBoxLayout();
@@ -220,6 +212,10 @@ void RecordingSettingsPage::build_buffer_row(QGridLayout *grid, QWidget *card)
 
 	m_duration_spin = make_spin(15, 300, seconds, card);
 	m_duration_spin->setSuffix(" s");
+	m_duration_spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+	m_duration_spin->setAlignment(Qt::AlignRight);
+	m_duration_spin->setMaximumWidth(64);
+	set_pt_class(m_duration_spin, "ptValueSpin");
 	box->addWidget(m_duration_spin);
 	connect(m_duration_slider, &QSlider::valueChanged, m_duration_spin, &QSpinBox::setValue);
 	connect(m_duration_spin, &QSpinBox::valueChanged, m_duration_slider, &QSlider::setValue);
@@ -283,28 +279,41 @@ void RecordingSettingsPage::build_encoder_rows(QGridLayout *grid, QWidget *card)
 	m_cbr_spin->setVisible(false);
 }
 
+QFrame *RecordingSettingsPage::build_automation_card()
+{
+	auto *card = new QFrame(this);
+	card->setProperty("class", "PlayTapeCard");
+	auto *layout = new QVBoxLayout(card);
+	layout->setSpacing(8);
+	auto *header = new QLabel(tr_text("PlayTape.Rec.AutomationHeader", "Klipy i automatyzacja"), card);
+	set_pt_class(header, "ptSectionTitle");
+	layout->addWidget(header);
+	build_automation_checks(layout, card);
+	return card;
+}
+
 void RecordingSettingsPage::build_automation_checks(QVBoxLayout *layout, QWidget *card)
 {
 	const auto &config = Config::instance().data();
 	m_auto_replay_check = make_checkbox(
-		tr_text("PlayTape.Settings.AutoReplay", "Automatycznie uruchamiaj bufor po wykryciu gry"),
+		tr_text("PlayTape.Settings.AutoReplay", "Uruchamiaj bufor po wykryciu gry"),
 		config.auto_replay_buffer, card);
 	connect(m_auto_replay_check, &QCheckBox::toggled, this, &RecordingSettingsPage::on_auto_replay_toggled);
 	layout->addWidget(m_auto_replay_check);
 
 	m_auto_save_check = make_checkbox(
-		tr_text("PlayTape.Settings.AutoSaveOnExit", "Automatycznie zapisuj klip po zakończeniu gry"),
+		tr_text("PlayTape.Settings.AutoSaveOnExit", "Zapisuj klip po zakończeniu gry"),
 		config.auto_save_on_game_exit, card);
 
 	auto *name_check = make_checkbox(
-		tr_text("PlayTape.Settings.NameClipsAfterGame", "Nazywaj klipy nazwą gry i datą (np. „Counter-Strike 2 2026-11-28 21-15-03”)"),
+		tr_text("PlayTape.Settings.NameClipsAfterGame", "Nazywaj klipy nazwą gry i datą"),
 		config.name_clips_after_game, card);
 	connect(name_check, &QCheckBox::toggled, this, &RecordingSettingsPage::on_name_clips_toggled);
 	layout->addWidget(name_check);
 
 	// L-02b: optional "<recordings>/<game>/" sub-folders.
 	auto *folders_check = make_checkbox(
-		tr_text("PlayTape.Settings.GameFolders", "Zapisuj klipy w osobnym folderze dla każdej gry"),
+		tr_text("PlayTape.Settings.GameFolders", "Osobny folder dla każdej gry"),
 		config.clips_in_game_folders, card);
 	connect(folders_check, &QCheckBox::toggled, this, [](bool checked) {
 		Config::instance().update([&](ConfigData &d) { d.clips_in_game_folders = checked; });
@@ -318,9 +327,8 @@ void RecordingSettingsPage::build_automation_checks(QVBoxLayout *layout, QWidget
 // Collapsible expert section: custom resolution, FPS and the downscale filter.
 void RecordingSettingsPage::build_advanced_section(QVBoxLayout *layout, QWidget *card)
 {
-	m_advanced_toggle = new QCheckBox(
-		tr_text("PlayTape.Rec.Advanced", "Włącz zaawansowane parametry enkodera i skalowania (dla ekspertów)"), card);
-	set_pt_class(m_advanced_toggle, "ptAccentLink");
+	m_advanced_toggle = new ToggleCheck(
+		tr_text("PlayTape.Rec.Advanced", "Zaawansowane parametry (dla ekspertów)"), card);
 	connect(m_advanced_toggle, &QCheckBox::toggled, this, &RecordingSettingsPage::on_advanced_toggled);
 	layout->addWidget(m_advanced_toggle);
 
@@ -366,8 +374,6 @@ void RecordingSettingsPage::build_action_bar(QVBoxLayout *outer)
 {
 	auto *actions = new QFrame(this);
 	actions->setObjectName("PlayTapeRecordingActions");
-	actions->setMaximumWidth(960);
-	actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 	auto *row = new QHBoxLayout(actions);
 	row->setContentsMargins(12, 6, 12, 6);
 	row->setSpacing(8);

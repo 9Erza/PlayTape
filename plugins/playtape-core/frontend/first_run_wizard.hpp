@@ -61,6 +61,7 @@ private:
 	QLabel *m_step_label = nullptr;
 	QLabel *m_step_circles[4] = {nullptr, nullptr, nullptr, nullptr};
 	QLabel *m_step_names[4] = {nullptr, nullptr, nullptr, nullptr};
+	QFrame *m_step_rows[4] = {nullptr, nullptr, nullptr, nullptr};
 	QPushButton *m_back_btn = nullptr;
 	QPushButton *m_next_btn = nullptr;
 	QPushButton *m_skip_btn = nullptr;

@@ -78,6 +78,7 @@ public:
 	static QIcon audio_lines_icon(int size, const QColor &color);
 	static QIcon record_icon(int size, const QColor &color);
 	static QIcon power_icon(int size, const QColor &color);
+	static QIcon info_icon(int size, const QColor &color);
 	static QIcon flag_icon(int size, const QColor &color);
 	static QIcon keyboard_icon(int size, const QColor &color);
 	static QIcon arrow_right_icon(int size, const QColor &color);

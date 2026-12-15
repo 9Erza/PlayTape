@@ -59,6 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-15 · APP-05.** Ustawienia A++ (nawigacja z ikonami, dwie kolumny kart, przełączniki, klawisze skrótów jako keycapy, Smart Clips i Diagnostyka), kreator w 4 krokach (karta ze skrótem, stopka „Krok n z 4”, informacja o prywatności) i ikona usuwania na liście „Nigdy nie nagrywaj”. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 28–38. **NOT TESTED**: żywe okna, DPI 125/150, strona Gry i okna dialogowe wg makiet 39–41 tylko częściowo.
 **2026-12-15 · APP-04.** Studio A++ (listy scen i warstw z okiem i kłódką, pasek akcji pod podglądem, stan pustej sceny) i mikser A++ (trzy kanały z pionowymi miernikami i suwakami, panel ścieżek, czystego głosu i skrótu). Skrót „mikser” otwiera teraz tę stronę. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 21–27 i 46. **NOT TESTED**: żywy podgląd, prawdziwe źródła, poziomy dźwięku.
 
 **2026-12-15 · APP-03.** Odtwarzacz i edytor A++ (pełny ekran z nakładką, oś czasu z uchwytami i powiększeniem, panel eksportu ze stanami). Naprawione ucinanie przycisków: motyw OBS wymuszał ich wysokość 24 px. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 13–20. **NOT TESTED**: prawdziwe nagrania, dźwięk, pełny ekran w widocznym oknie.

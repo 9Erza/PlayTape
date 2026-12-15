@@ -59,6 +59,7 @@ constexpr const char *k_minimize = R"(<path d="M5 12h14"/>)";
 constexpr const char *k_maximize = R"(<rect width="14" height="14" x="5" y="5" rx="1.5"/>)";
 constexpr const char *k_restore = R"(<rect width="12" height="12" x="8" y="8" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/>)";
 constexpr const char *k_record = R"(<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>)";
+constexpr const char *k_info = R"(<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>)";
 constexpr const char *k_power = R"(<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>)";
 constexpr const char *k_flag = R"(<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>)";
 constexpr const char *k_keyboard = R"(<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>)";
@@ -284,6 +285,11 @@ QIcon IconHelper::restore_icon(int size, const QColor &color)
 QIcon IconHelper::record_icon(int size, const QColor &color)
 {
 	return svg_icon(k_record, size, color);
+}
+
+QIcon IconHelper::info_icon(int size, const QColor &color)
+{
+	return svg_icon(k_info, size, color);
 }
 
 QIcon IconHelper::power_icon(int size, const QColor &color)

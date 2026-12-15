@@ -5,9 +5,14 @@
 #include "../frontend/output_error_text.hpp"
 #include "../frontend/views/dashboard_view.hpp"
 #include "../frontend/views/games_view.hpp"
+#include "../frontend/views/settings/settings_widgets.hpp"
 #include "../frontend/workspace_theme.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QGridLayout>
+#include <QResizeEvent>
+#include <QVBoxLayout>
 #include <QFrame>
 #include <QLabel>
 #include <QPushButton>
@@ -171,8 +176,33 @@ void check_embedded_fonts()
 
 } // namespace
 
+// APP-05: settings toggles keep the QCheckBox API; the two settings columns stack when narrow.
+void check_settings_widgets()
+{
+	playtape::frontend::ToggleCheck toggle(QStringLiteral("x"));
+	toggle.setChecked(true);
+	PT_CHECK(toggle.isChecked());
+	toggle.toggle();
+	PT_CHECK(!toggle.isChecked());
+
+	playtape::frontend::TwoColumns columns;
+	auto *left = new QFrame;
+	auto *right = new QFrame;
+	columns.add_left(left);
+	columns.add_right(right);
+	auto *grid = static_cast<QGridLayout *>(columns.layout());
+	columns.resize(1000, 400);
+	QResizeEvent wide(QSize(1000, 400), QSize(500, 400));
+	QCoreApplication::sendEvent(&columns, &wide);
+	PT_CHECK(grid->columnStretch(1) == 1);
+	QResizeEvent narrow(QSize(600, 400), QSize(1000, 400));
+	QCoreApplication::sendEvent(&columns, &narrow);
+	PT_CHECK(grid->columnStretch(1) == 0);
+}
+
 void run_start_page_tests()
 {
+	check_settings_widgets();
 	check_games_page_keeps_detection();
 	check_start_page_actions();
 	check_capture_deck();

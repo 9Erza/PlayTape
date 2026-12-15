@@ -11,6 +11,7 @@
 #include "playtape/logic/user_games.hpp"
 #include "frontend/encoder_label.hpp"
 #include "frontend/icon_helper.hpp"
+#include "frontend/workspace_theme.hpp"
 #include "frontend/pt_style.hpp"
 #include "frontend/replay_status_text.hpp"
 #include <algorithm>
@@ -828,7 +829,8 @@ void GamesView::refresh_never_rows()
 		texts->addWidget(make_row_label(host, QString::fromStdString(exe), "PlayTapeTileTitle"));
 		texts->addWidget(make_row_label(host, tr_text("PlayTape.Games.NeverExeHint", "nigdy nie nagrywaj"), "PlayTapeDashboardMeta"));
 		row->addLayout(texts, 1);
-		auto *remove_btn = new QPushButton(QStringLiteral("×"), host);
+		auto *remove_btn = new QPushButton(host);
+			remove_btn->setIcon(IconHelper::close_icon(14, theme_color("@textSecondary@")));
 		remove_btn->setObjectName("PlayTapeNeverRemove");
 		remove_btn->setProperty("class", "PlayTapeSecondaryBtn");
 		remove_btn->setFixedSize(30, 30);

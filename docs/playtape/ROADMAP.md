@@ -81,7 +81,7 @@ z makietami i akceptacja właściciela; do tego czasu **nie scalać**.
 | 🧪 | APP-02 | Czcionki Red Hat w aplikacji i biblioteka A++ (narzędzia, karty, lista, stan pusty, menu) |
 | 🧪 | APP-03 | Odtwarzacz i edytor A++ |
 | 🧪 | APP-04 | Studio i mikser A++ |
-| ⬜ | APP-05 | Ustawienia, Gry, kreator, dialogi i powiadomienia A++ |
+| 🧪 | APP-05 | Ustawienia, Gry, kreator, dialogi i powiadomienia A++ |
 
 ## Refaktoryzacja CodeHealth
 

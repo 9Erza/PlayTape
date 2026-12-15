@@ -154,7 +154,7 @@ QFrame *RecordingSettingsPage::build_folder_card()
 	auto *layout = new QVBoxLayout(card);
 	layout->setSpacing(10);
 
-	auto *header = new QLabel(tr_text("PlayTape.Settings.FolderGroup", "Katalog Zapisu Nagrań i Klipów"), card);
+	auto *header = new QLabel(tr_text("PlayTape.Settings.FolderGroup", "Katalog nagrań i klipów"), card);
 	set_pt_class(header, "ptSectionTitle");
 	layout->addWidget(header);
 
@@ -189,13 +189,17 @@ QFrame *RecordingSettingsPage::build_folder_card()
 }
 
 // Path label with the Browse and "Ustaw domyślny" buttons.
-QHBoxLayout *RecordingSettingsPage::build_folder_row(QWidget *card, const QString &current_path)
+QVBoxLayout *RecordingSettingsPage::build_folder_row(QWidget *card, const QString &current_path)
 {
-	auto *row = new QHBoxLayout();
+	auto *column = new QVBoxLayout();
+	column->setSpacing(8);
 	m_output_folder_label = new QLabel(current_path, card);
 	m_output_folder_label->setObjectName("PlayTapeRecordingFolder");
 	set_pt_class(m_output_folder_label, "ptDiagBox");
-	row->addWidget(m_output_folder_label, 1);
+	column->addWidget(m_output_folder_label);
+	auto *row = new QHBoxLayout();
+	row->setSpacing(8);
+	column->addLayout(row);
 
 	auto *browse_btn = new QPushButton(tr_text("PlayTape.Settings.Browse", "Przeglądaj..."), card);
 	browse_btn->setProperty("class", "PlayTapeSecondaryBtn");
@@ -203,11 +207,12 @@ QHBoxLayout *RecordingSettingsPage::build_folder_row(QWidget *card, const QStrin
 	row->addWidget(browse_btn);
 
 	auto *reset_btn = new QPushButton(tr_text("PlayTape.Settings.ResetFolder", "Ustaw domyślny"), card);
-	reset_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	reset_btn->setProperty("class", "PlayTapeLinkBtn");
 	reset_btn->setToolTip(tr_text("PlayTape.Rec.ResetFolderTip", "Przywróć domyślny folder (%USERPROFILE%\\Videos\\PlayTape)"));
 	connect(reset_btn, &QPushButton::clicked, this, &RecordingSettingsPage::on_reset_folder_clicked);
 	row->addWidget(reset_btn);
-	return row;
+	row->addStretch(1);
+	return column;
 }
 
 // UX-07b: optional library size limit; over it the oldest non-favorite clips go to the Recycle Bin.
