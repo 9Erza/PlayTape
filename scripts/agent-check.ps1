@@ -66,7 +66,7 @@ cmake --build --preset windows-x64 --target test-playtape-core --parallel $Jobs 
 if ($LASTEXITCODE -ne 0) { $fail = $true; "TESTS: FAIL (test build, see $logs\build-tests.log)" }
 else {
     $env:PATH = "$bin;$env:PATH"
-    $env:QT_QPA_PLATFORM = "minimal"
+    $env:QT_QPA_PLATFORM = "minimal:enable_fonts"
     & (Join-Path $root "build_x64\plugins\playtape-core\RelWithDebInfo\test-playtape-core.exe") *> "$logs\tests.log"
     $code = $LASTEXITCODE
     Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue   # leaking it makes the app windowless
