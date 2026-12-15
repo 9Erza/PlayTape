@@ -77,7 +77,7 @@ if (-not $rows -or $rows.Count -eq 0) {
 }
 
 $frameColumn = $null
-foreach ($candidate in @("msBetweenPresents", "MsBetweenPresents", "msBetweenDisplayChange")) {
+foreach ($candidate in @("msBetweenPresents", "MsBetweenPresents", "FrameTime", "msBetweenDisplayChange")) {
     if ($rows[0].PSObject.Properties.Name -contains $candidate) {
         $frameColumn = $candidate
         break
@@ -91,7 +91,7 @@ $frameTimes = New-Object System.Collections.Generic.List[double]
 $firstTime = $null
 $lastTime = $null
 $timeColumn = $null
-foreach ($candidate in @("TimeInSeconds", "CPUStartTime", "timeInSeconds")) {
+foreach ($candidate in @("TimeInSeconds", "timeInSeconds")) {
     if ($rows[0].PSObject.Properties.Name -contains $candidate) {
         $timeColumn = $candidate
         break
