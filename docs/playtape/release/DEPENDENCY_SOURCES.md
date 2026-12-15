@@ -1,11 +1,14 @@
 # Źródła gotowych zależności - czego brakuje (REL-01)
 
-Stan 2026-12-11 dla `0.20.0-alpha.1`. Nasze archiwum źródeł zawiera PlayTape, OBS Studio 33.0.1 i submoduły
-(`obs-browser`, `obs-websocket`, `libdshowcapture`). **Nie zawiera źródeł żadnej z bibliotek poniżej** i nie mamy
-ich kopii obok instalatora. To jest otwarta bramka wydania. Dokument opisuje fakty techniczne, nie jest poradą prawną.
+Stan 2026-12-15 dla `0.20.0-alpha.1`. Archiwum źródeł PlayTape zawiera PlayTape, OBS Studio 33.0.1 i submoduły
+(`obs-browser`, `obs-websocket`, `libdshowcapture`). Źródła bibliotek z sekcji 1 i MPL (SRT, libdatachannel) oraz repo
+`obs-deps` w tagu `2026-10-23` (skrypty budowy, łatki, sumy pozostałych bibliotek) pobiera
+`scripts/fetch-dependency-sources.ps1` do `dist/dependency-sources/` wraz z `SHA256SUMS.txt`; `scripts/release.ps1`
+dołącza je do tego samego wydania co instalator (publikacja bez nich jest blokowana). Dokument opisuje fakty
+techniczne, nie jest poradą prawną.
 
 Skąd są binaria: pakiety `obs-deps` w wersji `2026-10-23` (przypięte w `CMakePresets.json`). Skrypty budowy, łatki
-i sumy: <https://github.com/obsproject/obs-deps/tree/2026-10-23> - to repo też trzeba zarchiwizować obok źródeł.
+i sumy: <https://github.com/obsproject/obs-deps/tree/2026-10-23>.
 
 ## 1. Wymagane przez GPL / LGPL (brakuje wszystkich)
 
@@ -43,8 +46,12 @@ Usunięcie go z paczki usuwa cały ten punkt.
 Hooki `win-capture` to oficjalne binaria OBS 33.0.1 - ich źródła są w naszym archiwum. VLC nie jest dystrybuowane
 (`vlc-video` używa zainstalowanego VLC).
 
-## Co zamknie bramkę
+## Co jest dołączone do wydania, a co nie
 
-1. Pobrać archiwa źródeł z sekcji 1 i 2 w przypiętych wersjach oraz repo `obs-deps` z tagiem `2026-10-23`.
-2. Dołączyć je jako pliki tego samego GitHub Release co instalator, z SHA-256.
-3. Rozstrzygnąć CEF (sekcja 3).
+| Dołączone jako pliki wydania (z SHA-256) | FFmpeg n8.1.2, x264 `eaa68fa`, LAME 3.100, Qt 6.11.1 (`qtbase`, `qtmultimedia`, `qtsvg`, `qtimageformats`), SRT 1.5.2, libdatachannel 0.24.2, `obs-deps` 2026-10-23 |
+|---|---|
+| Tylko wersje i adresy (licencje permisywne, bez obowiązku dołączania źródeł) | biblioteki z sekcji 2 poza SRT/libdatachannel; ich dokładne źródła i sumy wskazują skrypty `obs-deps` |
+| CEF / Chromium | Zostaje w paczce (decyzja właściciela, DEC-3). Źródła: CEF `628ec9a` <https://github.com/chromiumembeddedframework/cef> i Chromium `150.0.7871.252` <https://chromium.googlesource.com/chromium/src/+/refs/tags/150.0.7871.252>; teksty licencji w `licenses/cef/`. Notatki wydania zawierają pisemną ofertę dostarczenia źródeł na żądanie. |
+
+Zamknięcie bramki REL-01 po stronie technicznej: `fetch-dependency-sources.ps1` + `release.ps1` + notatki wydania. Ocena
+prawna (czy to wystarcza dla CEF/Chromium) należy do właściciela; nic nie zostało opublikowane przed jej wykonaniem.
