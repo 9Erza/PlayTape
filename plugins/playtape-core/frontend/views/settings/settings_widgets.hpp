@@ -74,6 +74,9 @@ public:
 	void add_left(QWidget *card) { add(m_left, card); }
 	void add_right(QWidget *card) { add(m_right, card); }
 
+	// The width follows the window, not the cards, or two columns would force the wide layout in a narrow window.
+	QSize minimumSizeHint() const override { return {0, QWidget::minimumSizeHint().height()}; }
+
 protected:
 	void resizeEvent(QResizeEvent *event) override
 	{
@@ -83,7 +86,7 @@ protected:
 	}
 
 private:
-	static constexpr int kWideFrom = 760;
+	static constexpr int kWideFrom = 820;
 
 	static void add(QWidget *column, QWidget *card)
 	{
