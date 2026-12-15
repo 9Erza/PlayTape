@@ -85,17 +85,14 @@ z makietami i akceptacja właściciela; do tego czasu **nie scalać**.
 
 ## Refaktoryzacja CodeHealth
 
-Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). Otwarte PR czekające na test właściciela
-(nie scalać przed testem): [#199](https://github.com/9Erza/PlayTape/pull/199) QA-07a,
-[#200](https://github.com/9Erza/PlayTape/pull/200) QA-07b, [#201](https://github.com/9Erza/PlayTape/pull/201) QA-14a.
+Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #199, #200, #201 zmergowane po teście w ETS2 (2026-12-15).
 
 ## Pozostałe otwarte
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| 🧪 | QA-07 | Ścieżki nagrywania: PR #199 i #200 otwarte | P3 | M | test w grze |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny wg `MANUAL_TEST_CHECKLIST.md` | — | — | — |
-| ⬜ 👤 | P-01 | Pomiar wpływu na FPS (`scripts/measure-fps.ps1`), dziś **NOT TESTED** | P1 | — | — |
+| 🧪 | P-01 | Pomiar wpływu na FPS (`scripts/measure-fps.ps1`): menu ETS2 zmierzone, jazda w grze **NOT TESTED** | P1 | — | — |
 | ⬜ 👤 | UX-23 | Pełna ścieżka od gry do klipu i pomiary w prawdziwym środowisku | P1 | M | — |
 | ⬜ | UX-24 | Paczki i podstrona po odbiorze UI | P2 | M | UX-23 |
 | ⬜ | WIN-02 | Odbiór startu okna, zasobnika i przejścia do Classic (kod jest; zostaje test) | P1 | S | — |

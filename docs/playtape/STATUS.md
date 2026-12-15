@@ -47,7 +47,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk).
+- **Mikrofon:** nagrywanie mikrofonu z kontrolowanym sygnałem **NOT TESTED** (QA-14a zmergowany po teście gry i dźwięku systemu).
 - **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (po programie A+: resztówki kart UI-05…UI-15 wg mapowania pod tabelą planu oraz audyt jakości QP).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
@@ -59,6 +59,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-15 · QA-07a/b, QA-14a, P-01.** PR #199, #200, #201 zmergowane, każdy po własnym buildzie i teście w ETS2 (menu, bez wczytywania zapisu, folder testowy `C:\PlayTapeTest`): auto-start bufora, Alt+0 (41 s) i Shift+F8 (30 s), ręczne nagranie Ctrl+Shift+R (53 s), alt-tab; klipy AV1 1080p60 + AAC sprawdzone ffprobe, poziom dźwięku −29 dB, eksport „do 10 MB” → 8,4 MB H.264 720p. FPS (PresentMon, 40 s, menu ETS2, RX 9070 XT): bez PlayTape 280 / 1% low 271; bufor 280 / 268,5; bufor + nagrywanie 280 / 270. PlayTape ok. 12 % jednego rdzenia, 290 MB. **NOT TESTED**: jazda w grze, 720p30, Studio podgląd on/off, mikrofon, eksport 50 MB, restart gry.
 **2026-12-15 · APP-05.** Ustawienia A++ (nawigacja z ikonami, dwie kolumny kart, przełączniki, klawisze skrótów jako keycapy, Smart Clips i Diagnostyka), kreator w 4 krokach (karta ze skrótem, stopka „Krok n z 4”, informacja o prywatności) i ikona usuwania na liście „Nigdy nie nagrywaj”. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 28–38. **NOT TESTED**: żywe okna, DPI 125/150, strona Gry i okna dialogowe wg makiet 39–41 tylko częściowo.
 **2026-12-15 · APP-04.** Studio A++ (listy scen i warstw z okiem i kłódką, pasek akcji pod podglądem, stan pustej sceny) i mikser A++ (trzy kanały z pionowymi miernikami i suwakami, panel ścieżek, czystego głosu i skrótu). Skrót „mikser” otwiera teraz tę stronę. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 21–27 i 46. **NOT TESTED**: żywy podgląd, prawdziwe źródła, poziomy dźwięku.
 
@@ -169,10 +170,6 @@ Naprawiony use-after-free przy rozpoznaniu gry przeniesionej do innego folderu (
 
 **2026-12-12 · DOC-02.** [PR #202](https://github.com/9Erza/PlayTape/pull/202): Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
 
-**2026-12-11 · QA-14a.** [PR #201](https://github.com/9Erza/PlayTape/pull/201) (**niezmergowany, czeka na test audio**): `audio_manager.cpp` (CodeScene 5,17 → 9,68) rozbity na źródła i filtry; czyste reguły audio w `logic` z testami. agent-check GREEN. **NOT TESTED:** mikrofon, dźwięk gry i systemowy na sprzęcie.
-**2026-12-11 · QA-07a.** [PR #199](https://github.com/9Erza/PlayTape/pull/199) (**niezmergowany, czeka na test w grze**): `capture_state_manager.cpp` (CodeScene 4,59 → 10,0) rozbity na maszynę stanów, scenę OBS i helpery; decyzje `tick` w `logic/capture_tick` z testami. Testy 0 failures. **NOT TESTED:** żywa gra, fallback WGC, auto-fit.
-**2026-12-11 · QA-07b.** [PR #200](https://github.com/9Erza/PlayTape/pull/200) (**niezmergowany, czeka na test w grze**): `replay_controller.cpp` (CodeScene 4,94 → 9,68) rozbity na start/stop/zapis, zdarzenia OBS i konfigurację; decyzje w `replay_decisions` z testami. Testy 0 failures (jeden test czasu `register_ms < 50` raz zawiódł pod obciążeniem, 3 powtórki OK). **NOT TESTED:** zapis i start bufora w grze.
-**2026-12-11 · QA-07a.** [PR #199](https://github.com/9Erza/PlayTape/pull/199) (zmergowany 2026-12-15 po teście w ETS2: wykrycie, przechwycenie, zapis Alt+0, klip AV1 1080p60 sprawdzony ffprobe): `capture_state_manager.cpp` (CodeScene 4,59 → 10,0) rozbity na maszynę stanów, scenę OBS i helpery; decyzje `tick` w `logic/capture_tick` z testami. Testy 0 failures. **NOT TESTED:** fallback WGC, zmiana rozdzielczości, zamknięcie gry.
 
 **2026-12-11 · QA-13a.** [PR #198](https://github.com/9Erza/PlayTape/pull/198): `clip_index_manager.cpp` (CodeScene 4,44 → 9,68) rozbity na skan/probe, miniatury, sprzątanie i Kosz; `register_smart_clip` przyjmuje `SmartClipEvent`. Testy 0 failures, zachowanie bez zmian (2 drobne poprawki współbieżności). **NOT TESTED:** Kosz i skan na realnej bibliotece.
 
