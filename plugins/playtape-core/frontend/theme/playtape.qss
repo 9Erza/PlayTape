@@ -9,7 +9,7 @@ QWidget {
 }
 
 /* The OBS theme gives every button a 24 px height and vertical margins; -1px drops the height so min/max work. */
-QPushButton { margin-top: 0; margin-bottom: 0; height: -1px; max-height: 10000px; }
+QPushButton { margin-top: 0; margin-bottom: 0; height: -1px; max-height: -1px; }
 
 /* Root Workspace Canvas */
 QWidget#PlayTapeWorkspace {
@@ -60,19 +60,6 @@ QToolButton#PlayTapeStudioSceneActions::menu-indicator {
 
 QMenu#PlayTapeStudioSceneMenu::item:disabled {
     color: @textMuted@;
-}
-
-QLabel#PlayTapeStudioSourceType,
-QLabel#PlayTapeStudioSourceVisibility,
-QLabel#PlayTapeStudioSourceLock {
-    color: @textSecondary@;
-    font-size: 11px;
-}
-
-QLabel#PlayTapeStudioSourceTransform {
-    color: @accent@;
-    font-size: 10px;
-    font-weight: 600;
 }
 
 QPushButton#PlayTapeNotificationDismiss {
@@ -497,10 +484,9 @@ QFrame#StudioCanvasFrame {
 }
 
 QFrame#StudioSidebar {
-    background-color: @navigation@;
-    border-left: 1px solid @stroke@;
-    min-width: 340px;
-    padding: 14px;
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 12px;
 }
 
 /* -------------------------------------------------------------------------
@@ -739,13 +725,6 @@ QWidget#PlayTapeStudioView {
     background-color: @canvas@;
 }
 
-#PlayTapeScoped_studio_top_bar {
-    padding: 8px 14px;
-    background-color: @surface@;
-    border: 1px solid @stroke@;
-    border-radius: 8px;
-}
-
 QLabel#PlayTapeStudioProfileLabel {
     font-weight: 700;
     color: @text@;
@@ -758,27 +737,24 @@ QLabel#PlayTapeStudioSaved {
     font-size: 11px;
 }
 
-QSplitter#PlayTapeStudioSplitter::handle:horizontal {
-    background-color: @stroke@;
-}
-
-QSplitter#PlayTapeStudioSplitter::handle:horizontal:hover {
-    background-color: @accentStrong@;
-}
-
 QWidget#PlayTapeStudioPreviewPlaceholder {
-    background-color: @canvas@;
+    background-color: @video@;
     border: 1px solid @stroke@;
-    border-radius: 10px;
+    border-radius: 12px;
 }
+QLabel#PlayTapeStudioPreviewIcon { background: rgba(115, 84, 247, 0.18); border: none; border-radius: 36px; }
 
 QLabel#PlayTapeStudioPreviewTitle {
+    background: transparent;
+    border: none;
     color: @text@;
-    font-size: 14px;
+    font-size: 20px;
     font-weight: 700;
 }
 
 QLabel#PlayTapeStudioPreviewDescription {
+    background: transparent;
+    border: none;
     color: @textSecondary@;
     font-size: 12px;
 }
@@ -830,23 +806,80 @@ QLabel#PlayTapeStudioSourcesTitle {
     color: @text@;
 }
 
-#PlayTapeScoped_sources_empty_card {
-    background-color: @surface@;
-    border: 1px dashed @strokeHover@;
-    border-radius: 8px;
-    padding: 12px;
-}
-
 QLabel#PlayTapeStudioEmptyTitle {
     color: @text@;
     font-weight: 700;
-    font-size: 13px;
+    font-size: 16px;
 }
 
 QLabel#PlayTapeStudioEmptyDescription {
     color: @textSecondary@;
-    font-size: 11px;
+    font-size: 13px;
 }
+
+/* APP-04: scenes, layers, the empty scene and the action bar */
+QFrame#PlayTapeStudioEmptyScene {
+    background-color: @video@;
+    border: 1px solid @stroke@;
+    border-radius: 12px;
+}
+QListWidget#PlayTapeStudioScenes,
+QListWidget#PlayTapeStudioLayers {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: @text@;
+    outline: none;
+}
+QListWidget#PlayTapeStudioScenes::item,
+QListWidget#PlayTapeStudioLayers::item {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    margin: 1px 0;
+}
+QListWidget#PlayTapeStudioScenes::item { padding: 6px 8px; }
+QListWidget#PlayTapeStudioScenes::item:hover,
+QListWidget#PlayTapeStudioLayers::item:hover { background: @hover@; }
+QListWidget#PlayTapeStudioScenes::item:selected,
+QListWidget#PlayTapeStudioLayers::item:selected { background: rgba(115, 84, 247, 0.22); color: @text@; }
+QListWidget#PlayTapeStudioScenes:focus::item:selected,
+QListWidget#PlayTapeStudioLayers:focus::item:selected { border-color: @accent@; }
+QLabel.PlayTapeStudioCount { color: @textMuted@; font-size: 11px; background: transparent; }
+QLabel.PlayTapeLayerName { color: @text@; font-size: 13px; background: transparent; }
+QLabel.PlayTapeLayerNameOff { color: @textMuted@; font-size: 13px; background: transparent; }
+QFrame#PlayTapeStudioDivider { background: @stroke@; border: none; }
+QFrame#PlayTapeStudioNoLayers { border: 1px dashed @strokeHover@; border-radius: 8px; }
+QPushButton.PlayTapeLayerToggle {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0;
+    min-width: 0;
+    min-height: 0;
+}
+QPushButton.PlayTapeLayerToggle:hover { background: @control@; }
+QPushButton.PlayTapeLayerToggle:focus { border-color: @accent@; }
+QFrame#PlayTapeSelectedSourceCard {
+    background-color: @surface@;
+    border: 1px solid @stroke@;
+    border-radius: 10px;
+}
+QLabel#PlayTapeStudioSelectedName { color: @text@; font-size: 13px; font-weight: 600; background: transparent; }
+QFrame#PlayTapeSelectedSourceCard QPushButton.PlayTapeSecondaryBtn,
+QFrame#PlayTapeSelectedSourceCard QPushButton.PlayTapeDangerBtn { padding: 0 8px; min-width: 16px; min-height: 30px; max-height: 30px; }
+QFrame#PlayTapeSelectedSourceCard QPushButton.PlayTapeLinkBtn { padding: 0 6px; min-width: 0; }
+QToolButton#PlayTapeStudioProfileSave {
+    background: @control@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    color: @text@;
+    min-height: 34px;
+    padding: 0 26px 0 10px;
+}
+QToolButton#PlayTapeStudioProfileSave:hover { background: @hover@; border-color: @strokeHover@; }
+QToolButton#PlayTapeStudioProfileSave:focus { border-color: @accent@; }
+QToolButton#PlayTapeStudioProfileSave::menu-button { border: none; border-left: 1px solid @stroke@; width: 20px; }
+QToolButton#PlayTapeStudioProfileSave::menu-arrow { width: 9px; height: 9px; }
 
 
 QPushButton.PlayTapeNavBottomBtn:focus,
@@ -1246,30 +1279,18 @@ QProgressBar#PlayTapeEditorExportProgress::chunk { background-color: @accentStro
    ========================================================================= */
 
 /* Mixer card */
-QFrame#PlayTapeAudioMixerCard {
-    background-color: @surface@;
-    border: 1px solid @stroke@;
-    border-radius: 12px;
-}
-
-QFrame#PlayTapeAudioMixerCard QSlider::groove:horizontal {
-    height: 6px;
-    background: @surface@;
-    border-radius: 3px;
-}
-
-QFrame#PlayTapeAudioMixerCard QSlider::sub-page:horizontal {
-    background: @accentStrong@;
-    border-radius: 2px;
-}
-
-QFrame#PlayTapeAudioMixerCard QSlider::handle:horizontal {
-    background: #FFFFFF;
-    width: 12px;
-    margin-top: -4px;
-    margin-bottom: -4px;
+QFrame#PlayTapeAudioMixerCard { background: transparent; border: none; }
+QFrame#PlayTapeAudioMixerCard QSlider::groove:vertical { width: 8px; border-radius: 4px; background: @canvas@; }
+QFrame#PlayTapeAudioMixerCard QSlider::add-page:vertical { width: 8px; border-radius: 4px; background: @accentStrong@; }
+QFrame#PlayTapeAudioMixerCard QSlider::sub-page:vertical { width: 8px; border-radius: 4px; background: @canvas@; }
+QFrame#PlayTapeAudioMixerCard QSlider::handle:vertical {
+    background: @text@;
+    border: 1px solid @strokeHover@;
     border-radius: 6px;
+    height: 18px;
+    margin: 0 -12px;
 }
+QFrame#PlayTapeAudioMixerCard QSlider::handle:vertical:focus { border: 2px solid @accent@; }
 
 /* Text */
 QLabel[class~="ptMixerText"] { color: @textSecondary@; font-size: 11px; }
@@ -1320,10 +1341,80 @@ QPushButton[class~="ptDangerBtn"] { background-color: @danger@; color: #FFFFFF; 
 QPushButton[class~="ptDangerBtn"]:hover { background-color: #FF7070; }
 QPushButton[class~="ptSmallBtn"] { font-size: 10px; padding: 2px 4px; }
 /* AP-06a: mixer page (mock AP5) */
-QFrame[class~="ptMixerChannel"] { background-color: @surface2@; border: 1px solid @stroke@; border-radius: 10px; }
-QLabel[class~="ptMixerPeak"] { color: @textMuted@; font-size: 10px; }
-QLabel[class~="ptMixerSubtitle"] { color: @textSecondary@; font-size: 13px; }
-QLabel#PlayTapeMixerPageTitle { color: @text@; font-size: 26px; font-weight: 700; background: transparent; }
+QFrame[class~="ptMixerChannel"] { background-color: @surface@; border: 1px solid @stroke@; border-radius: 12px; }
+QLabel[class~="ptMixerPeak"] { color: @textSecondary@; font-size: 11px; background: transparent; }
+QLabel[class~="ptMixerSubtitle"] { color: @textSecondary@; font-size: 13px; background: transparent; }
+QLabel#PlayTapeMixerPageTitle { color: @text@; font-size: 24px; font-weight: 700; background: transparent; }
+QLabel[class~="ptMixerName"] { color: @text@; font-size: 14px; font-weight: 700; background: transparent; }
+QLabel[class~="ptMixerStatus"] { color: @textSecondary@; font-size: 11px; background: transparent; }
+QLabel[class~="ptDot"] { background: @textMuted@; border-radius: 4px; }
+QLabel[class~="ptDotOk"] { background: @success@; }
+QLabel[class~="ptDotWarn"] { background: @warning@; }
+QLabel[class~="ptDotErr"] { background: @danger@; }
+QLabel[class~="ptMixerDevice"] {
+    color: @textSecondary@;
+    font-size: 12px;
+    background: @canvas@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    padding: 0 10px;
+    min-height: 32px;
+}
+QLabel[class~="ptMixerFilter"] { color: @textSecondary@; font-size: 12px; background: transparent; }
+QLabel[class~="ptMixerWarning"] {
+    color: @textSecondary@;
+    font-size: 11px;
+    background: rgba(245, 177, 61, 0.08);
+    border: 1px solid rgba(245, 177, 61, 0.35);
+    border-radius: 8px;
+    padding: 10px;
+}
+QRadioButton[class~="ptMixerChoice"] {
+    color: @text@;
+    font-size: 12px;
+    background: transparent;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    padding: 8px 10px;
+    spacing: 10px;
+}
+QRadioButton[class~="ptMixerChoice"]:checked { border-color: @accentStrong@; background: rgba(115, 84, 247, 0.14); }
+QRadioButton[class~="ptMixerChoice"]:focus { border-color: @accent@; }
+QRadioButton[class~="ptMixerChoice"]::indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 7px;
+    border: 1px solid @strokeHover@;
+    background: transparent;
+}
+QRadioButton[class~="ptMixerChoice"]::indicator:checked {
+    width: 6px;
+    height: 6px;
+    border: 4px solid @accentStrong@;
+    background: @text@;
+}
+QComboBox#PlayTapeMixerMicDevice {
+    background: @canvas@;
+    border: 1px solid @stroke@;
+    border-radius: 8px;
+    min-height: 30px;
+    max-height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+QComboBox#PlayTapeMixerMicDevice:focus { border-color: @accent@; }
+QPushButton[class~="ptMixerMode"] {
+    background: @canvas@;
+    color: @textMuted@;
+    border: 1px solid @stroke@;
+    border-radius: 7px;
+    padding: 0 4px;
+    min-width: 0;
+    min-height: 28px;
+    font-size: 12px;
+}
+QPushButton[class~="ptMixerMode"]:checked { background: @control@; color: @text@; border-color: @accentStrong@; }
+QPushButton[class~="ptMixerMode"]:focus { border-color: @accent@; }
 QLabel[class~="ptHeaderCaps"] { font-size: 11px; font-weight: 700; color: @textMuted@; letter-spacing: 0.5px; }
 QLabel[class~="ptCaptionDim"] { color: @textMuted@; font-size: 10px; }
 QLabel[class~="ptInfoText"] { color: @textSecondary@; font-size: 11px; }

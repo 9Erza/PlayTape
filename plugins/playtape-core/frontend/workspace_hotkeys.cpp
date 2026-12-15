@@ -1,7 +1,6 @@
 #include "frontend/workspace_hotkeys.hpp"
 
 #include "playtape_workspace.hpp"
-#include "audio_mixer_card.hpp"
 #include "clip_editor_widget.hpp"
 #include "clip_library_widget.hpp"
 #include "../core/config.hpp"
@@ -159,10 +158,7 @@ void on_hk_toggle_mixer(void *, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 {
 	if (pressed && PlayTapeWorkspace::instance()) {
 		QMetaObject::invokeMethod(PlayTapeWorkspace::instance(), []() {
-			auto *w = PlayTapeWorkspace::instance();
-			if (w && w->audio_mixer()) {
-				w->audio_mixer()->toggle_collapsed();
-			}
+			if (auto *w = PlayTapeWorkspace::instance()) w->switch_tab(WorkspaceTab::Mixer);
 		}, Qt::QueuedConnection);
 	}
 }
@@ -202,7 +198,7 @@ void register_workspace_hotkeys()
 #ifdef PLAYTAPE_DEV_TOOLS
 	s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleClassicMode", "PlayTape: Toggle Classic Mode", on_hk_classic, nullptr));
 #endif
-	s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleMixer", "PlayTape: Toggle Audio Mixer", on_hk_toggle_mixer, nullptr));
+	s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.ToggleMixer", "PlayTape: Open Audio Mixer", on_hk_toggle_mixer, nullptr));
 	s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.SelectNextSource", "PlayTape: Select Next Source", on_hk_select_source, nullptr));
 	s_nav_hotkeys.push_back(obs_hotkey_register_frontend("PlayTape.OpenEditor", "PlayTape: Open Clip Editor", on_hk_open_editor, nullptr));
 #ifdef PLAYTAPE_DEV_TOOLS

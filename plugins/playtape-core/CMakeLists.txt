@@ -120,8 +120,12 @@ target_sources(
     frontend/audio_meter_widget.hpp
     frontend/audio_meter_widget.cpp
     frontend/audio_mixer_card.hpp
+    frontend/mixer_channel_strip.hpp
+    frontend/mixer_side_panel.hpp
     frontend/pt_style.hpp
     frontend/audio_mixer_card.cpp
+    frontend/mixer_channel_strip.cpp
+    frontend/mixer_side_panel.cpp
     frontend/clip_timeline_widget.hpp
     frontend/clip_timeline_widget.cpp
     frontend/native_video_player.hpp
@@ -136,6 +140,7 @@ target_sources(
     frontend/clip_player_view_build.cpp
     frontend/clip_player_view_fullscreen.cpp
     frontend/seek_slider.hpp
+    frontend/toggle_switch.hpp
     frontend/clip_editor_widget.hpp
     frontend/clip_editor_widget.cpp
     frontend/clip_editor_widget_build.cpp
@@ -225,6 +230,8 @@ target_sources(
     frontend/views/selected_source_card.cpp
     frontend/views/studio_view.hpp
     frontend/views/studio_view.cpp
+    frontend/views/studio_view_layers.cpp
+    frontend/views/studio_view_top.cpp
     frontend/views/studio_source_actions.cpp
     frontend/views/studio_scene_dialog.hpp
     frontend/views/studio_scene_dialog.cpp

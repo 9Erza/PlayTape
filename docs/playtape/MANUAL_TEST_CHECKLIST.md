@@ -340,3 +340,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Odtwarzacz: F włącza pełny ekran, po 2 s bez ruchu kontrolki i kursor znikają, Esc wraca; dźwięk i przewijanie działają.
 - [ ] Edytor na nagraniu z gry: przeciąganie uchwytów i głowicy, suwak i Ctrl+kółko powiększają oś, I/O ustawiają zakres.
 - [ ] Eksport: kopia strumienia i Discord 10 MB; postęp, anulowanie, „Kopiuj plik” i „Folder” po zapisie.
+
+## APP-04 - Studio i mikser A++ (2026-12-15)
+
+- [ ] Studio z włączonym podglądem: dodaj przechwytywanie gry, przełączaj warstwy, oko i kłódkę, ↑/↓ zmienia kolejność.
+- [ ] F2, Delete i menu prawego przycisku na warstwie; Właściwości i Filtry z paska pod podglądem.
+- [ ] Mikser podczas gry: mierniki ruszają się dla gry i mikrofonu, suwaki i Wycisz słychać w nagraniu.
+- [ ] Tryb Przełącz/PTT/PTM działa z Twoim klawiszem; wybór mikrofonu z listy zostaje po restarcie.

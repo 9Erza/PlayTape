@@ -66,40 +66,11 @@ void PlayTapeWorkspace::setup_mixer_view()
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	scroll->setFrameShape(QFrame::NoFrame);
 	scroll->setStyleSheet("QScrollArea, QWidget#qt_scrollarea_viewport { background: transparent; border: none; }");
-	auto *content = new QWidget();
-	content->setMaximumWidth(1440);
-	auto *layout = new QVBoxLayout(content);
-	layout->setContentsMargins(0, 0, 0, 0);
-	layout->setSpacing(14);
-	auto *title = new QLabel(tr_text("PlayTape.Nav.MixerPage", "Mikser audio"), content);
-	title->setObjectName("PlayTapeMixerPageTitle");
-	layout->addWidget(title);
-	auto *subtitle = new QLabel(
-		tr_text("PlayTape.Mixer.PageSubtitle",
-			"Kanały nagrywane do klipów. Poziomy odświeżają się tylko, gdy ten ekran jest widoczny — ukryty mikser nic nie kosztuje w spoczynku."),
-		content);
-	subtitle->setProperty("class", "ptMixerSubtitle");
-	subtitle->setWordWrap(true);
-	layout->addWidget(subtitle);
-	m_audio_mixer_card = new AudioMixerCard(content);
-	m_audio_mixer_card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+	m_audio_mixer_card = new AudioMixerCard();
+	m_audio_mixer_card->setMaximumWidth(1600);
 	connect(m_audio_mixer_card, &AudioMixerCard::open_audio_settings_requested, this,
 		&PlayTapeWorkspace::on_open_audio_settings_requested);
-	layout->addWidget(m_audio_mixer_card);
-	auto *hint = new QFrame(content);
-	hint->setProperty("class", "ptMixerChannel");
-	auto *hint_layout = new QHBoxLayout(hint);
-	hint_layout->setContentsMargins(12, 8, 12, 8);
-	auto *hint_text = new QLabel(
-		tr_text("PlayTape.Mixer.PageHint",
-			"Wydajność: poziomy są rysowane tylko dla widocznych kanałów i z ograniczoną częstotliwością, więc koszt interfejsu nie wpływa na nagrywanie."),
-		hint);
-	hint_text->setProperty("class", "ptInfoText");
-	hint_text->setWordWrap(true);
-	hint_layout->addWidget(hint_text, 1);
-	layout->addWidget(hint);
-	layout->addStretch(1);
-	scroll->setWidget(content);
+	scroll->setWidget(m_audio_mixer_card);
 	outer->addWidget(scroll);
 	m_mixer_view = page;
 }
@@ -225,11 +196,6 @@ void PlayTapeWorkspace::connect_studio_scene_signals()
 	connect(m_studio_view, &StudioView::scene_new_requested, this, &PlayTapeWorkspace::on_scene_new_requested);
 	connect(m_studio_view, &StudioView::scene_rename_requested, this, &PlayTapeWorkspace::on_scene_rename_requested);
 	connect(m_studio_view, &StudioView::scene_delete_requested, this, &PlayTapeWorkspace::on_scene_delete_requested);
-	connect(m_studio_view, &StudioView::preview_size_changed, this, []() {
-		if (s_main_window && Config::instance().data().preview_enabled) {
-			QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");
-		}
-	});
 }
 
 namespace {
