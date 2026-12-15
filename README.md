@@ -19,7 +19,7 @@
   <img src="docs/playtape/screenshots/start.png" width="960" alt="PlayTape Start view with the active replay buffer and recent clips">
 </p>
 
-PlayTape is a standalone Windows app for game recording and instant replays. Save the last few seconds with a shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish, with no account required.
+PlayTape is a free, open-source Windows app for game recording and instant replays. It is an independent fork of [OBS Studio](https://github.com/obsproject/obs-studio) (not affiliated with or endorsed by the OBS Project), a hobby project with no paid features. Save the last few seconds with a shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish, with no account required.
 
 ## First alpha
 
@@ -78,4 +78,6 @@ Pop-Location
 
 PlayTape is developed by 9Erza at Erza Studio. [Erza Studio](https://erza.studio/) · [9Erza on GitHub](https://github.com/9Erza) · [Buy Me a Coffee](https://buymeacoffee.com/9erza)
 
-PlayTape is a fork of OBS Studio 33.0.1 and is distributed under GPL-2.0-or-later. [License](COPYING) · [OBS Studio](https://github.com/obsproject/obs-studio) · [Upstream README](README.rst)
+PlayTape is an independent, free fork of OBS Studio 33.0.1 by the OBS Project and its contributors. It is not affiliated with, endorsed by, or supported by the OBS Project; "OBS" and "OBS Studio" belong to their owners. The OBS code keeps its original copyright and attribution ([AUTHORS](AUTHORS)), and PlayTape's own code is released under the same GPL-2.0-or-later license. Release packages also contain FFmpeg built under GPL-3.0, Qt under LGPL-3.0, and other third-party components, so a binary package as a whole is distributed under GPL-3.0 terms; sources and notices are listed in the [licensing notes (PL)](docs/playtape/LICENSING.md) and in every release. PlayTape has no monetization plans; the support link is a voluntary donation that unlocks nothing.
+
+[License](COPYING) · [OBS Studio](https://github.com/obsproject/obs-studio) · [Upstream README](README.rst)
