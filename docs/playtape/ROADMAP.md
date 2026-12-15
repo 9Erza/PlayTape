@@ -97,8 +97,7 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 | ⬜ | UX-24 | Paczki i podstrona po odbiorze UI | P2 | M | UX-23 |
 | ⬜ | WIN-02 | Odbiór startu okna, zasobnika i przejścia do Classic (kod jest; zostaje test) | P1 | S | — |
 | ⬜ ❓ | B-01 | Wariant „slim”; CEF zostaje | P2 | M | DEC-3 |
-| ⬜ | REL-01 | Źródła gotowych zależności i link obok instalatora | P1 | — | — |
-| ⬜ | REL-17 | Kandydat 0.20.0-alpha.1 z jednego commita (dokumenty gotowe; czeka na Inno Setup 6) | P1 | zgoda właściciela | Windows |
+| 🧪 | REL-17 | Kandydat 0.20.0-alpha.1 z jednego commita zbudowany i zweryfikowany; publikacja jako Prerelease niepodpisana (REL-02) | P1 | — | Windows |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
 | ⬜ ❓ | M11 | Premium jako usługi (tylko po M10) | P3 | — | DEC-7 |
 

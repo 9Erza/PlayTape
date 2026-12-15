@@ -80,8 +80,8 @@ Repozytorium `9Erza/PlayTape` jest publiczne (potwierdzone przez właściciela 2
 tag `v0.20.0-alpha.1`, archiwum źródeł PlayTape i OBS z przypiętymi submodułami oraz spis źródeł i instrukcji dla
 dystrybuowanych zależności. Przed publikacją sprawdzić linki bez logowania.
 
-Archiwum zawiera przypięte submoduły. Lista bibliotek bez dołączonych źródeł (otwarta część REL-01):
-[DEPENDENCY_SOURCES.md](DEPENDENCY_SOURCES.md).
+Archiwum zawiera przypięte submoduły. Źródła gotowych bibliotek dołącza `scripts/fetch-dependency-sources.ps1` (REL-01);
+co jest dołączone, a co tylko opisane: [DEPENDENCY_SOURCES.md](DEPENDENCY_SOURCES.md).
 
 ## 4. Podpis i SHA-256
 
@@ -155,7 +155,7 @@ właściciela. `release.ps1` bez `-Publish` niczego nie wysyła.
 |---|---|
 | [#217](https://github.com/9Erza/PlayTape/pull/217): utrata nagrania na dysku bez Kosza | 🧪 Naprawione i zmergowane; **NOT TESTED** na pendrivie (`MANUAL_TEST_CHECKLIST.md`, QA-28a) |
 | #199, #200, #201 (refaktor przechwytywania, bufora, dźwięku) | Zmergowane 2026-12-15 po teście w ETS2 (menu); mikrofon **NOT TESTED** |
-| Pakiety z jednego commita | Czeka na Inno Setup 6 i zgodę na pobranie archiwum OBS |
+| Pakiety z jednego commita | Zbudowane i zweryfikowane 2026-12-15 (`verify-package.ps1`: instalacja i odinstalowanie w katalogu tymczasowym) |
 | Odbiór właściciela, gry, GPU Intel/NVIDIA | **NOT TESTED** |
 | Źródła gotowych zależności (REL-01) | Skrypt pobiera archiwa, `release.ps1` dołącza; CEF: pisemna oferta ([`DEPENDENCY_SOURCES.md`](DEPENDENCY_SOURCES.md)) |
 | Podpis (REL-02), tag, publikacja | **Niepodpisane**; nic nie opublikowano |
