@@ -174,16 +174,6 @@ stan pobrania. Odbiór w grze, podpis i publiczny dostęp do źródeł są osobn
 - Stan 2026-12-15: paczki zbudowane z jednego commita, `verify-package.ps1` (z instalacją) PASS, źródła zależności
   dołączane przez `release.ps1`. Wydanie jest niepodpisane (decyzja właściciela); odbiór w grze i inne GPU: NOT TESTED.
 
-## M11 — Premium (później, po M10)
-
-Tylko projekt, bez kodu, dopóki właściciel nie zdecyduje (**DEC-7**). Ograniczenie GPL: żadnych
-zamkniętych modułów linkowanych z libobs/PlayTape. Zgodne opcje:
-- usługi sieciowe (hosting i linki do klipów, synchronizacja, kopie zapasowe w chmurze) — klient w
-  PlayTape (GPL), serwer osobno;
-- osobny proces (np. analiza AI highlightów) komunikujący się przez lokalne HTTP/IPC;
-- płatne wsparcie / wcześniejszy dostęp do buildów (nadal GPL).
-Zasada z [`ROADMAP.md`](ROADMAP.md): lokalne funkcje nigdy za paywallem.
-
 ## Decyzje właściciela (agent ich nie podejmuje)
 
 | ID | Pytanie | Rekomendacja audytu |
@@ -194,7 +184,6 @@ Zasada z [`ROADMAP.md`](ROADMAP.md): lokalne funkcje nigdy za paywallem.
 | DEC-4 | CI | Linux CI dla logiki (tanie) + ewentualnie self-hosted runner |
 | DEC-5 | Kiedy repo publiczne | Przed pierwszą publiczną binarką (wymóg GPL) |
 | DEC-6 | Sprawdzanie aktualizacji (sieć) | Opt-in, tylko powiadomienie |
-| DEC-7 | Model Premium | Usługi sieciowe/osobny proces, po M10 |
 | DEC-8 | Studio ukryte domyślnie (tryb zaawansowany) | Tak |
 | DEC-9 | Smart Clips schowane domyślnie (właściciel ich nie używa) | Podjęta: widoczne, ale wyszarzone jako eksperymentalne |
 
@@ -208,7 +197,7 @@ Zasada z [`ROADMAP.md`](ROADMAP.md): lokalne funkcje nigdy za paywallem.
   Windows później, opcjonalnie.
 - **DEC-5 (2026-11-27):** repo publiczne przed pierwszą publiczną binarką (GPL).
 - **DEC-6 (2026-11-27):** aktualizacje tylko opt-in i tylko powiadomienie, bez auto-instalacji.
-- **DEC-7 (2026-11-27):** model Premium — **dużo później**, po M10; bez zmian w kodzie teraz.
+- **DEC-7 (2026-12-15):** brak monetyzacji, sprzedaży i płatnych funkcji; projekt darmowy i hobbystyczny.
 - **DEC-8 (2026-11-27):** Studio ukryte domyślnie, włączane w Ustawieniach → Zaawansowane.
 - **DEC-9 (2026-12-10):** Smart Clips **zostają widoczne, ale wyszarzone** jako funkcja eksperymentalna. Użytkownik musi
   ją świadomie włączyć w ustawieniach, po ostrzeżeniu, że nie była odpowiednio przetestowana ani zabezpieczona i nie wiadomo,

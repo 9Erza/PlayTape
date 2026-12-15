@@ -8,7 +8,7 @@ Lekka alternatywa dla ShadowPlay/Medal na Windows 11 dla graczy i twórców klip
 z grą (bez grania nie działa), zapis klipu jednym skrótem, biblioteka i szybkie przycinanie/udostępnianie. Natywne
 UI (Qt, bez Electron), silnik OBS/libobs i enkodery sprzętowe, PL i EN, wszystko lokalnie: bez kont, chmury
 i telemetrii, z zerowym narzutem w idle. Streaming nie dominuje interfejsu. Funkcje lokalne są darmowe i bez
-sztucznych ograniczeń; ewentualne Premium później, tylko jako usługi (M11).
+sztucznych ograniczeń; bez monetyzacji i płatnych funkcji (decyzja właściciela 2026-12-15).
 
 ## Plan UI 2026-12 (priorytet: przyjemny, dopracowany interfejs)
 
@@ -99,7 +99,6 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 | ⬜ ❓ | B-01 | Wariant „slim”; CEF zostaje | P2 | M | DEC-3 |
 | 🧪 | REL-17 | Kandydat 0.20.0-alpha.1 z jednego commita zbudowany i zweryfikowany; publikacja jako Prerelease niepodpisana (REL-02) | P1 | — | Windows |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
-| ⬜ ❓ | M11 | Premium jako usługi (tylko po M10) | P3 | — | DEC-7 |
 
 Wydanie `0.20.0-alpha.1`: [plan, materiały i bramy](release/RELEASE.md).
 

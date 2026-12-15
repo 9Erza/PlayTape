@@ -59,7 +59,9 @@ $zipPath = Join-Path $distPath "PlayTape-$Version-win-x64-portable.zip"
 $installerPath = Join-Path $distPath "PlayTape-Setup-$Version-win-x64.exe"
 $requiredNotices = @("licenses\obs-deps\FFmpeg\COPYING.GPLv3",
     "licenses\qt6\LGPL-3.0-only.txt", "licenses\qt6\GPL-3.0.txt",
-    "licenses\cef\LICENSE.txt", "licenses\cef\CREDITS.html")
+    "licenses\cef\LICENSE.txt", "licenses\cef\CREDITS.html",
+    "licenses\playtape\OFL-RedHat-fonts.txt", "licenses\playtape\LUCIDE-LICENSE.txt",
+    "licenses\qt6\QT-THIRD-PARTY-NOTICES.txt")
 
 # 1. Check artifact existence
 if (-not $InstallerOnly -and -not (Test-Path $zipPath)) {

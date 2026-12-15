@@ -1,5 +1,5 @@
 // Icon shapes from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors;
-// licence text in docs/playtape/release/THIRD_PARTY_NOTICES.md.
+// licence text in docs/playtape/release/licenses/LUCIDE-LICENSE.txt.
 
 #include "icon_helper.hpp"
 
