@@ -1,6 +1,8 @@
 #include "delete_clip_dialog.hpp"
 #include "tr_text.hpp"
 #include "icon_helper.hpp"
+#include "pt_style.hpp"
+#include "workspace_theme.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -21,15 +23,8 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	setWindowTitle(tr_text("PlayTape.DeleteClip.WindowTitle", "Przenieś nagranie do Kosza"));
 	setModal(true);
 	setFixedWidth(480);
-	setStyleSheet(
-		"QDialog {"
-		"  background-color: #161B26;"
-		"  color: #F5F6FC;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 14px;"
-		"}"
-		"QLabel { color: #B9C2D1; font-size: 12px; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }"
-	);
+	setObjectName("PlayTapeDeleteClipDialog");
+	setStyleSheet(get_workspace_stylesheet());
 
 	auto *layout = new QVBoxLayout(this);
 	layout->setContentsMargins(24, 24, 24, 22);
@@ -43,13 +38,12 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	icon_frame->setFixedSize(42, 42);
 	// UX-16: scoped, so the rule does not cascade onto child labels/buttons
 	icon_frame->setObjectName("PlayTapeScoped_icon_frame");
-	icon_frame->setStyleSheet("#PlayTapeScoped_icon_frame { background-color: rgba(240, 108, 125, 0.15); border: 1px solid #F06C7D; border-radius: 21px; }");
 	auto *icon_layout = new QVBoxLayout(icon_frame);
 	icon_layout->setContentsMargins(0, 0, 0, 0);
 	icon_layout->setAlignment(Qt::AlignCenter);
 
 	auto *icon_lbl = new QLabel(icon_frame);
-	icon_lbl->setPixmap(IconHelper::trash_icon(20, QColor("#F06C7D")).pixmap(20, 20));
+	icon_lbl->setPixmap(IconHelper::trash_icon(20, QColor("#FF5C5C")).pixmap(20, 20));
 	icon_layout->addWidget(icon_lbl);
 	header_row->addWidget(icon_frame);
 
@@ -57,11 +51,11 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	title_box->setSpacing(2);
 
 	auto *title_lbl = new QLabel(tr_text("PlayTape.DeleteClip.Title", "Przenieść to nagranie do Kosza?"), this);
-	title_lbl->setStyleSheet("font-size: 16px; font-weight: 800; color: #F5F6FC;");
+	title_lbl->setProperty("class", "ptDialogTitle");
 	title_box->addWidget(title_lbl);
 
 	auto *sub_lbl = new QLabel(tr_text("PlayTape.DeleteClip.Sub", "Plik zostanie bezpiecznie przeniesiony do systemowego Kosza Windows."), this);
-	sub_lbl->setStyleSheet("font-size: 11px; color: #8995A9;");
+	sub_lbl->setProperty("class", "ptInfoText");
 	sub_lbl->setWordWrap(true);
 	title_box->addWidget(sub_lbl);
 
@@ -71,25 +65,18 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 
 	// Details Card
 	auto *details_card = new QFrame(this);
-	details_card->setStyleSheet(
-		"QFrame {"
-		"  background-color: #1D2431;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 10px;"
-		"  padding: 12px;"
-		"}"
-	);
+	details_card->setProperty("class", "PlayTapeCard");
 	auto *det_layout = new QVBoxLayout(details_card);
 	det_layout->setContentsMargins(0, 0, 0, 0);
 	det_layout->setSpacing(6);
 
 	auto *clip_name_lbl = new QLabel(QString(tr_text("PlayTape.DeleteClip.Clip", "<b>Klip:</b> %1")).arg(clip_title), details_card);
-	clip_name_lbl->setStyleSheet("color: #F5F6FC; font-size: 12px;");
+	clip_name_lbl->setProperty("class", "ptDiagValue");
 	clip_name_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_name_lbl);
 
-	auto *clip_path_lbl = new QLabel(QString(tr_text("PlayTape.DeleteClip.Path", "<b>Ścieżka:</b> <span style='color: #8995A9;'>%1</span>")).arg(file_path), details_card);
-	clip_path_lbl->setStyleSheet("font-size: 11px;");
+	auto *clip_path_lbl = new QLabel(QString(tr_text("PlayTape.DeleteClip.Path", "<b>Ścieżka:</b> <span style='color: #A8A4C9;'>%1</span>")).arg(file_path), details_card);
+	clip_path_lbl->setProperty("class", "ptInfoText");
 	clip_path_lbl->setWordWrap(true);
 	det_layout->addWidget(clip_path_lbl);
 
@@ -98,47 +85,22 @@ void DeleteClipDialog::setup_ui(const QString &clip_title, const QString &file_p
 	// Buttons row: [Anuluj] and [Przenieś do Kosza]
 	auto *btn_row = new QHBoxLayout();
 	btn_row->setSpacing(10);
-	btn_row->addStretch(1);
 
 	auto *cancel_btn = new QPushButton(tr_text("PlayTape.NoSources.Cancel", "Anuluj"), this);
 	cancel_btn->setFixedHeight(36);
 	cancel_btn->setDefault(true);
-	cancel_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #1D2431;"
-		"  color: #F5F6FC;"
-		"  border: 1px solid #303847;"
-		"  border-radius: 8px;"
-		"  font-weight: 600;"
-		"  font-size: 12px;"
-		"  padding: 0 18px;"
-		"}"
-		"QPushButton:hover { background-color: #252D3C; border-color: #8B7BFF; }"
-		"QPushButton:focus { border: 1px solid #CAB8FF; }"
-	);
+	cancel_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
-	btn_row->addWidget(cancel_btn);
 
 	auto *delete_btn = new QPushButton(tr_text("PlayTape.DeleteClip.Confirm", "Przenieś do Kosza"), this);
 	delete_btn->setFixedHeight(36);
 	delete_btn->setAutoDefault(false);
 	delete_btn->setIcon(IconHelper::trash_icon(14, QColor("#FFFFFF")));
-	delete_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #F06C7D;"
-		"  color: #FFFFFF;"
-		"  border: none;"
-		"  border-radius: 8px;"
-		"  font-weight: 700;"
-		"  font-size: 12px;"
-		"  padding: 0 20px;"
-		"}"
-		"QPushButton:hover { background-color: #FF7F8E; }"
-		"QPushButton:pressed { background-color: #D45465; }"
-		"QPushButton:focus { border: 1px solid #CAB8FF; }"
-	);
+	delete_btn->setProperty("class", "ptDangerBtn");
 	connect(delete_btn, &QPushButton::clicked, this, &QDialog::accept);
 	btn_row->addWidget(delete_btn);
+	btn_row->addWidget(cancel_btn);
+	btn_row->addStretch(1);
 
 	layout->addLayout(btn_row);
 }

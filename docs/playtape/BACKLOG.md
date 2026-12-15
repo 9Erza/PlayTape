@@ -12,10 +12,10 @@ Przegląd zrzutów `--ui-tour` z 2026-12-10 (1280×720, 1920×1080).
 
 ### Zasady projektu (obowiązują każdą kartę UI)
 
-- Kolory, pismo, odstępy i promienie tylko z tokenów (klasy w `frontend/theme/playtape.qss`, `set_pt_class`):
-  tło `#0D1017`, karta `#171C27`, powierzchnia podniesiona `#1D2431`, pola i przyciski drugorzędne `#232B3A`,
-  obrys `#2B3545`, akcent `#8178FF` (hover `#9690FF`, wciśnięty `#6860DC`); tekst `#F3F5FC` / `#B0BACC` / `#8390A5`;
-  sukces `#38D6A2`, ostrzeżenie `#F0BE62`, błąd `#F16B7A`; pismo 26/18/15/13/12 px; odstępy 4–32 px; promień 8 px.
+- Kolory, pismo, odstępy i promienie tylko z tokenów (klasy w `frontend/theme/playtape.qss`, `set_pt_class`).
+  Obowiązuje paleta A+ (`@surface@`, `@accentStrong@` itd. z `workspace_theme`, AP-01 #222); wartości hexów
+  sprzed A+ nie są już design systemem — jedyne źródło prawdy to tokeny w QSS. Pismo min. 12 px docelowo (UI-13),
+  odstępy 4–32 px, promień 8 px (karty poniżej opisują resztówki wobec implementacji A+; mapa: `ROADMAP.md`).
 - `check-ui-styles.py` to zapadka: każdy PR UI zmniejsza liczbę stylów inline, kolorów hex i pisma < 12 px, nigdy nie zwiększa.
 - Nawigacja po lewej pokazuje aktywny widok, stały nagłówek pokazuje stan powtórek. Elementy równorzędne mają równą
   szerokość i wspólne krawędzie; wideo zachowuje proporcje; kolor statusu ma odpowiednik w tekście.
@@ -28,12 +28,12 @@ Przegląd zrzutów `--ui-tour` z 2026-12-10 (1280×720, 1920×1080).
 
 ### UI-05 · Strona główna (Przechwytywanie)
 `P1` · `M` · zależności: UI-03a · tylko Windows
-- Status jako bohater ekranu: duże „Nagrywam ostatnie 60 s” z pulsującą kropką, gdy bufor działa; nazwa i ikona gry, gdy wykryta.
-- Oś „Długość powtórki” pokazuje, ile bufora jest już zapełnione (wypełnia się od startu do 60 s), zamiast samej podziałki.
-- „Ostatni klip”: miniatura, długość, gra, przyciski „Odtwórz” i „Przytnij”; pusty stan z klawiszem F8 narysowanym jak klawisz.
-- Dolna karta: zamiast zdań chipy „AMD AMF • 1080p60 • 60 s • 120 GB wolne”; klik prowadzi do ustawień.
-- Plakietka stanu w nagłówku powtarza stan z ekranu: chować ją na tej stronie.
-- 1920×1080: siatka wypełnia wysokość (dziś dolna połowa ekranu jest pusta).
+Zrobione ([#219](https://github.com/9Erza/PlayTape/pull/219)): tytuł „Nagrywam ostatnie N s”, chipy (enkoder, obraz, bufor, wolne miejsce) otwierające ustawienia,
+brak plakietki stanu w nagłówku na tej stronie. Zostało:
+- Oś „Długość powtórki” pokazuje, ile bufora jest już zapełnione (wypełnia się od startu), bez timera przy ukrytym oknie.
+- Ikona wykrytej gry obok nazwy.
+- Pusty stan „Ostatni klip” z klawiszem F8 narysowanym jak klawisz (tour potrzebuje zrzutu bez klipów).
+- 1920×1080: siatka wypełnia wysokość (dolna część ekranu jest pusta).
 - **Akceptacja:** [ ] zrzuty: czeka na grę / bufor działa / gra wykryta / z klipem i bez; [ ] brak timera, gdy okno ukryte.
 
 ### UI-06 · Biblioteka klipów

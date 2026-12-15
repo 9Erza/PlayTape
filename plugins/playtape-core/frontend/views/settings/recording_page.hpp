@@ -11,6 +11,10 @@
 struct config_data;
 
 class QCheckBox;
+
+namespace playtape::frontend {
+class TwoColumns;
+}
 class QFrame;
 class QGridLayout;
 class QHBoxLayout;
@@ -92,8 +96,9 @@ private:
 	using Draft = RecordingDraft;
 
 	// recording_page_build.cpp: widgets and layout
-	QVBoxLayout *build_scaffold(QVBoxLayout *outer);
+	TwoColumns *build_scaffold(QVBoxLayout *outer);
 	QFrame *build_recording_card();
+	QFrame *build_automation_card();
 	void build_hardware_badges(QVBoxLayout *layout, QWidget *card);
 	void build_buffer_row(QGridLayout *grid, QWidget *card);
 	void build_video_rows(QGridLayout *grid, QWidget *card);
@@ -103,7 +108,7 @@ private:
 	void build_action_bar(QVBoxLayout *outer);
 	// recording_page_folder.cpp: output folder and library limit
 	QFrame *build_folder_card();
-	QHBoxLayout *build_folder_row(QWidget *card, const QString &current_path);
+	QVBoxLayout *build_folder_row(QWidget *card, const QString &current_path);
 	void build_library_limit_row(QVBoxLayout *layout, QWidget *card);
 
 	// recording_page_load.cpp: read the OBS profile into the controls

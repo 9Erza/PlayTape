@@ -1,4 +1,5 @@
 #include "playtape_workspace.hpp"
+#include "views/clip_text.hpp"
 #include "frontend/replay_status_text.hpp"
 #include "frontend/output_error_text.hpp"
 #include "frontend/ui_tour.hpp"
@@ -25,12 +26,13 @@
 #include "../core/replay_models.hpp"
 #include "../core/replay_controller.hpp"
 #include "../core/encoder_manager.hpp"
+#include "../core/hotkey_manager.hpp"
 #include "../core/recording_profile.hpp"
 #include "audio_mixer_card.hpp"
 #include "clip_editor_widget.hpp"
 #include "clip_timeline_widget.hpp"
 #include "clip_library_widget.hpp"
-#include "clip_player_dialog.hpp"
+#include "clip_player_view.hpp"
 #include "no_sources_dialog.hpp"
 #include "hotkey_recorder_widget.hpp"
 #include "icon_helper.hpp"
@@ -48,7 +50,7 @@
 #include "views/settings/smart_clips_page.hpp"
 #include "views/settings/recording_page.hpp"
 #include "views/clips_view.hpp"
-#include "views/recent_clip_card.hpp"
+#include "views/dashboard_view.hpp"
 #include "views/games_view.hpp"
 #include "views/project_links_footer.hpp"
 #include "views/studio_view.hpp"
@@ -277,6 +279,14 @@ void PlayTapeWorkspace::install_view_menu_action(QMainWindow *mainWindow)
 
 namespace {
 
+// AP-08b: tour-only locale audit hook (runs before any view is constructed, so tr_text picks it up).
+void apply_tour_locale_override(const QStringList &args)
+{
+	if (!args.contains(QStringLiteral("--ui-tour"))) return;
+	const QString tour_locale = qEnvironmentVariable("PLAYTAPE_UI_TOUR_LOCALE");
+	if (!tour_locale.isEmpty()) obs_set_locale(tour_locale.toUtf8().constData());
+}
+
 // Classic is a developer-only fallback; the production entry point is always the PlayTape workspace.
 bool wants_classic_ui(const QStringList &args)
 {
@@ -292,6 +302,7 @@ bool wants_classic_ui(const QStringList &args)
 
 bool PlayTapeWorkspace::initialize(QMainWindow *mainWindow)
 {
+	apply_tour_locale_override(QCoreApplication::arguments());
 	if (!locate_host_widgets(mainWindow)) return false;
 
 	// Disable blocking modal confirmation on exit for smooth gaming UX
@@ -384,14 +395,9 @@ QWidget *PlayTapeWorkspace::studio_canvas_container() const
 	return m_studio_view ? m_studio_view->canvas_container() : nullptr;
 }
 
-StudioTestPatternCanvas *PlayTapeWorkspace::test_pattern_canvas() const
-{
-	return m_studio_view ? m_studio_view->test_pattern_canvas() : nullptr;
-}
-
 AudioMixerCard *PlayTapeWorkspace::audio_mixer() const
 {
-	return m_studio_view ? m_studio_view->audio_mixer() : nullptr;
+	return m_audio_mixer_card; // AP-06a: the mixer lives on its own page, not inside Studio
 }
 
 QListWidget *PlayTapeWorkspace::sources_list() const
@@ -418,8 +424,11 @@ void PlayTapeWorkspace::refresh_status()
 	if (m_diagnostics_page && m_diagnostics_page->isVisible()) {
 		m_diagnostics_page->refresh();
 	}
-	m_smart_clips_page->refresh_state();
-	if (auto *mixer = audio_mixer()) {
+	if (m_smart_clips_page && m_smart_clips_page->isVisible()) {
+		m_smart_clips_page->refresh_state();
+	}
+	// Checking a chosen microphone enumerates the audio devices: only for a mixer on screen.
+	if (auto *mixer = audio_mixer(); mixer && mixer->isVisible()) {
 		mixer->refresh_mixer_state();
 	}
 }
@@ -651,9 +660,9 @@ void PlayTapeWorkspace::refresh_clips_library()
 }
 
 // Navigation Slots
-void PlayTapeWorkspace::on_nav_games_clicked()
+void PlayTapeWorkspace::on_nav_home_clicked()
 {
-	switch_tab(WorkspaceTab::Games);
+	switch_tab(WorkspaceTab::Home);
 }
 
 void PlayTapeWorkspace::on_nav_clips_clicked()
@@ -669,6 +678,21 @@ void PlayTapeWorkspace::on_nav_studio_clicked()
 void PlayTapeWorkspace::on_nav_settings_clicked()
 {
 	switch_tab(WorkspaceTab::Settings);
+}
+
+void PlayTapeWorkspace::on_nav_games_discovery_clicked()
+{
+	switch_tab(WorkspaceTab::Games);
+}
+
+void PlayTapeWorkspace::on_nav_mixer_clicked()
+{
+	switch_tab(WorkspaceTab::Mixer);
+}
+
+void PlayTapeWorkspace::on_nav_diagnostics_clicked()
+{
+	open_settings_page(5);
 }
 
 void PlayTapeWorkspace::on_nav_classic_clicked()
@@ -747,19 +771,12 @@ void PlayTapeWorkspace::on_toggle_replay_clicked()
 
 void PlayTapeWorkspace::open_clip_player(const QString &file_path)
 {
-	if (file_path.isEmpty()) return;
+	if (file_path.isEmpty() || !m_player_view) return;
 	auto *library = clip_library();
-	if (library) {
-		library->suspend_previews();
-	}
-	ClipPlayerDialog dlg(file_path, this);
-	connect(&dlg, &ClipPlayerDialog::edit_requested, this, [this](const QString &path) {
-		open_clip_editor(path);
-	});
-	dlg.exec();
-	if (library) {
-		library->resume_previews();
-	}
+	if (library) library->suspend_previews();
+	switch_tab(WorkspaceTab::Player);
+	m_player_view->play_clip(file_path);
+	m_header_view_title->setText(library_breadcrumb(m_player_view->crumbs()));
 }
 
 void PlayTapeWorkspace::on_settings_category_changed(int index)
@@ -780,6 +797,12 @@ void PlayTapeWorkspace::on_save_replay_clicked()
 			show_notification(tr_text("PlayTape.Ws.SaveInProgress", "Zapisywanie powtórki jest już w toku..."), false);
 		}
 	}
+}
+
+void PlayTapeWorkspace::on_record_toggle_clicked()
+{
+	core::HotkeyManager::instance().trigger_hotkey(core::PlayTapeHotkeyId::ToggleRecording, true);
+	update_capture_ui();
 }
 
 void PlayTapeWorkspace::on_preview_toggle_clicked()
@@ -898,25 +921,11 @@ void PlayTapeWorkspace::on_open_audio_settings_requested()
 
 void PlayTapeWorkspace::update_hotkey_labels()
 {
-	std::string save_combo = core::HotkeyManager::instance().get_hotkey_combo(core::PlayTapeHotkeyId::SaveReplay);
-	QString key_text = QString::fromStdString(save_combo);
-	uint32_t dur = Config::instance().data().replay_buffer_seconds;
-
-	if (m_save_replay_btn) {
-		if (!key_text.isEmpty()) {
-			m_save_replay_btn->setText(QString(tr_text("PlayTape.Tray.SaveKey", "Zapisz powtórkę (%1)")).arg(key_text));
-		} else {
-			m_save_replay_btn->setText(tr_text("PlayTape.Tray.Save", "Zapisz powtórkę"));
-		}
-	}
-
-	if (m_header_hotkey_badge) {
-		m_header_hotkey_badge->setText(key_text);
-	}
-
 	if (m_games_view_page) {
-		m_games_view_page->set_hotkey(dur, key_text.isEmpty() ? QString() : key_text);
+		m_games_view_page->set_hotkey(Config::instance().data().replay_buffer_seconds,
+					      hotkey_text(core::PlayTapeHotkeyId::SaveReplay));
 	}
+	update_capture_ui();
 }
 
 void PlayTapeWorkspace::update_window_title()
@@ -929,7 +938,11 @@ void PlayTapeWorkspace::update_window_title()
 void PlayTapeWorkspace::update_recent_clip_display()
 {
 	if (m_games_view_page) {
-		m_games_view_page->refresh_recent_clip();
+		m_games_view_page->refresh_library_info();
+	}
+	if (m_dashboard) {
+		m_dashboard->refresh_clips();
+		update_title_context();
 	}
 }
 
@@ -985,6 +998,7 @@ void PlayTapeWorkspace::on_crash_dismiss_clicked()
 void PlayTapeWorkspace::resizeEvent(QResizeEvent *event)
 {
 	QWidget::resizeEvent(event);
+	fit_deck();
 	if (!s_main_window || !m_view_stack) return;
 	if (m_view_stack->currentIndex() != static_cast<int>(WorkspaceTab::Studio)) return;
 	if (Config::instance().data().preview_enabled) QMetaObject::invokeMethod(s_main_window, "setPreviewScalingWindow");

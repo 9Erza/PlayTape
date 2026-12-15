@@ -213,6 +213,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] **ED-01a:** w edytorze kliknij „-5s”, potem Spacja (pauza/odtwarzanie), J/K/L, `,` `.` (klatka).
 - [ ] **AU-03:** mikrofon i dźwięk gry są w nagranym klipie (źródła audio PlayTape są teraz prywatne).
 - [ ] **UX-07a:** w grze Shift+F8 → w bibliotece klip „… (30 s)” ok. 30 s, pełny zapis w Koszu (nie usunięty na stałe).
+- [ ] **QA-28a:** folder klipów na pendrivie (dysk bez Kosza), „zachowaj ostatnie 30 s”, Shift+F8 w grze → powstaje krótki klip, a **pełny zapis zostaje na dysku**; na zwykłym dysku usuwanie klipu z biblioteki nadal przenosi go do Kosza.
 - [ ] **L-02a:** klip zapisany w grze ma nazwę „<gra> RRRR-MM-DD GG-mm-ss.mp4”.
 - [ ] **L-06:** edytor → „Discord (do 10 MB)” → plik < 10 MB, „Kopiuj plik” → Ctrl+V w Discordzie.
 - [ ] **D-01a:** gra spoza Steam/Epic (np. z własnego launchera) na pełnym ekranie → Alt+Tab do PlayTape → pytanie „Czy to gra?” → „To gra — nagrywaj” startuje bufor; przy następnym uruchomieniu gra wykrywana od razu. Pełnoekranowy film w przeglądarce nie powinien wywołać pytania (przeglądarki są wykluczone).
@@ -327,3 +328,36 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Gra, która nie przesyła klatek przez ~8 s: automatyczny przełącznik na Window Capture (WGC) i powiadomienie; w trakcie zapisu powtórki przełączenia nie ma.
 - [ ] Zmiana rozdzielczości gry w trakcie: źródło dopasowuje się do kanwy (auto-fit); w trybie ręcznym transformacja nie jest nadpisywana.
 - [ ] Zamknięcie gry: stan „Gra została zamknięta”; po utracie działającego przechwytywania pojawia się powiadomienie (nie częściej niż raz na minutę).
+
+## APP-01 - Start i dolny pas A++ (2026-12-14)
+
+- [ ] W grze: pas pokazuje „Bufor aktywny”, skrót z ustawień i długość bufora; „Zapisz powtórkę” zapisuje klip, który pojawia się w panelu sesji.
+- [ ] Nagrywanie ze Startu: czas i rozmiar rosną, „Zatrzymaj” kończy plik; bufor można włączyć i wyłączyć przyciskiem obok.
+- [ ] Zmniejsz okno poniżej 1360 px: zapis, nagrywanie i bufor nadal dostępne w kompaktowym pasie.
+- [ ] Krótki klip i „Oznacz moment” z panelu sesji działają jak ich skróty.
+
+## APP-02 - Biblioteka A++ (2026-12-14)
+
+- [ ] Siatka i lista na prawdziwych klipach: miniatury, długie nazwy, sortowanie po nagłówkach listy.
+- [ ] Prawy przycisk na klipie: odtwórz, przytnij, kopiuj plik, zmień nazwę, Kosz. Delete i Enter z klawiatury.
+- [ ] Przeciągnij klip do Discorda lub folderu; zaznacz kilka (Ctrl+klik) i przenieś do Kosza.
+
+## APP-03 - Odtwarzacz i edytor A++ (2026-12-15)
+
+- [ ] Odtwarzacz: F włącza pełny ekran, po 2 s bez ruchu kontrolki i kursor znikają, Esc wraca; dźwięk i przewijanie działają.
+- [ ] Edytor na nagraniu z gry: przeciąganie uchwytów i głowicy, suwak i Ctrl+kółko powiększają oś, I/O ustawiają zakres.
+- [ ] Eksport: kopia strumienia i Discord 10 MB; postęp, anulowanie, „Kopiuj plik” i „Folder” po zapisie.
+
+## APP-04 - Studio i mikser A++ (2026-12-15)
+
+- [ ] Studio z włączonym podglądem: dodaj przechwytywanie gry, przełączaj warstwy, oko i kłódkę, ↑/↓ zmienia kolejność.
+- [ ] F2, Delete i menu prawego przycisku na warstwie; Właściwości i Filtry z paska pod podglądem.
+- [ ] Mikser podczas gry: mierniki ruszają się dla gry i mikrofonu, suwaki i Wycisz słychać w nagraniu.
+- [ ] Tryb Przełącz/PTT/PTM działa z Twoim klawiszem; wybór mikrofonu z listy zostaje po restarcie.
+
+## APP-05 - Ustawienia i kreator A++ (2026-12-15)
+
+- [ ] Ustawienia: Nagrywanie, Dźwięk, Skróty, Smart Clips, Aplikacja, Diagnostyka — każda zmiana zostaje po restarcie; przy wąskim oknie kolumny układają się jedna pod drugą.
+- [ ] Skróty: kliknij klawisz, naciśnij nową kombinację (Esc anuluje); konflikt pokazuje ostrzeżenie.
+- [ ] Smart Clips: bez zgody opcje są nieaktywne; po zgodzie działają suwaki i przełączniki.
+- [ ] Kreator (czysta instalacja): 4 kroki, Wstecz/Dalej/Pomiń, wybrane ustawienia zapisują się.

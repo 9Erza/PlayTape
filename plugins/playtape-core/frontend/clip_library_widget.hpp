@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QTimer>
+#include <array>
 #include <QSet>
 #include <vector>
 #include <QPointer>
@@ -17,9 +18,13 @@
 #include "../core/clip_metadata.hpp"
 #include "../core/clip_index_manager.hpp"
 #include "clip_card_widget.hpp"
+#include "clip_list_row.hpp"
 #include "clip_library_internal.hpp"
+#include "playtape/logic/grid_layout.hpp"
 
 class QButtonGroup;
+class QStackedWidget;
+class QToolButton;
 
 namespace playtape::frontend {
 
@@ -51,6 +56,9 @@ public:
 	// UX-27 demo / acceptance helpers
 	void set_selection_mode_for_demo(bool enabled);
 	void select_all_matching_for_demo();
+	void set_view_mode_for_demo(bool list);
+	void populate_fixture_widgets(int limit);
+	int list_row_count_for_demo() const { return static_cast<int>(m_list_rows.size()); }
 	int selected_count_for_demo() const { return static_cast<int>(m_selected_ids.size()); }
 	int set_favorite_selected_for_demo(bool favorite);
 
@@ -84,6 +92,7 @@ private slots:
 	void handle_thumbnail_ready(const std::string &clip_id, const std::string &thumb_path);
 	void handle_selection_toggled(const QString &clip_id, bool selected);
 	void on_selection_mode_toggled(bool enabled);
+	void on_view_mode_changed(int id);
 	void on_bulk_select_all_clicked();
 	void on_bulk_favorite_clicked();
 	void on_bulk_copy_clicked();
@@ -97,11 +106,16 @@ private:
 	// UI construction (clip_library_widget_build.cpp)
 	void setup_ui();
 	void build_header(QVBoxLayout *root);
-	QVBoxLayout *build_title_block();
-	void build_filter_card(QVBoxLayout *root);
-	QHBoxLayout *build_category_row(QWidget *parent);
-	QHBoxLayout *build_secondary_filter_row(QWidget *parent);
+	QLayout *build_title_block();
+	void build_view_switch(QHBoxLayout *row);
+	void build_search();
+	void build_category_pills();
+	void build_game_and_date();
+	void build_sort_combo();
+	void build_filters(QVBoxLayout *root);
+	void arrange_filters();
 	void build_bulk_bar(QVBoxLayout *root);
+	void build_bulk_actions(QHBoxLayout *layout);
 	void build_grid_area(QVBoxLayout *root);
 	void build_empty_state(QVBoxLayout *container_layout);
 
@@ -114,16 +128,24 @@ private:
 	void show_empty_state(size_t total_clips);
 	void show_card_grid();
 	ClipCardWidget *create_card(const core::ClipMetadata &meta);
-	void connect_card(ClipCardWidget *card);
+	void connect_item(ClipItemWidget *item);
+	void prepare_item(ClipItemWidget *item);
+	void sort_by_column(ClipListColumn column);
+	void show_sort_mark();
+	std::array<int, kLibraryDateGroups> date_group_counts() const;
 	ClipCardWidget *card_for(const std::string &clip_id) const;
 	void relayout_grid();
+	ClipListRowWidget *create_row(const core::ClipMetadata &meta);
+	void relayout_list();
+	void clear_list_rows();
+	void set_view_mode(int mode_id);
 	void install_fresh_grid_layout();
 	void clear_grid_layout(bool delete_widgets);
 	LibraryGridMetrics compute_grid_metrics() const;
 	bool grouped_by_date() const;
 	void remove_group_headers();
 	LibraryGridRows place_cards(const LibraryGridMetrics &metrics, bool group_by_date);
-	void begin_date_group(int group, int cols, LibraryGridCursor &cursor, LibraryGridRows &rows);
+	void begin_date_group(logic::DateGroup group, int cols, LibraryGridCursor &cursor, LibraryGridRows &rows);
 
 	// Selection and bulk actions (clip_library_widget_selection.cpp)
 	void set_selection_mode(bool enabled);
@@ -132,6 +154,7 @@ private:
 	void show_bulk_hint();
 	bool bulk_status_empty() const;
 	void refresh_card_selection();
+	std::vector<ClipItemWidget *> all_clip_items() const;
 	void update_bulk_actions();
 	void prune_selection();
 	int copy_selected_files();
@@ -159,6 +182,15 @@ private:
 	bool m_selection_mode = false;
 	QSet<QString> m_selected_ids;
 
+	QHBoxLayout *m_filter_row = nullptr;
+	QHBoxLayout *m_filter_row_narrow = nullptr;
+	QWidget *m_chips = nullptr;
+	QWidget *m_extra_filters = nullptr;
+	QPushButton *m_filters_btn = nullptr;
+	bool m_filters_narrow = false;
+	QWidget *m_list_header = nullptr;
+	QLabel *m_empty_state_art = nullptr;
+
 	QLineEdit *m_search_input = nullptr;
 	QPushButton *m_cat_all_btn = nullptr;
 	QPushButton *m_fav_filter_btn = nullptr;
@@ -175,6 +207,15 @@ private:
 	QScrollArea *m_scroll_area = nullptr;
 	QWidget *m_grid_container = nullptr;
 	QGridLayout *m_grid_layout = nullptr;
+	QStackedWidget *m_view_stack = nullptr;
+	QWidget *m_list_container = nullptr;
+	QVBoxLayout *m_list_layout = nullptr;
+	QToolButton *m_view_grid_btn = nullptr;
+	QToolButton *m_view_list_btn = nullptr;
+	QButtonGroup *m_view_mode_group = nullptr;
+	enum class LibraryViewMode { Grid, List };
+	LibraryViewMode m_view_mode = LibraryViewMode::Grid;
+	std::vector<ClipListRowWidget *> m_list_rows;
 	QFrame *m_empty_state_frame = nullptr;
 	QLabel *m_empty_state_title = nullptr;
 	QLabel *m_empty_state_desc = nullptr;

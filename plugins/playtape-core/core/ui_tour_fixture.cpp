@@ -159,7 +159,7 @@ int UiTourFixture::create_sample_clips(const QString &root, const QString &ffmpe
 		QProcess ffmpeg_process;
 		ffmpeg_process.setProcessChannelMode(QProcess::MergedChannels);
 		ffmpeg_process.start(ffmpeg, args);
-		if (!ffmpeg_process.waitForFinished(30000) || ffmpeg_process.exitStatus() != QProcess::NormalExit ||
+		if (!ffmpeg_process.waitForFinished(90000) || ffmpeg_process.exitStatus() != QProcess::NormalExit ||
 		    ffmpeg_process.exitCode() != 0 || !QFileInfo::exists(path)) {
 			ffmpeg_process.kill();
 			Logger::warning("UI tour: ffmpeg could not create " + path.toStdString() + ": " +
@@ -184,6 +184,7 @@ int UiTourFixture::create_sample_clips(const QString &root, const QString &ffmpe
 			continue;
 		}
 		if (auto stored = index.get_clip_by_id(meta.id)) {
+			stored->display_title = sample.title;
 			stored->created_at = created_at;
 			stored->is_favorite = sample.favorite;
 			index.add_or_update_clip(*stored);

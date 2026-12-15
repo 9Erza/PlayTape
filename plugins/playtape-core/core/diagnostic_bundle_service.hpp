@@ -6,6 +6,8 @@
 
 namespace playtape::core {
 
+struct UnifiedRecordingDiagnostics;
+
 struct DiagnosticExportPreview {
 	std::string system_summary;
 	std::string health_summary;
@@ -27,6 +29,9 @@ public:
 
 	// Suggests a default filename, e.g. PlayTape-Diagnostic-20261113-140510.zip
 	static std::string generate_default_filename();
+
+	// Content of health_report.json.
+	static std::string health_report_json(const UnifiedRecordingDiagnostics &diag);
 
 	// Test mode
 	void set_test_mode(bool test) { test_mode_ = test; }

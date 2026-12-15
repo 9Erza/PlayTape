@@ -185,15 +185,10 @@ void NativeVideoPlayer::init_audio_sink()
 	cleanup_audio_sink();
 	if (m_audio_stream_idx < 0 || !m_a_codec_ctx) return;
 
-	if (!m_external_audio) {
-		QAudioFormat format;
-		format.setSampleRate(video::audio_sample_rate);
-		format.setChannelCount(2);
-		format.setSampleFormat(QAudioFormat::Int16);
-		m_audio_sink = new QAudioSink(QMediaDevices::defaultAudioOutput(), format, this);
-		m_audio_sink->setVolume(m_muted ? 0.0f : m_volume);
-	} else {
+	if (m_external_audio) {
 		m_audio_io = m_external_audio;
+	} else if (!s_test_mode) {
+		create_default_audio_sink();
 	}
 
 	// SwrContext converts whatever the file has to 48 kHz stereo 16-bit PCM.
@@ -204,6 +199,16 @@ void NativeVideoPlayer::init_audio_sink()
 					    m_a_codec_ctx->sample_rate, 0, nullptr);
 	const bool ready = ret >= 0 && m_swr_ctx && swr_init(m_swr_ctx) >= 0;
 	if (!ready) swr_free(&m_swr_ctx);
+}
+
+void NativeVideoPlayer::create_default_audio_sink()
+{
+	QAudioFormat format;
+	format.setSampleRate(video::audio_sample_rate);
+	format.setChannelCount(2);
+	format.setSampleFormat(QAudioFormat::Int16);
+	m_audio_sink = new QAudioSink(QMediaDevices::defaultAudioOutput(), format, this);
+	m_audio_sink->setVolume(m_muted ? 0.0f : m_volume);
 }
 
 void NativeVideoPlayer::cleanup_audio_sink()

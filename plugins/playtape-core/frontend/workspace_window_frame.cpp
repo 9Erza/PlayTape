@@ -183,8 +183,8 @@ void set_workspace_window_frame(QWidget *window, QWidget *header, bool enabled)
 	}
 	sync_workspace_caption_window(header);
 	constexpr COLORREF system_color = DWMWA_COLOR_DEFAULT;
-	const COLORREF background = custom ? RGB(16, 16, 22) : system_color;
-	const COLORREF foreground = custom ? RGB(245, 241, 250) : system_color;
+	const COLORREF background = custom ? RGB(10, 9, 20) : system_color;
+	const COLORREF foreground = custom ? RGB(243, 241, 255) : system_color;
 	DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &background, sizeof(background));
 	DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, &foreground, sizeof(foreground));
 	DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &system_color, sizeof(system_color));
