@@ -41,6 +41,6 @@ Wersję portable można sprawdzić bez instalacji: rozpakuj ZIP do pustego folde
 |---|---|
 | Nagranie i powtórka w prawdziwej grze | **NOT TESTED** |
 | Podpis kodu | **niepodpisane** |
-| Źródła gotowych zależności obok instalatora | **otwarte** (REL-01) |
+| Źródła gotowych zależności obok instalatora | w wydaniu (REL-01, `fetch-dependency-sources.ps1`) |
 | Czysty Windows 11, GPU Intel/NVIDIA, współistnienie z OBS | **NOT TESTED** |
 | Pobranie wydania bez logowania | **NOT TESTED** (wydania nie ma) |

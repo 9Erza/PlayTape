@@ -162,11 +162,6 @@ frametime p99) do `STATUS.md`.
   Higiena paczki: sprawdzić, czy `obs64.exe` jest potrzebny, i nie pakować `obs-qsv-test.exe` bez powodu
   (REL-14 dodał próbniki celowo). RAM i czas startu wariantu slim: **niezmierzone**.
 
-### REL-01 · Źródła GPL
-`P1` · `M`
-- Repo jest i ma być publiczne (2026-12-11). Otwarte: źródła i parametry budowy gotowych zależności oraz link do źródeł
-  obok instalatora: [`release/DEPENDENCY_SOURCES.md`](release/DEPENDENCY_SOURCES.md).
-
 ### REL-02 · Podpis kodu
 `P1` · tylko właściciel — certyfikat OV/EV lub Azure Trusted Signing; procedura w [`release/RELEASE.md`](release/RELEASE.md).
 
@@ -176,8 +171,8 @@ Złożyć instalator, archiwum źródeł i sumy z jednego przebiegu. Skrypt wyda
 ma weryfikować staging z bieżącą instalacją i odrzucać próbę publikacji bez
 pasującego archiwum i manifestu. README i notatki muszą odzwierciedlać faktyczny
 stan pobrania. Odbiór w grze, podpis i publiczny dostęp do źródeł są osobnymi bramkami.
-- Stan 2026-12-11: notatki, odbiór 15 min i lista brakujących źródeł odświeżone. Paczek jeszcze nie zbudowano: brak
-  Inno Setup 6 i archiwum OBS 33.0.1 w `.deps` (instalacja i pobranie wymagają zgody właściciela).
+- Stan 2026-12-15: paczki zbudowane z jednego commita, `verify-package.ps1` (z instalacją) PASS, źródła zależności
+  dołączane przez `release.ps1`. Wydanie jest niepodpisane (decyzja właściciela); odbiór w grze i inne GPU: NOT TESTED.
 
 ## M11 — Premium (później, po M10)
 

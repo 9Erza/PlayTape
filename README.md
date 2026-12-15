@@ -16,14 +16,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/playtape/brand/capture-mirage.webp" width="960" alt="PlayTape Capture view showing the replay buffer and a recent Counter-Strike 2 clip from Mirage">
+  <img src="docs/playtape/screenshots/start.png" width="960" alt="PlayTape Start view with the active replay buffer and recent clips">
 </p>
 
 PlayTape is a standalone Windows app for game recording and instant replays. Save the last few seconds with a shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish, with no account required.
 
 ## First alpha
 
-**PlayTape `0.20.0-alpha.1`** is in final testing for Windows 11 x64. The release is planned as a single Windows installer for the current user, with a Start menu shortcut. A public download is still pending.
+**PlayTape `0.20.0-alpha.1`** is the first public alpha for Windows 11 x64: a single installer for the current user, or a portable ZIP. Download it from [Releases](https://github.com/9Erza/PlayTape/releases) together with SHA-256 sums and the corresponding source code. **The installer and the app are not code-signed**, so Windows SmartScreen may warn you. It is alpha software: expect bugs, and read the limitations in the release notes first.
 
 1. Open **Start → PlayTape**. Pick where clips are saved, what audio to include, and how long the replay buffer should be.
 2. Choose a recording preset and hardware codec. **Light** runs at up to **720p / 30 FPS**, **Standard** at up to **1080p / 60 FPS**, and **High** uses the monitor’s native resolution at **60 FPS**.
@@ -31,7 +31,7 @@ PlayTape is a standalone Windows app for game recording and instant replays. Sav
 
 Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDIA NVENC**, **AMD AMF**, or **Intel Quick Sync**. The wizard recommends **AV1**, then **HEVC**, then **H.264** based on detected support. Hardware H.264 offers the widest playback compatibility.
 
-**Po polsku:** pierwsza alfa jest w odbiorze. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
+**Po polsku:** pierwsza alfa jest dostępna w [Releases](https://github.com/9Erza/PlayTape/releases) (instalator i wersja przenośna, sumy SHA-256, źródła). **Instalator i aplikacja nie są podpisane cyfrowo**, więc SmartScreen może ostrzegać. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. To wersja alfa: zobacz ograniczenia w notatkach wydania. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
 
 ## From replay to finished clip
 
@@ -44,8 +44,8 @@ Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDI
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/playtape/brand/library-mirage.webp" alt="PlayTape clip library with the Mirage recording"></td>
-    <td width="50%"><img src="docs/playtape/brand/editor-mirage.webp" alt="PlayTape editor showing Mirage gameplay, the trim timeline, and export settings"></td>
+    <td width="50%"><img src="docs/playtape/screenshots/library.png" alt="PlayTape clip library grouped by day"></td>
+    <td width="50%"><img src="docs/playtape/screenshots/editor.png" alt="PlayTape editor with the trim timeline and export presets"></td>
   </tr>
   <tr>
     <td><strong>Clip library</strong></td>
@@ -53,7 +53,7 @@ Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDI
   </tr>
 </table>
 
-The screenshots show real Counter-Strike 2 footage from Mirage opened in PlayTape. [More screenshots in English and Polish](https://erza.studio/playtape/)
+The screenshots show the interface filled with sample data and colour-bar test footage, not real gameplay. [More screenshots in English and Polish](https://erza.studio/playtape/)
 
 ## Build on Windows
 
