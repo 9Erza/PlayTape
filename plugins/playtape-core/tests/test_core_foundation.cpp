@@ -110,7 +110,7 @@ extern "C" const char *obs_module_text(const char *lookup_string)
 static void configure_headless_qt()
 {
 	if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
-		qputenv("QT_QPA_PLATFORM", "minimal");
+		qputenv("QT_QPA_PLATFORM", "minimal:enable_fonts"); // real fonts: layout checks need true text widths
 #ifdef _WIN32
 	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
 	if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM_PLUGIN_PATH")) {

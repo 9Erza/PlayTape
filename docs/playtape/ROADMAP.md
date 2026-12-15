@@ -82,6 +82,7 @@ z makietami i akceptacja właściciela; do tego czasu **nie scalać**.
 | 🧪 | APP-03 | Odtwarzacz i edytor A++ |
 | 🧪 | APP-04 | Studio i mikser A++ |
 | 🧪 | APP-05 | Ustawienia, Gry, kreator, dialogi i powiadomienia A++ |
+| 🧪 | APP-05c | Ustawienia w oknie 960×540 i przy 150% bez przycinania, test zachowania layoutu |
 
 ## Refaktoryzacja CodeHealth
 

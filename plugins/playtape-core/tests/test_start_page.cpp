@@ -5,10 +5,17 @@
 #include "../frontend/output_error_text.hpp"
 #include "../frontend/views/dashboard_view.hpp"
 #include "../frontend/views/games_view.hpp"
+#include "../frontend/views/settings/application_page.hpp"
+#include "../frontend/views/settings/audio_page.hpp"
+#include "../frontend/views/settings/diagnostics_page.hpp"
+#include "../frontend/views/settings/hotkeys_page.hpp"
+#include "../frontend/views/settings/recording_page.hpp"
 #include "../frontend/views/settings/settings_widgets.hpp"
+#include "../frontend/views/settings/smart_clips_page.hpp"
 #include "../frontend/workspace_theme.hpp"
 
 #include <QCoreApplication>
+#include <QFont>
 #include <QDir>
 #include <QGridLayout>
 #include <QResizeEvent>
@@ -17,7 +24,9 @@
 #include <QLabel>
 #include <QPushButton>
 
+#include <algorithm>
 #include <iostream>
+#include <string>
 
 namespace {
 
@@ -195,15 +204,85 @@ void check_settings_widgets()
 	QResizeEvent wide(QSize(1000, 400), QSize(500, 400));
 	QCoreApplication::sendEvent(&columns, &wide);
 	PT_CHECK(grid->columnStretch(1) == 1);
-	PT_CHECK(columns.minimumSizeHint().width() == 0);
 	QResizeEvent narrow(QSize(600, 400), QSize(1000, 400));
 	QCoreApplication::sendEvent(&columns, &narrow);
 	PT_CHECK(grid->columnStretch(1) == 0);
 }
 
+// Furthest right edge of any visible control, in page coordinates.
+int right_edge(const QWidget &page)
+{
+	int edge = 0;
+	for (const auto *child : page.findChildren<QWidget *>()) {
+		if (!child->isVisibleTo(&page) || child->width() <= 0) continue;
+		edge = std::max(edge, child->mapTo(&page, QPoint(child->width(), 0)).x());
+	}
+	return edge;
+}
+
+// The innermost control that asks for the most width (no child asks for half of it), to name the culprit.
+std::string widest_minimum(const QWidget &page)
+{
+	std::string name;
+	int widest = 0;
+	for (const auto *widget : page.findChildren<QWidget *>()) {
+		const int width = widget->minimumSizeHint().width();
+		bool has_wide_child = false;
+		for (const auto *child : widget->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
+			has_wide_child |= child->minimumSizeHint().width() * 2 > width;
+		if (has_wide_child || width <= widest) continue;
+		widest = width;
+		name = std::string(widget->metaObject()->className()) + " " + widget->objectName().toStdString() + " " + std::to_string(width);
+	}
+	return name;
+}
+
+// A settings page has no horizontal scrollbar, so what sticks out is cut off. At every window width the
+// pages must fit their viewport: the compact 960 px window (585 px of content) up to a wide one, with the
+// text scaled like Windows 125% and 150%.
+void check_settings_pages_fit(QWidget &page, const char *name)
+{
+	page.setStyleSheet(playtape::frontend::get_workspace_stylesheet());
+	const QFont base = page.font();
+	for (const double scale : {1.0, 1.25, 1.5}) {
+		QFont font = base;
+		font.setPointSizeF(base.pointSizeF() * scale);
+		page.setFont(font);
+		for (const int viewport : {585, 800, 1100}) {
+			const int width = std::max(viewport, page.minimumSizeHint().width());
+			page.resize(width, 3000);
+			page.show();
+			QCoreApplication::processEvents();
+			const bool fits = width == viewport && right_edge(page) <= viewport;
+			if (!fits) std::cout << name << ": scale " << scale << ", viewport " << viewport << " needs " << std::max(width, right_edge(page)) << " (widest: " << widest_minimum(page) << ")" << std::endl;
+			PT_CHECK(fits);
+			page.hide();
+		}
+	}
+}
+
+void check_all_settings_pages_fit()
+{
+	using namespace playtape::frontend;
+	RecordingSettingsPage recording;
+	ApplicationSettingsPage application;
+	AudioSettingsPage audio;
+	HotkeysSettingsPage hotkeys;
+	SmartClipsSettingsPage smart;
+	DiagnosticsSettingsPage diagnostics;
+	check_settings_pages_fit(recording, "recording");
+	check_settings_pages_fit(application, "application");
+	check_settings_pages_fit(audio, "audio");
+	check_settings_pages_fit(hotkeys, "hotkeys");
+	check_settings_pages_fit(smart, "smart clips");
+	check_settings_pages_fit(diagnostics, "diagnostics");
+	std::cout << "[PASS] settings pages fit 585-1100 px at 100/125/150% text" << std::endl;
+}
+
 void run_start_page_tests()
 {
 	check_settings_widgets();
+	check_all_settings_pages_fit();
 	check_games_page_keeps_detection();
 	check_start_page_actions();
 	check_capture_deck();

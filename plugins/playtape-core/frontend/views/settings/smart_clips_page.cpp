@@ -175,25 +175,25 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	options_layout->addWidget(m_notifications_check);
 
 	// Status & CS2 install button row
-	auto *footer_row = new QHBoxLayout();
+	auto *footer_row = new QVBoxLayout(); // one under the other: side by side they are wider than a compact window
 	footer_row->setSpacing(8);
 	m_status_lbl = new QLabel(tr_text("PlayTape.Smart.StatusInit", "Status: Inicjalizacja modułów telemetrycznych..."), this);
 	set_pt_class(m_status_lbl, "ptDiagBox");
+	m_status_lbl->setWordWrap(true);
 	games_layout->addWidget(m_status_lbl);
 
 	m_cs2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallCs2", "Instaluj cfg CS2 GSI"), this);
 	m_cs2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_cs2_install_btn->setIcon(IconHelper::download_icon(16, theme_color("@text@")));
 	connect(m_cs2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_cs2_gsi_clicked);
-	footer_row->addWidget(m_cs2_install_btn);
+	footer_row->addWidget(m_cs2_install_btn, 0, Qt::AlignLeft);
 
 	m_dota2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallDota2", "Instaluj cfg Dota 2 GSI"), this);
 	m_dota2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_dota2_install_btn->setIcon(IconHelper::download_icon(16, theme_color("@text@")));
 	connect(m_dota2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_dota2_gsi_clicked);
-	footer_row->addWidget(m_dota2_install_btn);
+	footer_row->addWidget(m_dota2_install_btn, 0, Qt::AlignLeft);
 
-	footer_row->addStretch(1);
 	games_layout->addLayout(footer_row);
 	refresh_state();
 }

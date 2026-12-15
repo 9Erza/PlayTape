@@ -9,6 +9,7 @@
 #include "frontend/encoder_label.hpp"
 #include "frontend/pt_style.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/views/settings/settings_widgets.hpp"
 #include "playtape/logic/version_compare.hpp"
 
 #include <QCheckBox>
@@ -174,14 +175,14 @@ QFrame *DiagnosticsSettingsPage::build_updates_card(QWidget *parent)
 	desc->setWordWrap(true);
 	updates_layout->addWidget(desc);
 
-	// Update row: check on start, check now, open the release page
-	auto *upd_row = new QHBoxLayout();
-	m_update_on_start_check = new QCheckBox(
+	// The check box takes a row of its own: with the buttons beside it the card is wider than a compact window.
+	m_update_on_start_check = new ToggleCheck(
 		tr_text("PlayTape.Update.OnStart", "Sprawdzaj przy starcie (raz dziennie, tylko powiadomienie)"), updates_card);
 	m_update_on_start_check->setChecked(Config::instance().data().update_check_on_start);
 	connect(m_update_on_start_check, &QCheckBox::toggled, this,
 		[](bool on) { Config::instance().update([&](ConfigData &d) { d.update_check_on_start = on; }); });
-	upd_row->addWidget(m_update_on_start_check, 1);
+	updates_layout->addWidget(m_update_on_start_check);
+	auto *upd_row = new QHBoxLayout();
 
 	m_check_updates_btn = new QPushButton(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"), updates_card);
 	m_check_updates_btn->setProperty("class", "PlayTapePrimaryBtn");
@@ -198,6 +199,7 @@ QFrame *DiagnosticsSettingsPage::build_updates_card(QWidget *parent)
 	connect(&core::ReleaseChecker::instance(), &core::ReleaseChecker::finished, this,
 		&DiagnosticsSettingsPage::show_release_check_result);
 	upd_row->addWidget(m_apply_update_btn);
+	upd_row->addStretch(1);
 	updates_layout->addLayout(upd_row);
 
 	m_update_status_lbl = new QLabel(
@@ -220,8 +222,7 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	layout->addWidget(build_updates_card(this));
 
 	// AP-06c: session/encoder card next to the five-domain status card (mock AP7b).
-	auto *middle = new QHBoxLayout();
-	middle->setSpacing(12);
+	auto *middle = new TwoColumns(this);
 	QVBoxLayout *session_layout = nullptr;
 	auto *session_card = make_diag_card(this, tr_text("PlayTape.Diag.SessionCard", "Sesja i enkoder"), &session_layout);
 	m_diag_version_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.VersionRow", "Wersja PlayTape"));
@@ -230,7 +231,7 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	auto *buffer_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.BufferRow", "Bufor powtórek"));
 	auto *folder_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.FolderRow", "Folder nagrań"));
 	session_layout->addStretch(1);
-	middle->addWidget(session_card, 1);
+	middle->add_left(session_card);
 
 	QVBoxLayout *domains_layout = nullptr;
 	auto *domains_card = make_diag_card(this, tr_text("PlayTape.Diag.DomainsCard", "Stan domen"), &domains_layout);
@@ -244,8 +245,8 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	m_diag_summary_lbl->setProperty("class", "ptPill");
 	domains_layout->addWidget(m_diag_summary_lbl, 0, Qt::AlignLeft);
 	domains_layout->addStretch(1);
-	middle->addWidget(domains_card, 1);
-	layout->addLayout(middle);
+	middle->add_right(domains_card);
+	layout->addWidget(middle);
 
 	QVBoxLayout *export_layout = nullptr;
 	auto *export_card = make_diag_card(this, tr_text("PlayTape.Diag.ExportCard", "Eksport raportu diagnostycznego"), &export_layout);
@@ -257,29 +258,31 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	export_desc->setWordWrap(true);
 	export_layout->addWidget(export_desc);
 
-	auto *btn_row = new QHBoxLayout();
+	auto *btn_row = new QGridLayout(); // two columns: four buttons in one row are wider than a compact window
+	btn_row->setHorizontalSpacing(8);
+	btn_row->setVerticalSpacing(8);
+	btn_row->setColumnStretch(2, 1);
 	m_export_diagnostics_btn =
 		new QPushButton(tr_text("PlayTape.Settings.ExportDiag", "Eksportuj raport diagnostyczny..."), export_card);
 	m_export_diagnostics_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_export_diagnostics_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_export_diagnostics_clicked);
-	btn_row->addWidget(m_export_diagnostics_btn);
+	btn_row->addWidget(m_export_diagnostics_btn, 0, 0);
 
 	m_copy_summary_btn = new QPushButton(tr_text("PlayTape.Diag.CopySummary", "Kopiuj podsumowanie"), export_card);
 	m_copy_summary_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_copy_summary_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_copy_summary_clicked);
-	btn_row->addWidget(m_copy_summary_btn);
+	btn_row->addWidget(m_copy_summary_btn, 0, 1);
 
 	m_open_logs_btn = new QPushButton(tr_text("PlayTape.Settings.OpenLogs", "Otwórz katalog logów"), export_card);
 	m_open_logs_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_open_logs_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_open_logs_clicked);
-	btn_row->addWidget(m_open_logs_btn);
+	btn_row->addWidget(m_open_logs_btn, 1, 0);
 
 	auto *refresh_btn = new QPushButton(tr_text("PlayTape.Settings.RefreshDiag", "Odśwież stan"), export_card);
 	refresh_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(refresh_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::refresh);
-	btn_row->addWidget(refresh_btn);
+	btn_row->addWidget(refresh_btn, 1, 1);
 
-	btn_row->addStretch(1);
 	export_layout->addLayout(btn_row);
 	layout->addWidget(export_card);
 
