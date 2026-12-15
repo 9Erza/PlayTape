@@ -322,6 +322,14 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Konfiguracja ze starszej wersji z włączonymi Smart Clips: po starcie funkcja wyłączona, komunikat pojawia się raz.
 - [ ] Testy SC-08 i inne testy Smart Clips wymagają teraz najpierw tej zgody.
 
+## QA-14a - AudioManager (2026-12-11)
+
+- [ ] Mikrofon: włącz/wyłącz w Ustawieniach; po włączeniu miernik poziomu reaguje na głos, po wyłączeniu mikrofon jest wyciszony.
+- [ ] Zmiana urządzenia mikrofonu działa bez restartu; „Preset głosu” dodaje i wyłącza filtry (szum, kompresor, limiter).
+- [ ] PTT / PTM: klawisz wycisza lub odcisza mikrofon zgodnie z trybem.
+- [ ] Dźwięk systemowy: włącz → wyłącz → włącz; miernik znów pokazuje poziom (poprawka ponownego podpięcia).
+- [ ] Dźwięk gry podąża za oknem gry; tryb wielościeżkowy zapisuje ścieżki 1/2/3 (mix, gra, mikrofon).
+
 ## QA-07b - kontroler Replay Buffer (2026-12-11)
 
 - [ ] Gra w tle → automatyczny start bufora; zapis klipu (F8) działa, w trakcie zapisu drugi skrót jest ignorowany (debounce).

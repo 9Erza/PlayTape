@@ -161,10 +161,33 @@ private:
 	                           const float magnitude[MAX_AUDIO_CHANNELS],
 	                           const float peak[MAX_AUDIO_CHANNELS]);
 
+	// True when real OBS sources can be used (not in test mode, OBS running).
+	bool native_ready() const { return !test_mode_ && obs_initialized(); }
+
 	void apply_voice_preset_locked(bool enable);
 	void apply_audio_mixers_routing_locked();
 	// Returns how many legacy sources were removed.
 	int migrate_legacy_channels_locked();
+
+	// Native sources: each creates the source and its volmeter once and wires it to its OBS channel.
+	bool ensure_system_source_locked();
+	bool ensure_game_source_locked();
+	bool ensure_mic_source_locked();
+	void configure_system_channel_locked();
+	void disable_system_channel_locked();
+	void release_volmeters_locked();
+	void release_sources_locked();
+	void unregister_hotkeys_locked();
+	void register_hotkeys_locked();
+	void load_config_locked();
+
+	void apply_game_profile_locked(const GameIdentity &identity, const GameProfile &profile);
+	void apply_mic_override(const GameProfile &profile);
+	void apply_mic_muted_locked(bool muted);
+
+	// Stores one volmeter reading in the member that `levels` points to.
+	static void store_levels(void *param, AudioChannelLevels AudioManager::*levels,
+				 const float magnitude[MAX_AUDIO_CHANNELS], const float peak[MAX_AUDIO_CHANNELS]);
 
 	mutable std::recursive_mutex mutex_;
 	bool initialized_ = false;
