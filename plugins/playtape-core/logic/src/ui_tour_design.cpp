@@ -12,10 +12,10 @@ constexpr int64_t kDay = 24 * kHour;
 
 } // namespace
 
-std::vector<TourSampleClip> tour_design_clips(const std::string &art_dir)
+std::vector<TourSampleClip> tour_design_clips(const std::string &art_dir, bool english)
 {
 	const auto art = [&art_dir](const char *name) { return art_dir + "/" + name; };
-	return {
+	std::vector<TourSampleClip> clips{
 		{"Counter-Strike 2", "cs2.exe", 42, 11 * kMinute, false, false, 0, "Clutch 1v3 na Mirage",
 		 art("generated.png")},
 		{"Counter-Strike 2", "cs2.exe", 120, 24 * kMinute, false, false, 0, "Counter-Strike 2 21-15-03",
@@ -35,6 +35,14 @@ std::vector<TourSampleClip> tour_design_clips(const std::string &art_dir)
 		{"Starforge", "starforge.exe", 96, 8 * kDay + kHour, false, false, 0, "Abordaż stacji",
 		 art("generated-3.png")},
 	};
+	if (english) {
+		const char *titles[] = {"Clutch 1v3 on Mirage", nullptr, nullptr, "Final corner finish", "Ashen Dragon boss",
+					"Pentakill under the tower", "Landing at Kepler Station", "Extraction under fire",
+					"Boarding the station"};
+		for (size_t i = 0; i < clips.size(); ++i)
+			if (titles[i]) clips[i].title = titles[i];
+	}
+	return clips;
 }
 
 } // namespace playtape::logic

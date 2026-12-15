@@ -29,7 +29,8 @@ std::vector<TourSampleClip> tour_sample_clips();
 
 // The library of the A++ mockups (same titles and pictures), for reference-to-render comparisons.
 // `art_dir` holds generated*.png; used only when PLAYTAPE_UI_TOUR_ART points at it.
-std::vector<TourSampleClip> tour_design_clips(const std::string &art_dir);
+// `english` swaps the Polish titles for English ones, so an EN render shows no Polish sample text.
+std::vector<TourSampleClip> tour_design_clips(const std::string &art_dir, bool english = false);
 
 // ffmpeg arguments (without the executable) for a 30 fps H.264 + AAC test clip.
 std::vector<std::string> tour_sample_ffmpeg_args(const TourSampleClip &clip, const std::string &out_path);

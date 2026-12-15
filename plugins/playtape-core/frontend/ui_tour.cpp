@@ -611,6 +611,15 @@ void apply_tour_window_size(const std::shared_ptr<TourState> &state)
 	state->window->resize(state->sizes[state->size_index]);
 }
 
+// Site images: PLAYTAPE_UI_TOUR_WEBP=<quality> also writes .webp next to the PNG (the build has no webp tool).
+bool save_tour_shot(const QPixmap &shot, const QString &png_path)
+{
+	if (const int quality = qEnvironmentVariableIntValue("PLAYTAPE_UI_TOUR_WEBP"); quality > 0) {
+		shot.save(QString(png_path).replace(QStringLiteral(".png"), QStringLiteral(".webp")), "WEBP", quality);
+	}
+	return shot.save(png_path, "PNG");
+}
+
 void capture_tour_step(const std::shared_ptr<TourState> &state)
 {
 	if (!state->window) {
@@ -624,7 +633,7 @@ void capture_tour_step(const std::shared_ptr<TourState> &state)
 						       .arg(sz.height())
 						       .arg(state->step_index + 1, 2, 10, QChar('0'))
 						       .arg(current.name));
-	if (state->window->grab().save(file, "PNG")) {
+	if (save_tour_shot(state->window->grab(), file)) {
 		++state->saved;
 	} else {
 		Logger::warning("UI tour: could not save " + file.toStdString());
@@ -853,7 +862,7 @@ void create_tour_samples(const std::shared_ptr<TourState> &state, PlayTapeWorksp
 	const QString art = qEnvironmentVariable("PLAYTAPE_UI_TOUR_ART"); // mockup pictures, dev only
 	core::UiTourFixture::create_sample_clips(
 		fixture_root, core::ClipExportService::find_ffmpeg_executable(),
-		art.isEmpty() ? logic::tour_sample_clips() : logic::tour_design_clips(art.toStdString()), now, true);
+		art.isEmpty() ? logic::tour_sample_clips() : logic::tour_design_clips(art.toStdString(), qEnvironmentVariable("PLAYTAPE_UI_TOUR_LOCALE").startsWith(QStringLiteral("en"))), now, true);
 	for (const auto &clip : core::ClipIndexManager::instance().get_all_clips()) {
 		if (clip.is_favorite) {
 			state->editor_clip = QString::fromStdString(clip.file_path);
