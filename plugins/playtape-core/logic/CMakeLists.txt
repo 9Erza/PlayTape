@@ -42,6 +42,7 @@ add_library(
   include/playtape/logic/highlight_rules.hpp
   include/playtape/logic/recording_math.hpp
   include/playtape/logic/release_info.hpp
+  include/playtape/logic/capture_tick.hpp
   include/playtape/logic/editor_keys.hpp
   include/playtape/logic/resolution_choice.hpp
   include/playtape/logic/replay_status.hpp
@@ -68,6 +69,7 @@ add_library(
   src/obs_video_settings.cpp
   src/recording_math.cpp
   src/release_info.cpp
+  src/capture_tick.cpp
   src/editor_keys.cpp
   src/resolution_choice.cpp
   src/ui_tour_design.cpp

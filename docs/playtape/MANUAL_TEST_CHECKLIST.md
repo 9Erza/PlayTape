@@ -330,6 +330,13 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Zmiana ustawień nagrywania przy działającym buforze: bufor restartuje się z nowymi ustawieniami; zmiana długości bufora czeka do jego zatrzymania.
 - [ ] Mało miejsca na dysku (< 250 MB) lub nieaktywny bufor: zapis jest odrzucony z komunikatem.
 
+## QA-07a - maszyna stanów przechwytywania (2026-12-11)
+
+- [ ] Uruchom grę (Game Capture): stan przechodzi Przygotowanie → Przechwytywanie, rozdzielczość i źródło w scenie OBS bez duplikatów; po Alt+Tab „Gra w tle”, po powrocie znów przechwytywanie.
+- [ ] Gra, która nie przesyła klatek przez ~8 s: automatyczny przełącznik na Window Capture (WGC) i powiadomienie; w trakcie zapisu powtórki przełączenia nie ma.
+- [ ] Zmiana rozdzielczości gry w trakcie: źródło dopasowuje się do kanwy (auto-fit); w trybie ręcznym transformacja nie jest nadpisywana.
+- [ ] Zamknięcie gry: stan „Gra została zamknięta”; po utracie działającego przechwytywania pojawia się powiadomienie (nie częściej niż raz na minutę).
+
 ## APP-01 - Start i dolny pas A++ (2026-12-14)
 
 - [ ] W grze: pas pokazuje „Bufor aktywny”, skrót z ustawień i długość bufora; „Zapisz powtórkę” zapisuje klip, który pojawia się w panelu sesji.
