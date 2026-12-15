@@ -92,6 +92,13 @@ if ($hasArchive) {
     }
     $files += $sourceArchive, $sourceManifest
 }
+# REL-01: sources of the prebuilt GPL/LGPL/MPL libraries (scripts\fetch-dependency-sources.ps1) go on the same release.
+$dependencySources = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot "dist\dependency-sources") -File -ErrorAction SilentlyContinue |
+    ForEach-Object { $_.FullName })
+if ($Publish -and $dependencySources.Count -eq 0) {
+    throw "Dependency sources are missing. Run scripts\fetch-dependency-sources.ps1 (REL-01)."
+}
+$files += $dependencySources
 $files | ForEach-Object {
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLowerInvariant()
     "$hash  $(Split-Path -Leaf $_)"
@@ -150,7 +157,7 @@ if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $manifestCommit) {
 }
 $releaseArgs = @(
     "release", "create", "v$Version",
-    $setupPath, $sourceArchive, $sourceManifest, $checksumsPath,
+    $setupPath, $sourceArchive, $sourceManifest, $checksumsPath) + $dependencySources + @(
     "--repo", "9Erza/PlayTape",
     "--verify-tag",
     "--title", "PlayTape $Version",

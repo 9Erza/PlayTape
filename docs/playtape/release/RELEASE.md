@@ -140,6 +140,7 @@ pierwszym przebiegu pobiera oficjalne archiwum OBS 33.0.1 (ok. 224 MB) po podpis
 
 ```powershell
 .\scripts\agent-check.ps1
+.\scripts\fetch-dependency-sources.ps1
 .\scripts\package-portable.ps1 -Version 0.20.0-alpha.1
 .\scripts\build-installer.ps1 -Version 0.20.0-alpha.1
 .\scripts\package-sources.ps1 -Version 0.20.0-alpha.1
@@ -153,8 +154,8 @@ właściciela. `release.ps1` bez `-Publish` niczego nie wysyła.
 | Obszar | Stan |
 |---|---|
 | [#217](https://github.com/9Erza/PlayTape/pull/217): utrata nagrania na dysku bez Kosza | 🧪 Naprawione i zmergowane; **NOT TESTED** na pendrivie (`MANUAL_TEST_CHECKLIST.md`, QA-28a) |
-| #199, #200, #201 (refaktor przechwytywania, bufora, dźwięku) | Otwarte, niezmergowane; nie blokują kandydata z obecnego `main` |
+| #199, #200, #201 (refaktor przechwytywania, bufora, dźwięku) | Zmergowane 2026-12-15 po teście w ETS2 (menu); mikrofon **NOT TESTED** |
 | Pakiety z jednego commita | Czeka na Inno Setup 6 i zgodę na pobranie archiwum OBS |
 | Odbiór właściciela, gry, GPU Intel/NVIDIA | **NOT TESTED** |
-| Źródła gotowych zależności | **Otwarte** |
+| Źródła gotowych zależności (REL-01) | Skrypt pobiera archiwa, `release.ps1` dołącza; CEF: pisemna oferta ([`DEPENDENCY_SOURCES.md`](DEPENDENCY_SOURCES.md)) |
 | Podpis (REL-02), tag, publikacja | **Niepodpisane**; nic nie opublikowano |
