@@ -145,11 +145,15 @@ pierwszym przebiegu pobiera oficjalne archiwum OBS 33.0.1 (ok. 224 MB) po podpis
 .\scripts\build-installer.ps1 -Version 0.20.0-alpha.1
 .\scripts\package-sources.ps1 -Version 0.20.0-alpha.1
 .\scripts\verify-package.ps1 -Version 0.20.0-alpha.1 -NoInstall
-.\scripts\release.ps1 -Version 0.20.0-alpha.1 -SkipBuild -NotesFile docs\playtape\release\0.20.0-alpha.1_NOTES_PL.md
+.\scripts\release.ps1 -Version 0.20.0-alpha.1 -SkipBuild -NotesFile <notatki PL+EN>
+.\scripts\release.ps1 -Version 0.20.0-alpha.1 -SkipBuild -NotesFile <notatki PL+EN> -Publish   # draft + porównanie każdego pliku z GitHubem
 ```
 
 `verify-package.ps1` bez `-NoInstall` instaluje i odinstalowuje PlayTape na tym komputerze: tylko za zgodą
-właściciela. `release.ps1` bez `-Publish` niczego nie wysyła.
+właściciela. `release.ps1` bez `-Publish` niczego nie wysyła. Z `-Publish` zawsze powstaje **draft**, a skrypt porównuje nazwę,
+rozmiar i SHA-256 każdego załącznika z plikiem lokalnym; dopiero `-PublishNow` upublicznia zweryfikowany draft.
+Nazwy sum: `SHA256SUMS-<wersja>.txt` (całe wydanie), `SHA256SUMS-dependency-sources.txt`, lokalnie
+`SHA256SUMS-<wersja>-packages.txt`.
 
 | Obszar | Stan |
 |---|---|

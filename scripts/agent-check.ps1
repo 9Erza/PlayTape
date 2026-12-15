@@ -86,6 +86,9 @@ if (-not $logicOk) { $fail = $true; "LOGIC: FAIL (see $logs\logic.log)" } else {
 # 4. Locale: every key in EN+PL, no hardcoded Polish (I-01).
 python scripts/check-locale.py --strict *> "$logs\locale.log"
 if ($LASTEXITCODE -ne 0) { $fail = $true; "LOCALE: FAIL (see $logs\locale.log)" } else { "LOCALE: OK" }
+# REL-18: release tooling that decides what may be published.
+python -I scripts/test_dependency_sources.py *> "$logs\release-tools.log"
+if ($LASTEXITCODE -ne 0) { $fail = $true; "RELEASE TOOLS: FAIL (see $logs\release-tools.log)" } else { "RELEASE TOOLS: OK" }
 # UI-03a: the number of inline styles may only go down (scripts\ui-styles-limits.json).
 function Test-UiStyles {
     python scripts/check-ui-styles.py *> "$logs\ui-styles.log"

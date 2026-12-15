@@ -13,8 +13,8 @@ Wszystkie leżą w `dist\`. Commit kandydata podaje `PlayTape-0.20.0-alpha.1-SOU
 
 | Plik | Suma SHA-256 w |
 |---|---|
-| `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | `SHA256SUMS-0.20.0-alpha.1.txt` i `SHA256SUMS.txt` |
-| `PlayTape-0.20.0-alpha.1-win-x64-portable.zip` | `SHA256SUMS.txt` |
+| `PlayTape-Setup-0.20.0-alpha.1-win-x64.exe` | `SHA256SUMS-0.20.0-alpha.1.txt` (wydanie) i `SHA256SUMS-0.20.0-alpha.1-packages.txt` (lokalnie) |
+| `PlayTape-0.20.0-alpha.1-win-x64-portable.zip` | jak instalator |
 | `PlayTape-0.20.0-alpha.1-sources.zip` | `SHA256SUMS-0.20.0-alpha.1.txt` |
 
 ## Kroki

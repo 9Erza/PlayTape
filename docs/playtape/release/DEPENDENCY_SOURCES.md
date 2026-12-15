@@ -1,10 +1,15 @@
-# Źródła gotowych zależności - czego brakuje (REL-01)
+# Źródła gotowych zależności (REL-01, REL-18)
 
 Stan 2026-12-15 dla `0.20.0-alpha.1`. Archiwum źródeł PlayTape zawiera PlayTape, OBS Studio 33.0.1 i submoduły
 (`obs-browser`, `obs-websocket`, `libdshowcapture`). Źródła bibliotek z sekcji 1 i MPL (SRT, libdatachannel) oraz repo
 `obs-deps` w tagu `2026-10-23` (skrypty budowy, łatki, sumy pozostałych bibliotek) pobiera
-`scripts/fetch-dependency-sources.ps1` do `dist/dependency-sources/` wraz z `SHA256SUMS.txt`; `scripts/release.ps1`
-dołącza je do tego samego wydania co instalator (publikacja bez nich jest blokowana). Dokument opisuje fakty
+`scripts/fetch-dependency-sources.ps1` do `dist/dependency-sources/` wraz z `SHA256SUMS-dependency-sources.txt`.
+Oczekiwana lista (nazwy, wersje, adresy, sumy) jest w [`dependency-sources.json`](dependency-sources.json): każde
+archiwum sprawdzane jest po *sumie zawartości* (SHA-256 z listy plików w środku), bo GitHub generuje archiwa
+na żądanie i może zmienić ich bajty bez zmiany źródeł; sumę samego archiwum przypięto tylko tam, gdzie źródło jest
+stabilne (Qt, LAME). Pobranie idzie do pliku `.part`, jest weryfikowane (kompletność, suma) i dopiero wtedy
+przenoszone. `scripts/release.ps1` dołącza te pliki do tego samego wydania co instalator, ale tylko gdy folder
+zawiera dokładnie to, co w manifeście (publikacja bez tego jest blokowana). Dokument opisuje fakty
 techniczne, nie jest poradą prawną.
 
 Skąd są binaria: pakiety `obs-deps` w wersji `2026-10-23` (przypięte w `CMakePresets.json`). Skrypty budowy, łatki

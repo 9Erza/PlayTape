@@ -84,7 +84,7 @@ Write-Host "  Installer: $($instItem.Name) ($([math]::Round($instItem.Length / 1
 Write-Host "Computing SHA-256 hashes..." -ForegroundColor Cyan
 $instHash = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash.ToLower()
 
-$shaManifestPath = Join-Path $distPath "SHA256SUMS.txt"
+$shaManifestPath = Join-Path $distPath "SHA256SUMS-$Version-packages.txt"
 $shaManifestContent = if (-not $InstallerOnly) {
     $zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
     "$zipHash  $($zipItem.Name)`n$instHash  $($instItem.Name)"

@@ -192,7 +192,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ## REL-03 — wydanie (dopisane przez agenta)
 - [ ] `.\scripts\bump-version.ps1 -Version <x.y.z> -Suffix <...>` → `.\scripts\release.ps1 -Version <x.y.z>` buduje paczki i checksumy bez sieci.
-- [ ] `.\scripts\release.ps1 -Version <x.y.z> -SkipBuild -Publish` tworzy draft release z ZIP, installerem i SHA256SUMS.
+- [ ] `.\scripts\release.ps1 -Version <x.y.z> -SkipBuild -Publish` tworzy draft release z ZIP, installerem, źródłami i sumami `SHA256SUMS-<wersja>.txt` i sam porównuje załączniki z plikami lokalnymi.
 
 ## E-01 / DEC-2 — domyślny kodek i skrót (dopisane przez agenta)
 - [ ] Świeży profil: Ustawienia → Nagrywanie ma domyślnie **H.264**, a nagrany klip odtwarza się na telefonie/Discordzie.
