@@ -543,6 +543,9 @@ static void test_ui_tour_design_clips()
 {
 	const auto design = tour_design_clips("C:/art");
 	PT_CHECK(design.size() == 9 && design[0].title == "Clutch 1v3 na Mirage");
+	const auto english = tour_design_clips("C:/art", true);
+	PT_CHECK(english.size() == 9 && english[0].title == "Clutch 1v3 on Mirage" && english[8].title == "Boarding the station");
+	PT_CHECK(english[1].title == design[1].title); // titles that are the same in both languages stay
 	const auto still = tour_sample_ffmpeg_args(design[0], "C:/t/out.mp4");
 	PT_CHECK(std::find(still.begin(), still.end(), "C:/art/generated.png") != still.end());
 	PT_CHECK(std::find(still.begin(), still.end(), "anullsrc=channel_layout=stereo:sample_rate=48000") != still.end());

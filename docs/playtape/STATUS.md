@@ -49,7 +49,6 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Licencje:** źródła CEF/Chromium nie są plikami wydania; ocena prawna całości nie była robiona przez prawnika ([`LICENSING.md`](LICENSING.md) §3).
-- **Strona erza.studio** (PlayTape): zrzuty wg aktualnego UI A++ po dacie wydania, patrz ROADMAP.
 - **Tylko właściciel:** testy na sprzęcie z [`MANUAL_TEST_CHECKLIST.md`](MANUAL_TEST_CHECKLIST.md), REL-02 (certyfikat, opcjonalny), B-01 (DEC-3).
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
   (szczegóły w `AGENTS.md`). `C:\PlayTapeTest` (klipy testowe ETS2) właściciel usuwa sam.
@@ -59,6 +58,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Dziennik zmian (2026-12)
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
+
+**2026-12-15 · REL-20.** Strona PlayTape na erza.studio ([erza-studio-pages#10](https://github.com/9Erza/erza-studio-pages/pull/10)) pokazuje prawdziwy interfejs A++ w EN i PL (tour offscreen z przykładowymi klipami; `PLAYTAPE_UI_TOUR_LOCALE=en-US` daje też angielskie tytuły klipów, `PLAYTAPE_UI_TOUR_WEBP=<jakość>` zapisuje WebP). Notatki wydania PL/EN poprawione na rzeczywiste nazwy plików sum; do `v0.20.0-alpha.1` dodany osobny plik z brakującymi notami licencyjnymi, binaria nietknięte. **NOT TESTED**: strona na żywo w przeglądarce po wdrożeniu.
 
 **2026-12-15 · APP-05c.** Strony Ustawień mieszczą się w oknie 960×540 i przy skali 150%: Diagnostyka używa `TwoColumns`, pole „sprawdzaj przy starcie” jest przełącznikiem, przyciski eksportu w siatce 2×2, instalatory cfg Smart Clips jeden pod drugim. Nowy test zachowania (6 stron × szerokość 585/800/1100 × tekst 100/125/150%, prawdziwe fonty `minimal:enable_fonts`) oblewa starą Diagnostykę; rendery 960×540 i `QT_SCALE_FACTOR=1.5` obejrzane. **NOT TESTED**: Windows z prawdziwym DPI, okno na żywo.
 
