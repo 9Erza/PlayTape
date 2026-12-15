@@ -15,6 +15,7 @@ extern "C" {
 }
 
 #include <QPainter>
+#include <QPainterPath>
 #include <QAudioFormat>
 #include <QAudioSink>
 #include <QMediaDevices>
@@ -56,6 +57,13 @@ bool NativeVideoPlayer::audio_output_alive()
 		clear_pcm();
 	}
 	return m_audio_io != nullptr || m_audio_sink != nullptr;
+}
+
+bool NativeVideoPlayer::s_test_mode = false;
+
+void NativeVideoPlayer::set_test_mode(bool on)
+{
+	s_test_mode = on;
 }
 
 void NativeVideoPlayer::reset_audio()
@@ -264,6 +272,10 @@ void NativeVideoPlayer::consume_pipeline(qint64 target_ms)
 
 void NativeVideoPlayer::on_playback_timer_tick()
 {
+	if (window() && window()->isMinimized()) {
+		pause(); // minimized window: stop decoding/rendering instead of burning CPU off-screen
+		return;
+	}
 	if (!m_playing) return;
 	// A seek request resets the queues on the worker; consuming them now would
 	// display frames from the old position.
@@ -297,7 +309,7 @@ void NativeVideoPlayer::set_muted(bool muted)
 void NativeVideoPlayer::paintEvent(QPaintEvent *)
 {
 	QPainter p(this);
-	p.fillRect(rect(), QColor("#000000"));
+	p.fillRect(rect(), m_letterbox);
 
 	QMutexLocker locker(&m_render_mutex);
 	if (m_current_image.isNull()) {
@@ -321,7 +333,19 @@ void NativeVideoPlayer::paintEvent(QPaintEvent *)
 	if (scaled != img_size) {
 		p.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	}
+	if (m_corner_radius > 0) {
+		QPainterPath corners;
+		corners.addRoundedRect(target_rect, m_corner_radius, m_corner_radius);
+		p.setClipPath(corners);
+	}
 	p.drawImage(target_rect, m_current_image);
+}
+
+void NativeVideoPlayer::set_frame_style(const QColor &letterbox, int corner_radius)
+{
+	m_letterbox = letterbox;
+	m_corner_radius = corner_radius;
+	update();
 }
 
 void NativeVideoPlayer::resizeEvent(QResizeEvent *)

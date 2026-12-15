@@ -4,7 +4,7 @@
 > Starsze dzienniki i raporty są w historii Git (`git log -p -- docs/playtape/STATUS.md`;
 > wpisy z listopada: `git show dbe14ea7b:docs/playtape/archive/STATUS_2026-11.md`).
 
-**Ostatnia aktualizacja:** 2026-12-12
+**Ostatnia aktualizacja:** 2026-12-14
 **Wersja:** `0.20.0-alpha.1` (kandydat, niepublikowany; poprzednia `0.19.0-m12`)
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (publiczne), gałąź `main`. CI: `playtape-logic.yml`
@@ -48,7 +48,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Otwarte sprawy
 
 - **Otwarte PR (czekają na test właściciela):** #199, #200 (gra), #201 (mikrofon i dźwięk).
-- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (następne w planie UI: UI-05).
+- **Kolejność pracy:** [`ROADMAP.md`](ROADMAP.md) (po programie A+: resztówki kart UI-05…UI-15 wg mapowania pod tabelą planu oraz audyt jakości QP).
 - **Tylko właściciel:** M6-T (test w grze), P-01 (FPS), PERF-03 w grze, źródła gotowych zależności (GPL),
   REL-02 (certyfikat), B-01 (DEC-3). Publikacja alfy: **NO-GO** do odbioru na czystym Windows, źródeł zależności i REL-02.
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -59,9 +59,118 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-15 · APP-05.** Ustawienia A++ (nawigacja z ikonami, dwie kolumny kart, przełączniki, klawisze skrótów jako keycapy, Smart Clips i Diagnostyka), kreator w 4 krokach (karta ze skrótem, stopka „Krok n z 4”, informacja o prywatności) i ikona usuwania na liście „Nigdy nie nagrywaj”. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 28–38. **NOT TESTED**: żywe okna, DPI 125/150, strona Gry i okna dialogowe wg makiet 39–41 tylko częściowo.
+**2026-12-15 · APP-04.** Studio A++ (listy scen i warstw z okiem i kłódką, pasek akcji pod podglądem, stan pustej sceny) i mikser A++ (trzy kanały z pionowymi miernikami i suwakami, panel ścieżek, czystego głosu i skrótu). Skrót „mikser” otwiera teraz tę stronę. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 21–27 i 46. **NOT TESTED**: żywy podgląd, prawdziwe źródła, poziomy dźwięku.
+
+**2026-12-15 · APP-03.** Odtwarzacz i edytor A++ (pełny ekran z nakładką, oś czasu z uchwytami i powiększeniem, panel eksportu ze stanami). Naprawione ucinanie przycisków: motyw OBS wymuszał ich wysokość 24 px. Testy 0 błędów, CodeScene OK, rendery porównane z makietami 13–20. **NOT TESTED**: prawdziwe nagrania, dźwięk, pełny ekran w widocznym oknie.
+
+**2026-12-14 · APP-02.** Właściciel zaakceptował APP-01 (#247 zmergowany). Biblioteka A++ (karty, lista-tabela, filtry, stan bez wyników, jedno menu dla kart i wierszy) i czcionki Red Hat wbudowane w moduł (motyw OBS nadpisywał rodzinę). `agent-check -TourOffscreen` GREEN, rendery porównane z makietami 08–11. **NOT TESTED**: prawdziwa biblioteka z dużą liczbą klipów, przeciąganie.
+
+**2026-12-14 · APP-01.** [#247](https://github.com/9Erza/PlayTape/pull/247) (draft, czeka na odbiór właściciela): fundament A++ i nowy Start (dolny pas, panel sesji, pusta biblioteka, stany). `agent-check` GREEN, CodeScene OK, rendery porównane z makietami. **NOT TESTED**: gra, nagrywanie, widoczne okno.
+
+**2026-12-14 · QP-09.** [#245](https://github.com/9Erza/PlayTape/pull/245): ciche testy i tour — źródłem pisku właściciela były klipy touru z `sine=440` odtwarzane przez embedded player; fixture ma teraz ciszę (`anullsrc`, test logiki pilnuje), `NativeVideoPlayer::set_test_mode` nie otwiera urządzenia audio, powiadomienia w trybie testowym są wyciszone w testach i tourze. Produkcyjny dźwięk bez zmian. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: odbiór słuchowy właściciela.
+
+**2026-12-14 · QP-04.** [#244](https://github.com/9Erza/PlayTape/pull/244): `ui_tour` Code Health 6,55 → 10,0 — kroki budowane per obszar (buildery `push_tour_*`), rozmiar/zapis kroku, hit-test geometrii i raport osobno; zakres renderów bez zmian (101 PNG). `agent-check -TourOffscreen` GREEN. **NOT TESTED**: tour z oknami.
+
+**2026-12-14 · QP-07.** [#243](https://github.com/9Erza/PlayTape/pull/243): audyt bezpieczeństwa nagrań — wszystkie ścieżki usuwania idą przez Kosz/`recycle_bin_accepts()`; usunięta martwa gałąź trwałego usuwania w `delete_clip` (parametr `move_to_trash`), teraz API fizycznie nie umie usunąć na stałe. `agent-check` GREEN. **NOT TESTED**: dysk bez Kosza.
+
+**2026-12-14 · QP-12.** [#242](https://github.com/9Erza/PlayTape/pull/242): dokumentacja po A+ — stara paleta w BACKLOG zastąpiona tokenami A+, werdykty UI-05…UI-15 (mapowanie po A+) w ROADMAP, osadzony odtwarzacz w ARCHITECTURE. Tylko dokumenty.
+
+**2026-12-14 · QP-04.** [#241](https://github.com/9Erza/PlayTape/pull/241): `smart_clip_manager` Code Health 6,40 → 10,0 — refresh per dostawca (CS2/Dota/LoL) ze wspólnymi start/stop, jeden predykat dostawcy zdarzeń, status telemetrii dzielony na połączone/oczekujące; warunki i locki bez zmian. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: prawdziwy mecz (DEC-9).
+
+**2026-12-14 · QP-04.** [#240](https://github.com/9Erza/PlayTape/pull/240): `workspace_hotkeys` Code Health 6,89 → 10,0 — jeden callback nawigacji z indeksem w `data`, jeden helper demo zamiast pięciu kopii, ścieżka najnowszego nagrania wydzielona; identyfikatory skrótów bez zmian. Kompilacja też z `PLAYTAPE_DEV_TOOLS=ON`; `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe hotkeye OBS.
+
+**2026-12-14 · QP-02.** [#239](https://github.com/9Erza/PlayTape/pull/239): usunięty zweryfikowany martwy kod po A+ (−278 linii): 106 kluczy locale ×2 pliki, 3 martwe sygnały z połączeniami, 2 nieużywane klasy QSS, stałe `COLOR_*` IconHelpera, martwe akcesory wzorca testowego. Bez zmian zachowania; podejrzane seam-y (mock API diagnostyki, `seek_finished`, `data/playtape.png`) zostawione. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe okno.
+
+**2026-12-14 · QP-08.** [#238](https://github.com/9Erza/PlayTape/pull/238): koniec pracy w tle bez ekranu — strona Smart Clips odświeża się 1 Hz tylko gdy jest widoczna (wcześniej skan Steam i rejestr co sekundę zawsze), timer statusu stoi w trybie Classic, odtwarzacz pauzuje przy minimalizacji, cache podglądów klipów wstrzymuje się przy minimalizacji. `agent-check -TourOffscreen` GREEN. **NOT TESTED**: żywe okno Classic/minimalizacja, pomiar CPU (wymaga właściciela).
+
+**2026-12-14 · QP-04.** [#237](https://github.com/9Erza/PlayTape/pull/237): `clip_timeline_widget` Code Health 6,87 → 10,0 — malowanie, ładowanie paska klatek i przeciąganie podzielone na nazwane kroki; wspólne predykaty trafień uchwytów i jedno ładowanie klatek (cache i ekstrakcja), bez zmian wyglądu ani zachowania. `agent-check -TourOffscreen` GREEN, safeguard + analyze improved. **NOT TESTED**: żywe okno edytora.
+
+**2026-12-14 · AP-08b.** [#236](https://github.com/9Erza/PlayTape/pull/236): audyt DPI/EN tourami offscreen (EN przez hook locale, DPI przez `QT_SCALE_FACTOR` z wymuszonymi rozmiarami) — bez ucięć w żadnym z trzech rozmiarów; raport końcowy programu A+ w `C:\PlayTapeDesign\ImplementationReview\RAPORT-KONCOWY.md`. `agent-check -TourOffscreen` GREEN. Program A+ (AP-01…AP-08b) zamknięty; PR-y #199/#200/#201 nadal otwarte do testów sprzętowych właściciela. **NOT TESTED**: okno na żywo, prawdziwe gry/sprzęt.
+
+**2026-12-14 · AP-08a.** [#235](https://github.com/9Erza/PlayTape/pull/235): tour obejmuje 1024×640 (101 PNG); nagłówek przechwytywania zawęża się poniżej 1180px zamiast przelewać (pigułki ustępują, tytuł z tooltipem), suwaki odtwarzacza i kreatora mają stałe wysokości (puste sizeHint w platformie minimalnej). `agent-check -TourOffscreen` GREEN, rendery kompaktowe obejrzane. **NOT TESTED**: okno na żywo 1024×640, DPI/EN (AP-08b).
+
+**2026-12-14 · AP-07c.** [#234](https://github.com/9Erza/PlayTape/pull/234): dialogi/menu/toasty/banery w języku A+ — dialog usuwania na klasach globalnych (czerwony primary pierwszy), menu na globalnych regułach QMenu, banery na klasach ptBanner*, mechaniczna podmiana starej palety we wszystkich dialogach. `agent-check -TourOffscreen` GREEN (UI STYLES 82→54), zrzuty dialogów obejrzane. **NOT TESTED**: dialogi w oknie na żywo, DPI.
+
+**2026-12-13 · AP-07b.** [#233](https://github.com/9Erza/PlayTape/pull/233): kreator pierwszego uruchomienia w układzie mocków APW — szyna marki z logotypem i listą kroków, karty opcji audio, przyciski Dalej/Wstecz/Pomiń jak w mockach, globalny arkusz A+ zamiast inline. `agent-check -TourOffscreen` GREEN (74 PNG + wizard_1..4), rendery obejrzane. **NOT TESTED**: okno na żywo przy pierwszym uruchomieniu, DPI.
+
+**2026-12-13 · AP-07a.** [#232](https://github.com/9Erza/PlayTape/pull/232): ustawienia w stylistyce A+ — tokenowa lista kategorii z kartą biblioteki (prawdziwy rozmiar indeksu, limit, folder), tła `@canvas@`, wszystkie inline style stron (nagrywanie/audio/aplikacja/Smart Clips) zamienione na klasy pt*. `agent-check -TourOffscreen` GREEN (74 PNG, UI STYLES 123→82), zrzuty obejrzane. **NOT TESTED**: zapis profilu OBS na żywo, DPI.
+
+**2026-12-13 · AP-06c.** [#231](https://github.com/9Erza/PlayTape/pull/231): panel główny z sekcją integracji A+ (wykryte gry z katalogu i ręcznych oznaczeń, Smart Clips z dostawcami CS2/LoL/Dota2, lista „nigdy nie nagrywaj" z działającym usuwaniem, dzisiejsze zdarzenia Smart z indeksu klipów) oraz diagnostyka w kartach AP7b (sesja/enkoder, 5 domen z pigułkami stanu, eksport + kopiowanie podsumowania). `agent-check -TourOffscreen` GREEN (74 PNG, krok games-integrations), zrzuty obejrzane. **NOT TESTED**: wykrywanie gier na żywo, DPI.
+
+**2026-12-13 · AP-06b.** [#230](https://github.com/9Erza/PlayTape/pull/230): Studio w układzie 3-kolumnowym mocka AP6 — sceny i źródła w lewej karcie (przycisk „+ Nowa scena" w karcie), duży podgląd w środku z podpisem sceny pod spodem, panel „Wybrane źródło" z kontrolkami warstw po prawej; pasek profilu zostaje na górze, banner o upstream pominięty. `agent-check -TourOffscreen` GREEN (72 PNG), zrzuty obejrzane. **NOT TESTED**: podgląd OBS na żywo, DPI, reflow kompaktowy (AP-08).
+
+**2026-12-13 · AP-06a.** [#229](https://github.com/9Erza/PlayTape/pull/229): mikser audio jako osobna strona (zakładka Mixer, mock AP5) — karty kanałów Gra/Mikrofon/System z żywymi pikami i segmentowym miernikiem A+, timer metrów tylko na stronach Studio/Mikser; Studio odzyskuje wysokość podglądu. `agent-check -TourOffscreen` GREEN (72 PNG, krok mixer), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi urządzeniami audio, DPI 125%/150%.
+
+**2026-12-13 · AP-05b.** [#228](https://github.com/9Erza/PlayTape/pull/228): edytor klipów A+ — oś czasu na pełną szerokość podglądu i inspektora (mock AP4), paleta A+ i perforacja taśmy w malowaniu osi, przycisk momentu kluczowego Smart Clip w inspektorze, kroki touru `editor-exporting`/`editor-error` na istniejących hookach demo. `agent-check -TourOffscreen` GREEN (70 PNG), zrzuty obejrzane. **NOT TESTED**: okno na żywo z prawdziwymi nagraniami, DPI 125%/150%.
+
+**2026-12-13 · AP-05a.** [#227](https://github.com/9Erza/PlayTape/pull/227): odtwarzacz A+ jako osadzony widok (zakładka Player) zamiast modalnego dialogu — ten sam `NativeVideoPlayer`, jeden pasek kontrolek, chipy metadanych, panel błędu odczytu, Share kopiuje plik. `agent-check -TourOffscreen` GREEN (66 PNG, kroki player/player-error), zrzuty obejrzane. **NOT TESTED**: okno na żywo, płynność/audio na sprzęcie.
+
+**2026-12-13 · AP-04b.** [#226](https://github.com/9Erza/PlayTape/pull/226): widok listy biblioteki A+ — nowy `ClipListRowWidget` na tych samych sygnałach co karta, wspólny interfejs `ClipItemWidget` dla selekcji kart i wierszy, przełącznik siatka/lista w nagłówku, krok touru `clips-list`. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, DPI.
+
+**2026-12-13 · AP-04.** [#225](https://github.com/9Erza/PlayTape/pull/225): biblioteka A+ — style kart klipów z inline C++ do klas QSS (badge'e, checkbox zaznaczenia, ulubione przez właściwość `favorite`), karty fokusowalne z klawiatury (Enter/Space odtwarza, pierścień focus), siatka adaptacyjna zweryfikowana w tour (kolumny z `fit_grid`). `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, płynność przy 500 klipach na sprzęcie.
+
+**2026-12-13 · AP-03.** [#224](https://github.com/9Erza/PlayTape/pull/224): panel główny A+ — hero ostatniego klipu (pełna szerokość, cap 300 px), panel sesji bez zdublowanych przycisków (nagłówek AP-02 jest jedynym mechanizmem), pasek ostatnich klipów z indeksu, kafelki Krótki klip/Oznacz moment/Edytuj ostatni klip na istniejących ścieżkach hotkeyów, banner/pin na klasach QSS. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, akcje przechwytywania w grze.
+
+**2026-12-13 · AP-02.** [#223](https://github.com/9Erza/PlayTape/pull/223): shell A+ — rail 76 px (ikona nad etykietą; Gry/Mikser/Diagnostyka jako skróty do istniejących widoków), nagłówek z jednym klastrem przechwytywania (pill bufora, Nagrywaj przez `HotkeyManager`, przełącznik bufora, Zapisz powtórkę), pille na klasach QSS. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, start/stop nagrywania w grze.
+
+**2026-12-13 · AP-01.** [#222](https://github.com/9Erza/PlayTape/pull/222): paleta A+ (`$ap-*`) w `workspace_theme` + sweep `playtape.qss` do tokenów (akcentStrong `#7A5CFF`, record `#FF4655`), kolory DWM okna, testy palety. `agent-check -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo, DPI 125/150%.
+
+**2026-12-12 · UI-05 (część).** [#219](https://github.com/9Erza/PlayTape/pull/219): strona główna ma tytuł „Nagrywam ostatnie N s” i chipy ustawień; plakietka w nagłówku ukryta na tej stronie.
+`agent-check.ps1 -TourOffscreen` GREEN, zrzuty obejrzane. **NOT TESTED**: okno na żywo.
+
+**2026-12-12 · QA-29a.** [#218](https://github.com/9Erza/PlayTape/pull/218): strona główna (`games_view.cpp`) uporządkowana przed UI-05, bez zmian wyglądu.
+`agent-check.ps1 -TourOffscreen` GREEN, zrzuty porównane.
+
+**2026-12-12 · QA-28a.** [PR #217](https://github.com/9Erza/PlayTape/pull/217) (zmergowany decyzją właściciela, 🧪 czeka na test): usuwanie nie może już trwale skasować nagrania na dysku bez Kosza (automatyczne przycinanie i zapasowa ścieżka powłoki).
+`agent-check.ps1` GREEN. **NOT TESTED**: dysk bez Kosza (pendrive).
+
+**2026-12-12 · QA-27a.** [#216](https://github.com/9Erza/PlayTape/pull/216): raport diagnostyczny ma poprawny JSON, nie zostawia nazwiska z nazwy profilu Windows, nie obiecuje nieistniejącego `obs_current.log` i eksportuje się pod trudnymi nazwami.
+`agent-check.ps1` GREEN. **NOT TESTED**: eksport z okna aplikacji.
+
+**2026-12-12 · QA-26a.** [#215](https://github.com/9Erza/PlayTape/pull/215): ukryty mikser dźwięku nie jest już odświeżany co sekundę (wyliczanie urządzeń audio poza ekranem); odświeża się przy pokazaniu.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: pomiar CPU, fizyczny mikrofon.
+
+**2026-12-12 · QA-25a.** [#214](https://github.com/9Erza/PlayTape/pull/214): diagnostyka pokazuje prawdziwy enkoder, kanwę i limit bufora (wcześniej wartości na sztywno), karty są tłumaczone, a zapytania nie działają, gdy strony nie widać.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: aktywny bufor na żywo.
+
+**2026-12-12 · QA-24a.** [#213](https://github.com/9Erza/PlayTape/pull/213): usunięty martwy kod (funkcje bez żadnego wywołania, ok. 290 linii).
+`agent-check.ps1 -TourOffscreen` GREEN.
+
+**2026-12-12 · QA-23a.** [#212](https://github.com/9Erza/PlayTape/pull/212): dostawca zdarzeń LoL uporządkowany; spóźniona odpowiedź po zatrzymaniu nie wywołuje już zdarzeń ponownie.
+`agent-check.ps1` GREEN. **NOT TESTED**: prawdziwy mecz.
+
+**2026-12-12 · QA-22a.** [#211](https://github.com/9Erza/PlayTape/pull/211): naprawiony crash eksportu, gdy ffmpeg nie może się uruchomić (np. blokada antywirusa); `clip_export_service.cpp` rozbity.
+`agent-check.ps1` GREEN (nowy test odtwarzał crash przed poprawką). **NOT TESTED**: eksport na żywo w aplikacji.
+
+**2026-12-12 · QA-21a.** [#210](https://github.com/9Erza/PlayTape/pull/210): powiadomienia (dźwięki, toasty, dymki, ostrzeżenie o miejscu) uporządkowane bez zmian zachowania.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: dźwięki i dymki na żywo.
+
+**2026-12-12 · QA-20a.** [#209](https://github.com/9Erza/PlayTape/pull/209): czytnik JSON (dane z CS2, ffprobe, GitHuba) uproszczony, z nowymi testami błędnych danych.
+`agent-check.ps1` GREEN. **NOT TESTED**: nic nie wymaga gry.
+
+**2026-12-12 · QA-19a.** [#208](https://github.com/9Erza/PlayTape/pull/208): `encoder_manager.cpp` uproszczony, usunięty martwy generator profilu OBS.
+`agent-check.ps1 -TourOffscreen` GREEN, wykrywanie enkoderów w logu bez zmian. **NOT TESTED**: karty NVIDIA i Intel.
+
+**2026-12-12 · QA-18a.** [#207](https://github.com/9Erza/PlayTape/pull/207): `plugin_main.cpp` — start interfejsu rozbity na małe funkcje, bez zmian zachowania.
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: okno odzyskiwania po nieudanym starcie.
+
+**2026-12-12 · QA-17a.** [#206](https://github.com/9Erza/PlayTape/pull/206): `recording_profile.cpp` rozbity (zapis ustawień do profilu OBS, wykrywanie monitorów osobno).
+`agent-check.ps1 -TourOffscreen` GREEN. **NOT TESTED**: kilka monitorów na żywo.
+
+**2026-12-12 · L-14.** [#205](https://github.com/9Erza/PlayTape/pull/205): Diagnostyka nie pokazuje już „0.0 GB” i ostrzeżenia, gdy folder klipów jeszcze nie istnieje
+(mierzony jest najbliższy istniejący folder; test). `agent-check.ps1` GREEN.
+
+**2026-12-12 · QA-16a.** [#204](https://github.com/9Erza/PlayTape/pull/204): usunięty martwy `update_manager` (własny manifest, SHA-256, ukryty wybór kanału po REL-04b);
+sprawdzanie aktualizacji działa jak dotąd. `agent-check.ps1 -TourOffscreen` GREEN.
+
+**2026-12-12 · QA-15a.** [PR #203](https://github.com/9Erza/PlayTape/pull/203): `game_profile_manager.cpp` 6,01 → 9,68 (zapis i dopasowanie profili w osobnych plikach).
+Naprawiony use-after-free przy rozpoznaniu gry przeniesionej do innego folderu (test regresji). `agent-check.ps1` GREEN.
+
 **2026-12-12 · DOC-02.** [PR #202](https://github.com/9Erza/PlayTape/pull/202): Porządek w dokumentacji i instrukcjach agentów: `AGENTS.md` jedynym źródłem (bez `CLAUDE.md`), zamknięte karty, raporty i archiwum usunięte (historia w Git), wydanie opisane w `release/RELEASE.md`. Tylko dokumenty.
 
 **2026-12-11 · QA-14a.** [PR #201](https://github.com/9Erza/PlayTape/pull/201) (**niezmergowany, czeka na test audio**): `audio_manager.cpp` (CodeScene 5,17 → 9,68) rozbity na źródła i filtry; czyste reguły audio w `logic` z testami. agent-check GREEN. **NOT TESTED:** mikrofon, dźwięk gry i systemowy na sprzęcie.
+**2026-12-11 · QA-07a.** [PR #199](https://github.com/9Erza/PlayTape/pull/199) (**niezmergowany, czeka na test w grze**): `capture_state_manager.cpp` (CodeScene 4,59 → 10,0) rozbity na maszynę stanów, scenę OBS i helpery; decyzje `tick` w `logic/capture_tick` z testami. Testy 0 failures. **NOT TESTED:** żywa gra, fallback WGC, auto-fit.
 
 **2026-12-11 · QA-13a.** [PR #198](https://github.com/9Erza/PlayTape/pull/198): `clip_index_manager.cpp` (CodeScene 4,44 → 9,68) rozbity na skan/probe, miniatury, sprzątanie i Kosz; `register_smart_clip` przyjmuje `SmartClipEvent`. Testy 0 failures, zachowanie bez zmian (2 drobne poprawki współbieżności). **NOT TESTED:** Kosz i skan na realnej bibliotece.
 

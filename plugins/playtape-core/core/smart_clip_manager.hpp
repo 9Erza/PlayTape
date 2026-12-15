@@ -1,5 +1,6 @@
 #pragma once
 
+#include "config.hpp"
 #include "game_event.hpp"
 #include "cs2_gsi_provider.hpp"
 #include "lol_api_provider.hpp"
@@ -29,11 +30,6 @@ public:
 
 	void set_test_mode(bool test_mode);
 	bool is_test_mode() const { return test_mode_; }
-
-	// Provider management
-	CS2GameEventProvider *cs2_provider() const { return cs2_provider_.get(); }
-	LoLGameEventProvider *lol_provider() const { return lol_provider_.get(); }
-	Dota2GameEventProvider *dota2_provider() const { return dota2_provider_.get(); }
 
 	// Session handling
 	void handle_game_session_changed(const playtape::GameSessionInfo &session);
@@ -68,6 +64,16 @@ private:
 	~SmartClipManager();
 
 	void notify_status_changed();
+
+	// Per-provider halves of refresh_configuration(); called with mutex_ held.
+	void refresh_cs2_provider();
+	void refresh_dota2_provider();
+	void refresh_lol_provider();
+	// Providers to start for the active game in handle_game_session_changed().
+	void start_providers_for_game(const std::string &game_name);
+	bool event_provider_enabled(const GameEvent &event) const;
+	std::string connected_telemetry_status() const;
+	std::string waiting_telemetry_status(const ConfigData &cfg) const;
 
 public:
 	// SC-01: generate and persist the CS2 GSI token if missing; returns the token.

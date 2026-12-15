@@ -7,8 +7,119 @@
 #include <QUrl>
 #include <QSslConfiguration>
 #include <chrono>
+#include <optional>
 
 namespace playtape::core {
+
+namespace {
+
+constexpr const char *kApiBase = "https://127.0.0.1:2999/liveclientdata/";
+
+int64_t system_now_ms()
+{
+	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
+		.count();
+}
+
+// The API answers with a JSON string: "name".
+QString unquoted(const QString &text)
+{
+	const bool quoted = text.length() >= 2 && text.startsWith('"') && text.endsWith('"');
+	return quoted ? text.mid(1, text.length() - 2) : text;
+}
+
+struct Highlight {
+	GameEventType type;
+	const char *subtype;
+	std::string description;
+	int priority;
+	int streak = 0;
+};
+
+Highlight multikill(int streak)
+{
+	const auto type = GameEventType::MultiKill;
+	switch (streak) {
+	case 2:
+		return {type, "DoubleKill", core_text("PlayTape.Smart.LolDouble", "LoL: Podwójne zabójstwo (Double Kill)"),
+			7, streak};
+	case 3:
+		return {type, "TripleKill", core_text("PlayTape.Smart.LolTriple", "LoL: Potrójne zabójstwo (Triple Kill)"),
+			8, streak};
+	case 4:
+		return {type, "QuadraKill",
+			core_text("PlayTape.Smart.LolQuadra", "LoL: Poczwórne zabójstwo (Quadra Kill)"), 9, streak};
+	default:
+		return {type, "PentaKill", "LoL: Pentakill!", 10, streak};
+	}
+}
+
+// Kills count only for the local player; every event counts while the name is still unknown.
+std::optional<Highlight> player_highlight(const QString &name, const QJsonObject &event)
+{
+	if (name == "ChampionKill") {
+		return Highlight{GameEventType::Kill, "ChampionKill",
+				 core_text("PlayTape.Smart.LolKill", "LoL: Zabójstwo wrogiego bohatera"), 4, 1};
+	}
+	if (name == "Multikill") {
+		return multikill(event["KillStreak"].toInt(2));
+	}
+	return std::nullopt;
+}
+
+Highlight baron_highlight(const QJsonObject &event)
+{
+	const bool stolen = event["Stolen"].toString().toLower() == "true";
+	return {GameEventType::Objective, "Baron",
+		stolen ? core_text("PlayTape.Smart.LolBaronSteal", "LoL: Kradzież Barona Nashora (Steal!)")
+		       : core_text("PlayTape.Smart.LolBaron", "LoL: Zabójstwo Barona Nashora"),
+		9};
+}
+
+std::optional<Highlight> team_highlight(const QString &name, const QJsonObject &event)
+{
+	if (name == "BaronKill") {
+		return baron_highlight(event);
+	}
+	if (name == "DragonKill") {
+		const QString dragon = event["DragonType"].toString();
+		return Highlight{GameEventType::Objective, "Dragon",
+				 core_text_arg("PlayTape.Smart.LolDragon", "LoL: Zdobycie Smoka (%1)",
+					       dragon.isEmpty() ? std::string("Dragon") : dragon.toStdString()),
+				 8};
+	}
+	if (name == "HeraldKill") {
+		return Highlight{GameEventType::Objective, "Herald",
+				 core_text("PlayTape.Smart.LolHerald", "LoL: Zabójstwo Herolda"), 7};
+	}
+	if (name == "Ace") {
+		return Highlight{GameEventType::Ace, "Ace",
+				 core_text("PlayTape.Smart.LolAce", "LoL: As drużynowy (Ace)"), 9};
+	}
+	return std::nullopt;
+}
+
+GameEvent to_game_event(const Highlight &highlight, const QJsonObject &event, int64_t now_ms)
+{
+	GameEvent result;
+	result.game_name = "League of Legends";
+	result.game_id = "lol";
+	result.provider_name = "lol_live_client";
+	result.timestamp_ms = now_ms;
+	result.type = highlight.type;
+	result.subtype = highlight.subtype;
+	result.description = highlight.description;
+	result.priority = highlight.priority;
+	if (highlight.streak > 0) {
+		result.streak_count = highlight.streak;
+	}
+	result.details["event_id"] = std::to_string(event["EventID"].toInt(-1));
+	result.details["event_name"] = event["EventName"].toString().toStdString();
+	result.details["killer"] = event["KillerName"].toString().toStdString();
+	return result;
+}
+
+} // namespace
 
 LoLGameEventProvider::LoLGameEventProvider(int poll_interval_ms, QObject *parent)
 	: QObject(parent), poll_interval_ms_(poll_interval_ms)
@@ -64,10 +175,7 @@ std::string LoLGameEventProvider::status_message() const
 		return core_text("PlayTape.Smart.Off", "Wyłączone");
 	}
 
-	int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-		std::chrono::system_clock::now().time_since_epoch()).count();
-
-	if (is_connected_ && (now_ms - last_success_timestamp_ms_ < 5000)) {
+	if (is_connected_ && (system_now_ms() - last_success_timestamp_ms_ < 5000)) {
 		std::string msg = core_text("PlayTape.Smart.LolConnected", "Połączono z Riot Live Client API");
 		if (!active_player_name_.empty()) {
 			msg += " (" + active_player_name_ + ")";
@@ -89,174 +197,107 @@ void LoLGameEventProvider::poll_api()
 	poll_events();
 }
 
+// A local request to the game client, which uses its own self-signed certificate.
+QNetworkReply *LoLGameEventProvider::get_local(const char *resource)
+{
+	QNetworkRequest request(QUrl(QString(kApiBase) + resource));
+	request.setTransferTimeout(800);
+	QNetworkReply *reply = network_manager_->get(request);
+	connect(reply, &QNetworkReply::sslErrors, reply, [reply](const QList<QSslError> &) { reply->ignoreSslErrors(); });
+	return reply;
+}
+
 void LoLGameEventProvider::poll_active_player()
 {
-	QUrl url("https://127.0.0.1:2999/liveclientdata/activeplayername");
-	QNetworkRequest req(url);
-	req.setTransferTimeout(800);
+	QNetworkReply *reply = get_local("activeplayername");
+	connect(reply, &QNetworkReply::finished, this, [this, reply]() { read_active_player(reply); });
+}
 
-	QNetworkReply *reply = network_manager_->get(req);
-	connect(reply, &QNetworkReply::sslErrors, [reply](const QList<QSslError> &) {
-		reply->ignoreSslErrors();
-	});
-
-	connect(reply, &QNetworkReply::finished, [this, reply]() {
-		reply->deleteLater();
-		if (reply->error() == QNetworkReply::NoError) {
-			QByteArray data = reply->readAll();
-			QString raw = QString::fromUtf8(data).trimmed();
-			if (raw.startsWith("\"") && raw.endsWith("\"") && raw.length() >= 2) {
-				raw = raw.mid(1, raw.length() - 2);
-			}
-			if (!raw.isEmpty()) {
-				std::lock_guard<std::mutex> lock(mutex_);
-				active_player_name_ = raw.toStdString();
-			}
-		}
-	});
+void LoLGameEventProvider::read_active_player(QNetworkReply *reply)
+{
+	reply->deleteLater();
+	if (reply->error() != QNetworkReply::NoError) {
+		return;
+	}
+	const QString name = unquoted(QString::fromUtf8(reply->readAll()).trimmed());
+	if (!name.isEmpty()) {
+		std::lock_guard<std::mutex> lock(mutex_);
+		active_player_name_ = name.toStdString();
+	}
 }
 
 void LoLGameEventProvider::poll_events()
 {
-	QUrl url("https://127.0.0.1:2999/liveclientdata/eventdata");
-	QNetworkRequest req(url);
-	req.setTransferTimeout(800);
+	QNetworkReply *reply = get_local("eventdata");
+	connect(reply, &QNetworkReply::finished, this, [this, reply]() { read_events(reply); });
+}
 
-	QNetworkReply *reply = network_manager_->get(req);
-	connect(reply, &QNetworkReply::sslErrors, [reply](const QList<QSslError> &) {
-		reply->ignoreSslErrors();
-	});
-
-	connect(reply, &QNetworkReply::finished, [this, reply]() {
-		reply->deleteLater();
-		if (reply->error() == QNetworkReply::NoError) {
-			QByteArray data = reply->readAll();
-			QJsonParseError err;
-			QJsonDocument doc = QJsonDocument::fromJson(data, &err);
-			if (err.error == QJsonParseError::NoError && doc.isObject()) {
-				int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-					std::chrono::system_clock::now().time_since_epoch()).count();
-				last_success_timestamp_ms_ = now_ms;
-				is_connected_ = true;
-				process_json_payload(doc.object(), now_ms);
-			}
-		} else {
-			is_connected_ = false;
-		}
-	});
+void LoLGameEventProvider::read_events(QNetworkReply *reply)
+{
+	reply->deleteLater();
+	// A reply arriving after stop() would replay the whole match: stop() forgot the last event.
+	if (!is_running_) {
+		return;
+	}
+	if (reply->error() != QNetworkReply::NoError) {
+		is_connected_ = false;
+		return;
+	}
+	QJsonParseError error;
+	const QJsonDocument document = QJsonDocument::fromJson(reply->readAll(), &error);
+	if (error.error != QJsonParseError::NoError || !document.isObject()) {
+		return;
+	}
+	last_success_timestamp_ms_ = system_now_ms();
+	is_connected_ = true;
+	process_json_payload(document.object(), last_success_timestamp_ms_);
 }
 
 bool LoLGameEventProvider::process_json_payload(const QJsonObject &root, int64_t now_ms)
 {
 	if (now_ms <= 0) {
-		now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-			std::chrono::system_clock::now().time_since_epoch()).count();
+		now_ms = system_now_ms();
 	}
-
-	QJsonArray events = root["Events"].toArray();
-	if (events.isEmpty()) return true;
-
-	for (const auto &val : events) {
-		QJsonObject ev = val.toObject();
-		int event_id = ev["EventID"].toInt(-1);
-		if (event_id <= last_processed_event_id_) {
-			continue;
-		}
-		last_processed_event_id_ = event_id;
-
-		QString event_name = ev["EventName"].toString();
-		QString killer = ev["KillerName"].toString();
-
-		bool is_local = true;
-		if (!active_player_name_.empty()) {
-			is_local = (killer.toStdString() == active_player_name_);
-		}
-
-		GameEvent gev;
-		gev.game_name = "League of Legends";
-		gev.game_id = "lol";
-		gev.provider_name = "lol_live_client";
-		gev.timestamp_ms = now_ms;
-		gev.details["event_id"] = std::to_string(event_id);
-		gev.details["event_name"] = event_name.toStdString();
-		gev.details["killer"] = killer.toStdString();
-
-		bool should_emit = false;
-
-		if (event_name == "ChampionKill") {
-			if (is_local) {
-				gev.type = GameEventType::Kill;
-				gev.subtype = "ChampionKill";
-				gev.description = core_text("PlayTape.Smart.LolKill", "LoL: Zabójstwo wrogiego bohatera");
-				gev.priority = 4;
-				gev.streak_count = 1;
-				should_emit = true;
-			}
-		} else if (event_name == "Multikill") {
-			if (is_local) {
-				int streak = ev["KillStreak"].toInt(2);
-				gev.type = GameEventType::MultiKill;
-				gev.streak_count = streak;
-				if (streak == 2) {
-					gev.subtype = "DoubleKill";
-					gev.description = core_text("PlayTape.Smart.LolDouble", "LoL: Podwójne zabójstwo (Double Kill)");
-					gev.priority = 7;
-				} else if (streak == 3) {
-					gev.subtype = "TripleKill";
-					gev.description = core_text("PlayTape.Smart.LolTriple", "LoL: Potrójne zabójstwo (Triple Kill)");
-					gev.priority = 8;
-				} else if (streak == 4) {
-					gev.subtype = "QuadraKill";
-					gev.description = core_text("PlayTape.Smart.LolQuadra", "LoL: Poczwórne zabójstwo (Quadra Kill)");
-					gev.priority = 9;
-				} else {
-					gev.subtype = "PentaKill";
-					gev.description = "LoL: Pentakill!";
-					gev.priority = 10;
-				}
-				should_emit = true;
-			}
-		} else if (event_name == "BaronKill") {
-			gev.type = GameEventType::Objective;
-			gev.subtype = "Baron";
-			gev.priority = 9;
-			bool stolen = ev["Stolen"].toString().toLower() == "true";
-			gev.description = stolen ? core_text("PlayTape.Smart.LolBaronSteal", "LoL: Kradzież Barona Nashora (Steal!)") : core_text("PlayTape.Smart.LolBaron", "LoL: Zabójstwo Barona Nashora");
-			should_emit = true;
-		} else if (event_name == "DragonKill") {
-			gev.type = GameEventType::Objective;
-			gev.subtype = "Dragon";
-			gev.priority = 8;
-			QString d_type = ev["DragonType"].toString();
-			gev.description = core_text_arg("PlayTape.Smart.LolDragon", "LoL: Zdobycie Smoka (%1)", d_type.isEmpty() ? std::string("Dragon") : d_type.toStdString());
-			should_emit = true;
-		} else if (event_name == "HeraldKill") {
-			gev.type = GameEventType::Objective;
-			gev.subtype = "Herald";
-			gev.priority = 7;
-			gev.description = core_text("PlayTape.Smart.LolHerald", "LoL: Zabójstwo Herolda");
-			should_emit = true;
-		} else if (event_name == "Ace") {
-			gev.type = GameEventType::Ace;
-			gev.subtype = "Ace";
-			gev.priority = 9;
-			gev.description = core_text("PlayTape.Smart.LolAce", "LoL: As drużynowy (Ace)");
-			should_emit = true;
-		}
-
-		if (should_emit) {
-			GameEventListener cb;
-			{
-				std::lock_guard<std::mutex> lock(mutex_);
-				cb = listener_;
-			}
-			if (cb) {
-				cb(gev);
-			}
-		}
+	const QJsonArray events = root["Events"].toArray();
+	for (const auto &value : events) {
+		process_event(value.toObject(), now_ms);
 	}
-
 	return true;
+}
+
+void LoLGameEventProvider::process_event(const QJsonObject &event, int64_t now_ms)
+{
+	const int event_id = event["EventID"].toInt(-1);
+	if (event_id <= last_processed_event_id_) {
+		return;
+	}
+	last_processed_event_id_ = event_id;
+
+	const QString name = event["EventName"].toString();
+	std::optional<Highlight> highlight = player_highlight(name, event);
+	const bool by_other_player = !active_player_name_.empty() &&
+				     event["KillerName"].toString().toStdString() != active_player_name_;
+	if (highlight && by_other_player) {
+		return;
+	}
+	if (!highlight) {
+		highlight = team_highlight(name, event);
+	}
+	if (highlight) {
+		emit_event(to_game_event(*highlight, event, now_ms));
+	}
+}
+
+void LoLGameEventProvider::emit_event(const GameEvent &event)
+{
+	GameEventListener callback;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		callback = listener_;
+	}
+	if (callback) {
+		callback(event);
+	}
 }
 
 } // namespace playtape::core

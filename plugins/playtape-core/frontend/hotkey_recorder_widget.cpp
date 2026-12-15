@@ -1,6 +1,9 @@
 #include "hotkey_recorder_widget.hpp"
 #include "tr_text.hpp"
 #include "icon_helper.hpp"
+#include "keycaps.hpp"
+#include "pt_style.hpp"
+#include "workspace_theme.hpp"
 #include "../core/logger.hpp"
 
 #include <QKeySequence>
@@ -59,9 +62,16 @@ HotkeyRecorderButton::HotkeyRecorderButton(QWidget *parent)
 	: QPushButton(parent)
 {
 	setFocusPolicy(Qt::StrongFocus);
-	setMinimumHeight(32);
+	setMinimumHeight(40);
 	setMinimumWidth(150);
 	setCursor(Qt::PointingHandCursor);
+	auto *layout = new QHBoxLayout(this);
+	layout->setContentsMargins(8, 0, 8, 0);
+	m_caps = new Keycaps(this);
+	m_caps->setAttribute(Qt::WA_TransparentForMouseEvents);
+	layout->addStretch(1);
+	layout->addWidget(m_caps);
+	layout->addStretch(1);
 	update_display();
 }
 
@@ -72,56 +82,16 @@ void HotkeyRecorderButton::set_current_combo(const QString &combo)
 	update_display();
 }
 
+// The look comes from the stylesheet: the three states are classes, the key caps replace the text.
 void HotkeyRecorderButton::update_display()
 {
-	if (m_recording) {
-		setText(tr_text("PlayTape.HotkeyRec.Press", "● Naciśnij klawisze..."));
-		setStyleSheet(
-			"QPushButton {"
-			"  background-color: #1D2431;"
-			"  border: 2px solid #8178FF;"
-			"  border-radius: 8px;"
-			"  color: #F0BE62;"
-			"  font-weight: 700;"
-			"  font-size: 12px;"
-			"  padding: 4px 12px;"
-			"}"
-		);
-	} else if (m_combo.isEmpty()) {
-		setText(tr_text("PlayTape.HotkeyRec.None", "(Brak skrótu)"));
-		setStyleSheet(
-			"QPushButton {"
-			"  background-color: #171C27;"
-			"  border: 1px dashed #303B4C;"
-			"  border-radius: 8px;"
-			"  color: #8390A5;"
-			"  font-size: 12px;"
-			"  padding: 4px 12px;"
-			"}"
-			"QPushButton:hover {"
-			"  background-color: #232B3A;"
-			"  border-color: #3B485E;"
-			"  color: #B0BACC;"
-			"}"
-		);
-	} else {
-		setText(m_combo);
-		setStyleSheet(
-			"QPushButton {"
-			"  background-color: #171C27;"
-			"  border: 1px solid #2B3545;"
-			"  border-radius: 8px;"
-			"  color: #8178FF;"
-			"  font-weight: 700;"
-			"  font-size: 12px;"
-			"  padding: 4px 12px;"
-			"}"
-			"QPushButton:hover {"
-			"  background-color: #232B3A;"
-			"  border-color: #8178FF;"
-			"}"
-		);
-	}
+	const bool has_combo = !m_recording && !m_combo.isEmpty();
+	set_pt_class(this, m_recording ? "ptHotkeyBtn ptHotkeyRec" : has_combo ? "ptHotkeyBtn" : "ptHotkeyBtn ptHotkeyEmpty");
+	m_caps->set_combo(has_combo ? m_combo : QString());
+	if (m_recording) setText(tr_text("PlayTape.HotkeyRec.PressShort", "Naciśnij klawisze… (Esc anuluje)"));
+	else if (!has_combo) setText(tr_text("PlayTape.HotkeyRec.None", "Nie przypisano"));
+	else setText(QString());
+	setAccessibleName(m_combo);
 }
 
 void HotkeyRecorderButton::start_recording()
@@ -132,16 +102,12 @@ void HotkeyRecorderButton::start_recording()
 	grabKeyboard();
 }
 
-void HotkeyRecorderButton::stop_recording(bool cancel)
+void HotkeyRecorderButton::stop_recording()
 {
 	if (!m_recording) return;
 	m_recording = false;
 	releaseKeyboard();
 	update_display();
-
-	if (cancel) {
-		emit recording_cancelled();
-	}
 }
 
 void HotkeyRecorderButton::mousePressEvent(QMouseEvent *event)
@@ -149,7 +115,7 @@ void HotkeyRecorderButton::mousePressEvent(QMouseEvent *event)
 	if (!m_recording) {
 		start_recording();
 	} else {
-		stop_recording(true);
+		stop_recording();
 	}
 	QPushButton::mousePressEvent(event);
 }
@@ -165,7 +131,7 @@ void HotkeyRecorderButton::keyPressEvent(QKeyEvent *event)
 
 	// Cancel recording on Escape
 	if (key == Qt::Key_Escape) {
-		stop_recording(true);
+		stop_recording();
 		event->accept();
 		return;
 	}
@@ -187,7 +153,7 @@ void HotkeyRecorderButton::keyPressEvent(QKeyEvent *event)
 	QString combo = combo_from_key_event(event);
 	if (!combo.isEmpty()) {
 		m_combo = combo;
-		stop_recording(false);
+		stop_recording();
 		emit combo_recorded(m_combo);
 	}
 	event->accept();
@@ -196,7 +162,7 @@ void HotkeyRecorderButton::keyPressEvent(QKeyEvent *event)
 void HotkeyRecorderButton::focusOutEvent(QFocusEvent *event)
 {
 	if (m_recording) {
-		stop_recording(true);
+		stop_recording();
 	}
 	QPushButton::focusOutEvent(event);
 }
@@ -211,7 +177,9 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	  m_id(id)
 {
 	auto *main_vlayout = new QVBoxLayout(this);
-	main_vlayout->setContentsMargins(12, 10, 12, 10);
+	setAttribute(Qt::WA_StyledBackground, true);
+	set_pt_class(this, "ptHotkeyRow");
+	main_vlayout->setContentsMargins(0, 10, 0, 10);
 	main_vlayout->setSpacing(6);
 
 	auto *hlayout = new QHBoxLayout();
@@ -222,12 +190,12 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	info_vbox->setSpacing(2);
 
 	m_title_label = new QLabel(title, this);
-	m_title_label->setStyleSheet("color: #ffffff; font-weight: 600; font-size: 13px;");
+	set_pt_class(m_title_label, "ptHotkeyTitle");
 	m_title_label->setWordWrap(true);
 	info_vbox->addWidget(m_title_label);
 
 	m_desc_label = new QLabel(description, this);
-	m_desc_label->setStyleSheet("color: #94a3b8; font-size: 11px;");
+	set_pt_class(m_desc_label, "ptHotkeyDesc");
 	m_desc_label->setWordWrap(true);
 	info_vbox->addWidget(m_desc_label);
 
@@ -240,50 +208,22 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 	hlayout->addWidget(m_record_btn);
 
 	// Clear Button
-	m_clear_btn = new QPushButton(tr_text("PlayTape.HotkeyRec.Clear", "Wyczyść"), this);
+	m_clear_btn = new QPushButton(this);
+	m_clear_btn->setIcon(IconHelper::close_icon(14, theme_color("@textSecondary@")));
 	m_clear_btn->setToolTip(tr_text("PlayTape.HotkeyRec.ClearTip", "Wyczyść skrót klawiszowy"));
-	m_clear_btn->setFixedHeight(32);
-	m_clear_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-	m_clear_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  border: 1px solid #282f3e;"
-		"  border-radius: 6px;"
-		"  color: #94a3b8;"
-		"  font-size: 11px;"
-		"  font-weight: 600;"
-		"  padding: 4px 10px;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #2e1c20;"
-		"  border-color: #ef4444;"
-		"  color: #f87171;"
-		"}"
-	);
+	m_clear_btn->setAccessibleName(m_clear_btn->toolTip());
+	m_clear_btn->setFixedSize(32, 32);
+	set_pt_class(m_clear_btn, "ptHotkeyIcon");
 	connect(m_clear_btn, &QPushButton::clicked, this, &HotkeyRowWidget::on_clear_clicked);
 	hlayout->addWidget(m_clear_btn);
 
 	// Reset to Default Button
-	m_reset_btn = new QPushButton(tr_text("PlayTape.HotkeyRec.Default", "Domyślny"), this);
+	m_reset_btn = new QPushButton(this);
+	m_reset_btn->setIcon(IconHelper::refresh_icon(14, theme_color("@textSecondary@")));
 	m_reset_btn->setToolTip(tr_text("PlayTape.HotkeyRec.DefaultTip", "Przywróć domyślny skrót klawiszowy"));
-	m_reset_btn->setFixedHeight(32);
-	m_reset_btn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-	m_reset_btn->setStyleSheet(
-		"QPushButton {"
-		"  background-color: #1a1e28;"
-		"  border: 1px solid #282f3e;"
-		"  border-radius: 6px;"
-		"  color: #94a3b8;"
-		"  font-size: 11px;"
-		"  font-weight: 600;"
-		"  padding: 4px 10px;"
-		"}"
-		"QPushButton:hover {"
-		"  background-color: #1D2431;"
-		"  border-color: #8178FF;"
-		"  color: #8178FF;"
-		"}"
-	);
+	m_reset_btn->setAccessibleName(m_reset_btn->toolTip());
+	m_reset_btn->setFixedSize(32, 32);
+	set_pt_class(m_reset_btn, "ptHotkeyIcon");
 	connect(m_reset_btn, &QPushButton::clicked, this, &HotkeyRowWidget::on_reset_default_clicked);
 	hlayout->addWidget(m_reset_btn);
 
@@ -291,7 +231,7 @@ HotkeyRowWidget::HotkeyRowWidget(core::PlayTapeHotkeyId id,
 
 	// Conflict Label (hidden by default)
 	m_conflict_label = new QLabel(this);
-	m_conflict_label->setStyleSheet("color: #f87171; font-size: 11px; font-weight: 600; padding-left: 2px;");
+	set_pt_class(m_conflict_label, "ptWarnText");
 	m_conflict_label->setWordWrap(true);
 	m_conflict_label->setVisible(false);
 	main_vlayout->addWidget(m_conflict_label);

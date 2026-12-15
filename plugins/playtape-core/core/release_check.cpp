@@ -3,7 +3,7 @@
 #include "config.hpp"
 #include "logger.hpp"
 #include "playtape_version.hpp"
-#include "update_manager.hpp"
+#include "playtape/logic/version_compare.hpp"
 
 #include <QDateTime>
 #include <QNetworkAccessManager>
@@ -78,7 +78,7 @@ void ReleaseChecker::check_now()
 			return;
 		}
 
-		const bool newer = PlayTapeUpdateManager::is_newer_version(info.version, 0, playtape::version(),
+		const bool newer = logic::is_newer_version(info.version, 0, playtape::version(),
 									      playtape::build_number());
 		emit finished(static_cast<int>(newer ? ReleaseCheckResult::NewerAvailable : ReleaseCheckResult::UpToDate),
 			      QString::fromStdString(info.version), QString::fromStdString(info.url), QString());

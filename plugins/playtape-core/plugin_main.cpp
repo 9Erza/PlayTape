@@ -50,6 +50,7 @@ bool start_hidden_requested(bool initialized, bool tray_icon_visible)
 	return playtape::frontend::PlayTapeWorkspace::should_start_hidden(in);
 }
 
+#if defined(PLAYTAPE_DEV_TOOLS) && defined(_WIN32)
 bool is_portable_launch()
 {
 	if (QCoreApplication::arguments().contains(QStringLiteral("--portable"))) {
@@ -59,6 +60,7 @@ bool is_portable_launch()
 	const QDir app_dir(QCoreApplication::applicationDirPath());
 	return QFileInfo(app_dir.filePath(QStringLiteral("../../portable_mode.txt"))).exists();
 }
+#endif
 
 void show_foundation_dock(void *)
 {
@@ -70,6 +72,130 @@ void show_foundation_dock(void *)
 	}
 }
 
+// OBS wraps the widget in a dock of its own; make that dock visible and docked.
+void reveal_dock(QWidget *container)
+{
+	if (!container) {
+		return;
+	}
+	if (auto *dock = qobject_cast<QDockWidget *>(container)) {
+		dock->setFloating(false);
+	}
+	container->setVisible(true);
+	container->raise();
+}
+
+void add_foundation_dock()
+{
+	auto *widget = new playtape::frontend::FoundationDockWidget();
+	s_foundation_widget = widget;
+
+	const char *dock_title = obs_module_text("PlayTape.Foundation.Title");
+	if (obs_frontend_add_dock_by_id("playtape_foundation", dock_title, widget)) {
+		playtape::Logger::info("Successfully registered dock 'playtape_foundation' with OBS Frontend API.");
+		reveal_dock(widget->parentWidget());
+	} else {
+		playtape::Logger::error("Failed to register dock 'playtape_foundation'.");
+	}
+	obs_frontend_add_tools_menu_item(dock_title, show_foundation_dock, nullptr);
+}
+
+void show_window(QWidget *window)
+{
+	window->show();
+	window->raise();
+	window->activateWindow();
+}
+
+// Shows the PlayTape window, or keeps the app in the tray when the start options ask for it.
+void present_started_ui(QMainWindow *main_win)
+{
+	auto &tray = playtape::frontend::TrayManager::instance();
+	const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
+	if (start_hidden_requested(true, tray_icon_visible)) {
+		tray.hide_to_tray();
+	} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {
+		show_window(host);
+	} else {
+		show_window(main_win);
+	}
+}
+
+QString log_folder()
+{
+	const QString dir = QString::fromStdString(playtape::core::DiagnosticsService::instance().log_directory());
+	return dir.isEmpty() ? QCoreApplication::applicationDirPath() : dir;
+}
+
+QString startup_failure_detail()
+{
+	return playtape::frontend::tr_text("PlayTape.Startup.InitDetail",
+					   "Nie udało się zainicjalizować interfejsu PlayTape. Logi: %1")
+		.arg(log_folder());
+}
+
+void retry_startup(QMainWindow *main_win)
+{
+	if (!s_startup_recovery) {
+		return;
+	}
+	playtape::frontend::PlayTapeWorkspace::teardown();
+	if (!playtape::frontend::PlayTapeWorkspace::initialize(main_win)) {
+		s_startup_recovery->set_detail(startup_failure_detail());
+		return;
+	}
+	s_startup_recovery->accept();
+	present_started_ui(main_win);
+}
+
+void show_startup_recovery(QMainWindow *main_win)
+{
+	using playtape::frontend::StartupRecoveryWindow;
+	s_startup_recovery = new StartupRecoveryWindow(startup_failure_detail());
+	QObject::connect(s_startup_recovery, &StartupRecoveryWindow::retry_requested, s_startup_recovery,
+			 [main_win]() { retry_startup(main_win); });
+	QObject::connect(s_startup_recovery, &StartupRecoveryWindow::open_logs_requested, s_startup_recovery,
+			 []() { QDesktopServices::openUrl(QUrl::fromLocalFile(log_folder())); });
+	QObject::connect(s_startup_recovery, &QDialog::rejected, s_startup_recovery,
+			 []() { QCoreApplication::quit(); });
+	s_startup_recovery->show();
+}
+
+void run_developer_crash_test()
+{
+#if defined(PLAYTAPE_DEV_TOOLS) && defined(_WIN32)
+	// U-04: exercise the PlayTape filter and the OBS crash handler from a
+	// developer build. The OBS handler is chained through the previous
+	// unhandled-exception filter, so both the OBS crash log and the PlayTape
+	// minidump must appear.
+	if (!QCoreApplication::arguments().contains(QStringLiteral("--playtape-test-crash"))) {
+		return;
+	}
+	if (!is_portable_launch()) {
+		// Never let a developer-only crash test touch a normal profile.
+		playtape::Logger::warning("U-04: --playtape-test-crash ignored outside portable mode");
+		return;
+	}
+	playtape::Logger::info("U-04: forcing an access violation in 2.5 s");
+	QTimer::singleShot(2500, []() {
+		RaiseException(EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, nullptr);
+	});
+#endif
+}
+
+void start_workspace(QMainWindow *main_win)
+{
+	const bool initialized = playtape::frontend::PlayTapeWorkspace::initialize(main_win);
+	// Set on failure too: the host must finish starting so the recovery window can be used.
+	qApp->setProperty("playtapeUiReady", true);
+	if (!initialized) {
+		show_startup_recovery(main_win);
+		return;
+	}
+	present_started_ui(main_win);
+	run_developer_crash_test();
+}
+
 void setup_playtape_ui()
 {
 	if (s_ui_initialized) {
@@ -77,127 +203,11 @@ void setup_playtape_ui()
 	}
 
 	playtape::Logger::info("Initializing PlayTape Foundation UI...");
-
-	auto *widget = new playtape::frontend::FoundationDockWidget();
-	s_foundation_widget = widget;
-
-	const char *dock_id = "playtape_foundation";
-	const char *dock_title = obs_module_text("PlayTape.Foundation.Title");
-
-	bool added = obs_frontend_add_dock_by_id(dock_id, dock_title, widget);
-	if (added) {
-		playtape::Logger::info("Successfully registered dock 'playtape_foundation' with OBS Frontend API.");
-		if (widget->parentWidget()) {
-			auto *dock = qobject_cast<QDockWidget *>(widget->parentWidget());
-			if (dock) {
-				dock->setFloating(false);
-				dock->setVisible(true);
-				dock->raise();
-			} else {
-				widget->parentWidget()->setVisible(true);
-				widget->parentWidget()->raise();
-			}
-		}
-	} else {
-		playtape::Logger::error("Failed to register dock 'playtape_foundation'.");
+	add_foundation_dock();
+	if (auto *main_win = static_cast<QMainWindow *>(obs_frontend_get_main_window())) {
+		start_workspace(main_win);
 	}
-
-	obs_frontend_add_tools_menu_item(dock_title, show_foundation_dock, nullptr);
-
-	auto *main_win = static_cast<QMainWindow *>(obs_frontend_get_main_window());
-	if (main_win) {
-		const bool initialized = playtape::frontend::PlayTapeWorkspace::initialize(main_win);
-		qApp->setProperty("playtapeUiReady", initialized);
-		if (!initialized) {
-			qApp->setProperty("playtapeUiReady", true);
-			const QString log_dir = QString::fromStdString(
-				playtape::core::DiagnosticsService::instance().log_directory());
-			const QString detail = playtape::frontend::tr_text(
-				"PlayTape.Startup.InitDetail",
-				"Nie udało się zainicjalizować interfejsu PlayTape. Logi: %1")
-				.arg(log_dir.isEmpty() ? QCoreApplication::applicationDirPath() : log_dir);
-			s_startup_recovery = new playtape::frontend::StartupRecoveryWindow(detail);
-			QObject::connect(s_startup_recovery, &playtape::frontend::StartupRecoveryWindow::retry_requested,
-					 s_startup_recovery, [main_win]() {
-				if (!s_startup_recovery) return;
-				playtape::frontend::PlayTapeWorkspace::teardown();
-				if (playtape::frontend::PlayTapeWorkspace::initialize(main_win)) {
-					qApp->setProperty("playtapeUiReady", true);
-					s_startup_recovery->accept();
-					auto &tray = playtape::frontend::TrayManager::instance();
-					const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
-					const bool start_hidden = start_hidden_requested(true, tray_icon_visible);
-					if (start_hidden) {
-						tray.hide_to_tray();
-					} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {
-						host->show();
-						host->raise();
-						host->activateWindow();
-					} else {
-						main_win->show();
-						main_win->raise();
-						main_win->activateWindow();
-					}
-				} else {
-					const QString retry_log_dir = QString::fromStdString(
-						playtape::core::DiagnosticsService::instance().log_directory());
-					s_startup_recovery->set_detail(playtape::frontend::tr_text(
-						"PlayTape.Startup.InitDetail",
-						"Nie udało się zainicjalizować interfejsu PlayTape. Logi: %1")
-						.arg(retry_log_dir.isEmpty() ? QCoreApplication::applicationDirPath()
-									    : retry_log_dir));
-				}
-			});
-			QObject::connect(s_startup_recovery, &playtape::frontend::StartupRecoveryWindow::open_logs_requested,
-					 s_startup_recovery, []() {
-				QString dir = QString::fromStdString(
-					playtape::core::DiagnosticsService::instance().log_directory());
-				if (dir.isEmpty()) dir = QCoreApplication::applicationDirPath();
-				QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
-			});
-			QObject::connect(s_startup_recovery, &QDialog::rejected, s_startup_recovery,
-					 []() { QCoreApplication::quit(); });
-			s_startup_recovery->show();
-			s_ui_initialized = true;
-			return;
-		}
-		auto &tray = playtape::frontend::TrayManager::instance();
-		const bool tray_icon_visible = tray.tray_icon() && tray.tray_icon()->isVisible();
-		const bool start_hidden = start_hidden_requested(initialized, tray_icon_visible);
-		if (start_hidden) {
-			tray.hide_to_tray();
-		} else if (auto *host = playtape::frontend::PlayTapeWorkspace::host_window()) {
-			host->show();
-			host->raise();
-			host->activateWindow();
-		} else {
-			main_win->show();
-			main_win->raise();
-			main_win->activateWindow();
-		}
-	}
-
 	s_ui_initialized = true;
-
-#ifdef PLAYTAPE_DEV_TOOLS
-#ifdef _WIN32
-	// U-04: exercise the PlayTape filter and the OBS crash handler from a
-	// developer build. The OBS handler is chained through the previous
-	// unhandled-exception filter, so both the OBS crash log and the PlayTape
-	// minidump must appear.
-	if (QCoreApplication::arguments().contains(QStringLiteral("--playtape-test-crash"))) {
-		if (!is_portable_launch()) {
-			// Never let a developer-only crash test touch a normal profile.
-			playtape::Logger::warning("U-04: --playtape-test-crash ignored outside portable mode");
-			return;
-		}
-		playtape::Logger::info("U-04: forcing an access violation in 2.5 s");
-		QTimer::singleShot(2500, []() {
-			RaiseException(EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, nullptr);
-		});
-	}
-#endif
-#endif
 }
 
 void cleanup_playtape_ui()

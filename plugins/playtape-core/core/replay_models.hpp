@@ -25,24 +25,6 @@ enum class ReplaySaveOperationState {
 	Failed
 };
 
-inline const char *replay_save_op_to_string(ReplaySaveOperationState s)
-{
-	switch (s) {
-	case ReplaySaveOperationState::Idle:
-		return "Idle";
-	case ReplaySaveOperationState::SaveRequested:
-		return "SaveRequested";
-	case ReplaySaveOperationState::Saving:
-		return "Saving";
-	case ReplaySaveOperationState::Saved:
-		return "Saved";
-	case ReplaySaveOperationState::Failed:
-		return "Failed";
-	default:
-		return "Unknown";
-	}
-}
-
 inline const char *replay_state_to_string(ReplayState s)
 {
 	switch (s) {
@@ -66,32 +48,6 @@ inline const char *replay_state_to_string(ReplayState s)
 		return "ExternallyControlled";
 	default:
 		return "Unknown";
-	}
-}
-
-inline const char *replay_state_to_locale_key(ReplayState s)
-{
-	switch (s) {
-	case ReplayState::Disabled:
-		return "PlayTape.ReplayState.Disabled";
-	case ReplayState::Idle:
-		return "PlayTape.ReplayState.Idle";
-	case ReplayState::Preparing:
-		return "PlayTape.ReplayState.Preparing";
-	case ReplayState::Starting:
-		return "PlayTape.ReplayState.Starting";
-	case ReplayState::Buffering:
-		return "PlayTape.ReplayState.Buffering";
-	case ReplayState::Saving:
-		return "PlayTape.ReplayState.Saving";
-	case ReplayState::Stopping:
-		return "PlayTape.ReplayState.Stopping";
-	case ReplayState::Error:
-		return "PlayTape.ReplayState.Error";
-	case ReplayState::ExternallyControlled:
-		return "PlayTape.ReplayState.ExternallyControlled";
-	default:
-		return "PlayTape.Status.None";
 	}
 }
 

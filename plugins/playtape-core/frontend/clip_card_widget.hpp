@@ -1,76 +1,46 @@
 #pragma once
 
-#include <QWidget>
-#include <QFrame>
-#include <QLabel>
-#include <QPushButton>
-#include <QMenu>
+// A++ grid card: a 16:9 picture with its badges, the title and one line of facts.
+
+#include "clip_item_widget.hpp"
+
 #include <QPixmap>
-#include <QString>
 
-class QCheckBox;
-
-#include "../core/clip_metadata.hpp"
+class QLabel;
+class QPushButton;
 
 namespace playtape::frontend {
 
-class ClipCardWidget : public QFrame {
+class ClipCardWidget : public ClipItemWidget {
 	Q_OBJECT
 public:
 	explicit ClipCardWidget(const core::ClipMetadata &metadata, QWidget *parent = nullptr);
 
-	const core::ClipMetadata &metadata() const { return m_meta; }
-	std::string clip_id() const { return m_meta.id; }
-	bool is_selected() const { return m_selected; }
-	void set_selection_mode(bool enabled);
-	void set_selected(bool selected);
-	void update_thumbnail(const QString &thumb_path);
+	void update_thumbnail(const QString &thumb_path) override;
 	void set_preview_path(const QString &path);
 	bool show_preview_at(double progress);
 	void clear_preview();
 
 	void set_card_width(int width);
-	QSize sizeHint() const override { return QSize(m_card_width, cover_height(m_card_width) + 135); }
-
-private:
-	static int cover_height(int card_width);
-
-signals:
-	void play_requested(const QString &file_path);
-	void edit_requested(const QString &file_path);
-	void favorite_toggled(const QString &clip_id, bool favorite);
-	void rename_requested(const QString &clip_id);
-	void delete_requested(const QString &clip_id);
-	void show_in_folder_requested(const QString &file_path);
-	void copy_path_requested(const QString &file_path);
-	void copy_file_requested(const QString &file_path);
-	void selection_toggled(const QString &clip_id, bool selected);
-
-private slots:
-	void on_play_clicked();
-	void on_edit_clicked();
-	void on_favorite_clicked();
-	void on_more_menu_requested();
-	void on_selection_check_toggled(bool selected);
+	QSize sizeHint() const override { return QSize(m_card_width, m_card_width * 9 / 16 + 46); }
 
 protected:
-	// L-10: drag the card into Discord/Explorer, double-click to play.
-	void mousePressEvent(QMouseEvent *event) override;
-	void mouseMoveEvent(QMouseEvent *event) override;
-	void mouseDoubleClickEvent(QMouseEvent *event) override;
+	void refresh_display() override;
+	QPixmap drag_pixmap() const override;
 	bool eventFilter(QObject *watched, QEvent *event) override;
+	void enterEvent(QEnterEvent *event) override;
+	void leaveEvent(QEvent *event) override;
+	void focusInEvent(QFocusEvent *event) override;
+	void focusOutEvent(QFocusEvent *event) override;
 
 private:
 	void setup_ui();
-	void refresh_display();
-	void update_display_title();
+	void build_overlays();
+	void update_texts();
+	void update_favorite();
+	void update_ring();
 	void set_still_thumbnail(const QPixmap &pixmap);
-	QPoint m_press_pos;
-	bool m_press_active = false;
-	bool m_selection_mode = false;
-	bool m_selected = false;
 
-	core::ClipMetadata m_meta;
 	int m_card_width = 0;
 	QString m_loaded_thumbnail_path;
 	QString m_preview_path;
@@ -78,23 +48,14 @@ private:
 	QPixmap m_preview_sprite;
 	int m_preview_frame = -1;
 
-	QFrame *m_thumb_container = nullptr;
+	QWidget *m_thumb_container = nullptr;
 	QLabel *m_thumb_label = nullptr;
 	QLabel *m_duration_badge = nullptr;
-	QLabel *m_codec_badge = nullptr;
-	QLabel *m_export_badge = nullptr;
+	QLabel *m_tag_badge = nullptr;
 	QLabel *m_missing_badge = nullptr;
-	QLabel *m_smart_badge = nullptr;
 	QPushButton *m_fav_btn = nullptr;
-	QCheckBox *m_select_check = nullptr;
-
-	QLabel *m_game_badge = nullptr;
 	QLabel *m_title_label = nullptr;
 	QLabel *m_meta_label = nullptr;
-
-	QPushButton *m_play_btn = nullptr;
-	QPushButton *m_edit_btn = nullptr;
-	QPushButton *m_menu_btn = nullptr;
 };
 
 } // namespace playtape::frontend

@@ -122,7 +122,7 @@ void RecordingSettingsPage::update_summary()
 
 	// Dynamic RAM limit for the replay buffer.
 	const auto seconds = static_cast<uint32_t>(m_duration_spin->value());
-	const uint32_t ram_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+	const uint32_t ram_mb = playtape::logic::calculate_recommended_replay_memory_mb(
 		seconds, bitrate, rate_control, width, height, fps, codec);
 	m_ram_calc_lbl->setText(
 		QString(tr_text("PlayTape.Rec.RamEstimate", "Szacowane zużycie RAM bufora: ~%1 MB (dynamicznie przydzielane dla %2x%3 @ %4 FPS, %5s)"))

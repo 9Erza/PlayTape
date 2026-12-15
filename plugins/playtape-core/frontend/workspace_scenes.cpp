@@ -168,43 +168,30 @@ void PlayTapeWorkspace::on_scene_delete_requested()
 
 namespace {
 
-struct ItemContext {
-	std::vector<obs_sceneitem_t *> *items;
-	QListWidget *list;
-	obs_sceneitem_t *first_selected;
-};
-
-// One list row per scene item: visibility and lock icons, then the source name.
-void add_scene_item_row(ItemContext &ctx, obs_sceneitem_t *item)
-{
-	ctx.items->push_back(item);
-	obs_source_t *source = obs_sceneitem_get_source(item);
-	const char *name = source ? obs_source_get_name(source) : "Unnamed";
-	const bool visible = obs_sceneitem_visible(item);
-	if (obs_sceneitem_selected(item) && !ctx.first_selected) ctx.first_selected = item;
-
-	const QString text = QString("%1 %2  %3")
-				     .arg(visible ? "👁" : "🚫")
-				     .arg(obs_sceneitem_locked(item) ? "🔒" : "  ")
-				     .arg(QString::fromUtf8(name));
-	auto *list_item = new QListWidgetItem(text, ctx.list);
-	if (!visible) list_item->setForeground(QBrush(QColor("#64748b")));
-}
-
-// Fills the list from the scene; returns the first item OBS marks as selected (or nullptr).
-obs_sceneitem_t *list_scene_items(obs_source_t *scene_source, std::vector<obs_sceneitem_t *> &items, QListWidget *list)
+// Fills the list from the scene, top layer first; returns the item OBS marks as selected (or nullptr).
+obs_sceneitem_t *list_scene_items(obs_source_t *scene_source, std::vector<obs_sceneitem_t *> &items, StudioView *view)
 {
 	obs_scene_t *scene = obs_scene_from_source(scene_source);
 	if (!scene) return nullptr;
-	ItemContext ctx{&items, list, nullptr};
 	obs_scene_enum_items(
 		scene,
 		[](obs_scene_t *, obs_sceneitem_t *item, void *param) -> bool {
-			add_scene_item_row(*static_cast<ItemContext *>(param), item);
+			static_cast<std::vector<obs_sceneitem_t *> *>(param)->push_back(item);
 			return true;
 		},
-		&ctx);
-	return ctx.first_selected;
+		&items);
+	std::reverse(items.begin(), items.end()); // OBS lists the bottom layer first
+
+	obs_sceneitem_t *first_selected = nullptr;
+	for (obs_sceneitem_t *item : items) {
+		if (!first_selected && obs_sceneitem_selected(item)) first_selected = item;
+		obs_source_t *source = obs_sceneitem_get_source(item);
+		view->set_layer_row(new QListWidgetItem(view->sources_list()),
+				    {QString::fromUtf8(source ? obs_source_get_id(source) : ""),
+				     QString::fromUtf8(source ? obs_source_get_name(source) : "—"),
+				     obs_sceneitem_visible(item), obs_sceneitem_locked(item)});
+	}
+	return first_selected;
 }
 
 // Which row to select after a refresh: OBS selection first, then the previous row, then the first.
@@ -230,17 +217,15 @@ void PlayTapeWorkspace::refresh_sources_list()
 
 	obs_source_t *current_scene_source = obs_frontend_get_current_scene();
 	if (!current_scene_source) {
-		m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Scena:") + "  --");
 		sources_list()->blockSignals(false);
 		update_selected_source_properties(nullptr);
+		m_studio_view->set_sources_available(false);
 		disconnect_scene_signals();
 		return;
 	}
 
 	connect_scene_signals(current_scene_source);
-	m_studio_view->set_scene_caption(tr_text("PlayTape.Studio.CurrentScene", "Scena:") + "  " +
-					 QString::fromUtf8(obs_source_get_name(current_scene_source)));
-	obs_sceneitem_t *first_selected = list_scene_items(current_scene_source, m_current_scene_items, sources_list());
+	obs_sceneitem_t *first_selected = list_scene_items(current_scene_source, m_current_scene_items, m_studio_view);
 	obs_source_release(current_scene_source);
 
 	const int row = row_to_select(m_current_scene_items, first_selected, prev_row);

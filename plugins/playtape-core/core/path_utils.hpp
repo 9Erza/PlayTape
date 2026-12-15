@@ -41,4 +41,15 @@ inline std::string to_utf8(const std::filesystem::path &p)
 	return std::string(u8.begin(), u8.end());
 }
 
+// The folder itself or its closest parent that exists: clip folders are only created on the
+// first save, so disk space has to be measured on what is already there.
+inline std::filesystem::path closest_existing(std::filesystem::path folder)
+{
+	std::error_code ec;
+	while (folder.has_relative_path() && !std::filesystem::exists(folder, ec)) {
+		folder = folder.parent_path();
+	}
+	return folder;
+}
+
 } // namespace playtape::core

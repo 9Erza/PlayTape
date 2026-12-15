@@ -10,11 +10,18 @@
 #include "../core/capture_state_manager.hpp"
 #include "../core/replay_models.hpp"
 #include "ui_state_snapshot.hpp"
+#include "capture_view.hpp"
+#include "views/session_panel.hpp"
+
+#include <QElapsedTimer>
 
 class QMainWindow;
+class QMenu;
 class QVBoxLayout;
 class QStackedWidget;
 class QPushButton;
+class QToolButton;
+class QToolButton;
 class QLabel;
 class QListWidget;
 class QListWidgetItem;
@@ -31,6 +38,7 @@ namespace playtape::frontend {
 
 class AudioMixerCard;
 class ClipEditorWidget;
+class ClipPlayerView;
 class HotkeyRowWidget;
 class ClipLibraryWidget;
 class DiagnosticsSettingsPage;
@@ -39,8 +47,9 @@ class ApplicationSettingsPage;
 class HotkeysSettingsPage;
 class SmartClipsSettingsPage;
 class RecordingSettingsPage;
-class RecentClipCard;
 class GamesView;
+class CaptureDeck;
+class DashboardView;
 class StudioView;
 class StudioTestPatternCanvas;
 class WindowCaptionButtons;
@@ -51,7 +60,10 @@ enum class WorkspaceTab {
 	Clips = 1,
 	Studio = 2,
 	Settings = 3,
-	ClipEditor = 4
+	ClipEditor = 4,
+	Player = 5,
+	Mixer = 6, // AP-06a: dedicated audio mixer page (mock AP5)
+	Home = 7   // A++: the Start page
 };
 
 class PlayTapeWorkspace : public QWidget {
@@ -94,7 +106,6 @@ public:
 	QSize sizeHint() const override { return QSize(1280, 800); }
 
 	QWidget *studio_canvas_container() const;
-	StudioTestPatternCanvas *test_pattern_canvas() const;
 	void set_dynamic_test_pattern_enabled(bool enabled);
 	AudioMixerCard *audio_mixer() const;
 	QListWidget *sources_list() const;
@@ -111,8 +122,9 @@ public:
 public slots:
 	void refresh_status();
 	void show_output_error(bool replay, bool starting, int code);
+	// A second, quieter way out next to the banner button; the next notification drops it.
+	void set_banner_link(const QString &text, std::function<void()> action);
 	void show_smart_clips_notice(); // DEC-9 migration, also shown by the UI tour
-	void style_source_dialog(QDialog *dialog);
 	void refresh_sources_list();
 	void refresh_clips_library();
 	void refresh_profiles_list();
@@ -132,16 +144,22 @@ public slots:
 	void handle_scene_structure_changed();
 
 private slots:
-	void on_nav_games_clicked();
+	void on_nav_home_clicked();
 	void on_nav_clips_clicked();
 	void on_nav_studio_clicked();
 	void on_nav_settings_clicked();
+	void on_nav_games_discovery_clicked();
+	void on_nav_mixer_clicked();
+	void on_nav_diagnostics_clicked();
 	void on_nav_classic_clicked();
 
 	void on_save_replay_clicked();
 	void on_toggle_replay_clicked();
+	void on_record_toggle_clicked();
 	void on_preview_toggle_clicked();
 	void on_auto_replay_toggle_clicked();
+	void on_short_clip_clicked();
+	void on_mark_moment_clicked();
 	void on_settings_category_changed(int index);
 	void on_scene_name_selected(const QString &name);
 	void on_scene_new_requested();
@@ -165,7 +183,6 @@ private slots:
 	void on_source_order_down_clicked();
 
 	void on_clips_open_folder_clicked();
-	void on_clips_refresh_clicked();
 
 	void handle_replay_saved_feedback();
 	void on_notification_close_clicked();
@@ -181,7 +198,6 @@ private slots:
 	// M4-A Diagnostics & Safe Updates Slots
 	void on_crash_details_clicked();
 	void on_crash_dismiss_clicked();
-	void on_crash_open_folder_clicked();
 
 	// M4-E Recording Engine & Profiles Slots
 
@@ -198,12 +214,9 @@ private:
 	void setup_settings_view();
 
 	void update_game_status_ui();
-	void set_game_pill(bool active, const QString &title);
-	void update_game_pill(const GameSessionInfo &session);
 	void update_games_page_session(const GameSessionInfo &session);
 	void update_capture_status_ui();
 	void update_replay_status_ui();
-	void apply_replay_pill(playtape::ReplayState state);
 	void apply_replay_state_ui(playtape::ReplayState state);
 	void update_window_title();
 	void update_hotkey_labels();
@@ -222,12 +235,29 @@ private:
 	void on_smart_clips_status_changed(const QString &status, bool enabled);
 	void show_banner(const QString &text);
 
+	// workspace_capture.cpp: the capture deck and the Start page
+	void setup_dashboard();
+	void setup_deck();
+	QMenu *create_deck_menu();
+	CaptureView capture_view(playtape::ReplayState state);
+	SessionInfo session_info(const CaptureView &view);
+	void present_capture(const CaptureView &view, const SessionInfo &session);
+	void update_capture_ui();
+	void update_title_context();
+	void set_player_immersive(bool on);
+	void fit_deck();
+	bool disk_is_low();
+	void open_settings_page(int page);
+
 	// workspace_chrome.cpp: shell construction
 	void setup_notification_banner(QVBoxLayout *main_layout);
 	void setup_crash_banner(QVBoxLayout *main_layout);
 	void setup_clip_editor();
+	void setup_player_view();
+	void setup_mixer_view();
+	void on_tab_left(WorkspaceTab tab);
+	void on_tab_shown(WorkspaceTab tab);
 	void on_clip_exported(const QString &exported_path);
-	QPushButton *create_header_menu_button();
 	void create_hidden_header_controls();
 	void install_tab_shortcuts();
 	static bool locate_host_widgets(QMainWindow *mainWindow);
@@ -313,6 +343,9 @@ private:
 	QFrame *m_notification_banner = nullptr;
 	QLabel *m_notification_label = nullptr;
 	QPushButton *m_notification_action_btn = nullptr;
+	QLabel *m_notification_icon = nullptr;
+	QPushButton *m_notification_link_btn = nullptr;
+	std::function<void()> m_notification_link;
 	QPushButton *m_notification_close_btn = nullptr;
 	QTimer *m_notification_timer = nullptr;
 	std::function<void()> m_notification_action;
@@ -324,21 +357,19 @@ private:
 	QFrame *m_header_frame = nullptr;
 	WindowCaptionButtons *m_caption_buttons = nullptr;
 	QLabel *m_header_view_title = nullptr;
-	QLabel *m_game_status_pill = nullptr;
-	QLabel *m_capture_status_pill = nullptr;
-	QLabel *m_replay_status_pill = nullptr;
-	QLabel *m_header_hotkey_badge = nullptr;
-	QPushButton *m_toggle_replay_btn = nullptr;
-	QPushButton *m_save_replay_btn = nullptr;
+	QLabel *m_header_context = nullptr;
 	QPushButton *m_preview_toggle_btn = nullptr;
 	QPushButton *m_auto_replay_toggle_btn = nullptr;
 
 	// Navigation
 	QFrame *m_nav_rail = nullptr;
-	QPushButton *m_nav_games_btn = nullptr;
-	QPushButton *m_nav_clips_btn = nullptr;
-	QPushButton *m_nav_studio_btn = nullptr;
-	QPushButton *m_nav_settings_btn = nullptr;
+	QList<QWidget *> m_hidden_chrome; // hidden for the full-screen player, shown again after it
+	QToolButton *m_nav_home_btn = nullptr;
+	QToolButton *m_nav_clips_btn = nullptr;
+	QToolButton *m_nav_games_discovery_btn = nullptr;
+	QToolButton *m_nav_studio_btn = nullptr;
+	QToolButton *m_nav_mixer_btn = nullptr;
+	QToolButton *m_nav_settings_btn = nullptr;
 	QPushButton *m_nav_classic_btn = nullptr;
 
 	// View Stack
@@ -349,12 +380,25 @@ private:
 	GamesView *m_games_view_page = nullptr;
 	void update_recent_clip_display();
 
+	// A++ shell (workspace_capture.cpp)
+	CaptureDeck *m_deck = nullptr;
+	DashboardView *m_dashboard = nullptr;
+	playtape::ReplayState m_shown_replay_state = playtape::ReplayState::Idle;
+	logic::DeckKind m_deck_kind = logic::DeckKind::Off;
+	bool m_recording = false;
+	QString m_game_name;
+	double m_free_gb = 0.0;
+	QElapsedTimer m_disk_age;
+
 	// Clips View (M3-C)
 	QWidget *m_clips_view = nullptr;
 	ClipLibraryWidget *m_clip_library = nullptr;
 
 	// Clip Editor View (M3-A)
 	ClipEditorWidget *m_clip_editor_widget = nullptr;
+	ClipPlayerView *m_player_view = nullptr;
+	QWidget *m_mixer_view = nullptr; // AP-06a
+	AudioMixerCard *m_audio_mixer_card = nullptr;
 
 	// Studio view widgets live in StudioView. Workspace still owns OBS scene subscriptions.
 	StudioView *m_studio_view = nullptr;
@@ -391,6 +435,8 @@ private:
 	// PERF-04: status timer, meters and preview pause while the window is minimized.
 	MinimizePowerSave *m_minimize_power_save = nullptr;
 	void setup_minimize_power_save();
+	void suspend_for_minimize();
+	void resume_from_minimize();
 	void watch_window_for_power_save(QWidget *window);
 	bool m_preview_before_minimize = false;
 

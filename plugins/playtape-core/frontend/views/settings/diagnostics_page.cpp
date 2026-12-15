@@ -3,14 +3,17 @@
 #include "core/diagnostics_service.hpp"
 #include "core/playtape_version.hpp"
 #include "core/recording_diagnostics.hpp"
-#include "core/update_manager.hpp"
 #include "core/config.hpp"
 #include "core/release_check.hpp"
 #include "frontend/diagnostic_export_dialog.hpp"
+#include "frontend/encoder_label.hpp"
+#include "frontend/pt_style.hpp"
 #include "frontend/tr_text.hpp"
 #include "playtape/logic/version_compare.hpp"
 
 #include <QCheckBox>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
@@ -26,56 +29,167 @@
 
 namespace playtape::frontend {
 
-DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(parent)
-{
-	setProperty("class", "PlayTapeCard");
-	auto *layout = new QVBoxLayout(this);
-	layout->setSpacing(12);
+namespace {
 
-	auto *hdr = new QLabel(tr_text("PlayTape.Settings.DiagGroup", "Aktualizacje i Diagnostyka"), this);
-	hdr->setStyleSheet("font-weight: 700; color: #ffffff; font-size: 13px;");
-	layout->addWidget(hdr);
+using core::HealthLevel;
+
+QString level_word(HealthLevel level)
+{
+	if (level == HealthLevel::Healthy) return QStringLiteral("OK");
+	if (level == HealthLevel::Warning) return tr_text("PlayTape.Diag.TagWarning", "OSTRZEŻENIE");
+	if (level == HealthLevel::Error) return tr_text("PlayTape.Diag.TagError", "BŁĄD");
+	return QStringLiteral("IDLE");
+}
+
+const char *level_pill_class(HealthLevel level)
+{
+	if (level == HealthLevel::Healthy) return "ptPill ptPillOk";
+	if (level == HealthLevel::Warning) return "ptPill ptPillWarn";
+	if (level == HealthLevel::Error) return "ptPill ptPillErr";
+	return "ptPill";
+}
+
+DiagBadge game_badge(const core::GameProcessDiagnostics &game)
+{
+	if (!game.is_running) {
+		return {HealthLevel::Idle, tr_text("PlayTape.Diag.GameWaiting", "Czeka na uruchomienie gry")};
+	}
+	return {HealthLevel::Healthy,
+		QString("%1 (PID: %2)").arg(QString::fromStdString(game.game_name), QString::number(game.pid))};
+}
+
+DiagBadge source_badge(const core::UnifiedRecordingDiagnostics &diag)
+{
+	const auto &source = diag.source;
+	if (source.has_active_frames) {
+		return {HealthLevel::Healthy,
+			QString("%1x%2 @ %3 FPS (%4)")
+				.arg(QString::number(source.width), QString::number(source.height),
+				     QString::number(source.fps), QString::fromStdString(source.source_name))};
+	}
+	if (diag.game.is_running) {
+		return {HealthLevel::Error, tr_text("PlayTape.Diag.SourceNoFrames", "Brak klatek wideo z procesu gry!")};
+	}
+	return {HealthLevel::Idle, tr_text("PlayTape.Diag.SourceReady", "Przechwytywanie gry gotowe")};
+}
+
+DiagBadge composition_badge(const core::CompositionDiagnostics &composition)
+{
+	return {HealthLevel::Healthy,
+		QString("%1x%2 @ %3 FPS (%4)")
+			.arg(QString::number(composition.canvas_width), QString::number(composition.canvas_height),
+			     QString::number(composition.fps), QString::fromStdString(composition.scene_name))};
+}
+
+DiagBadge replay_badge(const core::ReplayDiagnostics &replay)
+{
+	if (replay.state != playtape::ReplayState::Buffering) {
+		return {HealthLevel::Idle, tr_text("PlayTape.Diag.ReplayReady", "Gotowy do uruchomienia")};
+	}
+	return {HealthLevel::Healthy,
+		tr_text("PlayTape.Diag.ReplayActive", "Aktywny (%1 s, limit pamięci %2 MB)")
+			.arg(QString::number(replay.buffer_seconds), QString::number(replay.memory_limit_mb))};
+}
+
+DiagBadge disk_badge(const core::FileSaveDiagnostics &save)
+{
+	return {save.free_disk_space_gb > 2.0 ? HealthLevel::Healthy : HealthLevel::Warning,
+		tr_text("PlayTape.Diag.DiskFree", "Wolne miejsce: %1 GB (%2)")
+			.arg(QString::number(save.free_disk_space_gb, 'f', 1), QString::fromStdString(save.target_folder))};
+}
+
+QFrame *make_diag_card(QWidget *parent, const QString &heading, QVBoxLayout **layout_out)
+{
+	auto *card = new QFrame(parent);
+	card->setProperty("class", "PlayTapeCard");
+	auto *layout = new QVBoxLayout(card);
+	layout->setContentsMargins(16, 14, 16, 14);
+	layout->setSpacing(10);
+	auto *title = new QLabel(heading, card);
+	title->setProperty("class", "ptHeaderCaps");
+	layout->addWidget(title);
+	*layout_out = layout;
+	return card;
+}
+
+QLabel *make_diag_caption(QWidget *parent, const QString &text)
+{
+	auto *label = new QLabel(text, parent);
+	label->setProperty("class", "ptDiagCaption");
+	label->setFixedWidth(132);
+	label->setWordWrap(true);
+	label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+	return label;
+}
+
+QLabel *add_session_row(QVBoxLayout *layout, QWidget *parent, const QString &caption)
+{
+	auto *row = new QHBoxLayout();
+	row->setSpacing(10);
+	row->addWidget(make_diag_caption(parent, caption));
+	auto *value = new QLabel(parent);
+	value->setProperty("class", "ptDiagValue");
+	value->setWordWrap(true);
+	row->addWidget(value, 1);
+	layout->addLayout(row);
+	return value;
+}
+
+QLabel *add_domain_row(QVBoxLayout *layout, QWidget *parent, const QString &caption, const char *pill_name)
+{
+	auto *row = new QHBoxLayout();
+	row->setSpacing(10);
+	row->addWidget(make_diag_caption(parent, caption));
+	auto *value = new QLabel(parent);
+	value->setProperty("class", "ptDiagValue");
+	value->setWordWrap(true);
+	row->addWidget(value, 1);
+	auto *pill = new QLabel(parent);
+	pill->setObjectName(pill_name);
+	pill->setProperty("class", "ptPill");
+	row->addWidget(pill);
+	layout->addLayout(row);
+	return value;
+}
+
+} // namespace
+
+QFrame *DiagnosticsSettingsPage::build_updates_card(QWidget *parent)
+{
+	auto *updates_card = new QFrame(parent);
+	updates_card->setProperty("class", "PlayTapeCard");
+	auto *updates_layout = new QVBoxLayout(updates_card);
+	updates_layout->setContentsMargins(16, 14, 16, 14);
+	updates_layout->setSpacing(10);
+
+	auto *hdr = new QLabel(tr_text("PlayTape.Settings.DiagGroup", "Aktualizacje i Diagnostyka"), updates_card);
+	hdr->setProperty("class", "ptCardTitle");
+	updates_layout->addWidget(hdr);
 
 	auto *desc = new QLabel(
 		tr_text("PlayTape.Settings.DiagDesc",
 			"Wersja PlayTape i sprawdzanie aktualizacji (tylko powiadomienie), diagnostyka przechwytywania w 5 obszarach i bezpieczny eksport logów."),
-		this);
-	desc->setStyleSheet("color: #94a3b8; font-size: 11px;");
-	layout->addWidget(desc);
+		updates_card);
+	desc->setProperty("class", "ptInfoText");
+	desc->setWordWrap(true);
+	updates_layout->addWidget(desc);
 
-	// Update row: channel combo, check button, apply button
+	// Update row: check on start, check now, open the release page
 	auto *upd_row = new QHBoxLayout();
-	auto *channel_lbl = new QLabel(tr_text("PlayTape.Settings.ChannelLabel", "Kanał aktualizacji:"), this);
-	channel_lbl->setStyleSheet("color: #cbd5e1; font-size: 12px; min-width: 130px;");
-	upd_row->addWidget(channel_lbl);
-	channel_lbl->setVisible(false); // REL-04: one channel (GitHub Releases), no channel picker
-
-	m_update_channel_combo = new QComboBox(this);
-	m_update_channel_combo->addItem(
-		tr_text("PlayTape.Settings.ChannelStable", "Stable (Zalecany - Oficjalne wydania)"), "stable");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelBeta", "Beta (Wczesny dostęp do nowości)"),
-					"beta");
-	m_update_channel_combo->addItem(tr_text("PlayTape.Settings.ChannelDev", "Development (Najnowsze kompilacje)"),
-					"dev");
-	m_update_channel_combo->setCurrentIndex(0);
-	connect(m_update_channel_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-		&DiagnosticsSettingsPage::on_update_channel_changed);
-	upd_row->addWidget(m_update_channel_combo, 1);
-	m_update_channel_combo->setVisible(false);
 	m_update_on_start_check = new QCheckBox(
-		tr_text("PlayTape.Update.OnStart", "Sprawdzaj przy starcie (raz dziennie, tylko powiadomienie)"), this);
+		tr_text("PlayTape.Update.OnStart", "Sprawdzaj przy starcie (raz dziennie, tylko powiadomienie)"), updates_card);
 	m_update_on_start_check->setChecked(Config::instance().data().update_check_on_start);
 	connect(m_update_on_start_check, &QCheckBox::toggled, this,
 		[](bool on) { Config::instance().update([&](ConfigData &d) { d.update_check_on_start = on; }); });
 	upd_row->addWidget(m_update_on_start_check, 1);
 
-	m_check_updates_btn = new QPushButton(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"), this);
+	m_check_updates_btn = new QPushButton(tr_text("PlayTape.Settings.CheckUpdates", "Sprawdź aktualizacje"), updates_card);
 	m_check_updates_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_check_updates_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_check_updates_clicked);
 	upd_row->addWidget(m_check_updates_btn);
 
 	// REL-04: no in-app installation; the button only opens the release page in the browser.
-	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Update.OpenRelease", "Otwórz stronę wydania"), this);
+	m_apply_update_btn = new QPushButton(tr_text("PlayTape.Update.OpenRelease", "Otwórz stronę wydania"), updates_card);
 	m_apply_update_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	m_apply_update_btn->setVisible(false);
 	connect(m_apply_update_btn, &QPushButton::clicked, this, [this]() {
@@ -84,86 +198,95 @@ DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(paren
 	connect(&core::ReleaseChecker::instance(), &core::ReleaseChecker::finished, this,
 		&DiagnosticsSettingsPage::show_release_check_result);
 	upd_row->addWidget(m_apply_update_btn);
-
-	layout->addLayout(upd_row);
+	updates_layout->addLayout(upd_row);
 
 	m_update_status_lbl = new QLabel(
 		tr_text("PlayTape.Update.NotChecked", "Wersja PlayTape %1 (%2) • nie sprawdzano aktualizacji")
 			.arg(playtape::version(), playtape::commit_hash()),
-		this);
-	m_update_status_lbl->setStyleSheet(
-		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
+		updates_card);
+	m_update_status_lbl->setProperty("class", "ptDiagBox");
 	m_update_status_lbl->setWordWrap(true);
-	layout->addWidget(m_update_status_lbl);
+	updates_layout->addWidget(m_update_status_lbl);
+	return updates_card;
+}
 
-	auto *sep = new QFrame(this);
-	sep->setFrameShape(QFrame::HLine);
-	sep->setStyleSheet("color: #232838; margin: 4px 0;");
-	layout->addWidget(sep);
+DiagnosticsSettingsPage::DiagnosticsSettingsPage(QWidget *parent) : QFrame(parent)
+{
+	setObjectName("PlayTapeDiagnosticsPage");
+	auto *layout = new QVBoxLayout(this);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(12);
 
-	auto *domains_hdr = new QLabel(
-		tr_text("PlayTape.Settings.DomainsHdr", "Diagnostyka Przechwytywania i Stan Systemu (5 Domen):"), this);
-	domains_hdr->setStyleSheet("font-weight: 600; color: #cbd5e1; font-size: 12px;");
-	layout->addWidget(domains_hdr);
+	layout->addWidget(build_updates_card(this));
 
-	auto *domains_grid = new QGridLayout();
-	domains_grid->setSpacing(8);
+	// AP-06c: session/encoder card next to the five-domain status card (mock AP7b).
+	auto *middle = new QHBoxLayout();
+	middle->setSpacing(12);
+	QVBoxLayout *session_layout = nullptr;
+	auto *session_card = make_diag_card(this, tr_text("PlayTape.Diag.SessionCard", "Sesja i enkoder"), &session_layout);
+	m_diag_version_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.VersionRow", "Wersja PlayTape"));
+	m_diag_encoder_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.EncoderRow", "Enkoder (wykryty)"));
+	auto *canvas_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.CanvasRow", "Kanwa przechwytywania"));
+	auto *buffer_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.BufferRow", "Bufor powtórek"));
+	auto *folder_lbl = add_session_row(session_layout, session_card, tr_text("PlayTape.Diag.FolderRow", "Folder nagrań"));
+	session_layout->addStretch(1);
+	middle->addWidget(session_card, 1);
 
-	auto make_badge = [this](const QString &initial) {
-		auto *label = new QLabel(initial, this);
-		label->setWordWrap(true);
-		label->setStyleSheet(
-			"background-color: #161922; border-radius: 4px; padding: 6px 10px; color: #cbd5e1; font-size: 11px;");
-		return label;
-	};
+	QVBoxLayout *domains_layout = nullptr;
+	auto *domains_card = make_diag_card(this, tr_text("PlayTape.Diag.DomainsCard", "Stan domen"), &domains_layout);
+	m_diag_game_lbl = add_domain_row(domains_layout, domains_card, tr_text("PlayTape.Diag.Game", "Proces gry"), "PlayTapeDiagGamePill");
+	m_diag_source_lbl = add_domain_row(domains_layout, domains_card, tr_text("PlayTape.Diag.Source", "Źródło wideo"), "PlayTapeDiagSourcePill");
+	m_diag_comp_lbl = add_domain_row(domains_layout, domains_card, tr_text("PlayTape.Diag.Composition", "Kompozycja"), "PlayTapeDiagCompPill");
+	m_diag_replay_lbl = add_domain_row(domains_layout, domains_card, tr_text("PlayTape.Diag.Replay", "Bufor powtórek"), "PlayTapeDiagReplayPill");
+	m_diag_disk_lbl = add_domain_row(domains_layout, domains_card, tr_text("PlayTape.Diag.Disk", "Zapis i dysk"), "PlayTapeDiagDiskPill");
+	m_diag_summary_lbl = new QLabel(domains_card);
+	m_diag_summary_lbl->setObjectName("PlayTapeDiagSummary");
+	m_diag_summary_lbl->setProperty("class", "ptPill");
+	domains_layout->addWidget(m_diag_summary_lbl, 0, Qt::AlignLeft);
+	domains_layout->addStretch(1);
+	middle->addWidget(domains_card, 1);
+	layout->addLayout(middle);
 
-	m_diag_game_lbl = make_badge("Proces gry: Czeka na uruchomienie gry");
-	domains_grid->addWidget(m_diag_game_lbl, 0, 0);
-
-	m_diag_source_lbl = make_badge(tr_text("PlayTape.Diag.SourceInit", "Źródło wideo: OBS Game Capture gotowe"));
-	domains_grid->addWidget(m_diag_source_lbl, 0, 1);
-
-	m_diag_comp_lbl = make_badge("Kompozycja: 1920x1080 @ 60 FPS (Scena poprawna)");
-	domains_grid->addWidget(m_diag_comp_lbl, 1, 0);
-
-	m_diag_replay_lbl = make_badge("Replay Buffer: Gotowy (60s bufor)");
-	domains_grid->addWidget(m_diag_replay_lbl, 1, 1);
-
-	m_diag_disk_lbl = make_badge(tr_text("PlayTape.Diag.DiskInit", "Zapis i dysk: Dostępne miejsce > 2 GB"));
-	domains_grid->addWidget(m_diag_disk_lbl, 2, 0, 1, 2);
-
-	layout->addLayout(domains_grid);
+	QVBoxLayout *export_layout = nullptr;
+	auto *export_card = make_diag_card(this, tr_text("PlayTape.Diag.ExportCard", "Eksport raportu diagnostycznego"), &export_layout);
+	auto *export_desc = new QLabel(
+		tr_text("PlayTape.Diag.ExportDesc",
+			"Jeden raport z bieżącej sesji do zgłoszenia błędu: wersje, enkoder, kanwa, limit bufora i folder. Nic nie jest wysyłane automatycznie."),
+		export_card);
+	export_desc->setProperty("class", "ptInfoText");
+	export_desc->setWordWrap(true);
+	export_layout->addWidget(export_desc);
 
 	auto *btn_row = new QHBoxLayout();
 	m_export_diagnostics_btn =
-		new QPushButton(tr_text("PlayTape.Settings.ExportDiag", "Eksportuj raport diagnostyczny..."), this);
-	m_export_diagnostics_btn->setProperty("class", "PlayTapeSecondaryBtn");
+		new QPushButton(tr_text("PlayTape.Settings.ExportDiag", "Eksportuj raport diagnostyczny..."), export_card);
+	m_export_diagnostics_btn->setProperty("class", "PlayTapePrimaryBtn");
 	connect(m_export_diagnostics_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_export_diagnostics_clicked);
 	btn_row->addWidget(m_export_diagnostics_btn);
 
-	m_open_logs_btn = new QPushButton(tr_text("PlayTape.Settings.OpenLogs", "Otwórz katalog logów"), this);
+	m_copy_summary_btn = new QPushButton(tr_text("PlayTape.Diag.CopySummary", "Kopiuj podsumowanie"), export_card);
+	m_copy_summary_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	connect(m_copy_summary_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_copy_summary_clicked);
+	btn_row->addWidget(m_copy_summary_btn);
+
+	m_open_logs_btn = new QPushButton(tr_text("PlayTape.Settings.OpenLogs", "Otwórz katalog logów"), export_card);
 	m_open_logs_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(m_open_logs_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::on_open_logs_clicked);
 	btn_row->addWidget(m_open_logs_btn);
 
-	auto *refresh_btn = new QPushButton(tr_text("PlayTape.Settings.RefreshDiag", "Odśwież stan"), this);
+	auto *refresh_btn = new QPushButton(tr_text("PlayTape.Settings.RefreshDiag", "Odśwież stan"), export_card);
 	refresh_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(refresh_btn, &QPushButton::clicked, this, &DiagnosticsSettingsPage::refresh);
 	btn_row->addWidget(refresh_btn);
 
 	btn_row->addStretch(1);
-	layout->addLayout(btn_row);
-}
+	export_layout->addLayout(btn_row);
+	layout->addWidget(export_card);
 
-void DiagnosticsSettingsPage::on_update_channel_changed(int index)
-{
-	auto channel = static_cast<core::UpdateChannel>(index);
-	core::PlayTapeUpdateManager::instance().set_channel(channel);
-	m_update_status_lbl->setStyleSheet(
-		"background-color: #12141a; border: 1px solid #232834; border-radius: 4px; padding: 8px 12px; color: #94a3b8; font-size: 11px;");
-	m_update_status_lbl->setText(
-		QString(tr_text("PlayTape.Diag.ChannelChanged", "Kanał zmieniony na: %1. Kliknij 'Sprawdź aktualizacje'.")).arg(m_update_channel_combo->currentText()));
-	m_apply_update_btn->setEnabled(false);
+	// Wiersze sesji kanwy/bufora/folderu nie mają osobnych memberów: refresh() je znajduje po nazwach.
+	canvas_lbl->setObjectName("PlayTapeDiagCanvasValue");
+	buffer_lbl->setObjectName("PlayTapeDiagBufferValue");
+	folder_lbl->setObjectName("PlayTapeDiagFolderValue");
 }
 
 void DiagnosticsSettingsPage::show_release_check_result(int result, const QString &version, const QString &url,
@@ -232,73 +355,84 @@ void DiagnosticsSettingsPage::on_open_logs_clicked()
 	QDesktopServices::openUrl(QUrl::fromLocalFile(log_dir));
 }
 
+void DiagnosticsSettingsPage::showEvent(QShowEvent *event)
+{
+	QFrame::showEvent(event);
+	refresh();
+}
+
+void DiagnosticsSettingsPage::apply_badges(const std::array<DiagBadge, 5> &badges)
+{
+	QLabel *values[] = {m_diag_game_lbl, m_diag_source_lbl, m_diag_comp_lbl, m_diag_replay_lbl, m_diag_disk_lbl};
+	const char *pill_names[] = {"PlayTapeDiagGamePill", "PlayTapeDiagSourcePill", "PlayTapeDiagCompPill",
+				   "PlayTapeDiagReplayPill", "PlayTapeDiagDiskPill"};
+	int errors = 0;
+	int warnings = 0;
+	for (int i = 0; i < 5; ++i) {
+		if (values[i]) values[i]->setText(badges[i].text);
+		if (auto *pill = findChild<QLabel *>(pill_names[i])) {
+			pill->setText(level_word(badges[i].level));
+			set_pt_class(pill, level_pill_class(badges[i].level));
+		}
+		errors += badges[i].level == HealthLevel::Error ? 1 : 0;
+		warnings += badges[i].level == HealthLevel::Warning ? 1 : 0;
+	}
+	if (!m_diag_summary_lbl) return;
+	if (errors > 0) {
+		m_diag_summary_lbl->setText(tr_text("PlayTape.Diag.SummaryErr", "Błędy: %1").arg(errors));
+		set_pt_class(m_diag_summary_lbl, "ptPill ptPillErr");
+	} else if (warnings > 0) {
+		m_diag_summary_lbl->setText(tr_text("PlayTape.Diag.SummaryWarn", "Ostrzeżenia: %1").arg(warnings));
+		set_pt_class(m_diag_summary_lbl, "ptPill ptPillWarn");
+	} else {
+		m_diag_summary_lbl->setText(tr_text("PlayTape.Diag.SummaryOk", "Systemy krytyczne: OK"));
+		set_pt_class(m_diag_summary_lbl, "ptPill ptPillOk");
+	}
+}
+
+QStringList DiagnosticsSettingsPage::fill_session_rows(const core::UnifiedRecordingDiagnostics &diag,
+						       const std::array<DiagBadge, 5> &badges)
+{
+	const QString version_text = QString("%1 (%2)").arg(playtape::version(), playtape::commit_hash());
+	const QString encoder_text = recording_encoder_label();
+	const QString canvas_text = QString("%1×%2 @ %3 FPS")
+				    .arg(QString::number(diag.composition.canvas_width),
+					 QString::number(diag.composition.canvas_height), QString::number(diag.composition.fps));
+	if (m_diag_version_lbl) m_diag_version_lbl->setText(version_text);
+	if (m_diag_encoder_lbl) m_diag_encoder_lbl->setText(encoder_text);
+	if (auto *canvas = findChild<QLabel *>("PlayTapeDiagCanvasValue")) canvas->setText(canvas_text);
+	if (auto *buffer = findChild<QLabel *>("PlayTapeDiagBufferValue")) buffer->setText(badges[3].text);
+	if (auto *folder = findChild<QLabel *>("PlayTapeDiagFolderValue")) folder->setText(badges[4].text);
+	return {QStringLiteral("PlayTape %1").arg(version_text),
+		tr_text("PlayTape.Diag.EncoderRow", "Enkoder (wykryty)") + ": " + encoder_text,
+		tr_text("PlayTape.Diag.CanvasRow", "Kanwa przechwytywania") + ": " + canvas_text,
+		tr_text("PlayTape.Diag.BufferRow", "Bufor powtórek") + ": " + badges[3].text,
+		tr_text("PlayTape.Diag.FolderRow", "Folder nagrań") + ": " + badges[4].text};
+}
+
 void DiagnosticsSettingsPage::refresh()
 {
-	auto diag = core::RecordingDiagnosticsService::instance().query_current_status();
+	const auto diag = core::RecordingDiagnosticsService::instance().query_current_status();
+	const std::array<DiagBadge, 5> badges = {game_badge(diag.game), source_badge(diag), composition_badge(diag.composition),
+						 replay_badge(diag.replay), disk_badge(diag.save)};
+	apply_badges(badges);
+	QStringList lines = fill_session_rows(diag, badges);
+	lines << tr_text("PlayTape.Diag.Game", "Proces gry") + ": [" + level_word(badges[0].level) + "] " + badges[0].text;
+	lines << tr_text("PlayTape.Diag.Source", "Źródło wideo") + ": [" + level_word(badges[1].level) + "] " + badges[1].text;
+	lines << tr_text("PlayTape.Diag.Composition", "Kompozycja") + ": [" + level_word(badges[2].level) + "] " + badges[2].text;
+	lines << tr_text("PlayTape.Diag.Replay", "Bufor powtórek") + ": [" + level_word(badges[3].level) + "] " + badges[3].text;
+	lines << tr_text("PlayTape.Diag.Disk", "Zapis i dysk") + ": [" + level_word(badges[4].level) + "] " + badges[4].text;
+	m_summary_text = lines.join(QLatin1Char('\n'));
+}
 
-	auto format_badge = [](const QString &domain, core::HealthLevel level, const QString &text) -> QString {
-		QString color = "#94a3b8"; // idle/gray
-		QString tag = "IDLE";
-		if (level == core::HealthLevel::Healthy) {
-			color = "#4ade80"; // green
-			tag = "OK";
-		} else if (level == core::HealthLevel::Warning) {
-			color = "#facc15"; // yellow
-			tag = tr_text("PlayTape.Diag.TagWarning", "OSTRZEŻENIE");
-		} else if (level == core::HealthLevel::Error) {
-			color = "#f87171"; // red
-			tag = tr_text("PlayTape.Diag.TagError", "BŁĄD");
-		}
-		return QString("<b>%1</b>: <span style='color:%2; font-weight:600;'>[%3]</span> %4")
-			.arg(domain, color, tag, text);
-	};
-
-	// 1. Game process
-	QString game_text = diag.game.is_running
-		? QString("%1 (PID: %2)").arg(QString::fromStdString(diag.game.game_name), QString::number(diag.game.pid))
-		: "Czeka na uruchomienie gry";
-	auto game_level = diag.game.is_running ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
-	m_diag_game_lbl->setText(format_badge("Proces gry", game_level, game_text));
-
-	// 2. Video source
-	QString source_text = diag.source.has_active_frames
-		? QString("%1x%2 @ %3 FPS (%4)")
-			  .arg(QString::number(diag.source.width), QString::number(diag.source.height),
-			       QString::number(diag.source.fps), QString::fromStdString(diag.source.source_name))
-		: (diag.game.is_running ? "Brak klatek wideo z procesu gry!" : "OBS Game Capture gotowe");
-	auto source_level = diag.source.has_active_frames
-		? core::HealthLevel::Healthy
-		: (diag.game.is_running ? core::HealthLevel::Error : core::HealthLevel::Idle);
-	m_diag_source_lbl->setText(format_badge(tr_text("PlayTape.Diag.Source", "Źródło wideo"), source_level, source_text));
-
-	// 3. Composition
-	QString comp_text = QString("%1x%2 @ 60 FPS (%3)")
-				    .arg(QString::number(diag.composition.canvas_width),
-					 QString::number(diag.composition.canvas_height),
-					 QString::fromStdString(diag.composition.scene_name));
-	m_diag_comp_lbl->setText(format_badge("Kompozycja", core::HealthLevel::Healthy, comp_text));
-
-	// 4. Replay buffer
-	QString replay_text = (diag.replay.state == playtape::ReplayState::Buffering)
-		? QString("Aktywny (%1s bufor, szacowane: %2 MB)")
-			  .arg(QString::number(diag.replay.buffer_seconds), QString::number(diag.replay.memory_usage_mb))
-		: "Gotowy do uruchomienia";
-	auto replay_level =
-		(diag.replay.state == playtape::ReplayState::Buffering) ? core::HealthLevel::Healthy : core::HealthLevel::Idle;
-	m_diag_replay_lbl->setText(format_badge("Replay Buffer", replay_level, replay_text));
-
-	// 5. Disk and file save
-	QString disk_text = QString("Wolne miejsce: %1 GB (%2)")
-				    .arg(QString::number(diag.save.free_disk_space_gb, 'f', 1),
-					 QString::fromStdString(diag.save.target_folder));
-	auto disk_level = (diag.save.free_disk_space_gb > 2.0) ? core::HealthLevel::Healthy : core::HealthLevel::Warning;
-	m_diag_disk_lbl->setText(format_badge("Zapis i dysk", disk_level, disk_text));
+void DiagnosticsSettingsPage::on_copy_summary_clicked()
+{
+	if (!m_summary_text.isEmpty()) QGuiApplication::clipboard()->setText(m_summary_text);
 }
 
 void DiagnosticsSettingsPage::simulate_update_found()
 {
-	m_update_status_lbl->setStyleSheet(
-		"background-color: #142420; border: 1px solid #22c55e; border-radius: 4px; padding: 8px 12px; color: #4ade80; font-size: 11px;");
+	set_pt_class(m_update_status_lbl, "ptDiagBoxOk");
 	m_update_status_lbl->setText(
 		"Dostępna nowa wersja: PlayTape 0.12.0 (132 MB) • Kanał: Stable • Nowości: Rozszerzona diagnostyka HDR, optymalizacja kodeka AV1");
 	m_apply_update_btn->setEnabled(true);

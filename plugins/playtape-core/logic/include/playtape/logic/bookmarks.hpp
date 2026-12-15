@@ -24,6 +24,14 @@ public:
 	}
 
 	void clear() { marks_.clear(); }
+
+	// Age of every mark in seconds, for the capture deck tape.
+	std::vector<double> ages_seconds(int64_t now_ms) const
+	{
+		std::vector<double> ages;
+		for (const int64_t m : marks_) ages.push_back(static_cast<double>(now_ms - m) / 1000.0);
+		return ages;
+	}
 	size_t size() const { return marks_.size(); }
 
 	// Seconds between the newest mark and the end of a clip that ends at `end_ms` and lasts

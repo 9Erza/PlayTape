@@ -49,17 +49,6 @@ struct GameEvent {
 		}
 	}
 
-	inline static GameEventType string_to_type(const std::string &str)
-	{
-		if (str == "Kill") return GameEventType::Kill;
-		if (str == "MultiKill") return GameEventType::MultiKill;
-		if (str == "RoundEnd") return GameEventType::RoundEnd;
-		if (str == "Objective") return GameEventType::Objective;
-		if (str == "Ace") return GameEventType::Ace;
-		if (str == "Death") return GameEventType::Death;
-		if (str == "Custom") return GameEventType::Custom;
-		return GameEventType::Unknown;
-	}
 };
 
 struct HighlightRule {
@@ -86,8 +75,6 @@ public:
 
 	void load_defaults();
 	void add_or_update_rule(const HighlightRule &rule);
-	std::optional<HighlightRule> get_rule(const std::string &id) const;
-	std::vector<HighlightRule> get_rules_for_game(const std::string &game_name) const;
 	std::vector<HighlightRule> get_all_rules() const;
 
 	// Evaluates event against active rules. If matched and cooldown passed,

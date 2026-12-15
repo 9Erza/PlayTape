@@ -2,6 +2,7 @@
 
 #include "game_profile.hpp"
 #include "game_identity.hpp"
+#include "game_profile_storage.hpp"
 
 #include <string>
 #include <vector>
@@ -22,13 +23,11 @@ public:
 	bool initialize();
 	void teardown();
 
-	bool load();
 	bool save() const;
 
 	std::vector<GameProfile> profiles() const;
 	std::optional<GameProfile> find_profile(const std::string &profile_id) const;
 	std::optional<GameProfile> find_profile_for_game(const GameIdentity &identity);
-	std::optional<GameProfile> find_profile_by_scene(const std::string &scene_name) const;
 
 	GameProfile get_or_create_profile_for_game(const GameIdentity &identity);
 	bool save_or_update_profile(const GameProfile &profile);
@@ -51,7 +50,6 @@ public:
 	// Capture Method & Aspect Ratio updates
 	bool update_capture_method(const std::string &profile_id, CaptureMethod method);
 	bool update_aspect_ratio_mode(const std::string &profile_id, AspectRatioMode mode);
-	bool update_crop_settings(const std::string &profile_id, int left, int top, int right, int bottom);
 
 	void add_profile_listener(void *subscriber, ProfileChangeCallback cb);
 	void remove_profile_listener(void *subscriber);
@@ -69,10 +67,17 @@ private:
 	GameProfileManager(const GameProfileManager &) = delete;
 	GameProfileManager &operator=(const GameProfileManager &) = delete;
 
+	using ProfileEdit = std::function<void(GameProfile &)>;
+
+	// All of these expect mutex_ to be held, except modify_profile which takes it.
+	bool load_stored_profiles();
+	std::optional<GameProfile> match_by_exe_name(const GameIdentity &identity, const std::string &new_id);
+	GameProfile relocate_profile(const std::string &old_id, const std::string &new_id, const GameIdentity &identity);
+	bool modify_profile(const std::string &profile_id, const ProfileEdit &edit);
 	void notify_listeners(const GameProfile &profile);
 
 	mutable std::mutex mutex_;
-	std::unordered_map<std::string, GameProfile> profiles_;
+	ProfileMap profiles_;
 	std::string active_profile_id_ = "default";
 	std::string profiles_path_;
 	bool initialized_ = false;

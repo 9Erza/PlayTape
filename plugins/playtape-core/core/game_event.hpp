@@ -13,26 +13,6 @@ namespace playtape::core {
 using logic::GameEvent;
 using logic::GameEventType;
 
-inline QJsonObject game_event_to_json(const GameEvent &event)
-{
-	QJsonObject obj;
-	obj["game_name"] = QString::fromStdString(event.game_name);
-	obj["game_id"] = QString::fromStdString(event.game_id);
-	obj["provider_name"] = QString::fromStdString(event.provider_name);
-	obj["type"] = QString::fromStdString(event.type_to_string());
-	obj["subtype"] = QString::fromStdString(event.subtype);
-	obj["description"] = QString::fromStdString(event.description);
-	obj["timestamp_ms"] = static_cast<qint64>(event.timestamp_ms);
-	obj["priority"] = event.priority;
-	obj["streak_count"] = event.streak_count;
-	QJsonObject d;
-	for (const auto &[k, v] : event.details) {
-		d[QString::fromStdString(k)] = QString::fromStdString(v);
-	}
-	obj["details"] = d;
-	return obj;
-}
-
 using GameEventListener = std::function<void(const GameEvent &)>;
 
 class IGameEventProvider {

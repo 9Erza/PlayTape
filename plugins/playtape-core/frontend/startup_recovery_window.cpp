@@ -19,7 +19,7 @@ StartupRecoveryWindow::StartupRecoveryWindow(const QString &detail, QWidget *par
 	setWindowIcon(qApp->windowIcon());
 	setMinimumWidth(520);
 	setStyleSheet(get_workspace_stylesheet() +
-		      QStringLiteral("QDialog#PlayTapeStartupRecovery { background-color: #0D1017; }"));
+		      QStringLiteral("QDialog#PlayTapeStartupRecovery { background-color: #0A0914; }"));
 	setAttribute(Qt::WA_StyledBackground, true);
 
 	auto *layout = new QVBoxLayout(this);
@@ -58,7 +58,7 @@ StartupRecoveryWindow::StartupRecoveryWindow(const QString &detail, QWidget *par
 	m_detail->setWordWrap(true);
 	m_detail->setTextInteractionFlags(Qt::TextSelectableByMouse);
 	m_detail->setStyleSheet(
-		"background-color: #171C27; border: 1px solid #2B3545; border-radius: 8px; "
+		"background-color: #171C27; border: 1px solid #332B63; border-radius: 8px; "
 		"color: #D8D2E6; font-family: Consolas, monospace; font-size: 11px; padding: 10px;");
 	layout->addWidget(m_detail);
 

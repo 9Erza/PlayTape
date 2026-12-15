@@ -36,10 +36,10 @@ Zasady:
 | `core/core_text.hpp`, `frontend/tr_text.hpp` | Teksty UI z `data/locale/*.ini` |
 | `core/path_utils.hpp` | `to_path` / `to_utf8`: ścieżki UTF-8 ↔ `std::filesystem` |
 | `core/replay_controller.*`, `replay_models.hpp` | Bufor powtórek: start/stop z sesją gry, zapis, watchdog, długość w `basic.ini` |
-| `core/recording_profile.*`, `encoder_manager.*`, `obs_profile_migration.*` | Ustawienia nagrywania i enkodera w profilu OBS |
+| `core/recording_profile.*`, `display_detection.cpp`, `encoder_manager.*`, `obs_profile_migration.*` | Ustawienia nagrywania i enkodera w profilu OBS |
 | `core/game_discovery_service.*`, `game_catalog.*`, `game_identity.hpp`, `game_session.hpp`, `xbox_game_manifest.*` | Wykrywanie gier (WinEvent + uzgadnianie w tle), katalogi launcherów |
-| `core/game_profile_manager.*`, `game_profile.hpp` | Profile przechwytywania per gra |
-| `core/capture_state_manager.*` | Własne źródła przechwytywania, fallback Game → Window, sygnały `hooked/unhooked` |
+| `core/game_profile_manager.*`, `game_profile_storage.*`, `game_profile_match.*`, `game_profile.hpp` | Profile przechwytywania per gra |
+| `core/capture_state_manager.*`, `capture_state_scene.cpp`, `capture_scene_utils.*` | Maszyna stanów przechwytywania (`tick`), fallback Game → Window, sygnały `hooked/unhooked`; własne źródła w scenie OBS (`_scene`, `ProfileScene`); decyzje w `logic/capture_tick` |
 | `core/audio_manager.*` | Kanały audio PlayTape 10–12 i migracja starych źródeł |
 | `core/hotkey_manager.*` | Skróty (wywołania z wątku hotkeyów OBS → `post_to_main`) |
 | `core/clip_index_manager.*`, `clip_index_{scan,thumbnails,cleanup,recycle}.cpp`, `clip_metadata.*` | Indeks biblioteki (`QSaveFile`); skan i `ffprobe` w tle (`_scan`), miniatury (`_thumbnails`), usuwanie i limit rozmiaru (`_cleanup`), Kosz (`_recycle`, `recycle_bin_accepts()`) |
@@ -48,14 +48,14 @@ Zasady:
 | `core/notification_manager.*` | Toasty, dźwięki, zasobnik |
 | `core/clip_save_pipeline.*` | Potok po zapisie klipu (A-02b): nazwa/folder, rejestracja, znacznik, krótki klip, limit, powiadomienie |
 | `core/diagnostics_service.*`, `recording_diagnostics.*`, `diagnostic_bundle_service.*`, `crash_recovery_manager.*`, `logger.*` | Diagnostyka, paczka diagnostyczna, wykrycie awarii |
-| `core/update_manager.*`, `release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
+| `core/release_check.*` | Aktualizacje opt-in, tylko powiadomienie (GitHub Releases) |
 | `platform/windows/` | `game_process_monitor`, `autostart_manager`, `single_instance_manager`, `platform_win` |
 | `frontend/playtape_main_window.*`, `workspace_window_frame.*`, `window_caption_buttons.*` | Okno PlayTape i własny pasek tytułu (OBSBasic jest ukryty) |
 | `frontend/playtape_workspace.*` | Glue: nawigacja, nagłówek, połączenie serwisów z widokami (**nie dodawaj tu widoków**); skróty OBS w `workspace_hotkeys.*`, kreator w `workspace_first_run.cpp`, start (sygnały, flagi `--tab-*`/demo) w `workspace_startup.cpp`, przełączanie klasyczny/PlayTape w `workspace_mode.cpp`, pigułki stanu w `workspace_status.cpp`, zakładki i podgląd Studio w `workspace_navigation.cpp`, sceny i źródła OBS w `workspace_scenes.cpp`, budowa powłoki (szyna, nagłówek, banery) w `workspace_chrome.cpp`, widoki główne i strony ustawień w `workspace_views.cpp`, banery i powiadomienia w `workspace_notifications.cpp`, oszczędzanie (zasobnik, minimalizacja: `minimize_power_save.*`) w `workspace_power_save.cpp` |
 | `frontend/views/` | Widoki: `games_view`, `clips_view`, `studio_view` (+ `studio_source_actions`, `studio_scene_dialog`, `selected_source_card`), `recent_clip_card`, `project_links_footer` |
 | `frontend/views/settings/` | Strony Ustawień: nagrywanie, dźwięk, aplikacja, skróty, Smart Clips, diagnostyka |
 | `frontend/clip_library_widget.*`, `clip_card_widget.*`, `clip_preview_cache.*`, `game_icon_cache.*` | Biblioteka klipów, karty, miniatury |
-| `frontend/clip_editor_widget.*`, `clip_timeline_widget.*`, `native_video_player.*`, `clip_player_dialog.*`, `short_clip_trimmer.*` | Edytor i odtwarzacz (dekodowanie na wątku roboczym, D3D11VA dla 4K AV1) |
+| `frontend/clip_editor_widget.*`, `clip_timeline_widget.*`, `native_video_player.*`, `clip_player_view.*`, `short_clip_trimmer.*` | Edytor i osadzony odtwarzacz (AP-05a; modalny dialog usunięty) (dekodowanie na wątku roboczym, D3D11VA dla 4K AV1) |
 | `frontend/source_properties_dialog.*`, `source_filters_dialog.*` | Właściwości i filtry źródeł OBS w oknie PlayTape |
 | `frontend/first_run_wizard.*`, `tray_manager.*`, `overlay_toast.*`, `startup_recovery_window.*`, pozostałe `*_dialog.*` | Kreator, zasobnik, toast nad grą, dialogi |
 | `frontend/workspace_theme.*`, `frontend/theme/` | Paleta i QSS (`playtape.qss`, `source_dialog.qss`) |

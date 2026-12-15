@@ -12,7 +12,6 @@
 #include "diagnostics_service.hpp"
 #include "recording_diagnostics.hpp"
 #include "crash_recovery_manager.hpp"
-#include "update_manager.hpp"
 #include "smart_clip_manager.hpp"
 #include "ui_tour_fixture.hpp"
 #include "main_thread.hpp"
@@ -79,11 +78,6 @@ core::CrashRecoveryManager &ServiceManager::crash_recovery_manager()
 	return core::CrashRecoveryManager::instance();
 }
 
-core::PlayTapeUpdateManager &ServiceManager::update_manager()
-{
-	return core::PlayTapeUpdateManager::instance();
-}
-
 core::SmartClipManager &ServiceManager::smart_clip_manager()
 {
 	return core::SmartClipManager::instance();
@@ -98,7 +92,6 @@ bool ServiceManager::initialize()
 
 	core::DiagnosticsService::instance().initialize();
 	core::CrashRecoveryManager::instance().initialize();
-	core::PlayTapeUpdateManager::instance().initialize();
 
 	Logger::info("Initializing PlayTape Core Services...");
 	Config::instance().load();

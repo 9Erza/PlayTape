@@ -456,6 +456,15 @@ void ReplayController::mark_moment()
 	Logger::info("UX-13: moment marked (" + std::to_string(bookmarks_.size()) + " in the buffer window).");
 }
 
+std::vector<double> ReplayController::mark_ages_seconds() const
+{
+	const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+				    std::chrono::system_clock::now().time_since_epoch())
+				    .count();
+	std::lock_guard<std::recursive_mutex> lock(mutex_);
+	return bookmarks_.ages_seconds(now);
+}
+
 double ReplayController::mark_seconds_before_end_of_last_save(double duration_sec) const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -812,6 +821,7 @@ void ReplayController::handle_frontend_event(enum obs_frontend_event event)
 
 		case OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED:
 			ownership_ = ReplayOwnership::None;
+			bookmarks_.clear(); // marks point into the footage that just went away
 			pending_playtape_start_.store(false);
 			pending_playtape_manual_start_.store(false);
 			deferred_stop_queued_ = false;
@@ -1130,7 +1140,7 @@ void ReplayController::write_buffer_length_to_obs(uint32_t seconds)
 			const bool cbr = std::string(config_get_string(cfg, "SimpleOutput", "RecQuality")
 							     ? config_get_string(cfg, "SimpleOutput", "RecQuality")
 							     : "") == "Stream";
-			const uint32_t memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+			const uint32_t memory_mb = playtape::logic::calculate_recommended_replay_memory_mb(
 				seconds, cbr ? bitrate : 0,
 				cbr ? core::RateControlMode::CBR : core::RateControlMode::CQP, width ? width : 1920,
 				height ? height : 1080, fps ? fps : 60);

@@ -13,6 +13,7 @@
 #include <string>
 #include <functional>
 #include <unordered_map>
+#include <vector>
 
 namespace playtape {
 
@@ -52,6 +53,7 @@ public:
 	// saved last (-1 = none inside its `duration_sec`).
 	void mark_moment();
 	double mark_seconds_before_end_of_last_save(double duration_sec) const;
+	std::vector<double> mark_ages_seconds() const; // for the capture deck tape
 
 	// Automation control
 	void toggle_auto_replay();

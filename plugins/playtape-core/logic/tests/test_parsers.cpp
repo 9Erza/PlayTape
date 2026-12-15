@@ -86,6 +86,12 @@ void test_json_value()
 	};
 	PT_CHECK(string_of("\"\\ud83d\\ude00\"") == "\xF0\x9F\x98\x80");
 	PT_CHECK(string_of("\"\\ud800\"") == "\xEF\xBF\xBD");
+	// Every short escape, mixed-case hex and surrogate halves that are not a pair.
+	PT_CHECK(string_of(R"("\"\\\/\b\f\n\r\t")") == "\"\\/\b\f\n\r\t");
+	PT_CHECK(string_of(R"("\u00E9\u00e9")") == "\xC3\xA9\xC3\xA9");
+	PT_CHECK(string_of(R"("\udc00")") == "\xEF\xBF\xBD");
+	PT_CHECK(string_of(R"("\ud800\u0041")") == "\xEF\xBF\xBD" "A");
+	PT_CHECK(string_of(R"("\ud800\uZZZZ")") == "<invalid>");
 	for (const char *not_int : {"1.5", "1e300", "-1e300", "\"1\""}) {
 		const auto v = JsonValue::parse(not_int);
 		PT_CHECK(v && v->as_int(9) == 9);
@@ -93,7 +99,7 @@ void test_json_value()
 
 	for (const char *bad : {"", " ", "{", "}", "[1,]", "{\"a\":1,}", "{\"a\"}", "{a:1}", "{\"a\":}", "\"abc",
 				"\"a\nb\"", "\"\\x\"", "\"\\u12\"", "01", "1.", ".5", "-", "1e", "1e999", "NaN", "tru",
-				"{} {}", "[1 2]"}) {
+				"{} {}", "[1 2]", "[1;2]", "{1:2}", "{\"a\":1 \"b\":2}", "1.e3", "-01", "\"\\u12G4\""}) {
 		PT_CHECK(!JsonValue::parse(bad).has_value());
 	}
 	// Nesting is bounded, so hostile input cannot overflow the stack.

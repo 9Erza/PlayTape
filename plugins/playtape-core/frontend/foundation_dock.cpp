@@ -591,7 +591,7 @@ void FoundationDockWidget::update_discovery_ui()
 	if (game_state_val_) {
 		switch (session.state) {
 		case GameSessionState::GameRunningForeground:
-			game_state_val_->setText(QString(R"(<span style="color:#22c55e; font-weight:bold;">● PID %1 (%2)</span>)")
+			game_state_val_->setText(QString(R"(<span style="color:#35D49A; font-weight:bold;">● PID %1 (%2)</span>)")
 				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Foreground")));
 			break;
 		case GameSessionState::GameRunningBackground:
@@ -599,11 +599,11 @@ void FoundationDockWidget::update_discovery_ui()
 				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Background")));
 			break;
 		case GameSessionState::GameExited:
-			game_state_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">○ PID %1 (%2)</span>)")
+			game_state_val_->setText(QString(R"(<span style="color:#FF5C5C; font-weight:bold;">○ PID %1 (%2)</span>)")
 				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Exited")));
 			break;
 		case GameSessionState::Candidate:
-			game_state_val_->setText(QString(R"(<span style="color:#38bdf8; font-weight:bold;">? PID %1 (%2)</span>)")
+			game_state_val_->setText(QString(R"(<span style="color:#B79CFF; font-weight:bold;">? PID %1 (%2)</span>)")
 				.arg(QString::number(session.identity.pid), text("PlayTape.SessionState.Candidate")));
 			break;
 		case GameSessionState::DetectionUnavailable:
@@ -654,7 +654,7 @@ void FoundationDockWidget::update_replay_ui()
 	if (replay_status_val_) {
 		switch (state) {
 		case ReplayState::Buffering:
-			replay_status_val_->setText(QString(R"(<span style="color:#22c55e; font-weight:bold;">● %1</span>)")
+			replay_status_val_->setText(QString(R"(<span style="color:#35D49A; font-weight:bold;">● %1</span>)")
 				.arg(text("PlayTape.ReplayState.Buffering")));
 			break;
 		case ReplayState::Starting:
@@ -662,7 +662,7 @@ void FoundationDockWidget::update_replay_ui()
 				.arg(text("PlayTape.ReplayState.Starting")));
 			break;
 		case ReplayState::Saving:
-			replay_status_val_->setText(QString(R"(<span style="color:#38bdf8; font-weight:bold;">💾 %1</span>)")
+			replay_status_val_->setText(QString(R"(<span style="color:#B79CFF; font-weight:bold;">💾 %1</span>)")
 				.arg(text("PlayTape.ReplayState.Saving")));
 			break;
 		case ReplayState::Stopping:
@@ -670,11 +670,11 @@ void FoundationDockWidget::update_replay_ui()
 				.arg(text("PlayTape.ReplayState.Stopping")));
 			break;
 		case ReplayState::ExternallyControlled:
-			replay_status_val_->setText(QString(R"(<span style="color:#a855f7; font-weight:bold;">● %1</span>)")
+			replay_status_val_->setText(QString(R"(<span style="color:#7A5CFF; font-weight:bold;">● %1</span>)")
 				.arg(text("PlayTape.ReplayState.ExternallyControlled")));
 			break;
 		case ReplayState::Error:
-			replay_status_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">✕ %1</span>)")
+			replay_status_val_->setText(QString(R"(<span style="color:#FF5C5C; font-weight:bold;">✕ %1</span>)")
 				.arg(text("PlayTape.ReplayState.Error")));
 			break;
 		case ReplayState::Idle:
@@ -717,13 +717,13 @@ void FoundationDockWidget::update_replay_ui()
 
 	if (replay_diag_val_) {
 		if (!diag.last_error.empty()) {
-			replay_diag_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">✕ %1</span>)")
+			replay_diag_val_->setText(QString(R"(<span style="color:#FF5C5C; font-weight:bold;">✕ %1</span>)")
 				.arg(QString::fromStdString(diag.last_error)));
 		} else if (!diag.last_warning.empty()) {
 			replay_diag_val_->setText(QString(R"(<span style="color:#f59e0b;">⚠ %1</span>)")
 				.arg(QString::fromStdString(diag.last_warning)));
 		} else {
-			replay_diag_val_->setText(QString(R"(<span style="color:#22c55e;">✓ %1</span>)")
+			replay_diag_val_->setText(QString(R"(<span style="color:#35D49A;">✓ %1</span>)")
 				.arg(text("PlayTape.Status.Ready")));
 		}
 	}
@@ -753,7 +753,7 @@ void FoundationDockWidget::on_status_snapshot_updated(const ObsStatusSnapshot &s
 	}
 
 	if (frontend_api_val_) {
-		frontend_api_val_->setText(format_status_badge(s.frontend_connected, text("PlayTape.Status.Connected"), text("PlayTape.Status.None"), "#22c55e"));
+		frontend_api_val_->setText(format_status_badge(s.frontend_connected, text("PlayTape.Status.Connected"), text("PlayTape.Status.None"), "#35D49A"));
 	}
 
 	if (module_status_val_) {
@@ -773,7 +773,7 @@ void FoundationDockWidget::on_status_snapshot_updated(const ObsStatusSnapshot &s
 				recording_val_->setText(QString(R"(<span style="color:#f59e0b; font-weight:bold;">⏸ %1</span>)")
 					.arg(text("PlayTape.Status.Paused")));
 			} else {
-				recording_val_->setText(QString(R"(<span style="color:#ef4444; font-weight:bold;">● %1</span>)")
+				recording_val_->setText(QString(R"(<span style="color:#FF5C5C; font-weight:bold;">● %1</span>)")
 					.arg(text("PlayTape.Status.Active")));
 			}
 		} else {
@@ -786,7 +786,7 @@ void FoundationDockWidget::on_status_snapshot_updated(const ObsStatusSnapshot &s
 	}
 
 	if (streaming_val_) {
-		streaming_val_->setText(format_status_badge(s.streaming_active, text("PlayTape.Status.Active"), text("PlayTape.Status.Inactive"), "#a855f7"));
+		streaming_val_->setText(format_status_badge(s.streaming_active, text("PlayTape.Status.Active"), text("PlayTape.Status.Inactive"), "#7A5CFF"));
 	}
 
 	if (virtualcam_val_) {

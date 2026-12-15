@@ -88,7 +88,7 @@ core::RecordingSettings make_settings(const RecordingDraft &draft, const core::D
 	settings.target_bitrate_kbps = static_cast<uint32_t>(draft.bitrate);
 	settings.scale_type = draft.scale_filter.toStdString();
 	settings.replay_duration_sec = replay_seconds;
-	settings.replay_memory_mb = core::RecordingProfileService::calculate_recommended_replay_memory_mb(
+	settings.replay_memory_mb = playtape::logic::calculate_recommended_replay_memory_mb(
 		settings.replay_duration_sec, settings.target_bitrate_kbps, settings.rate_control, settings.output_width,
 		settings.output_height, settings.fps, settings.codec);
 	return settings;

@@ -20,14 +20,14 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	setFixedSize(580, 520);
 	setStyleSheet(
 		"QDialog { background-color: #171C27; color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; border: 1px solid #303B4C; border-radius: 14px; }"
-		"QLabel { color: #B0BACC; font-size: 12px; }"
-		"QTextEdit { background-color: #1D2431; border: 1px solid #2B3545; border-radius: 8px; color: #F3F5FC; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
-		"QCheckBox { color: #E2E8F0; font-size: 12px; spacing: 8px; }"
-		"QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px; border: 1px solid #2B3545; background-color: #171C27; }"
-		"QCheckBox::indicator:checked { background-color: #8178FF; border-color: #8178FF; }"
-		"QPushButton.PlayTapePrimaryBtn { background-color: #8178FF; color: #FFFFFF; font-weight: 700; border-radius: 8px; padding: 8px 18px; border: none; font-size: 12px; }"
+		"QLabel { color: #A8A4C9; font-size: 12px; }"
+		"QTextEdit { background-color: #211A4D; border: 1px solid #332B63; border-radius: 8px; color: #F3F5FC; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
+		"QCheckBox { color: #F3F1FF; font-size: 12px; spacing: 8px; }"
+		"QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px; border: 1px solid #332B63; background-color: #171C27; }"
+		"QCheckBox::indicator:checked { background-color: #7A5CFF; border-color: #7A5CFF; }"
+		"QPushButton.PlayTapePrimaryBtn { background-color: #7A5CFF; color: #FFFFFF; font-weight: 700; border-radius: 8px; padding: 8px 18px; border: none; font-size: 12px; }"
 		"QPushButton.PlayTapePrimaryBtn:hover { background-color: #9690FF; }"
-		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; color: #E2E8F0; border-radius: 8px; padding: 8px 16px; border: 1px solid #2B3545; font-size: 12px; font-weight: 600; }"
+		"QPushButton.PlayTapeSecondaryBtn { background-color: #211A4D; color: #F3F1FF; border-radius: 8px; padding: 8px 16px; border: 1px solid #332B63; font-size: 12px; font-weight: 600; }"
 		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #283244; border-color: #3B485E; color: #FFFFFF; }"
 	);
 
@@ -45,7 +45,7 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 		this
 	);
 	desc->setWordWrap(true);
-	desc->setStyleSheet("color: #94a3b8; font-size: 11px; line-height: 1.4;");
+	desc->setStyleSheet("color: #8F8AB0; font-size: 11px; line-height: 1.4;");
 	layout->addWidget(desc);
 
 	m_preview_text = new QTextEdit(this);
@@ -53,7 +53,7 @@ DiagnosticExportDialog::DiagnosticExportDialog(QWidget *parent)
 	layout->addWidget(m_preview_text, 1);
 
 	m_files_summary_label = new QLabel(this);
-	m_files_summary_label->setStyleSheet("color: #38bdf8; font-weight: 600; font-size: 11px;");
+	m_files_summary_label->setStyleSheet("color: #B79CFF; font-weight: 600; font-size: 11px;");
 	layout->addWidget(m_files_summary_label);
 
 	m_include_dumps_check = new QCheckBox(tr_text("PlayTape.DiagExport.IncludeDumps", "Dołącz zrzuty pamięci awarii (minidump, opcjonalne)"), this);

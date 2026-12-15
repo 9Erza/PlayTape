@@ -52,11 +52,6 @@ inline const char *dirty_suffix()
 	return PLAYTAPE_GIT_DIRTY_STR;
 }
 
-inline bool is_dirty()
-{
-	return std::string(PLAYTAPE_GIT_DIRTY_STR).find("dirty") != std::string::npos;
-}
-
 inline const char *build_config()
 {
 	return PLAYTAPE_BUILD_CONFIG;

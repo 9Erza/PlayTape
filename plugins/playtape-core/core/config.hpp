@@ -112,8 +112,6 @@ public:
 
 	static constexpr int kSaveDebounceMs = 300;
 
-	const std::string &config_path() const { return config_path_; }
-
 private:
 	Config() = default;
 	~Config() = default;

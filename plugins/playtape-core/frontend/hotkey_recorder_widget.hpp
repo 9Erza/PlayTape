@@ -12,6 +12,8 @@
 
 namespace playtape::frontend {
 
+class Keycaps;
+
 class HotkeyRecorderButton : public QPushButton {
 	Q_OBJECT
 public:
@@ -19,11 +21,9 @@ public:
 
 	void set_current_combo(const QString &combo);
 	QString current_combo() const { return m_combo; }
-	bool is_recording() const { return m_recording; }
 
 signals:
 	void combo_recorded(const QString &combo);
-	void recording_cancelled();
 
 protected:
 	void keyPressEvent(QKeyEvent *event) override;
@@ -32,11 +32,12 @@ protected:
 
 private:
 	void start_recording();
-	void stop_recording(bool cancel);
+	void stop_recording();
 	void update_display();
 
 	bool m_recording = false;
 	QString m_combo;
+	Keycaps *m_caps = nullptr;
 };
 
 class HotkeyRowWidget : public QWidget {

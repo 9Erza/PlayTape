@@ -38,20 +38,6 @@ inline CaptureMethod capture_method_from_string(const std::string &str)
 	return CaptureMethod::GameCapture;
 }
 
-inline const char *capture_method_to_locale_key(CaptureMethod method)
-{
-	switch (method) {
-	case CaptureMethod::GameCapture:
-		return "PlayTape.CaptureMethod.GameCapture";
-	case CaptureMethod::WindowCapture:
-		return "PlayTape.CaptureMethod.WindowCapture";
-	case CaptureMethod::DisplayCapture:
-		return "PlayTape.CaptureMethod.DisplayCapture";
-	default:
-		return "PlayTape.CaptureMethod.GameCapture";
-	}
-}
-
 // T-02b: the fit math and enum live in playtape-logic.
 using logic::AspectRatioMode;
 
@@ -83,22 +69,6 @@ inline AspectRatioMode aspect_ratio_mode_from_string(const std::string &str)
 		return AspectRatioMode::Manual;
 	}
 	return AspectRatioMode::Fit;
-}
-
-inline const char *aspect_ratio_mode_to_locale_key(AspectRatioMode mode)
-{
-	switch (mode) {
-	case AspectRatioMode::Fit:
-		return "PlayTape.AspectRatio.Fit";
-	case AspectRatioMode::Fill:
-		return "PlayTape.AspectRatio.Fill";
-	case AspectRatioMode::Stretch:
-		return "PlayTape.AspectRatio.Stretch";
-	case AspectRatioMode::Manual:
-		return "PlayTape.AspectRatio.Manual";
-	default:
-		return "PlayTape.AspectRatio.Fit";
-	}
 }
 
 struct GameProfile {

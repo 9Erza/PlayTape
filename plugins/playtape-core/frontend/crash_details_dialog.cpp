@@ -16,9 +16,9 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	setFixedSize(540, 420);
 	setStyleSheet(
 		"QDialog { background-color: #171C27; color: #F3F5FC; font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; border: 1px solid #303B4C; border-radius: 14px; }"
-		"QLabel { color: #B0BACC; font-size: 12px; }"
-		"QTextEdit { background-color: #1D2431; border: 1px solid #2B3545; border-radius: 8px; color: #F16B7A; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
-		"QPushButton.PlayTapeSecondaryBtn { background-color: #1D2431; color: #E2E8F0; border-radius: 8px; padding: 8px 16px; border: 1px solid #2B3545; font-size: 12px; font-weight: 600; }"
+		"QLabel { color: #A8A4C9; font-size: 12px; }"
+		"QTextEdit { background-color: #211A4D; border: 1px solid #332B63; border-radius: 8px; color: #F16B7A; font-family: 'Consolas', monospace; font-size: 11px; padding: 8px; }"
+		"QPushButton.PlayTapeSecondaryBtn { background-color: #211A4D; color: #F3F1FF; border-radius: 8px; padding: 8px 16px; border: 1px solid #332B63; font-size: 12px; font-weight: 600; }"
 		"QPushButton.PlayTapeSecondaryBtn:hover { background-color: #283244; border-color: #3B485E; color: #FFFFFF; }"
 	);
 
@@ -27,7 +27,7 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 	layout->setSpacing(12);
 
 	auto *hdr = new QLabel(tr_text("PlayTape.Crash.Header", "Diagnostyka Ostatniej Awarii / Zamknięcia"), this);
-	hdr->setStyleSheet("font-size: 15px; font-weight: 700; color: #f87171;");
+	hdr->setStyleSheet("font-size: 15px; font-weight: 700; color: #FF5C5C;");
 	layout->addWidget(hdr);
 
 	const auto &info = core::CrashRecoveryManager::instance().last_crash_info();
@@ -38,11 +38,11 @@ CrashDetailsDialog::CrashDetailsDialog(QWidget *parent)
 					.arg(QString::fromStdString(info.crash_time_iso))
 					.arg(QString::fromStdString(info.session_id.empty() ? "nieznana" : info.session_id)));
 	m_reason_label->setWordWrap(true);
-	m_reason_label->setStyleSheet("color: #e2e8f0; font-size: 12px;");
+	m_reason_label->setStyleSheet("color: #F3F1FF; font-size: 12px;");
 	layout->addWidget(m_reason_label);
 
 	auto *bc_hdr = new QLabel(tr_text("PlayTape.Crash.Breadcrumbs", "Ostatnie zarejestrowane operacje (Breadcrumbs):"), this);
-	bc_hdr->setStyleSheet("font-weight: 600; color: #94a3b8; font-size: 11px;");
+	bc_hdr->setStyleSheet("font-weight: 600; color: #8F8AB0; font-size: 11px;");
 	layout->addWidget(bc_hdr);
 
 	m_breadcrumbs_text = new QTextEdit(this);

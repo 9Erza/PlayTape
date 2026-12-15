@@ -26,7 +26,6 @@ public:
 
 	// Watches `window` (the top-level PlayTape window); a previous window is released.
 	void watch(QWidget *window);
-	QWidget *watched_window() const { return m_window; }
 
 	// Applies a minimized/restored state; repeated calls with the same state do nothing.
 	void set_minimized(bool minimized);

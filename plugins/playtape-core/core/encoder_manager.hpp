@@ -23,28 +23,7 @@ struct HardwareEncoder {
 	bool is_av1 = false;
 	bool is_hevc = false;
 	bool is_hardware = false;
-	bool is_registered = false;
 	bool is_functional = false;
-};
-
-struct EncoderProfileOptions {
-	uint32_t base_width = 1920;
-	uint32_t base_height = 1080;
-	uint32_t output_width = 1920;
-	uint32_t output_height = 1080;
-	uint32_t fps = 60;
-	std::string recording_format = "hybrid_mp4";
-	std::string recording_quality = "HQ";
-	std::string encoder_simple_id = "x264";
-	uint32_t video_bitrate_kbps = 12000;
-	int cqp_value = 22;
-	int keyframe_interval_sec = 2;
-	std::string preset = "quality";
-	std::string rate_control = "cqp";
-	std::string scale_type = "lanczos";
-	uint32_t replay_buffer_seconds = 60;
-	uint32_t replay_buffer_max_mb = 1024;
-	std::string output_path;
 };
 
 class EncoderManager {
@@ -72,15 +51,7 @@ public:
 	std::optional<HardwareEncoder> current_recording_encoder(std::string *recorded_id = nullptr) const;
 	bool hardware_recording_configured() const;
 
-	bool probe_encoder_functional(const std::string &obs_encoder_id);
-
-	EncoderProfileOptions get_recommended_production_defaults();
 	std::string get_primary_gpu_name() const;
-
-	static bool write_profile_ini(const std::string &profile_dir,
-				      const std::string &profile_name,
-				      const EncoderProfileOptions &options,
-				      bool overwrite = false);
 
 private:
 	std::vector<HardwareEncoder> encoders_;

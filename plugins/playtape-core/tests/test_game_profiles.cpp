@@ -5,9 +5,184 @@
 #include <iostream>
 #include "pt_check.hpp"
 #include <filesystem>
+#include <fstream>
 
 using namespace playtape;
 using namespace playtape::core;
+
+namespace {
+
+namespace fs = std::filesystem;
+
+// QA-15a: each case works on its own profiles file and leaves the manager torn down.
+struct ProfileSandbox {
+	fs::path dir = fs::temp_directory_path() / "playtape_profiles_qa15";
+	std::string file = (dir / "profiles.json").string();
+
+	ProfileSandbox()
+	{
+		fs::remove_all(dir);
+		fs::create_directories(dir);
+		GameProfileManager::instance().set_custom_profiles_path(file);
+	}
+	~ProfileSandbox()
+	{
+		GameProfileManager::instance().teardown();
+		fs::remove_all(dir);
+	}
+
+	GameIdentity installed_game(const char *folder, const char *exe) const
+	{
+		fs::create_directories(dir / folder);
+		std::ofstream(dir / folder / exe) << "x";
+		GameIdentity identity;
+		identity.game_name = "Indie";
+		identity.exe_name = exe;
+		identity.exe_path = (dir / folder / exe).wstring();
+		identity.source = GameSource::ManualCustom;
+		return identity;
+	}
+};
+
+GameProfile every_field_changed()
+{
+	GameProfile p;
+	p.profile_id = "steam:570";
+	p.game_name = "Dota 2";
+	p.exe_name = "dota2.exe";
+	p.install_dir = "c:/games/dota";
+	p.scene_name = "PlayTape - Dota 2";
+	p.replay_seconds = 90;
+	p.capture_method = CaptureMethod::WindowCapture;
+	p.active_capture_method = CaptureMethod::DisplayCapture;
+	p.aspect_ratio_mode = AspectRatioMode::Fill;
+	p.crop_left = 1;
+	p.crop_top = 2;
+	p.crop_right = 3;
+	p.crop_bottom = 4;
+	p.auto_fit_mode = false;
+	p.manual_override = true;
+	p.is_pinned = true;
+	p.notes = "note";
+	p.game_audio_volume = 0.5f;
+	p.game_audio_muted = true;
+	p.mic_enabled_override = true;
+	p.mic_enabled = true;
+	p.mic_volume_override = 1.5f;
+	p.system_audio_enabled = true;
+	p.created_at = 123;
+	return p;
+}
+
+void check_video_fields(const GameProfile &a, const GameProfile &b)
+{
+	PT_CHECK(a.replay_seconds == b.replay_seconds);
+	PT_CHECK(a.capture_method == b.capture_method);
+	PT_CHECK(a.active_capture_method == b.active_capture_method);
+	PT_CHECK(a.aspect_ratio_mode == b.aspect_ratio_mode);
+	PT_CHECK(a.crop_left == b.crop_left && a.crop_top == b.crop_top);
+	PT_CHECK(a.crop_right == b.crop_right && a.crop_bottom == b.crop_bottom);
+	PT_CHECK(a.auto_fit_mode == b.auto_fit_mode);
+	PT_CHECK(a.manual_override == b.manual_override && a.is_pinned == b.is_pinned);
+}
+
+void check_audio_fields(const GameProfile &a, const GameProfile &b)
+{
+	PT_CHECK(a.game_audio_volume == b.game_audio_volume);
+	PT_CHECK(a.game_audio_muted == b.game_audio_muted);
+	PT_CHECK(a.mic_enabled_override == b.mic_enabled_override && a.mic_enabled == b.mic_enabled);
+	PT_CHECK(a.mic_volume_override == b.mic_volume_override);
+	PT_CHECK(a.system_audio_enabled == b.system_audio_enabled);
+}
+
+void test_every_field_survives_restart()
+{
+	ProfileSandbox box;
+	auto &mgr = GameProfileManager::instance();
+	mgr.initialize();
+	const GameProfile saved = every_field_changed();
+	mgr.save_or_update_profile(saved);
+	mgr.teardown();
+	mgr.initialize();
+
+	const auto loaded = mgr.find_profile(saved.profile_id);
+	PT_CHECK(loaded.has_value());
+	PT_CHECK(loaded->game_name == saved.game_name && loaded->exe_name == saved.exe_name);
+	PT_CHECK(loaded->install_dir == saved.install_dir && loaded->scene_name == saved.scene_name);
+	PT_CHECK(loaded->notes == saved.notes && loaded->created_at == saved.created_at);
+	check_video_fields(*loaded, saved);
+	check_audio_fields(*loaded, saved);
+}
+
+void test_legacy_file_from_temporary_copy()
+{
+	ProfileSandbox box;
+	// Only the temporary file exists, as after an interrupted save.
+	std::ofstream(box.file + ".tmp")
+		<< R"({"profiles":[{"profile_id":"exe:cs2.exe","exe_name":"cs2.exe","capture_method":"wgc"}]})";
+	auto &mgr = GameProfileManager::instance();
+	mgr.initialize();
+
+	const auto cs2 = mgr.find_profile("steam:730");
+	PT_CHECK(cs2.has_value());
+	PT_CHECK(cs2->active_capture_method == CaptureMethod::WindowCapture);
+	PT_CHECK(cs2->auto_fit_mode && cs2->game_audio_volume == 1.0f);
+	PT_CHECK(cs2->mic_volume_override == -1.0f && cs2->replay_seconds == 0);
+	PT_CHECK(mgr.find_profile("default").has_value());
+}
+
+void test_moved_game_keeps_its_profile()
+{
+	ProfileSandbox box;
+	auto &mgr = GameProfileManager::instance();
+	mgr.initialize();
+	const GameIdentity old_place = box.installed_game("old", "game.exe");
+	const std::string old_id = mgr.get_or_create_profile_for_game(old_place).profile_id;
+	mgr.set_active_profile_id(old_id);
+	fs::remove_all(box.dir / "old");
+	const GameIdentity new_place = box.installed_game("new", "game.exe");
+
+	const auto moved = mgr.find_profile_for_game(new_place);
+	PT_CHECK(moved.has_value());
+	PT_CHECK(moved->profile_id == GameProfileManager::make_profile_id(new_place));
+	PT_CHECK(mgr.active_profile_id() == moved->profile_id);
+	PT_CHECK(!mgr.find_profile(old_id).has_value());
+}
+
+void test_same_exe_in_two_folders_stays_separate()
+{
+	ProfileSandbox box;
+	auto &mgr = GameProfileManager::instance();
+	mgr.initialize();
+	const GameIdentity first = box.installed_game("a", "game.exe");
+	const GameIdentity second = box.installed_game("b", "game.exe");
+	mgr.get_or_create_profile_for_game(first);
+
+	PT_CHECK(!mgr.find_profile_for_game(second).has_value());
+	mgr.get_or_create_profile_for_game(second);
+	PT_CHECK(mgr.profiles().size() == 3);
+	PT_CHECK(mgr.find_profile_for_game(first)->profile_id != mgr.find_profile_for_game(second)->profile_id);
+}
+
+void save_with_crop(GameProfile profile)
+{
+	profile.crop_left = 10;
+	profile.crop_top = 20;
+	profile.crop_right = 30;
+	profile.crop_bottom = 40;
+	GameProfileManager::instance().save_or_update_profile(profile);
+}
+
+void run_profile_compatibility_tests()
+{
+	test_every_field_survives_restart();
+	test_legacy_file_from_temporary_copy();
+	test_moved_game_keeps_its_profile();
+	test_same_exe_in_two_folders_stays_separate();
+	std::cout << "[PASS] QA-15a profile storage and matching compatibility" << std::endl;
+}
+
+} // namespace
 
 void run_game_profile_tests()
 {
@@ -60,12 +235,6 @@ void run_game_profile_tests()
 	GameProfile cp_profile = mgr.get_or_create_profile_for_game(exe_id);
 	PT_CHECK(cp_profile.profile_id == "exe:cyberpunk2077.exe");
 	PT_CHECK(mgr.profiles().size() == 3);
-
-	// Test 4: Query by scene
-	auto found = mgr.find_profile_by_scene("PlayTape - Counter-Strike 2");
-	PT_CHECK(found.has_value());
-	PT_CHECK(found->profile_id == "steam:730");
-	std::cout << "[PASS] Lookup profile by OBS scene name" << std::endl;
 
 	// Test 5: Listener notification
 	bool callback_called = false;
@@ -130,7 +299,7 @@ void run_game_profile_tests()
 	std::cout << "[PASS] M5-F Per-Game Defaults (CS2 Stretch, LoL Client Window, LoL Game Hook)" << std::endl;
 
 	// Test 9: M5-F Crop Settings & Manual Override Persistence
-	mgr2.update_crop_settings(cs2_p.profile_id, 10, 20, 30, 40);
+	save_with_crop(cs2_p);
 	mgr2.update_aspect_ratio_mode(cs2_p.profile_id, AspectRatioMode::Manual);
 	auto updated_cs2 = mgr2.find_profile(cs2_p.profile_id);
 	PT_CHECK(updated_cs2.has_value());
@@ -161,5 +330,6 @@ void run_game_profile_tests()
 	if (std::filesystem::exists(test_path)) {
 		std::filesystem::remove(test_path);
 	}
+	run_profile_compatibility_tests();
 	std::cout << "All M2-B / M5-F Game Profile Manager tests PASSED!" << std::endl;
 }
