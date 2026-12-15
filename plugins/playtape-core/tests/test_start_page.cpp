@@ -195,6 +195,7 @@ void check_settings_widgets()
 	QResizeEvent wide(QSize(1000, 400), QSize(500, 400));
 	QCoreApplication::sendEvent(&columns, &wide);
 	PT_CHECK(grid->columnStretch(1) == 1);
+	PT_CHECK(columns.minimumSizeHint().width() == 0);
 	QResizeEvent narrow(QSize(600, 400), QSize(1000, 400));
 	QCoreApplication::sendEvent(&columns, &narrow);
 	PT_CHECK(grid->columnStretch(1) == 0);
