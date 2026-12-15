@@ -6,7 +6,10 @@
 #include "core/service_manager.hpp"
 #include "core/smart_clip_manager.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/icon_helper.hpp"
 #include "frontend/pt_style.hpp"
+#include "frontend/views/settings/settings_widgets.hpp"
+#include "frontend/workspace_theme.hpp"
 
 #include <QCheckBox>
 #include <QGridLayout>
@@ -30,30 +33,47 @@ QString experimental_warning()
 		       "Nie wiadomo, jak zareagują na nią gry (także systemy anti-cheat). Używasz jej na własne ryzyko.");
 }
 
+struct TimingSpec {
+	QString label;
+	int min;
+	int max;
+	int value;
+};
+
+struct TimingRow {
+	QSlider *slider;
+	QSpinBox *spin;
+};
+
+// Label, slider and value box of one timing row; slider and box follow each other.
+TimingRow add_timing_row(QWidget *parent, QGridLayout *grid, int row, const TimingSpec &spec)
+{
+	grid->addWidget(new QLabel(spec.label, parent), row, 0);
+	auto *slider = new QSlider(Qt::Horizontal, parent);
+	slider->setRange(spec.min, spec.max);
+	slider->setValue(spec.value);
+	grid->addWidget(slider, row, 1);
+	auto *spin = new QSpinBox(parent);
+	spin->setRange(spec.min, spec.max);
+	spin->setSuffix(" s");
+	spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+	spin->setAlignment(Qt::AlignRight);
+	spin->setMaximumWidth(56);
+	set_pt_class(spin, "ptValueSpin");
+	spin->setValue(spec.value);
+	grid->addWidget(spin, row, 2);
+	QObject::connect(slider, &QSlider::valueChanged, spin, &QSpinBox::setValue);
+	QObject::connect(spin, &QSpinBox::valueChanged, slider, &QSlider::setValue);
+	return {slider, spin};
+}
+
 } // namespace
 
 SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 {
-	setProperty("class", "PlayTapeCard");
 	auto *layout = new QVBoxLayout(this);
-	layout->setSpacing(12);
-
-	auto *hdr = new QLabel(tr_text("PlayTape.Smart.Header", "⚡ Smart Clips — Automatyczne powtórki zdarzeń"), this);
-	set_pt_class(hdr, "ptSectionTitle");
-	auto *hdr_row = new QHBoxLayout();
-	hdr_row->addWidget(hdr);
-	auto *badge = new QLabel(tr_text("PlayTape.Smart.Experimental", "Eksperymentalne"), this);
-	set_pt_class(badge, "ptPill ptPillWarn");
-	hdr_row->addWidget(badge);
-	hdr_row->addStretch(1);
-	layout->addLayout(hdr_row);
-
-	auto *desc = new QLabel(
-		tr_text("PlayTape.Smart.Desc", "Automatycznie rejestruje i wycina kluczowe momenty gry (serie zabójstw, asy rundy, kradzieże smoka/barona) bez użycia skrótów klawiszowych (Valve GSI i Riot Live Client API)."),
-		this);
-	set_pt_class(desc, "ptInfoText");
-	desc->setWordWrap(true);
-	layout->addWidget(desc);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(16);
 
 	// DEC-9: warning first, then the opt-in that unlocks everything below.
 	auto *warning = new QLabel(experimental_warning(), this);
@@ -62,96 +82,79 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	set_pt_class(warning, "ptWarnBox");
 	layout->addWidget(warning);
 
-	m_ack_check = new QCheckBox(tr_text("PlayTape.Smart.Acknowledge", "Włącz funkcje eksperymentalne Smart Clips"), this);
+	m_ack_check = new ToggleCheck(tr_text("PlayTape.Smart.Acknowledge", "Włącz funkcje eksperymentalne Smart Clips"), this);
 	m_ack_check->setObjectName(QStringLiteral("PlayTapeSmartAck"));
 	m_ack_check->setChecked(Config::instance().data().smart_clips_experimental_ack);
-	set_pt_class(m_ack_check, "ptWarnCheck");
 	connect(m_ack_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_ack_toggled);
 	layout->addWidget(m_ack_check);
 
-	m_options = new QWidget(this);
+	auto *columns = new TwoColumns(this);
+	m_options = columns;
 	m_options->setObjectName(QStringLiteral("PlayTapeSmartOptions"));
-	auto *options_layout = new QVBoxLayout(m_options);
-	options_layout->setContentsMargins(0, 0, 0, 0);
-	options_layout->setSpacing(12);
 	layout->addWidget(m_options);
 
+	auto make_card = [this](const char *key, const char *fallback, QFrame *&card) {
+		card = new QFrame(this);
+		card->setProperty("class", "PlayTapeCard");
+		auto *card_layout = new QVBoxLayout(card);
+		card_layout->setSpacing(10);
+		auto *header = new QLabel(tr_text(key, fallback), card);
+		set_pt_class(header, "ptSectionTitle");
+		card_layout->addWidget(header);
+		return card_layout;
+	};
+	QFrame *events_card = nullptr;
+	QFrame *games_card = nullptr;
+	auto *options_layout = make_card("PlayTape.Smart.EventsGroup", "Zapisywanie zdarzeń", events_card);
+	auto *games_layout = make_card("PlayTape.Smart.GamesGroup", "Gry i integracje", games_card);
+	columns->add_left(events_card);
+	columns->add_right(games_card);
+
 	// Master opt-in
-	m_master_check = new QCheckBox(tr_text("PlayTape.Smart.Enable", "Włącz Smart Clips (automatyczne zapisywanie powtórek)"), this);
+	m_master_check = new ToggleCheck(tr_text("PlayTape.Smart.Enable", "Włącz Smart Clips"), this);
 	m_master_check->setChecked(Config::instance().data().smart_clips_enabled);
-	set_pt_class(m_master_check, "ptAccentCheck");
 	connect(m_master_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_master_toggled);
 	options_layout->addWidget(m_master_check);
 
 	// Games toggles row
-	auto *games_toggles_layout = new QHBoxLayout();
-	m_cs2_check = new QCheckBox("Counter-Strike 2 (Valve GSI)", this);
+	m_cs2_check = new ToggleCheck("Counter-Strike 2 (Valve GSI)", this);
 	m_cs2_check->setChecked(Config::instance().data().smart_cs2_enabled);
 	connect(m_cs2_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_cs2_toggled);
-	games_toggles_layout->addWidget(m_cs2_check);
+	games_layout->addWidget(m_cs2_check);
 
-	m_lol_check = new QCheckBox("League of Legends (Riot Live Client API)", this);
+	m_lol_check = new ToggleCheck("League of Legends (Riot Live Client API)", this);
 	m_lol_check->setChecked(Config::instance().data().smart_lol_enabled);
 	connect(m_lol_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_lol_toggled);
-	games_toggles_layout->addWidget(m_lol_check);
+	games_layout->addWidget(m_lol_check);
 
-	m_dota2_check = new QCheckBox("Dota 2 (Valve GSI)", this);
+	m_dota2_check = new ToggleCheck("Dota 2 (Valve GSI)", this);
 	m_dota2_check->setChecked(Config::instance().data().smart_dota2_enabled);
 	connect(m_dota2_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_dota2_toggled);
-	games_toggles_layout->addWidget(m_dota2_check);
-	games_toggles_layout->addStretch(1);
-	options_layout->addLayout(games_toggles_layout);
+	games_layout->addWidget(m_dota2_check);
 
 	// Timing Controls Grid
 	auto *timing_grid = new QGridLayout();
 	timing_grid->setSpacing(8);
 
-	// Pre-roll
-	auto *pre_lbl = new QLabel(tr_text("PlayTape.Smart.PreRoll", "Czas przed zdarzeniem (Pre-roll):"), this);
-	timing_grid->addWidget(pre_lbl, 0, 0);
-	m_pre_slider = new QSlider(Qt::Horizontal, this);
-	m_pre_slider->setRange(5, 30);
-	m_pre_slider->setValue(Config::instance().data().smart_clip_pre_roll_seconds);
-	timing_grid->addWidget(m_pre_slider, 0, 1);
-	m_pre_spin = new QSpinBox(this);
-	m_pre_spin->setRange(5, 30);
-	m_pre_spin->setSuffix(" s");
-	m_pre_spin->setValue(Config::instance().data().smart_clip_pre_roll_seconds);
-	timing_grid->addWidget(m_pre_spin, 0, 2);
-	connect(m_pre_slider, &QSlider::valueChanged, m_pre_spin, &QSpinBox::setValue);
-	connect(m_pre_spin, &QSpinBox::valueChanged, m_pre_slider, &QSlider::setValue);
+	auto pre = add_timing_row(this, timing_grid, 0,
+				  {tr_text("PlayTape.Smart.PreRoll", "Czas przed zdarzeniem (Pre-roll):"), 5, 30,
+				   static_cast<int>(Config::instance().data().smart_clip_pre_roll_seconds)});
+	m_pre_slider = pre.slider;
+	m_pre_spin = pre.spin;
 	connect(m_pre_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_pre_roll_changed);
 
-	// Post-roll
-	auto *post_lbl = new QLabel(tr_text("PlayTape.Smart.PostRoll", "Czas po zdarzeniu (Post-roll):"), this);
-	timing_grid->addWidget(post_lbl, 1, 0);
-	m_post_slider = new QSlider(Qt::Horizontal, this);
-	m_post_slider->setRange(3, 20);
-	m_post_slider->setValue(Config::instance().data().smart_clip_post_roll_seconds);
-	timing_grid->addWidget(m_post_slider, 1, 1);
-	m_post_spin = new QSpinBox(this);
-	m_post_spin->setRange(3, 20);
-	m_post_spin->setSuffix(" s");
-	m_post_spin->setValue(Config::instance().data().smart_clip_post_roll_seconds);
-	timing_grid->addWidget(m_post_spin, 1, 2);
-	connect(m_post_slider, &QSlider::valueChanged, m_post_spin, &QSpinBox::setValue);
-	connect(m_post_spin, &QSpinBox::valueChanged, m_post_slider, &QSlider::setValue);
+	auto post = add_timing_row(this, timing_grid, 1,
+				   {tr_text("PlayTape.Smart.PostRoll", "Czas po zdarzeniu (Post-roll):"), 3, 20,
+				    static_cast<int>(Config::instance().data().smart_clip_post_roll_seconds)});
+	m_post_slider = post.slider;
+	m_post_spin = post.spin;
 	connect(m_post_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_post_roll_changed);
 
-	// Cooldown
-	auto *cd_lbl = new QLabel(tr_text("PlayTape.Smart.Cooldown", "Minimalny odstęp (Cooldown):"), this);
-	timing_grid->addWidget(cd_lbl, 2, 0);
-	m_cooldown_slider = new QSlider(Qt::Horizontal, this);
-	m_cooldown_slider->setRange(10, 120);
-	m_cooldown_slider->setValue(Config::instance().data().smart_clip_cooldown_seconds);
-	timing_grid->addWidget(m_cooldown_slider, 2, 1);
-	m_cooldown_spin = new QSpinBox(this);
-	m_cooldown_spin->setRange(10, 120);
-	m_cooldown_spin->setSuffix(" s");
-	m_cooldown_spin->setValue(Config::instance().data().smart_clip_cooldown_seconds);
-	timing_grid->addWidget(m_cooldown_spin, 2, 2);
-	connect(m_cooldown_slider, &QSlider::valueChanged, m_cooldown_spin, &QSpinBox::setValue);
-	connect(m_cooldown_spin, &QSpinBox::valueChanged, m_cooldown_slider, &QSlider::setValue);
+	auto cooldown = add_timing_row(this, timing_grid, 2,
+				       {tr_text("PlayTape.Smart.Cooldown", "Minimalny odstęp (Cooldown):"), 10, 120,
+					static_cast<int>(Config::instance().data().smart_clip_cooldown_seconds)});
+	m_cooldown_slider = cooldown.slider;
+	m_cooldown_spin = cooldown.spin;
 	connect(m_cooldown_spin, &QSpinBox::valueChanged, this, &SmartClipsSettingsPage::on_cooldown_changed);
 
 	// Max per session
@@ -166,28 +169,32 @@ SmartClipsSettingsPage::SmartClipsSettingsPage(QWidget *parent) : QFrame(parent)
 	options_layout->addLayout(timing_grid);
 
 	// Notifications
-	m_notifications_check = new QCheckBox(tr_text("PlayTape.Smart.Notify", "Powiadamiaj w zasobniku po automatycznym zapisaniu Smart Clipa"), this);
+	m_notifications_check = new ToggleCheck(tr_text("PlayTape.Smart.Notify", "Powiadamiaj po zapisaniu"), this);
 	m_notifications_check->setChecked(Config::instance().data().smart_clip_notifications);
 	connect(m_notifications_check, &QCheckBox::toggled, this, &SmartClipsSettingsPage::on_notifications_toggled);
 	options_layout->addWidget(m_notifications_check);
 
 	// Status & CS2 install button row
 	auto *footer_row = new QHBoxLayout();
+	footer_row->setSpacing(8);
 	m_status_lbl = new QLabel(tr_text("PlayTape.Smart.StatusInit", "Status: Inicjalizacja modułów telemetrycznych..."), this);
 	set_pt_class(m_status_lbl, "ptDiagBox");
-	footer_row->addWidget(m_status_lbl, 1);
+	games_layout->addWidget(m_status_lbl);
 
 	m_cs2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallCs2", "Instaluj cfg CS2 GSI"), this);
 	m_cs2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_cs2_install_btn->setIcon(IconHelper::download_icon(16, theme_color("@text@")));
 	connect(m_cs2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_cs2_gsi_clicked);
 	footer_row->addWidget(m_cs2_install_btn);
 
 	m_dota2_install_btn = new QPushButton(tr_text("PlayTape.Smart.InstallDota2", "Instaluj cfg Dota 2 GSI"), this);
 	m_dota2_install_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	m_dota2_install_btn->setIcon(IconHelper::download_icon(16, theme_color("@text@")));
 	connect(m_dota2_install_btn, &QPushButton::clicked, this, &SmartClipsSettingsPage::on_install_dota2_gsi_clicked);
 	footer_row->addWidget(m_dota2_install_btn);
 
-	layout->addLayout(footer_row);
+	footer_row->addStretch(1);
+	games_layout->addLayout(footer_row);
 	refresh_state();
 }
 

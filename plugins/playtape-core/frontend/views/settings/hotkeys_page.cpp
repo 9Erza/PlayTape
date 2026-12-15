@@ -3,6 +3,10 @@
 #include "frontend/hotkey_recorder_widget.hpp"
 #include "frontend/tr_text.hpp"
 #include "core/config.hpp"
+#include "frontend/icon_helper.hpp"
+#include "frontend/workspace_theme.hpp"
+
+#include <QFrame>
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -13,8 +17,8 @@ namespace playtape::frontend {
 
 HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 {
-	setProperty("class", "PlayTapeCard");
 	auto *layout = new QVBoxLayout(this);
+	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(12);
 
 	auto *header_row = new QHBoxLayout();
@@ -28,6 +32,7 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 
 	auto *reset_all_btn = new QPushButton(tr_text("PlayTape.Settings.ResetAllHotkeys", "Przywróć domyślne"), this);
 	reset_all_btn->setProperty("class", "PlayTapeSecondaryBtn");
+	reset_all_btn->setIcon(IconHelper::refresh_icon(16, theme_color("@text@")));
 	connect(reset_all_btn, &QPushButton::clicked, this, &HotkeysSettingsPage::on_reset_all_clicked);
 	header_row->addWidget(reset_all_btn);
 	layout->addLayout(header_row);
@@ -68,11 +73,17 @@ HotkeysSettingsPage::HotkeysSettingsPage(QWidget *parent) : QFrame(parent)
 		 tr_text("PlayTape.Hotkeys.ToggleRecording", "Rozpocznij / Zatrzymaj nagrywanie"),
 		 tr_text("PlayTape.Hotkeys.ToggleRecordingDesc", "Pełne nagrywanie sesji gry (Hybrid MP4)")}};
 
+	auto *card = new QFrame(this);
+	card->setProperty("class", "PlayTapeCard");
+	auto *rows = new QVBoxLayout(card);
+	rows->setContentsMargins(16, 6, 16, 6);
+	rows->setSpacing(0);
+	layout->addWidget(card);
 	for (const auto &info : infos) {
-		auto *row = new HotkeyRowWidget(info.id, info.title, info.desc, this);
+		auto *row = new HotkeyRowWidget(info.id, info.title, info.desc, card);
 		connect(row, &HotkeyRowWidget::hotkey_changed, this, &HotkeysSettingsPage::on_hotkey_changed);
 		m_rows.push_back(row);
-		layout->addWidget(row);
+		rows->addWidget(row);
 	}
 }
 

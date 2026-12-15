@@ -2,7 +2,10 @@
 
 #include "core/audio_manager.hpp"
 #include "frontend/tr_text.hpp"
+#include "frontend/icon_helper.hpp"
 #include "frontend/pt_style.hpp"
+#include "frontend/views/settings/settings_widgets.hpp"
+#include "frontend/workspace_theme.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -26,20 +29,30 @@ QHBoxLayout *make_volume_row(QWidget *parent, QSlider *&slider, QSpinBox *&spin,
 	auto *row = new QHBoxLayout();
 	slider = new QSlider(Qt::Horizontal, parent);
 	slider->setRange(0, 200);
-	slider->setMaximumWidth(360);
 	slider->setValue(percent);
 	row->addWidget(slider, 1);
 
 	spin = new QSpinBox(parent);
 	spin->setRange(0, 200);
-	spin->setMaximumWidth(120);
-	spin->setSuffix(" %");
+	spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+	set_pt_class(spin, "ptValueSpin");
+	spin->setAlignment(Qt::AlignRight);
+	spin->setMaximumWidth(64);
+	spin->setSuffix("%");
 	spin->setValue(percent);
 	row->addWidget(spin);
 
 	QObject::connect(slider, &QSlider::valueChanged, spin, &QSpinBox::setValue);
 	QObject::connect(spin, &QSpinBox::valueChanged, slider, &QSlider::setValue);
 	return row;
+}
+
+QLabel *make_hint(const QString &text, QWidget *parent)
+{
+	auto *hint = new QLabel(text, parent);
+	hint->setWordWrap(true);
+	set_pt_class(hint, "ptCaptionDim");
+	return hint;
 }
 
 QLabel *make_section_header(const char *key, const char *fallback, QWidget *parent)
@@ -58,12 +71,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	outer->setSpacing(16);
 	outer->setAlignment(Qt::AlignTop);
 
-	auto *form_host = new QWidget(this);
-	form_host->setMaximumWidth(960);
-	form_host->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-	auto *form_layout = new QVBoxLayout(form_host);
-	form_layout->setContentsMargins(0, 0, 0, 0);
-	form_layout->setSpacing(16);
+	auto *form_host = new TwoColumns(this);
 	outer->addWidget(form_host);
 
 	// --- Game audio ---
@@ -85,12 +93,12 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	game_volume_row->addWidget(game_volume_lbl);
 	game_volume_row->addLayout(make_volume_row(game_card, m_game_volume_slider, m_game_volume_spin,
 						   static_cast<int>(std::lround(
-							   core::AudioManager::instance().get_game_audio_volume() * 100.0f))));
-	m_game_mute_box = new QCheckBox(tr_text("PlayTape.Audio.Mute", "Wycisz"), game_card);
+							   core::AudioManager::instance().get_game_audio_volume() * 100.0f))), 1);
+	m_game_mute_box = new ToggleCheck(tr_text("PlayTape.Audio.Mute", "Wycisz"), game_card);
 	m_game_mute_box->setChecked(core::AudioManager::instance().is_game_audio_muted());
 	connect(m_game_mute_box, &QCheckBox::toggled, this, &AudioSettingsPage::on_game_mute_toggled);
-	game_volume_row->addWidget(m_game_mute_box);
 	game_layout->addLayout(game_volume_row);
+	game_layout->addWidget(m_game_mute_box);
 
 	auto *game_hint = new QLabel(
 		tr_text("PlayTape.Audio.GameHint",
@@ -100,7 +108,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	set_pt_class(game_hint, "ptCaptionDim");
 	game_layout->addWidget(game_hint);
 	connect(m_game_volume_spin, &QSpinBox::valueChanged, this, &AudioSettingsPage::on_game_volume_changed);
-	form_layout->addWidget(game_card);
+	form_host->add_left(game_card);
 
 	// --- Microphone ---
 	auto *mic_card = new QFrame(form_host);
@@ -136,12 +144,12 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	mic_volume_row->addWidget(mic_volume_lbl);
 	mic_volume_row->addLayout(make_volume_row(mic_card, m_mic_volume_slider, m_mic_volume_spin,
 						  static_cast<int>(std::lround(
-							  core::AudioManager::instance().get_mic_volume() * 100.0f))));
-	m_mic_mute_box = new QCheckBox(tr_text("PlayTape.Audio.Mute", "Wycisz"), mic_card);
+							  core::AudioManager::instance().get_mic_volume() * 100.0f))), 1);
+	m_mic_mute_box = new ToggleCheck(tr_text("PlayTape.Audio.Mute", "Wycisz"), mic_card);
 	m_mic_mute_box->setChecked(core::AudioManager::instance().is_mic_muted());
 	connect(m_mic_mute_box, &QCheckBox::toggled, this, &AudioSettingsPage::on_mic_mute_toggled);
-	mic_volume_row->addWidget(m_mic_mute_box);
 	mic_layout->addLayout(mic_volume_row);
+	mic_layout->addWidget(m_mic_mute_box);
 
 	auto *mic_hotkey_row = new QHBoxLayout();
 	auto *mic_hotkey_lbl =
@@ -169,22 +177,21 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	mic_hotkey_row->addWidget(m_mic_hotkey_combo, 1);
 	mic_layout->addLayout(mic_hotkey_row);
 
-	auto *preset_row = new QHBoxLayout();
-	m_voice_preset_box = new QCheckBox(
-		tr_text("PlayTape.Settings.VoicePreset", "Preset „Czysty Głos” (RNNoise + Kompresor + Limiter)"), mic_card);
+	m_voice_preset_box = new ToggleCheck(
+		tr_text("PlayTape.Settings.VoicePreset", "Preset „Czysty Głos”"), mic_card);
 	m_voice_preset_box->setChecked(core::AudioManager::instance().is_voice_preset_enabled());
 	connect(m_voice_preset_box, &QCheckBox::toggled, this, &AudioSettingsPage::on_voice_preset_toggled);
-	preset_row->addWidget(m_voice_preset_box);
-	preset_row->addStretch(1);
+	mic_layout->addWidget(m_voice_preset_box);
+	mic_layout->addWidget(make_hint(tr_text("PlayTape.Settings.VoicePresetHint", "RNNoise + kompresor + limiter"), mic_card));
 
 	auto *filter_btn =
 		new QPushButton(tr_text("PlayTape.Settings.FiltersBtn", "Zaawansowane filtry mikrofonu..."), mic_card);
 	filter_btn->setProperty("class", "PlayTapeSecondaryBtn");
 	connect(filter_btn, &QPushButton::clicked, this, [this]() { emit advanced_filters_requested(); });
-	preset_row->addWidget(filter_btn);
-	mic_layout->addLayout(preset_row);
+	filter_btn->setIcon(IconHelper::filters_icon(16, theme_color("@text@")));
+	mic_layout->addWidget(filter_btn, 0, Qt::AlignLeft);
 	connect(m_mic_volume_spin, &QSpinBox::valueChanged, this, &AudioSettingsPage::on_mic_volume_changed);
-	form_layout->addWidget(mic_card);
+	form_host->add_right(mic_card);
 
 	// --- System audio ---
 	auto *system_card = new QFrame(form_host);
@@ -193,13 +200,15 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	system_layout->setSpacing(10);
 	system_layout->addWidget(make_section_header("PlayTape.Audio.SystemGroup", "Dźwięk systemu", system_card));
 
-	m_system_audio_box = new QCheckBox(
-		tr_text("PlayTape.Settings.SystemAudioEnable",
-			"Rejestruj wszystkie dźwięki systemu (pulpit, przeglądarka, Discord) — domyślnie wyłączone dla prywatności"),
+	m_system_audio_box = new ToggleCheck(
+		tr_text("PlayTape.Settings.SystemAudioEnable", "Rejestruj wszystkie dźwięki systemu"),
 		system_card);
 	m_system_audio_box->setChecked(core::AudioManager::instance().is_system_audio_enabled());
 	connect(m_system_audio_box, &QCheckBox::toggled, this, &AudioSettingsPage::on_system_audio_toggled);
 	system_layout->addWidget(m_system_audio_box);
+	system_layout->addWidget(make_hint(
+		tr_text("PlayTape.Settings.SystemAudioHint", "Pulpit, przeglądarka, Discord. Domyślnie wyłączone dla prywatności."),
+		system_card));
 
 	auto *system_volume_row = new QHBoxLayout();
 	auto *system_volume_lbl = new QLabel(tr_text("PlayTape.Audio.Volume", "Głośność:"), system_card);
@@ -208,19 +217,19 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	system_volume_row->addLayout(make_volume_row(system_card, m_system_volume_slider, m_system_volume_spin,
 						     static_cast<int>(std::lround(
 							     core::AudioManager::instance().get_system_audio_volume() *
-							     100.0f))));
-	m_system_mute_box = new QCheckBox(tr_text("PlayTape.Audio.Mute", "Wycisz"), system_card);
+							     100.0f))), 1);
+	m_system_mute_box = new ToggleCheck(tr_text("PlayTape.Audio.Mute", "Wycisz"), system_card);
 	m_system_mute_box->setChecked(core::AudioManager::instance().is_system_audio_muted());
 	connect(m_system_mute_box, &QCheckBox::toggled, this, &AudioSettingsPage::on_system_mute_toggled);
-	system_volume_row->addWidget(m_system_mute_box);
 	system_layout->addLayout(system_volume_row);
+	system_layout->addWidget(m_system_mute_box);
 
 	m_double_audio_warning = new QLabel(
 		tr_text("PlayTape.Settings.DoubleAudioWarning",
 			"Uwaga: dźwięk systemu zawiera też dźwięk gry, więc gra może być nagrana dwa razy "
 			"(głośniej / efekt phasingu). Zostaw tylko dźwięk gry albo wyłącz dźwięk systemu."),
 		system_card);
-	set_pt_class(m_double_audio_warning, "ptWarnText");
+	set_pt_class(m_double_audio_warning, "ptWarnBox");
 	m_double_audio_warning->setWordWrap(true);
 	m_double_audio_warning->setVisible(m_system_audio_box->isChecked());
 	system_layout->addWidget(m_double_audio_warning);
@@ -230,7 +239,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 	m_system_mute_box->setEnabled(system_on);
 	connect(m_system_volume_spin, &QSpinBox::valueChanged, this,
 		&AudioSettingsPage::on_system_volume_changed);
-	form_layout->addWidget(system_card);
+	form_host->add_left(system_card);
 
 	// --- Audio tracks ---
 	auto *track_card = new QFrame(form_host);
@@ -258,7 +267,7 @@ AudioSettingsPage::AudioSettingsPage(QWidget *parent) : QFrame(parent)
 		&AudioSettingsPage::on_audio_track_changed);
 	track_row->addWidget(m_audio_track_combo, 1);
 	track_layout->addLayout(track_row);
-	form_layout->addWidget(track_card);
+	form_host->add_left(track_card);
 }
 
 void AudioSettingsPage::on_mic_device_changed(int index)

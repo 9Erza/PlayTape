@@ -255,7 +255,6 @@ private:
 	void setup_clip_editor();
 	void setup_player_view();
 	void setup_mixer_view();
-	void update_settings_library_card(); // AP-07a
 	void on_tab_left(WorkspaceTab tab);
 	void on_tab_shown(WorkspaceTab tab);
 	void on_clip_exported(const QString &exported_path);
@@ -408,8 +407,6 @@ private:
 	// Settings View
 	QWidget *m_settings_view = nullptr;
 	QListWidget *m_settings_nav_list = nullptr;
-	QLabel *m_settings_library_title = nullptr;
-	QLabel *m_settings_library_sub = nullptr;
 	QStackedWidget *m_settings_stack = nullptr;
 
 	// Recording page (A-01a: page extracted to frontend/views/settings/)

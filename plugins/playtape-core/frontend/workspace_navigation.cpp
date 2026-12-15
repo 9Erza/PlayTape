@@ -139,7 +139,6 @@ void PlayTapeWorkspace::on_tab_shown(WorkspaceTab tab)
 {
 	apply_studio_tab_state(meters_run_on(tab));
 	refresh_tab_content(tab);
-	if (tab == WorkspaceTab::Settings) update_settings_library_card(); // AP-07a library mini-card
 }
 
 void PlayTapeWorkspace::switch_tab(WorkspaceTab tab)

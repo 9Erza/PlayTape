@@ -347,3 +347,10 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] F2, Delete i menu prawego przycisku na warstwie; Właściwości i Filtry z paska pod podglądem.
 - [ ] Mikser podczas gry: mierniki ruszają się dla gry i mikrofonu, suwaki i Wycisz słychać w nagraniu.
 - [ ] Tryb Przełącz/PTT/PTM działa z Twoim klawiszem; wybór mikrofonu z listy zostaje po restarcie.
+
+## APP-05 - Ustawienia i kreator A++ (2026-12-15)
+
+- [ ] Ustawienia: Nagrywanie, Dźwięk, Skróty, Smart Clips, Aplikacja, Diagnostyka — każda zmiana zostaje po restarcie; przy wąskim oknie kolumny układają się jedna pod drugą.
+- [ ] Skróty: kliknij klawisz, naciśnij nową kombinację (Esc anuluje); konflikt pokazuje ostrzeżenie.
+- [ ] Smart Clips: bez zgody opcje są nieaktywne; po zgodzie działają suwaki i przełączniki.
+- [ ] Kreator (czysta instalacja): 4 kroki, Wstecz/Dalej/Pomiń, wybrane ustawienia zapisują się.
