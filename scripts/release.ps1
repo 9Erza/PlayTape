@@ -7,8 +7,9 @@
   packages an existing PlayTape build as a Windows installer, verifies it, writes its SHA-256 checksum
   and release notes (from the newest STATUS.md journal entry unless -NotesFile is given).
 
-  Uploads to GitHub Releases require -Publish. With -Publish the release is
-  created as a draft by default; add -PublishNow to publish it immediately.
+  Uploads to GitHub Releases require -Publish. The release is always created as a draft first, every uploaded
+  asset is compared with the local file (name, size, SHA-256), and only -PublishNow then makes it public.
+  Without -PublishNow the verified draft stays private for a last look.
 
 .EXAMPLE
   .\scripts\release.ps1 -Version 0.20.0-alpha.1
@@ -24,7 +25,8 @@ param(
     [string]$NotesFile = "",
     [switch]$SkipBuild,
     [switch]$Publish,
-    [switch]$PublishNow
+    [switch]$PublishNow,
+    [string]$SourcesManifest = ""   # tests only; default docs\playtape\release\dependency-sources.json
 )
 
 Set-StrictMode -Version Latest
@@ -32,6 +34,8 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
+. (Join-Path $PSScriptRoot "release-assets.ps1")
+if ($SourcesManifest) { $env:PT_SOURCES_MANIFEST = $SourcesManifest }
 
 # 1. The version must already be bumped with scripts/bump-version.ps1.
 $versionFile = Join-Path $repoRoot "plugins\playtape-core\playtape-version.cmake"
@@ -48,7 +52,7 @@ if ($cmakeVersion -ne $Version) {
     throw "Version mismatch: -Version $Version but playtape-version.cmake has $cmakeVersion. Run scripts/bump-version.ps1 first."
 }
 
-$distPath = Join-Path $repoRoot $DistDir
+$distPath = if ([System.IO.Path]::IsPathRooted($DistDir)) { $DistDir } else { Join-Path $repoRoot $DistDir }
 New-Item -ItemType Directory -Force -Path $distPath | Out-Null
 
 # 2. Build and verify packages (unless the caller already did it).
@@ -96,11 +100,16 @@ if ($hasArchive) {
     }
     $files += $sourceArchive, $sourceManifest
 }
-# REL-01: sources of the prebuilt GPL/LGPL/MPL libraries (scripts\fetch-dependency-sources.ps1) go on the same release.
-$dependencySources = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot "dist\dependency-sources") -File -ErrorAction SilentlyContinue |
-    ForEach-Object { $_.FullName })
-if ($Publish -and $dependencySources.Count -eq 0) {
-    throw "Dependency sources are missing. Run scripts\fetch-dependency-sources.ps1 (REL-01)."
+# REL-01: sources of the prebuilt GPL/LGPL/MPL libraries. The folder must match the manifest exactly:
+# nothing partial, stray or unverified is attached.
+$sourcesDir = Join-Path $distPath "dependency-sources"
+$dependencySources = @()
+if ($Publish -or (Test-Path -LiteralPath $sourcesDir)) {
+    python -I (Join-Path $PSScriptRoot "dependency_sources.py") verify $sourcesDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "Dependency sources are not verified. Run scripts\fetch-dependency-sources.ps1 (REL-01)."
+    }
+    $dependencySources = @(Get-ChildItem -LiteralPath $sourcesDir -File | ForEach-Object { $_.FullName })
 }
 $files += $dependencySources
 $files | ForEach-Object {
@@ -159,22 +168,31 @@ $tagCommit = git rev-parse --verify "refs/tags/v$Version^{commit}" 2>$null
 if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $manifestCommit) {
     throw "The local release tag must point to the commit recorded in the source manifest."
 }
-$releaseArgs = @(
-    "release", "create", "v$Version",
-    $setupPath, $portablePath, $sourceArchive, $sourceManifest, $checksumsPath) + $dependencySources + @(
+$uploads = @($setupPath, $portablePath, $sourceArchive, $sourceManifest, $checksumsPath) + $dependencySources
+$releaseArgs = @("release", "create", "v$Version") + $uploads + @(
     "--repo", "9Erza/PlayTape",
     "--verify-tag",
+    "--draft",
     "--title", "PlayTape $Version",
     "--notes-file", $notesPath
 )
 if ($suffix) {
     $releaseArgs += "--prerelease"
 }
-if (-not $PublishNow) {
-    $releaseArgs += "--draft"
-}
 & $gh.Source @releaseArgs
 if ($LASTEXITCODE -ne 0) {
     throw "gh release create failed with exit code $LASTEXITCODE."
 }
-Write-Host "GitHub Release v$Version created." -ForegroundColor Green
+$draft = & $gh.Source release view "v$Version" --repo 9Erza/PlayTape --json isDraft,assets | ConvertFrom-Json
+if (-not $draft.isDraft) { throw "Release v$Version is not a draft; refusing to continue." }
+Assert-ReleaseAssets -Files $uploads -Release $draft
+Write-Host "Draft v$Version verified: $($uploads.Count) assets match the local files." -ForegroundColor Green
+if (-not $PublishNow) {
+    Write-Host "Left as a draft. Publish with: gh release edit v$Version --repo 9Erza/PlayTape --draft=false" -ForegroundColor Yellow
+    return
+}
+& $gh.Source release edit "v$Version" --repo 9Erza/PlayTape --draft=false
+if ($LASTEXITCODE -ne 0) {
+    throw "gh release edit failed with exit code $LASTEXITCODE."
+}
+Write-Host "GitHub Release v$Version published." -ForegroundColor Green

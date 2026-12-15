@@ -1,0 +1,90 @@
+{
+  "_comment": "REL-01/REL-18. content_sha256 = digest of the files inside the archive (see scripts/dependency_sources.py). archive_sha256 only where the origin serves identical bytes every time; GitHub-generated archives may change representation without changing content.",
+  "sources": [
+    {
+      "name": "FFmpeg-n8.1.2.tar.gz",
+      "component": "FFmpeg",
+      "version": "n8.1.2 (38b8833)",
+      "license": "GPL-3.0-or-later (build with --enable-gpl --enable-version3)",
+      "url": "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n8.1.2.tar.gz",
+      "content_sha256": "4ef1fe5783d33d37f64533b314bb00454dc74349a98d3605f2cf636214575269"
+    },
+    {
+      "name": "x264-eaa68fa.tar.gz",
+      "component": "x264",
+      "version": "r3106 (eaa68fa)",
+      "license": "GPL-2.0-or-later",
+      "url": "https://github.com/mirror/x264/archive/eaa68fad9e5d201d42fde51665f2d137ae96baf0.tar.gz",
+      "content_sha256": "e3107b6d3f9b7a4ba5de1af8c504b83609d937ff5c34234f42bef389af9f96d0"
+    },
+    {
+      "name": "lame-3.100.tar.gz",
+      "component": "LAME",
+      "version": "3.100",
+      "license": "LGPL-2.0-or-later",
+      "url": "https://sourceforge.net/projects/lame/files/lame/3.100/lame-3.100.tar.gz/download",
+      "archive_sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e",
+      "content_sha256": "5573b488f2045fea6fd003a7f9371eebc50524a22fefc14aebd3c263eeb6eb30"
+    },
+    {
+      "name": "qtbase-everywhere-src-6.11.1.tar.xz",
+      "component": "Qt qtbase",
+      "version": "6.11.1",
+      "license": "LGPL-3.0-only / GPL-3.0",
+      "url": "https://download.qt.io/archive/qt/6.11/6.11.1/submodules/qtbase-everywhere-src-6.11.1.tar.xz",
+      "archive_sha256": "d9594a31228aa23ad6b531719a29b45f0f3989fe6c136d45767ea179f233c1ac",
+      "content_sha256": "4b541d21d1bbe2227be22c7f27cff12edfa413d3bbd8960c9648909f81ddeac6"
+    },
+    {
+      "name": "qtmultimedia-everywhere-src-6.11.1.tar.xz",
+      "component": "Qt qtmultimedia",
+      "version": "6.11.1",
+      "license": "LGPL-3.0-only / GPL-3.0",
+      "url": "https://download.qt.io/archive/qt/6.11/6.11.1/submodules/qtmultimedia-everywhere-src-6.11.1.tar.xz",
+      "archive_sha256": "390f8e52ddee3aca5c4de7eead900c84c4fa61ff6d1f0ebea9c7543365c09b0a",
+      "content_sha256": "5ce8bb0c8fdabc1d67e87142243bc7f7146178c0efa4c1a5ebd835b5f3c52b9d"
+    },
+    {
+      "name": "qtsvg-everywhere-src-6.11.1.tar.xz",
+      "component": "Qt qtsvg",
+      "version": "6.11.1",
+      "license": "LGPL-3.0-only / GPL-3.0",
+      "url": "https://download.qt.io/archive/qt/6.11/6.11.1/submodules/qtsvg-everywhere-src-6.11.1.tar.xz",
+      "archive_sha256": "7f3cf02f4824bf03c2c5859ea6db173bf1482a1daf24e6cdf7bc78cfa26a8a94",
+      "content_sha256": "1447d273d1058988728a70fdef8cb616fc62a576feb6e533b9f4a080bec4690c"
+    },
+    {
+      "name": "qtimageformats-everywhere-src-6.11.1.tar.xz",
+      "component": "Qt qtimageformats",
+      "version": "6.11.1",
+      "license": "LGPL-3.0-only / GPL-3.0",
+      "url": "https://download.qt.io/archive/qt/6.11/6.11.1/submodules/qtimageformats-everywhere-src-6.11.1.tar.xz",
+      "archive_sha256": "b2bf6c6845ac175ed7f819145483ba4676f617aaa6a5012c8efee63c8bbac413",
+      "content_sha256": "e983976f1fb441ff2ace8d161fa7559cbf15ea2c94cde0c6ff824e446d0b6a89"
+    },
+    {
+      "name": "srt-1.5.2.tar.gz",
+      "component": "SRT",
+      "version": "1.5.2",
+      "license": "MPL-2.0",
+      "url": "https://github.com/Haivision/srt/archive/refs/tags/v1.5.2.tar.gz",
+      "content_sha256": "fa1fbfc15f187dafd9826839a342d780874bbda5ae8dc917fbb075d1df8d8ca2"
+    },
+    {
+      "name": "libdatachannel-0.24.2.tar.gz",
+      "component": "libdatachannel",
+      "version": "0.24.2",
+      "license": "MPL-2.0",
+      "url": "https://github.com/paullouisageneau/libdatachannel/archive/refs/tags/v0.24.2.tar.gz",
+      "content_sha256": "025389f6a471bf3f4a321f9f0f25b498b72998233f822406fc4ae5c3bbf2f164"
+    },
+    {
+      "name": "obs-deps-2026-10-23.tar.gz",
+      "component": "obs-deps (build scripts, patches, library versions)",
+      "version": "2026-10-23",
+      "license": "GPL-2.0-or-later",
+      "url": "https://github.com/obsproject/obs-deps/archive/refs/tags/2026-10-23.tar.gz",
+      "content_sha256": "c9afb79dfe0e628198110f03dad74e76429e2e86059ab8dc6895e5323575e154"
+    }
+  ]
+}
