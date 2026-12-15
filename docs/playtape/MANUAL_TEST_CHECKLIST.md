@@ -330,6 +330,14 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Dźwięk systemowy: włącz → wyłącz → włącz; miernik znów pokazuje poziom (poprawka ponownego podpięcia).
 - [ ] Dźwięk gry podąża za oknem gry; tryb wielościeżkowy zapisuje ścieżki 1/2/3 (mix, gra, mikrofon).
 
+## QA-07b - kontroler Replay Buffer (2026-12-11)
+
+- [ ] Gra w tle → automatyczny start bufora; zapis klipu (F8) działa, w trakcie zapisu drugi skrót jest ignorowany (debounce).
+- [ ] Zamknięcie gry: po okresie karencji bufor się zatrzymuje; z włączonym „zapisz po zakończeniu gry” powstaje klip i dopiero potem stop.
+- [ ] Bufor uruchomiony ręcznie w OBS (poza PlayTape) nie jest zatrzymywany po zamknięciu gry.
+- [ ] Zmiana ustawień nagrywania przy działającym buforze: bufor restartuje się z nowymi ustawieniami; zmiana długości bufora czeka do jego zatrzymania.
+- [ ] Mało miejsca na dysku (< 250 MB) lub nieaktywny bufor: zapis jest odrzucony z komunikatem.
+
 ## QA-07a - maszyna stanów przechwytywania (2026-12-11)
 
 - [ ] Uruchom grę (Game Capture): stan przechodzi Przygotowanie → Przechwytywanie, rozdzielczość i źródło w scenie OBS bez duplikatów; po Alt+Tab „Gra w tle”, po powrocie znów przechwytywanie.
