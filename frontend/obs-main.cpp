@@ -813,7 +813,8 @@ static void main_crash_handler(const char *format, va_list args, void * /* param
 	exit(-1);
 }
 
-static void load_debug_privilege(void)
+/* PlayTape: SeDebugPrivilege is never enabled; only our own GPU priority may be raised. */
+static void load_priority_privilege(void)
 {
 	const DWORD flags = TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY;
 	TOKEN_PRIVILEGES tp;
@@ -822,14 +823,6 @@ static void load_debug_privilege(void)
 
 	if (!OpenProcessToken(GetCurrentProcess(), flags, &token)) {
 		return;
-	}
-
-	if (!!LookupPrivilegeValue(NULL, SE_DEBUG_NAME, &val)) {
-		tp.PrivilegeCount = 1;
-		tp.Privileges[0].Luid = val;
-		tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
-
-		AdjustTokenPrivileges(token, false, &tp, sizeof(tp), NULL, NULL);
 	}
 
 	if (!!LookupPrivilegeValue(NULL, SE_INC_BASE_PRIORITY_NAME, &val)) {
@@ -978,7 +971,7 @@ int main(int argc, char *argv[])
 	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
 	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 	SetDllDirectoryW(L"");
-	load_debug_privilege();
+	load_priority_privilege();
 	base_set_crash_handler(main_crash_handler, nullptr);
 
 	/* Shutdown priority value is a range from 0 - 4FF with higher values getting first priority.
