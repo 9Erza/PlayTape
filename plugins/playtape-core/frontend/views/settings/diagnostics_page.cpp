@@ -1,6 +1,8 @@
 #include "frontend/views/settings/diagnostics_page.hpp"
 
+#include "core/app_paths.hpp"
 #include "core/diagnostics_service.hpp"
+#include "core/path_utils.hpp"
 #include "core/playtape_version.hpp"
 #include "core/recording_diagnostics.hpp"
 #include "core/config.hpp"
@@ -24,7 +26,6 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QStandardPaths>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -352,7 +353,7 @@ void DiagnosticsSettingsPage::on_open_logs_clicked()
 	auto &diag = core::DiagnosticsService::instance();
 	QString log_dir = QString::fromStdString(diag.log_directory());
 	if (log_dir.isEmpty() || !QDir(log_dir).exists()) {
-		log_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/PlayTape/diagnostics";
+		log_dir = QString::fromStdString(core::to_utf8(core::app_data_dir() / "diagnostics"));
 		QDir().mkpath(log_dir);
 	}
 	QDesktopServices::openUrl(QUrl::fromLocalFile(log_dir));

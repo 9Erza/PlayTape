@@ -8,6 +8,7 @@
 #include "playtape/logic/capture_source_plan.hpp"
 #include "playtape/logic/clip_naming.hpp"
 #include "playtape/logic/clock_text.hpp"
+#include "playtape/logic/data_dir.hpp"
 #include "playtape/logic/disk_space.hpp"
 #include "playtape/logic/encoder_selection.hpp"
 #include "playtape/logic/export_estimate.hpp"
@@ -40,6 +41,7 @@
 #include "playtape/logic/window_string.hpp"
 
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <iterator>
 #include <set>
@@ -1039,8 +1041,31 @@ static void test_disk_space_estimate()
 	std::cout << "[PASS] logic: disk space estimate for a game session (R-08)" << std::endl;
 }
 
+static void test_data_dir()
+{
+	namespace fs = std::filesystem;
+	const fs::path root = fs::temp_directory_path() / "playtape_logic_data_dir";
+	const fs::path appdata = "roaming";
+	const fs::path portable = root / "config" / "PlayTape";
+	const fs::path installed = appdata / "PlayTape";
+	fs::remove_all(root);
+	fs::create_directories(root);
+
+	PT_CHECK(data_dir({L"PlayTape.exe"}, root, appdata) == installed);
+	PT_CHECK(data_dir({L"PlayTape.exe", L"--portable"}, root, appdata) == portable);
+	PT_CHECK(data_dir({L"PlayTape.exe", L"-p"}, root, appdata) == portable);
+	PT_CHECK(data_dir({L"PlayTape.exe", L"--portable-x"}, root, appdata) == installed);
+	PT_CHECK(data_dir({L"PlayTape.exe"}, root, {}) == portable);
+
+	std::ofstream(root / "portable_mode.txt").put('1');
+	PT_CHECK(data_dir({L"PlayTape.exe"}, root, appdata) == portable);
+	fs::remove_all(root);
+	std::cout << "[PASS] logic: portable launches keep data in the install root (DEV-08)" << std::endl;
+}
+
 int main()
 {
+	test_data_dir();
 	test_disk_space_estimate();
 	test_vdf_parser();
 	test_version_compare();

@@ -24,6 +24,7 @@ add_library(
   include/playtape/logic/capture_source_plan.hpp
   include/playtape/logic/clip_naming.hpp
   include/playtape/logic/cs2_gsi.hpp
+  include/playtape/logic/data_dir.hpp
   include/playtape/logic/disk_space.hpp
   include/playtape/logic/dota2_gsi.hpp
   include/playtape/logic/encoder_selection.hpp

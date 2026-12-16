@@ -1,19 +1,16 @@
 #include "diagnostics_service.hpp"
+#include "app_paths.hpp"
 #include "path_utils.hpp"
 #include "playtape_version.hpp"
 
 #include <chrono>
+#include <ctime>
 #include <iomanip>
 #include <sstream>
 #include <fstream>
 #include <filesystem>
 #include <regex>
 #include <random>
-
-#ifdef _WIN32
-#include <windows.h>
-#include <shlobj.h>
-#endif
 
 namespace playtape::core {
 
@@ -83,25 +80,7 @@ bool DiagnosticsService::initialize(const std::string &log_dir)
 	if (!log_dir.empty()) {
 		log_dir_ = log_dir;
 	} else {
-#ifdef _WIN32
-		// Check for portable mode
-		wchar_t exe_path[MAX_PATH] = {0};
-		GetModuleFileNameW(NULL, exe_path, MAX_PATH);
-		std::filesystem::path p = to_path(exe_path).parent_path();
-		std::filesystem::path root_portable = p.parent_path().parent_path() / "portable_mode.txt";
-		if (std::filesystem::exists(root_portable)) {
-			log_dir_ = to_utf8((p.parent_path().parent_path() / "config" / "PlayTape" / "diagnostics"));
-		} else {
-			wchar_t appdata[MAX_PATH] = {0};
-			if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
-				log_dir_ = to_utf8((to_path(appdata) / "PlayTape" / "diagnostics"));
-			} else {
-				log_dir_ = to_utf8((p / "diagnostics"));
-			}
-		}
-#else
-		log_dir_ = "./diagnostics";
-#endif
+		log_dir_ = to_utf8(app_data_dir() / "diagnostics");
 	}
 
 	try {

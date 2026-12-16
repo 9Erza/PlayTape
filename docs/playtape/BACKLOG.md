@@ -129,6 +129,7 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 ### DEV-05 · `-TourOffscreen` na styk z limitem 180 s
 `P3` · `S`
 - Tour trwał 178 s; pierwszy start po przebudowie (moduły ok. 49 s) kończy się „TOUR: FAIL (timeout)”.
+- 2026-12-16 (świeży worktree): dwa razy timeout (start do ok. 160 s); po rozgrzaniu cały tour 179 s, exit 0.
 
 ### REL-22 · Pierwszy start po instalacji bez żadnego okna
 `P0` · `S` · wymaga testu zainstalowanej paczki
@@ -147,12 +148,6 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 - Łagodzenie: okno „Uruchamianie…” przed ładowaniem modułów (nie przy starcie do zasobnika). Czas startu skróciłby
   podpis (REL-02) lub mniej modułów (B-01).
 - **Akceptacja:** [x] test headless okna startowego; [ ] sekcja REL-22 w checkliście na zainstalowanej paczce.
-
-### DEV-08 · Uruchomienie `--portable` pisze diagnostykę do `%APPDATA%`
-`P2` · `S`
-- `DiagnosticsService::initialize` rozpoznaje tryb przenośny tylko po pliku `portable_mode.txt`, nie po `--portable`:
-  logi i raporty awarii z testów deweloperskich lądują w `%APPDATA%\PlayTape` właściciela.
-- **Akceptacja:** [ ] przy `--portable` nic nie powstaje w `%APPDATA%\PlayTape`; [ ] test.
 
 ### AUD-01 · Zabezpieczenia lokalnych wejść
 `P2` · `L` · audyt 2026-12-15 (`1a94ca2`), szczegóły w raporcie audytu poza repo

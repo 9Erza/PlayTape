@@ -61,6 +61,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-16 · DEV-08.** [PR #265](https://github.com/9Erza/PlayTape/pull/265): `--portable` nie pisze już diagnostyki ani raportów awarii do `%APPDATA%\PlayTape` (jedna reguła jak w OBS), testy logują do folderu tymczasowego. Build, testy i `agent-check` GREEN; tour offscreen z `--portable` (exit 0, 179 s) nic nie zapisał w `%APPDATA%`. **NOT TESTED**: instalacja bez `--portable`, okno na żywo.
+
 **2026-12-16 · REL-23.** Opublikowane [`0.20.0-alpha.3`](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.3) (commit `83d2aee22`, jeden instalator, suma na GitHubie zgodna z lokalną). `agent-check.ps1` GREEN, paczka zainstalowana na istniejącej wersji. **NOT TESTED**: czysty Windows 11, instalacja z odinstalowaniem, gra, SmartScreen.
 
 **2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Po graniu odtworzone: pierwszy start nowych plików 41 s, drugi 2 s; `agent-check.ps1` GREEN, okno startowe widać przed głównym, zainstalowana alpha.2 wstaje. Paczka z gałęzi na alpha.2: okno startowe po 11 s, główne po 32 s. **NOT TESTED**: czysta instalacja, gra.
