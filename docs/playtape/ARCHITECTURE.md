@@ -94,8 +94,10 @@ Zasady:
   w `agent-check.ps1`, pakowaniu, instalatorze i `verify-package.ps1`. To kontrola statyczna, nie dowód zachowania.
   Zostają, świadomie: Detours w `win-dll-blocklist.c` (chroni własny proces), sandbox CEF (własne procesy potomne),
   filtr DirectShow virtualcam (PlayTape go nie rejestruje).
-- **WGC z OBS bez zmian.** `libobs-winrt` kopiuje każdą klatkę do własnej tekstury (to nie jest zero-copy). Własne
-  źródło WGC w pluginie dopiero, gdy pomiary (CAP-02) pokażą, że ta ścieżka nie spełnia celów.
+- **WGC z OBS, z jedną poprawką.** `libobs-winrt` ustawia `MinUpdateInterval` (1 ms): bez tego Windows oddaje
+  klatki rzadziej i nagranie 60 FPS z gry 144 FPS miało ok. 11% powtórzonych (pomiar 2026-12-16, po poprawce 0%).
+  Każda klatka jest nadal kopiowana do własnej tekstury (to nie jest zero-copy); własne źródło WGC w pluginie tylko,
+  gdy pomiary pokażą taką potrzebę. Pomiary: `scripts/bench/measure_capture.py`.
 
 - **Dekodowanie sprzętowe w odtwarzaczu (PERF-02):** D3D11VA tylko dla AV1 o powierzchni ≥ 2560×1440; ramka wraca do
   CPU i jest skalowana w wątku roboczym. Pomiar 2026-11-29 (klip syntetyczny 4K AV1, Ryzen 7 7800X3D): ładowanie

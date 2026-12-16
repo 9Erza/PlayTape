@@ -93,7 +93,7 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | 🧪 | CAP-01 | Natywne przechwytywanie bez wstrzykiwania: Game Capture usunięte, enkoder sprzętowy, mniejsze uprawnienia | P0 | L | Windows |
-| ⬜ ❓ | CAP-02 | Pomiary względem OBS Game Capture i WGC | P1 | M | zgoda na okna |
+| ⬜ | CAP-02 | Pomiary przechwytywania: reszta (1% low, prawdziwa gra, inne rozdzielczości i GPU) | P2 | M | Windows |
 | ⬜ | PRIV-01 | Bez sieci przy starcie (`rtmp-services`) | P1 | S | — |
 | ⬜ | AUD-01 | Audyt: lokalne wejścia | P2 | L | — |
 | ⬜ | AUD-02 | Audyt: narzędzia wydania | P2 | M | — |

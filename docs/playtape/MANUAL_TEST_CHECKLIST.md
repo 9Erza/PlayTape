@@ -388,8 +388,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ### Pomiary (CAP-02)
 
-Ten sam tytuł, scena, rozdzielczość, FPS, kodek i bitrate; 60 s rozgrzewki, 3 powtórzenia, `scripts\measure-fps.ps1`
-(PresentMon), lokalnie, nie przez RDP. Serie: B0 bez nagrywania, B1 oficjalny OBS Game Capture (tylko aplikacja testowa
-lub gra bez anti-cheata), B2 oficjalny OBS WGC, B3 PlayTape Window Capture, B5 Display Capture. Cel względem B1:
-średni FPS ≥ 99%, 1% low ≥ 98%, brak wzrostu przycięć i zgubionych klatek. Do czasu pomiaru nie twierdzimy, że jest
-tak samo szybko.
+Aplikacja testowa: `python -I scripts\bench\measure_capture.py --work scratch\bench` (co przygotować: opis w skrypcie;
+ok. 40 min, nie używać PC, Esc przerywa). W prawdziwej grze: ta sama scena, rozdzielczość, FPS, kodek i bitrate,
+`scripts\measure-fps.ps1` (PresentMon), 3 powtórzenia; OBS Game Capture tylko w grze bez anti-cheata. Cel względem
+Game Capture: średni FPS ≥ 99%, 1% low ≥ 98%, bez powtórzonych klatek i przycięć.

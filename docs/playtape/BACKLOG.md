@@ -114,10 +114,12 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 
 ## Pozostałe otwarte zadania
 
-### CAP-02 · Pomiary natywnego przechwytywania
-`P1` · `M` · wymaga zgody właściciela na okna
-- Serie i cele w [`MANUAL_TEST_CHECKLIST.md`](MANUAL_TEST_CHECKLIST.md) → „Pomiary (CAP-02)”; potrzebny PresentMon i oficjalny OBS 33.0.1.
-- **Akceptacja:** [ ] rzeczywiste wyniki; [ ] przy niespełnionych celach profil ścieżki WGC i osobna karta (bez powrotu do Game Capture).
+### CAP-02 · Pomiary natywnego przechwytywania: reszta
+`P2` · `M` · okna na monitorze, tylko gdy właściciel nie gra
+- Zrobione 2026-12-16 (wyniki w [`STATUS.md`](STATUS.md)); narzędzie `scripts/bench/measure_capture.py`.
+- Zostało: 1% low bez limitu 97,0% względem Game Capture (cel 98%); prawdziwa gra i gra z fokusem; 1440p/4K; nagranie
+  120 FPS; NVIDIA i Intel.
+- **Akceptacja:** [ ] rzeczywiste wyniki; [ ] przy niespełnionych celach profil ścieżki WGC (bez powrotu do Game Capture).
 
 ### PRIV-01 · Sieć przy starcie z `rtmp-services`
 `P1` · `S`

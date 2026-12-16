@@ -38,6 +38,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 | Paczka i instalator `0.20.0-alpha.1` | `verify-package.ps1` z instalacją i odinstalowaniem PASS na tej maszynie; czysty Windows 11 w VM **NOT TESTED** |
 | Gra (ETS2, menu, bez wczytywania zapisu), RX 9070 XT, AV1 1080p60 | PASS 2026-12-15: auto-start bufora, Alt+0 (41 s), Shift+F8 (30 s), nagranie Ctrl+Shift+R (53 s), alt-tab; eksport „do 10 MB” → 8,4 MB. Dźwięk systemu −29 dB |
 | FPS (P-01, PresentMon, 40 s, menu ETS2) | bez PlayTape 280 / 1% low 271; bufor 280 / 268,5; bufor + nagrywanie 280 / 270; PlayTape ok. 12 % jednego rdzenia, 290 MB |
+| Przechwytywanie (CAP-02, aplikacja testowa D3D11, 1080p, nagranie 60 FPS, 3 × 45 s) | 2026-12-16, RX 9070 XT, PlayTape Window Capture: średni FPS 99,5% OBS Game Capture, 1% low 97,0% bez limitu i 99,9% przy 144 FPS, powtórzone klatki 0% (oficjalny OBS WGC: 1,4% / 11,8%). Cel 1% low ≥ 98% bez limitu **niespełniony** |
 | Idle (`measure-idle.ps1`) | 2026-11-28: okno po 1431 ms, 265 MB, 0,55 % CPU |
 | Jazda w grze, 720p30, Studio z podglądem, mikrofon z sygnałem, eksport 50 MB, restart gry | **NOT TESTED** |
 | NVIDIA / Intel, anti-cheat, natywne przechwytywanie na żywo (CAP-01), CS2 na żywo, DPI na prawdziwym Windows 125/150 %, podpis kodu | **NOT TESTED** (alfa jest niepodpisana z decyzji właściciela) |
@@ -59,7 +60,9 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-16 · CAP-01.** Usunięte OBS Game Capture (źródło, hooki, pakowanie; stare sceny → Window Capture), PT-SYS-16 (domyślny enkoder sprzętowy wg zarejestrowanych ID), bez `SeDebugPrivilege` i wtyczek innych firm, `check_injection.py` w bramkach. Build, testy, tour offscreen, portable i instalator (`verify-package.ps1 -NoInstall`) sprawdzone na RX 9070 XT; migracja sceny potwierdzona w logu. **NOT TESTED**: przechwytywanie i zapis w grze, instalacja/aktualizacja, NVIDIA/Intel, wydajność (CAP-02).
+**2026-12-16 · CAP-02 (część).** Nowy zestaw `scripts/bench` i 36 serii na RX 9070 XT; znaleziony i naprawiony powód powtórzonych klatek w WGC (`MinUpdateInterval`). Tabela wyżej. **NOT TESTED**: prawdziwa gra, aplikacja testowa z fokusem klawiatury (w pomiarach go nie miała), 1440p/4K, nagranie 120 FPS, inne GPU.
+
+**2026-12-16 · CAP-01.** Usunięte OBS Game Capture (źródło, hooki, pakowanie; stare sceny → Window Capture), PT-SYS-16 (domyślny enkoder sprzętowy wg zarejestrowanych ID), bez `SeDebugPrivilege` i wtyczek innych firm, `check_injection.py` w bramkach. Build, testy, tour offscreen, portable i instalator (`verify-package.ps1 -NoInstall`) sprawdzone na RX 9070 XT; migracja sceny potwierdzona w logu. **NOT TESTED**: przechwytywanie i zapis w grze, instalacja/aktualizacja, NVIDIA/Intel.
 
 **2026-12-15 · REL-20.** Strona PlayTape na erza.studio ([erza-studio-pages#10](https://github.com/9Erza/erza-studio-pages/pull/10)) pokazuje prawdziwy interfejs A++ w EN i PL (tour offscreen z przykładowymi klipami; `PLAYTAPE_UI_TOUR_LOCALE=en-US` daje też angielskie tytuły klipów, `PLAYTAPE_UI_TOUR_WEBP=<jakość>` zapisuje WebP). Notatki wydania PL/EN poprawione na rzeczywiste nazwy plików sum; do `v0.20.0-alpha.1` dodany osobny plik z brakującymi notami licencyjnymi, binaria nietknięte. **NOT TESTED**: strona na żywo w przeglądarce po wdrożeniu.
 
