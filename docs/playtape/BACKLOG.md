@@ -130,6 +130,30 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 `P3` · `S`
 - Tour trwał 178 s; pierwszy start po przebudowie (moduły ok. 49 s) kończy się „TOUR: FAIL (timeout)”.
 
+### REL-22 · Pierwszy start po instalacji bez żadnego okna
+`P0` · `S` · wymaga testu zainstalowanej paczki
+- 2026-12-16, instalator `0.20.0-alpha.2` (zgodny z wydaniem, pliki zgodne ze stagingiem): dwa starty, żaden nie doszedł
+  do okna. Log 1 urywa się po 44 s na `obs-browser`, log 2 po 21 s na `obs-websocket`; brak błędów i zdarzeń awarii.
+- Każde dłuższe zatrzymanie pokrywa się ze zdarzeniem Defendera 2010 (analiza w chmurze): 27 w 2 min, wcześniej 0 od
+  południa; pliki są niepodpisane. Te same binaria z nowego folderu: pierwszy start 26 s, drugi 0,7 s. Okno powstaje dopiero po
+  wszystkich modułach, a ponowne kliknięcie w tym czasie kończy się po cichu.
+- **Odtworzone 2026-12-16** na świeżo zbudowanych plikach (`--portable`): pierwszy start 41 s do „Startup complete”
+  (zacięcia po 5–11 s przy ładowaniu modułów, 24 zdarzenia 2010 w tym oknie), drugi ok. 2 s. Zainstalowana alpha.2
+  uruchomiona ponownie: okno po 8,8 s, drugie kliknięcie przywraca to samo okno. Zawieszenie się nie powtórzyło.
+- **Paczka z gałęzi zainstalowana na alpha.2:** pierwszy start — okno startowe po 10,9 s, główne po 31,5 s. Przez
+  pierwsze ok. 11 s nie ma niczego (program się jeszcze nie wykonuje, więc kod aplikacji tego nie obejmie).
+- **Niepotwierdzone:** czy przerwane starty po instalacji doszłyby do końca; czysta instalacja. Defendera nie
+  wyłączano, więc związek z nim to zbieżność w czasie (zdarzenia 2010 przy każdym wolnym starcie).
+- Łagodzenie: okno „Uruchamianie…” przed ładowaniem modułów (nie przy starcie do zasobnika). Czas startu skróciłby
+  podpis (REL-02) lub mniej modułów (B-01).
+- **Akceptacja:** [x] test headless okna startowego; [ ] sekcja REL-22 w checkliście na zainstalowanej paczce.
+
+### DEV-08 · Uruchomienie `--portable` pisze diagnostykę do `%APPDATA%`
+`P2` · `S`
+- `DiagnosticsService::initialize` rozpoznaje tryb przenośny tylko po pliku `portable_mode.txt`, nie po `--portable`:
+  logi i raporty awarii z testów deweloperskich lądują w `%APPDATA%\PlayTape` właściciela.
+- **Akceptacja:** [ ] przy `--portable` nic nie powstaje w `%APPDATA%\PlayTape`; [ ] test.
+
 ### AUD-01 · Zabezpieczenia lokalnych wejść
 `P2` · `L` · audyt 2026-12-15 (`1a94ca2`), szczegóły w raporcie audytu poza repo
 - PT-SEC-01..08, MU-C-06, MU-C-08, MU-C-18.

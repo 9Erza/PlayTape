@@ -92,6 +92,8 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
+| 🧪 | REL-22 | Pierwszy start po instalacji bez okna: okno „Uruchamianie…”; zostaje czysta instalacja i start w grze | P0 | S | Windows |
+| ⬜ | DEV-08 | `--portable` pisze diagnostykę do `%APPDATA%` | P2 | S | — |
 | 🧪 | CAP-01 | Natywne przechwytywanie bez wstrzykiwania: Game Capture usunięte, enkoder sprzętowy, mniejsze uprawnienia | P0 | L | Windows |
 | ⬜ | CAP-02 | Pomiary przechwytywania: reszta (1% low, prawdziwa gra, inne rozdzielczości i GPU) | P2 | M | Windows |
 | ⬜ | PRIV-01 | Bez sieci przy starcie (`rtmp-services`) | P1 | S | — |
@@ -106,10 +108,10 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 | ⬜ | UX-24 | Paczki i podstrona po odbiorze UI | P2 | M | UX-23 |
 | ⬜ | WIN-02 | Odbiór startu okna, zasobnika i przejścia do Classic (kod jest; zostaje test) | P1 | S | — |
 | ⬜ ❓ | B-01 | Wariant „slim”; CEF zostaje | P2 | M | DEC-3 |
-| 🧪 | REL-17 | Wydanie 0.20.0-alpha.2 (jeden instalator, niepodpisany Prerelease); odbiór właściciela | P1 | — | Windows |
+| 🧪 | REL-17 | Wydanie 0.20.0-alpha.3 (jeden instalator, niepodpisany Prerelease); odbiór właściciela | P1 | — | Windows |
 | ⬜ 👤 | REL-02 | Podpis kodu (certyfikat) | P1 | — | — |
 
-Wydanie `0.20.0-alpha.2`: [zasady i publikacja](release/RELEASE.md).
+Wydanie `0.20.0-alpha.3`: [zasady i publikacja](release/RELEASE.md).
 
 ## Jak agent wybiera zadanie
 

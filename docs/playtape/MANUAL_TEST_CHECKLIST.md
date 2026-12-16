@@ -8,7 +8,7 @@
 > **2026-11-29:** właściciel zaakceptował bieżący stan bez wykonania poniższych testów.
 > Lista pozostaje planem przyszłego odbioru (gra, FPS, anti-cheat, DPI/Snap).
 
-> **Alpha `0.20.0-alpha.2`:** odbiór instalatora prowadź według
+> **Alpha `0.20.0-alpha.3`:** odbiór instalatora prowadź według
 > [release/ALPHA_ACCEPTANCE_CHECKLIST.md](release/ALPHA_ACCEPTANCE_CHECKLIST.md). Kroki z CS2
 > poniżej nie są częścią odbioru alfy; użyj innej gry na izolowanym stanowisku i nie uruchamiaj
 > instalatora na profilu właściciela.
@@ -395,3 +395,21 @@ Aplikacja testowa: `python -I scripts\bench\measure_capture.py --work scratch\be
 ok. 40 min, nie używać PC, Esc przerywa). W prawdziwej grze: ta sama scena, rozdzielczość, FPS, kodek i bitrate,
 `scripts\measure-fps.ps1` (PresentMon), 3 powtórzenia; OBS Game Capture tylko w grze bez anti-cheata. Cel względem
 Game Capture: średni FPS ≥ 99%, 1% low ≥ 98%, bez powtórzonych klatek i przycięć.
+
+## REL-22 - Pierwszy start po instalacji (2026-12-16)
+
+Po graniu. Najpierw obecna instalacja alpha.2 (bez przeinstalowywania i bez czyszczenia konfiguracji):
+
+- [x] Uruchom raz i poczekaj 2 minuty bez ponownego klikania: okno się pojawia (2026-12-16: po 8,8 s; nie był to
+  już pierwszy start po instalacji).
+- [ ] Zamknij przez zasobnik i uruchom ponownie: okno w kilka sekund, w logu brak „Unclean shutdown”
+  (2026-12-16: zamknięcie przez zasobnik czyste, ponownego uruchomienia jeszcze nie było).
+- [x] Drugie kliknięcie skrótu przy działającej aplikacji: wraca to samo okno, jeden `PlayTape.exe` (2026-12-16).
+
+Potem paczka z gałęzi z poprawką (`agent-check.ps1` GREEN, `verify-package.ps1` z instalacją, `check_injection.py`).
+2026-12-16 zainstalowana na alpha.2 (aktualizacja, nie czysta instalacja): okno startowe po 10,9 s, główne po 31,5 s.
+
+- [ ] Czysta instalacja prawdziwym instalatorem (najlepiej VM z Windows 11): „Uruchamianie…” od razu, potem okno główne.
+- [ ] Start z istniejącą konfiguracją alpha.2 i (z kopii) alpha.1: okno główne, ustawienia zachowane.
+- [ ] Autostart do zasobnika (`--minimize-to-tray`): żadnego okna startowego.
+- [ ] Start w trakcie gry: okno startowe nie zabiera fokusu; bufor startuje, klip z obrazem i dźwiękiem, bez hooków.

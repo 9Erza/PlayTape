@@ -16,6 +16,7 @@
 ******************************************************************************/
 
 #include <OBSApp.hpp>
+#include "../plugins/playtape-core/frontend/startup_splash.hpp"
 
 #include <components/VolumeAccessibleInterface.hpp>
 #ifdef __APPLE__
@@ -712,10 +713,16 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 			blog(LOG_INFO, "Command Line Arguments: %s", stor.str().c_str());
 		}
 
+		/* PlayTape REL-22: nothing else is on screen until every module is loaded. */
+		auto splash = playtape::frontend::show_startup_splash(
+			opt_minimize_tray, config_get_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayWhenStarted"),
+			QTStr("PlayTape.Startup.Splash"));
+
 		if (!program.OBSInit()) {
 			return 0;
 		}
 
+		splash.reset();
 		prof.Stop();
 
 		ret = program.exec();

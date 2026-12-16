@@ -17,7 +17,7 @@ param(
     [string]$Config = "RelWithDebInfo",
     [string]$BuildDir = "build_x64",
     [string]$OutDir = "dist",
-    [string]$Version = "0.20.0-alpha.2",
+    [string]$Version = "0.20.0-alpha.3",
     [switch]$StageOnly
 )
 

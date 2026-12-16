@@ -2,7 +2,7 @@
 ; M5-F: Per-Game Capture Profiles, 4:3 Stretched Fix & Responsive Game UI
 
 #define MyAppName "PlayTape"
-#define MyAppVersion "0.20.0-alpha.2"
+#define MyAppVersion "0.20.0-alpha.3"
 #define MyAppPublisher "PlayTape Authors"
 #define MyAppURL "https://erza.studio/"
 #define MyAppExeName "PlayTape.exe"
