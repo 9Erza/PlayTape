@@ -60,6 +60,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-16 · DEV-08.** [PR #265](https://github.com/9Erza/PlayTape/pull/265): `--portable` nie pisze już diagnostyki ani raportów awarii do `%APPDATA%\PlayTape` (jedna reguła jak w OBS), testy logują do folderu tymczasowego. Code Health bez regresji, logika w CI na Linuksie. **Compiled: no** (Windows). **NOT TESTED**: build, testy `test-playtape-core`, uruchomienie `--portable`.
+
 **2026-12-16 · REL-21.** Wydanie `0.20.0-alpha.2`: jeden instalator, źródła linkowane w opisie (poprawiony martwy adres CEF); na życzenie właściciela usunięte załączniki alpha.1. Paczka sprawdzona `verify-package.ps1` z instalacją. **NOT TESTED**: czysty Windows 11, SmartScreen.
 
 **2026-12-16 · CAP-02 (część).** Nowy zestaw `scripts/bench` i 36 serii na RX 9070 XT; znaleziony i naprawiony powód powtórzonych klatek w WGC (`MinUpdateInterval`). Tabela wyżej. **NOT TESTED**: prawdziwa gra, aplikacja testowa z fokusem klawiatury (w pomiarach go nie miała), 1440p/4K, nagranie 120 FPS, inne GPU.
