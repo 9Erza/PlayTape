@@ -35,7 +35,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 | Pełny build Windows (VS 2026, MSVC 19.52) z presetu, `agent-check.ps1` | **PASS** 2026-12-15 (RESULT: GREEN, `test-playtape-core` 0 porażek) |
 | `playtape-logic` + ctest, `check-locale.py --strict`, testy narzędzi wydania | PASS lokalnie i w CI (Linux: g++, clang++, ASan/UBSan) |
 | Zrzuty UI (`-TourOffscreen`, 185 PNG, 5 rozmiarów od 960×540) | PASS 2026-12-15; strony Ustawień bez przycinania w 960×540 i przy skali 150% (APP-05c) |
-| Paczka i instalator `0.20.0-alpha.2` | `verify-package.ps1` z instalacją i odinstalowaniem PASS na tej maszynie; czysty Windows 11 w VM **NOT TESTED** |
+| Paczka i instalator `0.20.0-alpha.3` | `verify-package.ps1 -NoInstall` i aktualizacja istniejącej instalacji PASS 2026-12-16 (pierwszy start: okno startowe po 11 s, główne po 46 s); instalacja z odinstalowaniem i czysty Windows 11 **NOT TESTED** |
 | Gra (ETS2, menu, bez wczytywania zapisu), RX 9070 XT, AV1 1080p60 | PASS 2026-12-15: auto-start bufora, Alt+0 (41 s), Shift+F8 (30 s), nagranie Ctrl+Shift+R (53 s), alt-tab; eksport „do 10 MB” → 8,4 MB. Dźwięk systemu −29 dB |
 | FPS (P-01, PresentMon, 40 s, menu ETS2) | bez PlayTape 280 / 1% low 271; bufor 280 / 268,5; bufor + nagrywanie 280 / 270; PlayTape ok. 12 % jednego rdzenia, 290 MB |
 | Przechwytywanie (CAP-02, aplikacja testowa D3D11, 1080p, nagranie 60 FPS, 3 × 45 s) | 2026-12-16, RX 9070 XT, PlayTape Window Capture: średni FPS 99,5% OBS Game Capture, 1% low 97,0% bez limitu i 99,9% przy 144 FPS, powtórzone klatki 0% (oficjalny OBS WGC: 1,4% / 11,8%). Cel 1% low ≥ 98% bez limitu **niespełniony** |
@@ -49,7 +49,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **REL-22:** pierwszy start alpha.2 po instalacji nie pokazał okna (powolne ładowanie nowych plików); poprawka czeka na test czystej instalacji.
+- **REL-22:** poprawka wydana w alpha.3; zostaje test czystej instalacji i startu w grze.
 - **Licencje:** źródła CEF/Chromium nie są plikami wydania; ocena prawna całości nie była robiona przez prawnika ([`LICENSING.md`](LICENSING.md) §3).
 - **Tylko właściciel:** testy na sprzęcie z [`MANUAL_TEST_CHECKLIST.md`](MANUAL_TEST_CHECKLIST.md), REL-02 (certyfikat, opcjonalny), B-01 (DEC-3).
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,7 +61,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-16 · REL-23.** Wersja `0.20.0-alpha.3` (poprawka REL-22) przygotowana do wydania na życzenie właściciela. **NOT TESTED**: czysty Windows 11, gra.
+**2026-12-16 · REL-23.** Opublikowane [`0.20.0-alpha.3`](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.3) (commit `83d2aee22`, jeden instalator, suma na GitHubie zgodna z lokalną). `agent-check.ps1` GREEN, paczka zainstalowana na istniejącej wersji. **NOT TESTED**: czysty Windows 11, instalacja z odinstalowaniem, gra, SmartScreen.
 
 **2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Po graniu odtworzone: pierwszy start nowych plików 41 s, drugi 2 s; `agent-check.ps1` GREEN, okno startowe widać przed głównym, zainstalowana alpha.2 wstaje. Paczka z gałęzi na alpha.2: okno startowe po 11 s, główne po 32 s. **NOT TESTED**: czysta instalacja, gra.
 
