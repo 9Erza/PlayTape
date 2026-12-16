@@ -405,7 +405,8 @@ Po graniu. Najpierw obecna instalacja alpha.2 (bez przeinstalowywania i bez czys
 - [ ] Zamknij przez zasobnik i uruchom ponownie: okno w kilka sekund, w logu brak „Unclean shutdown”.
 - [x] Drugie kliknięcie skrótu przy działającej aplikacji: wraca to samo okno, jeden `PlayTape.exe` (2026-12-16).
 
-Potem paczka z gałęzi z poprawką (`agent-check.ps1` GREEN, `verify-package.ps1` z instalacją, `check_injection.py`):
+Potem paczka z gałęzi z poprawką (`agent-check.ps1` GREEN, `verify-package.ps1` z instalacją, `check_injection.py`).
+2026-12-16 zainstalowana na alpha.2 (aktualizacja, nie czysta instalacja): okno startowe po 10,9 s, główne po 31,5 s.
 
 - [ ] Czysta instalacja prawdziwym instalatorem (najlepiej VM z Windows 11): „Uruchamianie…” od razu, potem okno główne.
 - [ ] Start z istniejącą konfiguracją alpha.2 i (z kopii) alpha.1: okno główne, ustawienia zachowane.

@@ -140,8 +140,10 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 - **Odtworzone 2026-12-16** na świeżo zbudowanych plikach (`--portable`): pierwszy start 41 s do „Startup complete”
   (zacięcia po 5–11 s przy ładowaniu modułów, 24 zdarzenia 2010 w tym oknie), drugi ok. 2 s. Zainstalowana alpha.2
   uruchomiona ponownie: okno po 8,8 s, drugie kliknięcie przywraca to samo okno. Zawieszenie się nie powtórzyło.
+- **Paczka z gałęzi zainstalowana na alpha.2:** pierwszy start — okno startowe po 10,9 s, główne po 31,5 s. Przez
+  pierwsze ok. 11 s nie ma niczego (program się jeszcze nie wykonuje, więc kod aplikacji tego nie obejmie).
 - **Niepotwierdzone:** czy przerwane starty po instalacji doszłyby do końca; czysta instalacja. Defendera nie
-  wyłączano, więc związek z nim to zbieżność w czasie, powtórzona dwa razy.
+  wyłączano, więc związek z nim to zbieżność w czasie (zdarzenia 2010 przy każdym wolnym starcie).
 - Łagodzenie: okno „Uruchamianie…” przed ładowaniem modułów (nie przy starcie do zasobnika). Czas startu skróciłby
   podpis (REL-02) lub mniej modułów (B-01).
 - **Akceptacja:** [x] test headless okna startowego; [ ] sekcja REL-22 w checkliście na zainstalowanej paczce.

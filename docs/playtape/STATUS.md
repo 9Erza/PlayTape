@@ -61,7 +61,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Po graniu odtworzone: pierwszy start nowych plików 41 s, drugi 2 s; `agent-check.ps1` GREEN, okno startowe widać przed głównym, zainstalowana alpha.2 wstaje. **NOT TESTED**: czysta instalacja, paczka z poprawką zainstalowana, gra.
+**2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Po graniu odtworzone: pierwszy start nowych plików 41 s, drugi 2 s; `agent-check.ps1` GREEN, okno startowe widać przed głównym, zainstalowana alpha.2 wstaje. Paczka z gałęzi na alpha.2: okno startowe po 11 s, główne po 32 s. **NOT TESTED**: czysta instalacja, gra.
 
 **2026-12-16 · REL-21.** Wydanie `0.20.0-alpha.2`: jeden instalator, źródła linkowane w opisie (poprawiony martwy adres CEF); na życzenie właściciela usunięte załączniki alpha.1. Paczka sprawdzona `verify-package.ps1` z instalacją. **NOT TESTED**: czysty Windows 11, SmartScreen.
 
