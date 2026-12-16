@@ -34,7 +34,6 @@ public:
 	void notify_output_error(const QString &message);
 	void notify_low_disk(uint64_t free_mb, const std::string &folder_path);
 	void notify_capture_lost(const std::string &game_title);
-	void notify_capture_fallback(const std::string &game_title);
 	// REL-04: a newer release exists; clicking opens the release page.
 	void notify_update_available(const std::string &version, const std::string &url);
 	// UX-13: in-game toast confirming the "mark the moment" hotkey.

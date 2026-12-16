@@ -40,6 +40,23 @@ std::string resolve_recording_encoder_id(const RecordingEncoderConfig &cfg)
 	return cfg.simple_rec_encoder;
 }
 
+std::string texture_encoder_of(const std::string &active_id)
+{
+	static const std::pair<const char *, const char *> kRerouted[] = {
+		{"obs_nvenc_h264_soft", "obs_nvenc_h264_tex"}, {"obs_nvenc_hevc_soft", "obs_nvenc_hevc_tex"},
+		{"obs_nvenc_av1_soft", "obs_nvenc_av1_tex"},   {"h264_fallback_amf", "h264_texture_amf"},
+		{"h265_fallback_amf", "h265_texture_amf"},     {"av1_fallback_amf", "av1_texture_amf"},
+		{"obs_qsv11_soft_v2", "obs_qsv11_v2"},         {"obs_qsv11_hevc_soft", "obs_qsv11_hevc"},
+		{"obs_qsv11_av1_soft", "obs_qsv11_av1"},
+	};
+	for (const auto &[variant, texture] : kRerouted) {
+		if (active_id == variant) {
+			return texture;
+		}
+	}
+	return active_id;
+}
+
 std::string codec_of_encoder_id(const std::string &encoder_id)
 {
 	const std::string id = lower(encoder_id);

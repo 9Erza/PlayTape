@@ -35,13 +35,10 @@
 | **Długość bufora** | R-01 | Ustaw 30 s → zapisz klip w grze; zmień na 90 s w trakcie gry | 1) klip ≈30 s; 2) komunikat o odroczeniu; po ponownym starcie bufora klip ≈90 s |
 | **CBR przeżywa restart** | R-05 | Ustawienia → Nagrywanie → CBR 20 Mb/s → Zastosuj → wyjdź z gry i wejdź ponownie | ffprobe/MediaInfo klipu pokazuje ~20 Mb/s; w trybie Klasyczny OBS ustawienie nadal CBR |
 | **Zapis ustawień nagrywania w grze** | UX-03 | Przy działającym buforze zmień FPS, przejdź na inną kartę i wróć, użyj „Cofnij”, ponownie zmień FPS i użyj „Zastosuj”. Zapisz klip i uruchom PlayTape ponownie. Powtórz próbę z buforem uruchomionym w Classic OBS | Szkic przetrwa zmianę karty i Cofnij go odrzuci. Własny bufor wznowi się, nowy klip i ustawienia po restarcie mają zapisane FPS. PlayTape nie zatrzyma bufora uruchomionego przez Classic OBS |
-| **Fallback przechwytywania** | C-01 | CS2 uruchomione **bez** `-allow_third_party_software`, metoda Game Capture | Po kilku sekundach przełączenie na Window Capture, klip nie jest czarny |
-| **Tytuł z dwukropkiem** | C-02 | Gra, której tytuł okna zawiera „:” (sprawdź tytuł w Menedżerze zadań) | Game Capture łapie obraz |
 | **Polskie znaki w ścieżce** | L-05 | Folder nagrań `C:\Test\Nagrania ąćęłńóśźż`; jeśli możliwe: konto Windows z polską literą w nazwie | Zapis, miniatury, biblioteka, eksport, paczka diagnostyczna działają |
 | **Ustawienia audio OBS** | AU-01 | Tryb Klasyczny OBS → Ustawienia → Dźwięk → OK; wróć do PlayTape; nagraj klip | Mikrofon nie włączył się sam; klip ma dźwięk gry |
 | **GSI CS2** | SC-01, SC-02, R-04 | Włącz Smart Clips (CS2), uruchom CS2 po starcie PlayTape, zrób kill/headshot | Zdarzenie w diagnostyce, smart clip zapisany |
 | **Kodek domyślny** | E-01 | Świeży profil (portable od zera) → klip → wyślij na Discord i otwórz na telefonie | Podgląd na Discordzie, odtwarzanie na telefonie |
-| **Hook podpisany** | C-06 | CS2 w trybie zaufanym (bez flag), Valorant | Game Capture działa, brak ostrzeżeń anti-cheat |
 | **Wykrywanie nieznanych gier** | D-01a | Gra spoza Steam/Epic w pełnym ekranie; YouTube w przeglądarce na pełnym ekranie | Gra wykryta (lub propozycja „To gra”); przeglądarka **nie** |
 | **EA app, Battle.net, Xbox** | D-01b2 | Otwórz każdy launcher, uruchom z niego zainstalowaną grę, sprawdź dostawcę w diagnostyce i zapisz klip | Sam launcher nie uruchamia bufora. Gra obsługiwana przez metadane ma prawidłową nazwę i dostawcę; klip można odtworzyć |
 | **Duża biblioteka** | L-01 | Folder z ≥ 300 klipami, pierwsze otwarcie Klipów | UI reaguje od razu, metadane doczytują się stopniowo |
@@ -108,7 +105,7 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] GSI CS2 odbiera zdarzenia, gdy CS2 uruchomiono po PlayTape.
 
 ## C-03 — tylko własne źródła przechwytywania (dopisane przez agenta)
-- [ ] W scenie PlayTape dodaj ręcznie własne źródło „Przechwytywanie ekranu” (monitor_capture), ustaw profil gry na Game Capture, uruchom grę → PlayTape dodaje swoje źródło, a ręczne zostaje nietknięte (widoczne na liście).
+- [ ] W scenie PlayTape dodaj ręcznie własne źródło „Przechwytywanie ekranu” (monitor_capture), ustaw profil gry na Window Capture, uruchom grę → PlayTape dodaje swoje źródło, a ręczne zostaje nietknięte (widoczne na liście).
 - [ ] Przełącz metodę przechwytywania w Studio kilka razy → usuwane jest tylko źródło PlayTape, ręczne nadal jest.
 - [ ] Po restarcie aplikacji PlayTape nadal rozpoznaje swoje źródło (nie tworzy duplikatu).
 
@@ -340,8 +337,8 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ## QA-07a - maszyna stanów przechwytywania (2026-12-11)
 
-- [ ] Uruchom grę (Game Capture): stan przechodzi Przygotowanie → Przechwytywanie, rozdzielczość i źródło w scenie OBS bez duplikatów; po Alt+Tab „Gra w tle”, po powrocie znów przechwytywanie.
-- [ ] Gra, która nie przesyła klatek przez ~8 s: automatyczny przełącznik na Window Capture (WGC) i powiadomienie; w trakcie zapisu powtórki przełączenia nie ma.
+- [ ] Uruchom grę: stan przechodzi Przygotowanie → Przechwytywanie, rozdzielczość i źródło w scenie OBS bez duplikatów; po Alt+Tab „Gra w tle”, po powrocie znów przechwytywanie.
+- [ ] Okno, które nie przesyła klatek (zminimalizowane): po ~8 s komunikat „brak obrazu”, bez przełączania na ekran.
 - [ ] Zmiana rozdzielczości gry w trakcie: źródło dopasowuje się do kanwy (auto-fit); w trybie ręcznym transformacja nie jest nadpisywana.
 - [ ] Zamknięcie gry: stan „Gra została zamknięta”; po utracie działającego przechwytywania pojawia się powiadomienie (nie częściej niż raz na minutę).
 
@@ -377,3 +374,24 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 - [ ] Skróty: kliknij klawisz, naciśnij nową kombinację (Esc anuluje); konflikt pokazuje ostrzeżenie.
 - [ ] Smart Clips: bez zgody opcje są nieaktywne; po zgodzie działają suwaki i przełączniki.
 - [ ] Kreator (czysta instalacja): 4 kroki, Wstecz/Dalej/Pomiń, wybrane ustawienia zapisują się.
+
+## Natywne przechwytywanie bez wstrzykiwania (CAP-01, 2026-12-16)
+
+Test agenta 2026-12-16 (menu ETS2, pełny ekran 1080p, RX 9070 XT): obraz i dźwięk gry w klipach, czarno przy
+minimalizacji i powrót obrazu, po zamknięciu gry bez przełączenia na ekran.
+
+- [ ] Gra w oknie, w trybie bezramkowym i pełnoekranowym: obraz w klipie (zapisz, co nie działa).
+- [ ] Zmiana rozdzielczości, DPI, monitora i restart sterownika w trakcie bufora: obraz wraca.
+- [ ] Minimalizacja i powrót; zamknięcie gry: komunikat, brak przełączenia na ekran.
+- [x] Stara scena z „Przechwytywaniem gry” po aktualizacji ma „Window Capture” i nagrywa grę.
+- [ ] Klip nagrany sprzętowo (log: `h264_texture_amf` / `obs_nvenc_*` / `obs_qsv11_v2`), dźwięk gry i mikrofon zsynchronizowane.
+- [x] W procesie przykładowej aplikacji bez anti-cheata brak modułów `graphics-hook*`.
+- [ ] Aktualizacja instalatorem z prawdziwej 0.20.0-alpha.1 (z podłożonymi plikami sprawdzone): brak starych plików w `core\win-capture\data`; bez zainstalowanego OBS
+  znikają wpisy `obs-studio-hook` w `HKCU\SOFTWARE\Khronos\Vulkan\ImplicitLayers`.
+
+### Pomiary (CAP-02)
+
+Aplikacja testowa: `python -I scripts\bench\measure_capture.py --work scratch\bench` (co przygotować: opis w skrypcie;
+ok. 40 min, nie używać PC, Esc przerywa). W prawdziwej grze: ta sama scena, rozdzielczość, FPS, kodek i bitrate,
+`scripts\measure-fps.ps1` (PresentMon), 3 powtórzenia; OBS Game Capture tylko w grze bez anti-cheata. Cel względem
+Game Capture: średni FPS ≥ 99%, 1% low ≥ 98%, bez powtórzonych klatek i przycięć.

@@ -4,7 +4,8 @@ PlayTape działa lokalnie. Nie ma kont, chmury, telemetrii ani reklam.
 
 ## Co aplikacja wysyła do sieci
 
-Domyślnie **nic**.
+Sama aplikacja PlayTape domyślnie nic nie wysyła. Wyjątek do usunięcia (PRIV-01): odziedziczony moduł OBS
+`rtmp-services` przy starcie pobiera listę serwisów streamingowych z `obsproject.com`.
 
 Wyjątki, zawsze lokalne lub włączane świadomie:
 
@@ -31,3 +32,11 @@ automatycznie — plik przekazujesz sam, jeśli chcesz.
 
 PlayTape nie prosi o logowanie do Twitch/YouTube. Funkcje streamingu OBS są
 nieużywane w interfejsie PlayTape.
+
+- Przechwytywanie obrazu tylko przez interfejsy Windows (Windows Graphics Capture; ekran przez DXGI Desktop
+  Duplication i tylko na wyraźny wybór użytkownika). Bez wstrzykiwania DLL, hooków w procesach gier, czytania ich
+  pamięci, sterowników, usług i symulowania wejścia. Nie jest to certyfikat ani zgoda dostawcy anti-cheat.
+- Bez `SeDebugPrivilege`; o procesach gier odczytywane są tylko metadane (`PROCESS_QUERY_LIMITED_INFORMATION`).
+- Skróty OBS odczytują stan klawiszy (`GetAsyncKeyState`, tylko odczyt).
+- Wtyczki OBS innych firm z `ProgramData` nie są ładowane.
+- Okno przechwytywane zawiera wszystko, co w nim widać; Display Capture nagrywa cały monitor, także inne programy.

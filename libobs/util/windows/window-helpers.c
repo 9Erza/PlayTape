@@ -1,6 +1,5 @@
 #include "window-helpers.h"
 
-#include <util/windows/obfuscate.h>
 
 #include <dwmapi.h>
 #include <psapi.h>
@@ -94,25 +93,6 @@ bool ms_check_window_property_setting(obs_properties_t *ppts, obs_property_t *p,
 	return false;
 }
 
-static HMODULE kernel32(void)
-{
-	static HMODULE kernel32_handle = NULL;
-	if (!kernel32_handle)
-		kernel32_handle = GetModuleHandleA("kernel32");
-	return kernel32_handle;
-}
-
-static inline HANDLE open_process(DWORD desired_access, bool inherit_handle, DWORD process_id)
-{
-	typedef HANDLE(WINAPI * PFN_OpenProcess)(DWORD, BOOL, DWORD);
-	static PFN_OpenProcess open_process_proc = NULL;
-	if (!open_process_proc)
-		open_process_proc =
-			(PFN_OpenProcess)ms_get_obfuscated_func(kernel32(), "B}caZyah`~q", 0x2D5BEBAF6DDULL);
-
-	return open_process_proc(desired_access, inherit_handle, process_id);
-}
-
 bool ms_get_window_exe(struct dstr *name, HWND window)
 {
 	wchar_t wname[MAX_PATH];
@@ -126,7 +106,8 @@ bool ms_get_window_exe(struct dstr *name, HWND window)
 	if (id == GetCurrentProcessId())
 		return false;
 
-	process = open_process(PROCESS_QUERY_LIMITED_INFORMATION, false, id);
+	/* PlayTape: a plain import, no obfuscated lookup; limited information only. */
+	process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id);
 	if (!process)
 		goto fail;
 

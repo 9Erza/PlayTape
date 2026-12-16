@@ -313,8 +313,8 @@ void run_replay_controller_tests()
 	// Case 19: Sprawdzenie źródła obrazu w scenie
 	{
 		CaptureSourceStatus status = rc.check_current_scene_capture_source();
-		// In test mode the checker is stubbed (no OBS scene graph) and reports a ready game capture.
-		PT_CHECK(status == CaptureSourceStatus::ReadyGameCapture);
+		// In test mode the checker is stubbed (no OBS scene graph) and reports a ready window capture.
+		PT_CHECK(status == CaptureSourceStatus::ReadyWindowCapture);
 		std::cout << "[PASS] Case 19: Scene capture source checker correctly identifies missing/no scene" << std::endl;
 	}
 

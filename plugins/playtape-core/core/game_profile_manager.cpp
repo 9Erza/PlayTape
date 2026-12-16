@@ -410,19 +410,6 @@ bool GameProfileManager::update_capture_method(const std::string &profile_id, Ca
 	return updated;
 }
 
-bool GameProfileManager::update_active_capture_method(const std::string &profile_id, CaptureMethod method)
-{
-	const bool updated = modify_profile(profile_id, [method](GameProfile &p) {
-		p.capture_method = method;
-		p.active_capture_method = method;
-	});
-	if (updated) {
-		Logger::info("GameProfileManager: Profile '" + profile_id + "' automatic capture method: " +
-			     capture_method_to_string(method));
-	}
-	return updated;
-}
-
 bool GameProfileManager::update_aspect_ratio_mode(const std::string &profile_id, AspectRatioMode mode)
 {
 	const bool updated = modify_profile(profile_id, [mode](GameProfile &p) {

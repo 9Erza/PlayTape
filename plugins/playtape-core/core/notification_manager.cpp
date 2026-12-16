@@ -418,21 +418,6 @@ void NotificationManager::notify_capture_lost(const std::string &game_title)
 		     QSystemTrayIcon::Warning, 5000);
 }
 
-void NotificationManager::notify_capture_fallback(const std::string &game_title)
-{
-	const auto &cfg = Config::instance().data();
-	if (!cfg.notifications_enabled || !cfg.notify_on_errors) {
-		return;
-	}
-	m_last_notification_type = "capture_fallback";
-	if (!tray_visible()) {
-		return;
-	}
-	show_balloon(tr_text("PlayTape.Notif.CaptureFallbackTitle"),
-		     tr_text("PlayTape.Notif.CaptureFallbackBody").arg(QString::fromStdString(game_title)),
-		     QSystemTrayIcon::Information, 5000);
-}
-
 std::optional<uint64_t> NotificationManager::free_disk_bytes(const std::string &utf8_path)
 {
 	// L-13: the path is UTF-8; to_path keeps "ąćęłńóśźż" intact (a byte-by-byte wstring did not).

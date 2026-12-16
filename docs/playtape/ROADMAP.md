@@ -92,6 +92,14 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
+| 🧪 | CAP-01 | Natywne przechwytywanie bez wstrzykiwania: Game Capture usunięte, enkoder sprzętowy, mniejsze uprawnienia | P0 | L | Windows |
+| ⬜ | CAP-02 | Pomiary przechwytywania: reszta (1% low, prawdziwa gra, inne rozdzielczości i GPU) | P2 | M | Windows |
+| ⬜ | PRIV-01 | Bez sieci przy starcie (`rtmp-services`) | P1 | S | — |
+| ⬜ | AUD-01 | Audyt: lokalne wejścia | P2 | L | — |
+| ⬜ | AUD-02 | Audyt: narzędzia wydania | P2 | M | — |
+| ⬜ | AUD-03 | Audyt: testy | P2 | M | — |
+| ⬜ | AUD-04 | Audyt: poprawność i odporność | P2 | L | — |
+| ⬜ | DEV-05 | Limit czasu `-TourOffscreen` | P3 | S | — |
 | ⬜ 👤 | M6-T | Świeży build z czystego klonu + test ręczny wg `MANUAL_TEST_CHECKLIST.md` | — | — | — |
 | 🧪 | P-01 | Pomiar wpływu na FPS (`scripts/measure-fps.ps1`): menu ETS2 zmierzone, jazda w grze **NOT TESTED** | P1 | — | — |
 | ⬜ 👤 | UX-23 | Pełna ścieżka od gry do klipu i pomiary w prawdziwym środowisku | P1 | M | — |

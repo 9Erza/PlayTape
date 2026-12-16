@@ -2,14 +2,6 @@
 
 namespace playtape::logic {
 
-FramelessAction decide_frameless_action(const FramelessInput &input)
-{
-	if (input.fallback_due) return FramelessAction::FallbackToWindowCapture;
-	if (input.retry_count <= kFramelessGraceTicks) return FramelessAction::Connecting;
-	if (!input.game_capture) return FramelessAction::MinimizedHint;
-	return input.counter_strike ? FramelessAction::CounterStrikeHint : FramelessAction::AntiCheatHint;
-}
-
 bool needs_auto_fit(const AutoFitInput &input)
 {
 	if (input.manual_aspect) return false;

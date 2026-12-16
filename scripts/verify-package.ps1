@@ -32,6 +32,12 @@ function Get-PackagedTestExecutables([string]$Root) {
     }
 }
 
+# No Game Capture component and nothing that injects into or hooks another process.
+function Assert-NoInjection([string]$Root) {
+    python -I (Join-Path $PSScriptRoot "check_injection.py") $Root
+    if ($LASTEXITCODE -ne 0) { throw "Injection or hooking components found in: $Root" }
+}
+
 function Remove-TestDirectory([string]$Path) {
     if (Test-Path -LiteralPath $Path) {
         $target = Get-Item -LiteralPath $Path -Force
@@ -47,7 +53,6 @@ function Remove-TestDirectory([string]$Path) {
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
-. (Join-Path $PSScriptRoot "obs-hooks.ps1")
 . (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Distribution Verification ===" -ForegroundColor Cyan
@@ -135,10 +140,7 @@ if ($NoInstall) {
             throw "Staging contains a portable item: $developerItem"
         }
     }
-    $hookRoot = Join-Path $stage "core\win-capture\data"
-    foreach ($hook in $ObsHooks.Files) {
-        Assert-ObsHookFile -Path (Join-Path $hookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
-    }
+    Assert-NoInjection $stage
     Assert-EncoderRuntime $stage
     $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
         $_.Name -in @("obs64.exe", "obs32.exe") -or
@@ -153,7 +155,7 @@ if ($NoInstall) {
         $iss -notmatch 'WorkingDir: "\{app\}\\bin\\64bit"') {
         throw "The installer shortcuts must launch bin\64bit\PlayTape.exe from its working directory."
     }
-    Write-Host "[PASS] Staging contents, hooks, licenses and shortcut paths verified (no install)" -ForegroundColor Green
+    Write-Host "[PASS] Staging contents, no injection components, licenses and shortcut paths verified (no install)" -ForegroundColor Green
     Write-Host "`n=== Static distribution verification PASSED (installer was not run) ===" -ForegroundColor Green
     exit 0
 }
@@ -239,12 +241,8 @@ if (-not $InstallerOnly) {
         }
         Write-Host "[PASS] Third-party notices and dependency license texts present" -ForegroundColor Green
 
-        # C-06: win-capture hooks must be the signed official OBS binaries.
-        $pHookRoot = Join-Path $testPortable "core\win-capture\data"
-        foreach ($hook in $ObsHooks.Files) {
-            Assert-ObsHookFile -Path (Join-Path $pHookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
-        }
-        Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in portable package" -ForegroundColor Green
+        Assert-NoInjection $testPortable
+        Write-Host "[PASS] No injection or hooking components in portable package" -ForegroundColor Green
 
         # Check no PDB files in package
         $pdbs = @(Get-ChildItem -Path $testPortable -Recurse -Filter "*.pdb")
@@ -347,12 +345,8 @@ try {
     }
     Write-Host "[PASS] Installed files and uninstaller verified" -ForegroundColor Green
 
-    # C-06: the installer must carry the same signed OBS hooks.
-    $instHookRoot = Join-Path $testInstall "core\win-capture\data"
-    foreach ($hook in $ObsHooks.Files) {
-        Assert-ObsHookFile -Path (Join-Path $instHookRoot $hook.Name) -ExpectedSha256 $hook.Sha256
-    }
-    Write-Host "[PASS] Signed OBS $($ObsHooks.Version) capture hooks verified in installed files" -ForegroundColor Green
+    Assert-NoInjection $testInstall
+    Write-Host "[PASS] No injection or hooking components in installed files" -ForegroundColor Green
 
     foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
         if (Test-Path -LiteralPath (Join-Path $testInstall $developerItem)) {

@@ -33,33 +33,17 @@ int64_t current_epoch_seconds()
 		std::chrono::system_clock::now().time_since_epoch()).count();
 }
 
-int64_t steady_now_ms()
-{
-	return std::chrono::duration_cast<std::chrono::milliseconds>(
-		       std::chrono::steady_clock::now().time_since_epoch())
-		.count();
-}
-
-bool is_counter_strike(const GameIdentity &identity)
-{
-	return identity.exe_name == "cs2.exe" || identity.extra_id == "730";
-}
-
 std::string game_label(const GameIdentity &identity)
 {
 	return identity.game_name.empty() ? identity.exe_name : identity.game_name;
 }
 
-std::string frameless_message(logic::FramelessAction action)
+std::string no_frames_message(CaptureMethod method)
 {
-	switch (action) {
-	case logic::FramelessAction::CounterStrikeHint:
-		return core_text("PlayTape.Capture.Cs2NoFrames", "Counter-Strike 2: jeśli Game Capture nie przesyła klatek (tryb zaufany VAC), przełącz na Window Capture (WGC).");
-	case logic::FramelessAction::AntiCheatHint:
-		return core_text("PlayTape.Capture.NoFramesAntiCheat", "Brak klatek wideo z gry (blokada antycheat lub tryb pełnoekranowy). Wypróbuj Window Capture.");
-	default:
-		return core_text("PlayTape.Capture.NoFramesMinimized", "Brak klatek wideo z gry. Upewnij się, że okno gry nie jest zminimalizowane.");
+	if (method == CaptureMethod::DisplayCapture) {
+		return core_text("PlayTape.Capture.NoFramesDisplay", "Brak obrazu z monitora. Wybierz monitor we właściwościach źródła w widoku Studio.");
 	}
+	return core_text("PlayTape.Capture.NoFramesWindow", "Brak klatek z okna gry. Upewnij się, że okno nie jest zminimalizowane i że wybrano właściwe okno. Pełny ekran na wyłączność może nie być przechwytywany — użyj okna bez ramek.");
 }
 
 std::string connecting_message()
@@ -131,9 +115,6 @@ void CaptureStateManager::handle_capture_source_signal(bool hooked)
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
 		status_.is_hooked = hooked;
 		last_was_hooked_ = false;
-		if (!hooked) {
-			no_frames_since_ms_ = 0;
-		}
 	}
 	Logger::debug(std::string("CaptureStateManager: OBS capture signal '") +
 		      (hooked ? "hooked" : "unhooked") + "'.");
@@ -208,7 +189,7 @@ bool CaptureStateManager::initialize()
 	initialized_ = true;
 
 	status_.state = CaptureState::NotDetected;
-	status_.method = CaptureMethod::GameCapture;
+	status_.method = CaptureMethod::WindowCapture;
 	status_.aspect_mode = AspectRatioMode::Fit;
 	status_.diagnostic_message = core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry");
 	status_.last_status_change_epoch = current_epoch_seconds();
@@ -250,47 +231,6 @@ CaptureMethod CaptureStateManager::active_method() const
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex_);
 	return status_.method;
-}
-
-bool CaptureStateManager::should_fallback_to_window_capture(CaptureMethod method, bool manual_override,
-							     int64_t no_frames_ms,
-							     ReplaySaveOperationState save_state)
-{
-	if (method != CaptureMethod::GameCapture || manual_override) {
-		return false;
-	}
-	if (save_state == ReplaySaveOperationState::Saving || save_state == ReplaySaveOperationState::SaveRequested) {
-		return false;
-	}
-	return no_frames_ms >= kFallbackNoFramesMs;
-}
-
-void CaptureStateManager::apply_automatic_fallback()
-{
-	std::string profile_id;
-	std::string game_title;
-	{
-		std::lock_guard<std::recursive_mutex> lock(mutex_);
-		Logger::info("CaptureStateManager: Game Capture produced no frames for " +
-			     std::to_string(kFallbackNoFramesMs / 1000) +
-			     "s. Auto-switching to Window Capture (WGC) fallback.");
-		status_.method = CaptureMethod::WindowCapture;
-		status_.retry_count = 0;
-		no_frames_since_ms_ = 0;
-		current_profile_.capture_method = CaptureMethod::WindowCapture;
-		current_profile_.active_capture_method = CaptureMethod::WindowCapture;
-		profile_id = current_profile_.profile_id;
-		game_title = current_profile_.game_name.empty() ? current_identity_.exe_name : current_profile_.game_name;
-	}
-
-	// Persist so the next session starts with WGC; not a manual override.
-	if (!profile_id.empty()) {
-		GameProfileManager::instance().update_active_capture_method(profile_id, CaptureMethod::WindowCapture);
-	}
-	if (!test_mode_ && current_session_state_ == GameSessionState::GameRunningForeground) {
-		sync_scene_source(true);
-	}
-	NotificationManager::instance().notify_capture_fallback(game_title);
 }
 
 void CaptureStateManager::set_preferred_method(CaptureMethod method)
@@ -413,7 +353,6 @@ void CaptureStateManager::handle_game_session_changed(const GameSessionInfo &ses
 // Frames arrive: record the size and keep the source fitted to the canvas.
 bool CaptureStateManager::record_frames_locked(const SourceFrame &frame, CaptureStatus &out_status)
 {
-	no_frames_since_ms_ = 0;
 	status_.width = frame.width;
 	status_.height = frame.height;
 	status_.retry_count = 0;
@@ -424,7 +363,7 @@ bool CaptureStateManager::record_frames_locked(const SourceFrame &frame, Capture
 	status_.source_name = source_name ? source_name : "";
 	auto_fit_locked(frame);
 
-	const std::string method = status_.method == CaptureMethod::WindowCapture ? "WGC" : "Hook";
+	const std::string method = status_.method == CaptureMethod::WindowCapture ? "WGC" : "Display";
 	return update_state_internal(CaptureState::Capturing,
 				     "Przechwytywanie aktywne: " + std::to_string(frame.width) + "x" +
 					     std::to_string(frame.height) + " (" + method + ")",
@@ -453,8 +392,8 @@ void CaptureStateManager::auto_fit_locked(const SourceFrame &frame)
 		     std::to_string(frame.height) + ") with mode: " + aspect_ratio_mode_to_string(status_.aspect_mode));
 }
 
-// No frames yet: count the ticks, decide between the grace period, the WGC fallback (C-01) and a hint.
-CaptureStateManager::TickOutcome CaptureStateManager::tick_frameless_locked(CaptureStatus &out_status)
+// No frames yet: a grace period, then a hint. PlayTape never switches the capture method on its own.
+bool CaptureStateManager::tick_frameless_locked(CaptureStatus &out_status)
 {
 	status_.retry_count++;
 	status_.has_active_frames = false;
@@ -463,70 +402,48 @@ CaptureStateManager::TickOutcome CaptureStateManager::tick_frameless_locked(Capt
 	last_scaled_w_ = 0;
 	last_scaled_h_ = 0;
 
-	// The tick rate depends on the UI timer, so the fallback is time-based. Allowed while
-	// buffering, never during a save.
-	const int64_t now_ms = steady_now_ms();
-	if (no_frames_since_ms_ == 0) {
-		no_frames_since_ms_ = now_ms;
+	if (status_.retry_count <= logic::kFramelessGraceTicks) {
+		return update_state_internal(CaptureState::Preparing, connecting_message(), out_status);
 	}
-	logic::FramelessInput input;
-	input.retry_count = static_cast<int>(status_.retry_count);
-	input.game_capture = status_.method == CaptureMethod::GameCapture;
-	input.counter_strike = is_counter_strike(current_identity_);
-	input.fallback_due = should_fallback_to_window_capture(status_.method, current_profile_.manual_override,
-							       now_ms - no_frames_since_ms_,
-							       ReplayController::instance().save_operation_state());
-	const logic::FramelessAction action = logic::decide_frameless_action(input);
-	switch (action) {
-	case logic::FramelessAction::FallbackToWindowCapture:
-		return {false, true};
-	case logic::FramelessAction::Connecting:
-		return {update_state_internal(CaptureState::Preparing, connecting_message(), out_status), false};
-	default:
-		return {update_state_internal(CaptureState::CaptureFailed, frameless_message(action), out_status), false};
-	}
+	return update_state_internal(CaptureState::CaptureFailed, no_frames_message(status_.method), out_status);
 }
 
-CaptureStateManager::TickOutcome CaptureStateManager::tick_with_item_locked(obs_sceneitem_t *item,
-									    CaptureStatus &out_status)
+bool CaptureStateManager::tick_with_item_locked(obs_sceneitem_t *item, CaptureStatus &out_status)
 {
 	obs_source_t *source = obs_sceneitem_get_source(item);
 	watch_capture_source(source);
 	const SourceFrame frame{item, source, obs_source_get_width(source), obs_source_get_height(source)};
 	if (frame.width > 0 && frame.height > 0) {
-		return {record_frames_locked(frame, out_status), false};
+		return record_frames_locked(frame, out_status);
 	}
 	return tick_frameless_locked(out_status);
 }
 
-CaptureStateManager::TickOutcome CaptureStateManager::tick_foreground_locked(CaptureStatus &out_status)
+bool CaptureStateManager::tick_foreground_locked(CaptureStatus &out_status)
 {
 	if (!obs_initialized()) {
-		return {};
+		return false;
 	}
 	ProfileScene scene(current_profile_.scene_name, true);
 	if (!scene.get()) {
-		return {};
+		return false;
 	}
 	obs_sceneitem_t *item = find_managed_capture_item(scene.get());
 	if (!item) {
 		const std::string msg = core_text("PlayTape.Capture.PreparingSource", "Przygotowywanie źródła przechwytywania...");
-		return {update_state_internal(CaptureState::Preparing, msg, out_status), false};
+		return update_state_internal(CaptureState::Preparing, msg, out_status);
 	}
 	return tick_with_item_locked(item, out_status);
 }
 
-CaptureStateManager::TickOutcome CaptureStateManager::evaluate_tick_locked(CaptureStatus &out_status)
+bool CaptureStateManager::evaluate_tick_locked(CaptureStatus &out_status)
 {
-	if (current_session_state_ != GameSessionState::GameRunningForeground) {
-		no_frames_since_ms_ = 0; // only count frameless time while the game is in front
-	}
 	switch (current_session_state_) {
 	case GameSessionState::NotRunning:
 	case GameSessionState::GameExited:
-		return {update_state_internal(CaptureState::NotDetected, core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry"), out_status), false};
+		return update_state_internal(CaptureState::NotDetected, core_text("PlayTape.Capture.WaitingForGame", "Oczekiwanie na uruchomienie gry"), out_status);
 	case GameSessionState::GameRunningBackground:
-		return {update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), out_status), false};
+		return update_state_internal(CaptureState::TemporarilyUnavailable, core_text("PlayTape.Capture.Background", "Gra w tle (Alt+Tab)"), out_status);
 	default:
 		return tick_foreground_locked(out_status);
 	}
@@ -538,16 +455,12 @@ void CaptureStateManager::tick()
 		return;
 	}
 	CaptureStatus notify_status;
-	TickOutcome outcome;
+	bool notify = false;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutex_);
-		outcome = evaluate_tick_locked(notify_status);
+		notify = evaluate_tick_locked(notify_status);
 	}
-	if (outcome.fallback) {
-		apply_automatic_fallback();
-		return;
-	}
-	if (outcome.notify) {
+	if (notify) {
 		notify_listeners(notify_status);
 	}
 }

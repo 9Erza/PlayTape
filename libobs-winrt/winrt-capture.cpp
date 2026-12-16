@@ -242,6 +242,18 @@ try {
 	return false;
 }
 
+/* PlayTape: newer Windows hands out frames less often than asked unless MinUpdateInterval is lowered; a
+ * 60 FPS recording of a game then repeats frames. */
+static void winrt_capture_request_every_frame(const winrt::Windows::Graphics::Capture::GraphicsCaptureSession &session)
+try {
+	if (winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
+		    L"Windows.Graphics.Capture.GraphicsCaptureSession", L"MinUpdateInterval")) {
+		session.MinUpdateInterval(std::chrono::milliseconds(1));
+	}
+} catch (...) {
+	blog(LOG_WARNING, "MinUpdateInterval (0x%08X)", winrt::to_hresult().value);
+}
+
 static winrt::Windows::Graphics::Capture::GraphicsCaptureItem
 winrt_capture_create_item(IGraphicsCaptureItemInterop *const interop_factory, HWND window, HMONITOR monitor)
 {
@@ -323,6 +335,7 @@ static void winrt_capture_device_loss_rebuild(void *device_void, void *data)
 	if (winrt_capture_cursor_toggle_supported()) {
 		session.IsCursorCaptureEnabled(capture->capture_cursor && capture->cursor_visible);
 	}
+	winrt_capture_request_every_frame(session);
 
 	capture->item = item;
 	capture->device = device;
@@ -391,6 +404,7 @@ try {
 	if (cursor_toggle_supported) {
 		session.IsCursorCaptureEnabled(cursor);
 	}
+	winrt_capture_request_every_frame(session);
 
 	struct winrt_capture *capture = new winrt_capture{};
 	capture->window = window;

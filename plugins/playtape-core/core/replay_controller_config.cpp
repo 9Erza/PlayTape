@@ -28,7 +28,7 @@ struct SceneInspectContext {
 	bool has_visible_sources = false;
 };
 
-// Visible items only; a Game Capture source is the best match, so enumeration stops there.
+// Visible items only; a Window Capture source is the best match, so enumeration stops there.
 bool inspect_scene_item_cb(obs_scene_t *, obs_sceneitem_t *item, void *param)
 {
 	auto *ctx = static_cast<SceneInspectContext *>(param);
@@ -43,7 +43,7 @@ bool inspect_scene_item_cb(obs_scene_t *, obs_sceneitem_t *item, void *param)
 	if (const char *id = obs_source_get_id(source)) {
 		ctx->status = fold_capture_source(ctx->status, id);
 	}
-	return ctx->status != CaptureSourceStatus::ReadyGameCapture;
+	return ctx->status != CaptureSourceStatus::ReadyWindowCapture;
 }
 
 // R-05: normalize pre-PlayTape OBS profile values once; afterwards they are user settings.
@@ -164,8 +164,8 @@ void ReplayController::refresh_obs_configuration()
 CaptureSourceStatus ReplayController::check_current_scene_capture_source()
 {
 	if (test_mode_) {
-		diagnostics_.capture_status = CaptureSourceStatus::ReadyGameCapture;
-		return CaptureSourceStatus::ReadyGameCapture;
+		diagnostics_.capture_status = CaptureSourceStatus::ReadyWindowCapture;
+		return CaptureSourceStatus::ReadyWindowCapture;
 	}
 
 	obs_source_t *scene_source = obs_frontend_get_current_scene();

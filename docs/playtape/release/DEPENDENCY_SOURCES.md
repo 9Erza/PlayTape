@@ -48,7 +48,7 @@ Usunięcie go z paczki usuwa cały ten punkt.
 
 ## Nie dotyczy
 
-Hooki `win-capture` to oficjalne binaria OBS 33.0.1 - ich źródła są w naszym archiwum. VLC nie jest dystrybuowane
+VLC nie jest dystrybuowane
 (`vlc-video` używa zainstalowanego VLC).
 
 ## Co jest dołączone do wydania, a co nie

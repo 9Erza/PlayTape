@@ -8,34 +8,22 @@
 namespace playtape::core {
 
 enum class CaptureMethod {
-	GameCapture = 0,    // Native OBS game_capture (hook)
-	WindowCapture = 1,  // Native OBS window_capture (WGC - Windows Graphics Capture / Anti-cheat safe)
-	DisplayCapture = 2  // Native OBS monitor_capture (Manual user fallback only)
+	WindowCapture = 0,  // OBS window_capture (Windows Graphics Capture); the default
+	DisplayCapture = 1  // OBS monitor_capture: records the whole screen, only on the user's explicit choice
 };
 
 inline const char *capture_method_to_string(CaptureMethod method)
 {
-	switch (method) {
-	case CaptureMethod::GameCapture:
-		return "game_capture";
-	case CaptureMethod::WindowCapture:
-		return "window_capture";
-	case CaptureMethod::DisplayCapture:
-		return "display_capture";
-	default:
-		return "game_capture";
-	}
+	return method == CaptureMethod::DisplayCapture ? "display_capture" : "window_capture";
 }
 
 inline CaptureMethod capture_method_from_string(const std::string &str)
 {
-	if (str == "window_capture" || str == "window" || str == "wgc") {
-		return CaptureMethod::WindowCapture;
-	}
 	if (str == "display_capture" || str == "monitor_capture" || str == "display") {
 		return CaptureMethod::DisplayCapture;
 	}
-	return CaptureMethod::GameCapture;
+	// Everything else, including the removed "game_capture", is a window: never widen to the screen.
+	return CaptureMethod::WindowCapture;
 }
 
 // T-02b: the fit math and enum live in playtape-logic.
@@ -78,8 +66,8 @@ struct GameProfile {
 	std::string install_dir;      // Normalized path or folder e.g. "c:/games/cs2"
 	std::string scene_name;       // Assigned OBS scene name: "PlayTape - Counter-Strike 2"
 	uint32_t replay_seconds = 60; // 0 = inherit global config
-	CaptureMethod capture_method = CaptureMethod::GameCapture;
-	CaptureMethod active_capture_method = CaptureMethod::GameCapture;
+	CaptureMethod capture_method = CaptureMethod::WindowCapture;
+	CaptureMethod active_capture_method = CaptureMethod::WindowCapture;
 	AspectRatioMode aspect_ratio_mode = AspectRatioMode::Fit;
 	int crop_left = 0;
 	int crop_top = 0;

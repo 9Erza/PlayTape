@@ -25,7 +25,6 @@
 #include <components/ColorSourceToolbar.hpp>
 #include <components/DeviceCaptureToolbar.hpp>
 #include <components/DisplayCaptureToolbar.hpp>
-#include <components/GameCaptureToolbar.hpp>
 #include <components/ImageSourceToolbar.hpp>
 #include <components/MediaControls.hpp>
 #include <components/TextSourceToolbar.hpp>
@@ -181,10 +180,6 @@ std::optional<QWidget *> OBSBasic::createContextBarWidget(obs_source_t *source)
 
 	} else if (strcmp(id, "dshow_input") == 0) {
 		DeviceCaptureToolbar *contextBarWidget = new DeviceCaptureToolbar(ui->emptySpace, source);
-		return contextBarWidget;
-
-	} else if (strcmp(id, "game_capture") == 0) {
-		GameCaptureToolbar *contextBarWidget = new GameCaptureToolbar(ui->emptySpace, source);
 		return contextBarWidget;
 
 	} else if (strcmp(id, "image_source") == 0) {

@@ -746,7 +746,7 @@ static void run_studio_empty_layout_checks()
 		const char *english_text;
 	};
 	const QuickAction quick_actions[] = {
-		{"PlayTapeStudioAddGame", "Game capture"},
+		{"PlayTapeStudioAddGame", "Window capture"},
 		{"PlayTapeStudioAddDisplay", "Screen capture"},
 		{"PlayTapeStudioAddOther", "Other source"},
 	};
@@ -875,7 +875,7 @@ static void check_layer_row_and_mic_mode()
 {
 	playtape::frontend::StudioView studio;
 	auto *list = studio.sources_list();
-	studio.set_layer_row(new QListWidgetItem(list), {"game_capture", "Gra"});
+	studio.set_layer_row(new QListWidgetItem(list), {"window_capture", "Gra"});
 	studio.set_layer_row(new QListWidgetItem(list), {"image_source", "Logo"});
 	int asked_row = -1;
 	QObject::connect(&studio, &playtape::frontend::StudioView::source_visibility_requested, &studio,
@@ -935,7 +935,7 @@ static void check_studio_view_basics()
 	int selected = -1;
 	QObject::connect(&studio, &playtape::frontend::StudioView::source_selected,
 			 &studio, [&selected](int row) { selected = row; });
-	studio.sources_list()->addItem(QStringLiteral("Game Capture"));
+	studio.sources_list()->addItem(QStringLiteral("Window Capture"));
 	studio.sources_list()->setCurrentRow(0);
 	PT_CHECK(selected == 0);
 	studio.set_sources_available(false);

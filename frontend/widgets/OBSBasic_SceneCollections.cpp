@@ -24,6 +24,8 @@
 
 #include <qt-wrappers.hpp>
 
+#include "../../plugins/playtape-core/core/capture_migration.hpp"
+
 #include <QDir>
 
 #include <filesystem>
@@ -1350,6 +1352,9 @@ void OBSBasic::LoadData(obs_data_t *data, SceneCollection &collection)
 	collections[collection.getName()] = collection;
 
 	updateRemigrationMenuItem(collection.getCoordinateMode(), ui->actionRemigrateSceneCollection);
+
+	/* PlayTape: saved Game Capture sources become Window Capture; no injection is ever restored. */
+	playtape::core::migrate_game_capture_sources(sources);
 
 	obs_missing_files_t *files = obs_missing_files_create();
 	obs_load_sources(sources, addMissingFiles, files);

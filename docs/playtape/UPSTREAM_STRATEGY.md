@@ -21,7 +21,9 @@ Aby zachować pełną stabilność i możliwość łatwej aktualizacji silnika, 
 Podstawową przyczyną problemów z utrzymaniem forków oprogramowania open-source jest rozległe, rozproszone modyfikowanie kodu rdzennego projektu. PlayTape stosuje zasadę **Minimalnego Rozproszenia Zmian**:
 
 1. **Bezwzględna ochrona `libobs`**:
-   - Rdzenny silnik `libobs` oraz `deps/` nie są bezpośrednio modyfikowane.
+   - Rdzenny silnik `libobs` oraz `deps/` co do zasady nie są modyfikowane. Wyjątki (przy aktualizacji zachować):
+     `libobs/util/windows/window-helpers.c` (zwykłe `OpenProcess`, bez zaciemniania) i `libobs-winrt/winrt-capture.cpp`
+     (`MinUpdateInterval`, bez którego WGC powtarza klatki).
    - Wszelkie rozszerzenia API realizowane są poprzez oficjalne mechanizmy wtyczek (`obs_register_source`, `obs_register_output`, `obs_frontend_add_event_callback`).
 2. **Modularność funkcji PlayTape**:
    - Funkcjonalności takie jak automatyczna detekcja gier, zarządzanie klipami czy inteligentny kontroler bufora są implementowane jako niezależne moduły OBS w katalogu `plugins/` lub dedykowane biblioteki pomocnicze.
@@ -48,7 +50,7 @@ W momencie wydania nowej stabilnej wersji OBS Studio (np. `33.1.0` lub `34.0.0`)
    git merge 33.1.0
    ```
 4. **Weryfikacja konfliktów**:
-   - Ze względu na brak modyfikacji w `libobs`, konflikty będą ograniczone wyłącznie do potencjalnych zmian w CMakePresets lub punktach wejścia frontendu.
+   - Konflikty możliwe w dwóch plikach wyjątków z §2, w CMakePresets i w punktach wejścia frontendu.
 5. **Aktualizacja submodułów**:
    ```powershell
    git submodule sync --recursive

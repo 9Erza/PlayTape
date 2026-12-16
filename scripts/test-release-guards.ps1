@@ -17,7 +17,6 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
 . (Join-Path $PSScriptRoot "encoder-runtime.ps1")
-. (Join-Path $PSScriptRoot "obs-hooks.ps1") | Out-Null
 
 $exe = Join-Path $repoRoot $ExePath
 if (-not (Test-Path -LiteralPath $exe)) {
@@ -241,6 +240,13 @@ try {
     Expect-Failure "private log in staging" {
         & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $log -OutDir $out
     }
+
+    $hooked = New-Staging "leftover-hook" $false $false $false $false
+    New-Item -ItemType Directory -Force -Path (Join-Path $hooked "core\win-capture\data") | Out-Null
+    Set-Content -LiteralPath (Join-Path $hooked "core\win-capture\data\graphics-hook64.dll") -Value "fixture" -Encoding ASCII
+    Expect-Failure "leftover capture hook in staging" {
+        & (Join-Path $repoRoot "scripts\build-installer.ps1") -Version $version -StagingDir $hooked -OutDir $out
+    } -ExpectedMessage "injection or hooking components"
 
     $emptyDist = Join-Path $tempRoot "empty-dist"
     New-Item -ItemType Directory -Force -Path $emptyDist | Out-Null

@@ -128,10 +128,8 @@ void test_capture_status_fold()
 	PT_CHECK(status == S::ReadyWindowCapture);
 	status = fold_capture_source(status, "monitor_capture"); // display never beats window
 	PT_CHECK(status == S::ReadyWindowCapture);
-	status = fold_capture_source(status, "game_capture");
-	PT_CHECK(status == S::ReadyGameCapture);
-	status = fold_capture_source(status, "window_capture");  // game capture is final
-	PT_CHECK(status == S::ReadyGameCapture);
+	status = fold_capture_source(status, "game_capture"); // removed source type: ignored
+	PT_CHECK(status == S::ReadyWindowCapture);
 	PT_CHECK(fold_capture_source(S::Missing, "browser_source") == S::Missing);
 }
 

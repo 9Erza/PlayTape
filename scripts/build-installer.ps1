@@ -80,6 +80,8 @@ foreach ($required in @("bin\64bit\ffmpeg.exe", "bin\64bit\ffprobe.exe",
     }
 }
 Assert-EncoderRuntime $absStaging
+python -I (Join-Path $PSScriptRoot "check_injection.py") $absStaging
+if ($LASTEXITCODE -ne 0) { throw "Installed package staging contains injection or hooking components." }
 foreach ($developerItem in @("config", "portable_mode.txt", "PlayTape.bat")) {
     if (Test-Path -LiteralPath (Join-Path $absStaging $developerItem)) {
         throw "Installed package staging contains a portable item: $developerItem"

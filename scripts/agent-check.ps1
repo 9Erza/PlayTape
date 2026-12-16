@@ -88,7 +88,15 @@ python scripts/check-locale.py --strict *> "$logs\locale.log"
 if ($LASTEXITCODE -ne 0) { $fail = $true; "LOCALE: FAIL (see $logs\locale.log)" } else { "LOCALE: OK" }
 # REL-18: release tooling that decides what may be published.
 python -I scripts/test_dependency_sources.py *> "$logs\release-tools.log"
-if ($LASTEXITCODE -ne 0) { $fail = $true; "RELEASE TOOLS: FAIL (see $logs\release-tools.log)" } else { "RELEASE TOOLS: OK" }
+$releaseToolsFailed = $LASTEXITCODE -ne 0
+python -I scripts/test_check_injection.py *>> "$logs\release-tools.log"
+$releaseToolsFailed = $releaseToolsFailed -or $LASTEXITCODE -ne 0
+# The build output must not contain Game Capture or anything that injects or hooks.
+if (Test-Path "build_x64\rundir\RelWithDebInfo") {
+    python -I scripts/check_injection.py build_x64\rundir\RelWithDebInfo *>> "$logs\release-tools.log"
+    $releaseToolsFailed = $releaseToolsFailed -or $LASTEXITCODE -ne 0
+}
+if ($releaseToolsFailed) { $fail = $true; "RELEASE TOOLS: FAIL (see $logs\release-tools.log)" } else { "RELEASE TOOLS: OK" }
 # UI-03a: the number of inline styles may only go down (scripts\ui-styles-limits.json).
 function Test-UiStyles {
     python scripts/check-ui-styles.py *> "$logs\ui-styles.log"

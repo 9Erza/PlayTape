@@ -2158,9 +2158,9 @@ void OBSApp::addLogLine(int logLevel, const QString &message)
 
 void OBSApp::loadAppModules()
 {
-	using PluginMode = OBS::PluginManager::Mode;
-	PluginMode mode = (disable_3p_plugins || safe_mode) ? PluginMode::CoreOnly : PluginMode::Full;
-	pluginManager_->setPluginMode(mode);
+	/* PlayTape: bundled modules only. Third-party OBS plugins from the shared ProgramData folder
+	 * would run inside PlayTape and could bring back in-process capture hooks. */
+	pluginManager_->setPluginMode(OBS::PluginManager::Mode::CoreOnly);
 
 	pluginManager_->loadAllPlugins(portable_mode);
 }

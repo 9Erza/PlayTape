@@ -418,7 +418,6 @@ QIcon IconHelper::source_icon(const QString &source_id, int size, const QColor &
 		{"window_capture", k_app_window}, {"monitor_capture", k_monitor}, {"dshow_input", k_video},
 		{"image_source", k_image},        {"text_", k_type},              {"browser_source", k_globe},
 	};
-	if (source_id == QLatin1String("game_capture")) return gamepad_icon(size, color);
 	for (const auto &[prefix, shape] : shapes) {
 		if (source_id.startsWith(QLatin1String(prefix))) return svg_icon(shape, size, color);
 	}

@@ -709,7 +709,7 @@ void enter_source_lock_demo(PlayTapeWorkspace *ws, const std::shared_ptr<obs_sce
 	studio->set_layer_row(new QListWidgetItem(list), {"text_gdiplus_v2", "Napis", true, false}); // PT_DEV_ONLY
 	studio->set_layer_row(new QListWidgetItem(list), {"browser_source", "Nakładka", false, false}); // PT_DEV_ONLY
 	studio->set_layer_row(new QListWidgetItem(list), {"color_source_v3", "PlayTape", !locked, locked}); // PT_DEV_ONLY
-	studio->set_layer_row(new QListWidgetItem(list), {"game_capture", "Gra", true, true}); // PT_DEV_ONLY
+	studio->set_layer_row(new QListWidgetItem(list), {"window_capture", "Gra", true, true}); // PT_DEV_ONLY
 	list->setCurrentRow(2);
 	studio->set_sources_available(true);
 	studio->set_selected_source(item);
