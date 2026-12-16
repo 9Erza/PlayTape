@@ -3,7 +3,6 @@
 #include "game_profile.hpp"
 #include "game_identity.hpp"
 #include "game_session.hpp"
-#include "replay_models.hpp"
 
 #include <obs.h>
 #include <string>
@@ -20,10 +19,10 @@ namespace playtape::core {
 enum class CaptureState {
 	NotDetected = 0,           // No game running
 	Detected = 1,              // Game process & window recognized
-	Preparing = 2,             // Hooking or initializing capture source
+	Preparing = 2,             // Initializing the capture source
 	Capturing = 3,             // Video frames actively acquired (width > 0, height > 0)
 	TemporarilyUnavailable = 4,// Minimized or in background (Alt+Tab)
-	CaptureFailed = 5,         // Anti-cheat blocked hook or window lost
+	CaptureFailed = 5,         // No frames or window lost
 	Stopped = 6                // Capture stopped / session ended
 };
 
@@ -73,7 +72,7 @@ inline const char *capture_state_to_locale_key(CaptureState state)
 
 struct CaptureStatus {
 	CaptureState state = CaptureState::NotDetected;
-	CaptureMethod method = CaptureMethod::GameCapture;
+	CaptureMethod method = CaptureMethod::WindowCapture;
 	AspectRatioMode aspect_mode = AspectRatioMode::Fit;
 	uint32_t width = 0;
 	uint32_t height = 0;
@@ -81,7 +80,7 @@ struct CaptureStatus {
 	std::string source_name;
 	std::string scene_name;
 	std::string diagnostic_message;
-	bool is_hooked = false;          // Native hook/connection active
+	bool is_hooked = false;          // Capture connection active
 	bool has_active_frames = false;  // Active video frame flow verified (width & height > 0)
 	uint64_t last_frame_ts = 0;      // Timestamp of last verified frame
 	uint32_t retry_count = 0;
@@ -132,15 +131,6 @@ public:
 	// Manual state injection for unit testing
 	void inject_state(CaptureState state, uint32_t width, uint32_t height, const std::string &diag);
 
-	// C-01: Game Capture without frames for this long falls back to Window Capture (WGC).
-	static constexpr int64_t kFallbackNoFramesMs = 8000;
-
-	// C-01: pure decision used by tick(). Fallback is allowed while the replay buffer is
-	// running, but never in the middle of a save (switching sources would cut the clip).
-	static bool should_fallback_to_window_capture(CaptureMethod method, bool manual_override,
-						      int64_t no_frames_ms,
-						      ReplaySaveOperationState save_state);
-
 private:
 	CaptureStateManager() = default;
 	~CaptureStateManager() = default;
@@ -148,20 +138,16 @@ private:
 	CaptureStateManager &operator=(const CaptureStateManager &) = delete;
 
 	// --- state machine (capture_state_manager.cpp) ---
-	struct TickOutcome {
-		bool notify = false;   // out_status changed: tell the listeners
-		bool fallback = false; // switch Game Capture to Window Capture (C-01)
-	};
 	struct SourceFrame {
 		obs_sceneitem_t *item = nullptr;
 		obs_source_t *source = nullptr;
 		uint32_t width = 0;
 		uint32_t height = 0;
 	};
-	TickOutcome evaluate_tick_locked(CaptureStatus &out_status);
-	TickOutcome tick_foreground_locked(CaptureStatus &out_status);
-	TickOutcome tick_with_item_locked(obs_sceneitem_t *item, CaptureStatus &out_status);
-	TickOutcome tick_frameless_locked(CaptureStatus &out_status);
+	bool evaluate_tick_locked(CaptureStatus &out_status); // true: out_status changed, tell the listeners
+	bool tick_foreground_locked(CaptureStatus &out_status);
+	bool tick_with_item_locked(obs_sceneitem_t *item, CaptureStatus &out_status);
+	bool tick_frameless_locked(CaptureStatus &out_status);
 	bool record_frames_locked(const SourceFrame &frame, CaptureStatus &out_status);
 	void auto_fit_locked(const SourceFrame &frame);
 	void on_game_foreground(const GameSessionInfo &session);
@@ -173,7 +159,6 @@ private:
 	void track_capture_session_locked(CaptureState state);
 	void notify_capture_lost_locked();
 	bool update_state_internal(CaptureState state, const std::string &diag, CaptureStatus &out_status);
-	void apply_automatic_fallback();
 
 	// --- OBS scene (capture_state_scene.cpp) ---
 	struct NewCaptureSource {
@@ -188,7 +173,7 @@ private:
 	bool add_capture_source(obs_scene_t *scene, const NewCaptureSource &source, AspectRatioMode mode);
 	void notify_listeners(const CaptureStatus &status);
 
-	// C-04: react to game_capture/window_capture "hooked"/"unhooked" signals and poll the
+	// C-04: react to window_capture "hooked"/"unhooked" signals and poll the
 	// frame size at 1 Hz only while a game is being captured (no game -> no timer).
 	void watch_capture_source(obs_source_t *source);
 	void unwatch_capture_source();
@@ -216,7 +201,6 @@ private:
 	uint32_t last_scaled_w_ = 0;
 	uint32_t last_scaled_h_ = 0;
 	bool last_was_hooked_ = false;
-	int64_t no_frames_since_ms_ = 0; // steady-clock ms of the first frameless tick, 0 = frames OK
 
 	QTimer *frame_timer_ = nullptr;       // created lazily on the main thread
 	obs_source_t *watched_source_ = nullptr; // owns one reference while signals are connected

@@ -1,3 +1,4 @@
+#include "core/capture_migration.hpp"
 #include "core/capture_state_manager.hpp"
 #include "core/notification_manager.hpp"
 #include "core/window_string.hpp"
@@ -39,10 +40,10 @@ void run_capture_state_tests()
 	{
 		CaptureStatus st = csm.status();
 		PT_CHECK(st.state == CaptureState::NotDetected);
-		PT_CHECK(st.method == CaptureMethod::GameCapture);
+		PT_CHECK(st.method == CaptureMethod::WindowCapture);
 		PT_CHECK(st.aspect_mode == AspectRatioMode::Fit);
 		PT_CHECK(st.width == 0 && st.height == 0);
-		std::cout << "[PASS] Test 1: Initial state is NotDetected with default GameCapture and AspectFit" << std::endl;
+		std::cout << "[PASS] Test 1: Initial state is NotDetected with default WindowCapture and AspectFit" << std::endl;
 	}
 
 	// Test 2: State transitions via injection
@@ -51,7 +52,7 @@ void run_capture_state_tests()
 		PT_CHECK(csm.state() == CaptureState::Preparing);
 		PT_CHECK(!csm.status().is_hooked);
 
-		csm.inject_state(CaptureState::Capturing, 1920, 1080, "Przechwytywanie aktywne: 1920x1080 (Hook)");
+		csm.inject_state(CaptureState::Capturing, 1920, 1080, "Przechwytywanie aktywne: 1920x1080 (WGC)");
 		PT_CHECK(csm.state() == CaptureState::Capturing);
 		PT_CHECK(csm.status().is_hooked);
 		PT_CHECK(csm.status().width == 1920);
@@ -60,7 +61,7 @@ void run_capture_state_tests()
 		csm.inject_state(CaptureState::TemporarilyUnavailable, 1920, 1080, "Gra w tle (Alt+Tab)");
 		PT_CHECK(csm.state() == CaptureState::TemporarilyUnavailable);
 
-		csm.inject_state(CaptureState::CaptureFailed, 0, 0, "Counter-Strike 2 blokuje Game Capture w trybie zaufanym (VAC). Przełącz na Window Capture (WGC).");
+		csm.inject_state(CaptureState::CaptureFailed, 0, 0, "Brak klatek z okna gry.");
 		PT_CHECK(csm.state() == CaptureState::CaptureFailed);
 		PT_CHECK(!csm.status().is_hooked);
 
@@ -76,10 +77,7 @@ void run_capture_state_tests()
 
 		csm.set_preferred_method(CaptureMethod::DisplayCapture);
 		PT_CHECK(csm.active_method() == CaptureMethod::DisplayCapture);
-
-		csm.set_preferred_method(CaptureMethod::GameCapture);
-		PT_CHECK(csm.active_method() == CaptureMethod::GameCapture);
-		std::cout << "[PASS] Test 3: Preferred Capture Method selection (GameCapture, WindowCapture, DisplayCapture)" << std::endl;
+		std::cout << "[PASS] Test 3: Preferred Capture Method selection (WindowCapture, DisplayCapture)" << std::endl;
 	}
 
 	// Test 4: Aspect Ratio Modes & Calculation Assertions
@@ -183,7 +181,7 @@ void run_capture_state_tests()
 		std::cout << "[PASS] Test 7: Profile Pinning (anti-auto-switch protection)" << std::endl;
 	}
 
-	// Test 8: CS2 Anti-Cheat Compatibility Default (WindowCapture WGC)
+	// Test 8: CS2 defaults (Window Capture, 4:3 stretch)
 	{
 		GameIdentity cs2_ident;
 		cs2_ident.pid = 7300;
@@ -194,11 +192,10 @@ void run_capture_state_tests()
 
 		auto cs2_prof = GameProfileManager::instance().get_or_create_profile_for_game(cs2_ident);
 		PT_CHECK(cs2_prof.profile_id == "steam:730");
-		// M5-F: CS2 defaults to Game Capture with 4:3 stretch (was WindowCapture before M5-F)
-		PT_CHECK(cs2_prof.capture_method == CaptureMethod::GameCapture);
+		PT_CHECK(cs2_prof.capture_method == CaptureMethod::WindowCapture);
 		PT_CHECK(cs2_prof.aspect_ratio_mode == AspectRatioMode::Stretch);
 
-		std::cout << "[PASS] Test 8: CS2 anticheat trusted mode defaults to Window Capture (WGC)" << std::endl;
+		std::cout << "[PASS] Test 8: CS2 defaults to Window Capture with 4:3 stretch" << std::endl;
 	}
 
 	// Test 9: Migration of legacy profiles
@@ -229,8 +226,8 @@ void run_capture_state_tests()
 		// Check migrated profile
 		auto cs2_migrated = GameProfileManager::instance().find_profile("steam:730");
 		PT_CHECK(cs2_migrated.has_value());
-		// Legacy JSON has no capture_method; it must load as the GameCapture default.
-		PT_CHECK(cs2_migrated->capture_method == CaptureMethod::GameCapture);
+		// Legacy JSON has no capture_method; it must load as the Window Capture default.
+		PT_CHECK(cs2_migrated->capture_method == CaptureMethod::WindowCapture);
 		PT_CHECK(cs2_migrated->scene_name == "PlayTape - Counter-Strike 2");
 
 		if (fs::exists(mig_path)) {
@@ -312,35 +309,42 @@ void run_capture_state_tests()
 		fs::remove(test_tmp);
 	}
 
-	// C-01: Game Capture -> Window Capture fallback decision
+	// Removed Game Capture: saved methods and scene sources fail closed to a window, never to the screen.
 	{
-		using CSM = CaptureStateManager;
-		const int64_t t = CSM::kFallbackNoFramesMs;
-		// Active buffer (Idle/Saved save state) + no frames long enough -> fallback
-		PT_CHECK(CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t, ReplaySaveOperationState::Idle));
-		PT_CHECK(CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t + 1, ReplaySaveOperationState::Saved));
-		// Not long enough yet
-		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t - 1, ReplaySaveOperationState::Idle));
-		// Save in progress -> never switch sources
-		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t * 2, ReplaySaveOperationState::Saving));
-		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, false, t * 2, ReplaySaveOperationState::SaveRequested));
-		// Manual override -> user choice wins
-		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::GameCapture, true, t * 2, ReplaySaveOperationState::Idle));
-		// Already on Window/Display capture
-		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::WindowCapture, false, t * 2, ReplaySaveOperationState::Idle));
-		PT_CHECK(!CSM::should_fallback_to_window_capture(CaptureMethod::DisplayCapture, false, t * 2, ReplaySaveOperationState::Idle));
+		PT_CHECK(capture_method_from_string("game_capture") == CaptureMethod::WindowCapture);
+		PT_CHECK(capture_method_from_string("anything else") == CaptureMethod::WindowCapture);
+		PT_CHECK(capture_method_from_string("display_capture") == CaptureMethod::DisplayCapture);
 
-		// Persisting the fallback must not set manual_override
-		GameIdentity fb;
-		fb.pid = 4242;
-		fb.exe_name = "fallback_test.exe";
-		fb.game_name = "Fallback Test";
-		auto prof = GameProfileManager::instance().get_or_create_profile_for_game(fb);
-		PT_CHECK(GameProfileManager::instance().update_active_capture_method(prof.profile_id, CaptureMethod::WindowCapture));
-		auto reloaded = GameProfileManager::instance().find_profile(prof.profile_id);
-		PT_CHECK(reloaded.has_value() && reloaded->active_capture_method == CaptureMethod::WindowCapture &&
-			 !reloaded->manual_override);
-		std::cout << "[PASS] C-01: Window Capture fallback decision (buffer active, saving, manual override)" << std::endl;
+		const OBSDataAutoRelease collection = obs_data_create_from_json(R"({"sources": [
+			{"id": "game_capture", "name": "explicit", "settings": {"capture_mode": "window", "window": "T:C:a.exe",
+				"priority": 1, "anti_cheat_hook": true, "capture_audio": true}},
+			{"id": "game_capture", "name": "default is any fullscreen", "settings": {"window": "T:C:b.exe"}},
+			{"id": "game_capture", "name": "hotkey", "settings": {"capture_mode": "hotkey", "window": "T:C:c.exe"}},
+			{"id": "game_capture", "name": "old flag", "settings": {"capture_any_fullscreen": false,
+				"window": "T:C:d.exe"}},
+			{"id": "game_capture", "name": "no settings"},
+			{"id": "monitor_capture", "name": "screen", "settings": {"monitor_id": "x"}}
+		]})");
+		const OBSDataArrayAutoRelease sources = obs_data_get_array(collection, "sources");
+		PT_CHECK(migrate_game_capture_sources(sources) == 5);
+		PT_CHECK(migrate_game_capture_sources(sources) == 0); // nothing left to restore
+
+		const char *expected_window[] = {"T:C:a.exe", "", "", "T:C:d.exe", ""};
+		for (size_t i = 0; i < 5; ++i) {
+			const OBSDataAutoRelease source = obs_data_array_item(sources, i);
+			const OBSDataAutoRelease settings = obs_data_get_obj(source, "settings");
+			PT_CHECK(std::string(obs_data_get_string(source, "id")) == "window_capture");
+			PT_CHECK(std::string(obs_data_get_string(settings, "window")) == expected_window[i]);
+			PT_CHECK(obs_data_get_int(settings, "method") == 2);
+			PT_CHECK(!obs_data_has_user_value(settings, "anti_cheat_hook"));
+		}
+		const OBSDataAutoRelease first = obs_data_array_item(sources, 0);
+		const OBSDataAutoRelease first_settings = obs_data_get_obj(first, "settings");
+		PT_CHECK(obs_data_get_int(first_settings, "priority") == 1);
+		PT_CHECK(obs_data_get_bool(first_settings, "capture_audio"));
+		const OBSDataAutoRelease screen = obs_data_array_item(sources, 5);
+		PT_CHECK(std::string(obs_data_get_string(screen, "id")) == "monitor_capture");
+		std::cout << "[PASS] Game Capture migration fails closed to Window Capture" << std::endl;
 	}
 
 	// C-02: OBS window string field encoding

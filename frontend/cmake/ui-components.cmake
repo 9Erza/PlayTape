@@ -42,8 +42,6 @@ target_sources(
     components/FlowLayout.hpp
     components/FocusList.cpp
     components/FocusList.hpp
-    components/GameCaptureToolbar.cpp
-    components/GameCaptureToolbar.hpp
     components/InfoChip.cpp
     components/InfoChip.hpp
     components/ImageSourceToolbar.cpp

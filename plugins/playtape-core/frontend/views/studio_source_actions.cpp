@@ -80,7 +80,6 @@ bool ask_for_content(QWidget *parent, const QString &id, obs_data_t *settings, Q
 {
 	if (id == "image_source") return ask_for_image(parent, settings, name);
 	if (playtape::logic::is_text_source_id(id.toStdString())) return ask_for_caption(parent, settings);
-	if (id == "game_capture") obs_data_set_string(settings, "capture_mode", "any");
 	return true;
 }
 
@@ -110,13 +109,14 @@ void StudioView::add_source(const QString &id, const QString &base_name)
 
 	const SourceRef source(create_source(id, get_unique_source_name(name.toStdString()), settings.get()),
 			       obs_source_release);
-	if (source) {
-		obs_sceneitem_t *item = obs_scene_add(scene, source.get());
-		// A game fills the frame, so it goes under the camera and overlays.
-		if (id == "game_capture") obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM);
-	}
+	obs_sceneitem_t *item = source ? obs_scene_add(scene, source.get()) : nullptr;
+	const bool window = id == "window_capture";
+	// A game fills the frame, so it goes under the camera and overlays.
+	if (window) obs_sceneitem_set_order(item, OBS_ORDER_MOVE_BOTTOM); // no-op without an item
 	obs_frontend_save();
 	emit source_list_changed();
+	// A new window capture records nothing until the user picks the window.
+	if (window) open_source_properties(item);
 }
 
 void StudioView::add_camera_or_overlay(bool overlay)
@@ -209,7 +209,6 @@ QMenu *StudioView::build_add_source_menu()
 			}
 		});
 	};
-	add("PlayTapeStudioAddGameItem", "game_capture", tr_text("PlayTape.Studio.SourceGameCapture", "Przechwytywanie gry"));
 	add("PlayTapeStudioAddWindow", "window_capture", tr_text("PlayTape.Studio.SourceWindowCapture", "Przechwytywanie okna"));
 	add("PlayTapeStudioAddScreenItem", "monitor_capture",
 	    tr_text("PlayTape.Studio.SourceDisplayCapture", "Przechwytywanie ekranu (Pulpit)"));

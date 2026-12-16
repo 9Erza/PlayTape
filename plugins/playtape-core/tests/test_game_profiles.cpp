@@ -271,14 +271,14 @@ void run_game_profile_tests()
 	PT_CHECK(!mgr2.find_profile("exe:cyberpunk2077.exe").has_value());
 	std::cout << "[PASS] Safe profile deletion and default protection" << std::endl;
 
-	// Test 8: M5-F Per-Game Defaults (CS2 Stretched, LoL Client Window, LoL Game Hook)
+	// Test 8: M5-F Per-Game Defaults (CS2 Stretched, LoL Client Window, LoL Game Window)
 	GameIdentity cs2_ident;
 	cs2_ident.game_name = "Counter-Strike 2";
 	cs2_ident.exe_name = "cs2.exe";
 	cs2_ident.source = GameSource::Steam;
 	cs2_ident.extra_id = "730";
 	GameProfile cs2_p = mgr2.get_or_create_profile_for_game(cs2_ident);
-	PT_CHECK(cs2_p.capture_method == CaptureMethod::GameCapture);
+	PT_CHECK(cs2_p.capture_method == CaptureMethod::WindowCapture);
 	PT_CHECK(cs2_p.aspect_ratio_mode == AspectRatioMode::Stretch);
 
 	GameIdentity lol_client_ident;
@@ -294,9 +294,9 @@ void run_game_profile_tests()
 	lol_game_ident.exe_name = "league of legends.exe";
 	lol_game_ident.source = GameSource::KnownList;
 	GameProfile lol_game_p = mgr2.get_or_create_profile_for_game(lol_game_ident);
-	PT_CHECK(lol_game_p.capture_method == CaptureMethod::GameCapture);
+	PT_CHECK(lol_game_p.capture_method == CaptureMethod::WindowCapture);
 	PT_CHECK(lol_game_p.aspect_ratio_mode == AspectRatioMode::Fit);
-	std::cout << "[PASS] M5-F Per-Game Defaults (CS2 Stretch, LoL Client Window, LoL Game Hook)" << std::endl;
+	std::cout << "[PASS] M5-F Per-Game Defaults (CS2 Stretch, LoL Client Window, LoL Game Window)" << std::endl;
 
 	// Test 9: M5-F Crop Settings & Manual Override Persistence
 	save_with_crop(cs2_p);

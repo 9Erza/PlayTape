@@ -235,10 +235,9 @@ void GamesView::build_capture_controls(QVBoxLayout *active_layout)
 	m_game_method_combo = new QComboBox(m_game_active_card);
 	m_game_method_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
 	m_game_method_combo->setMinimumContentsLength(8);
-	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.GameCapture", "Game Capture (Hook)"));
 	m_game_method_combo->addItem(
-		tr_text("PlayTape.CaptureMethod.WindowCapture", "Window Capture (WGC / Antycheat)"));
-	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.DisplayCapture", "Display Capture (Ekran)"));
+		tr_text("PlayTape.CaptureMethod.WindowCapture", "Window Capture (WGC)"));
+	m_game_method_combo->addItem(tr_text("PlayTape.CaptureMethod.DisplayCapture", "Display Capture (nagrywa cały ekran)"));
 	connect(m_game_method_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
 		&GamesView::on_method_changed);
 	controls_row->addWidget(m_game_method_combo, 1, 0);

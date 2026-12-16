@@ -41,7 +41,7 @@ struct GameProcessDiagnostics {
 };
 
 struct VideoSourceDiagnostics {
-	CaptureMethod method = CaptureMethod::GameCapture;
+	CaptureMethod method = CaptureMethod::WindowCapture;
 	std::string source_name;
 	bool is_hooked = false;
 	bool has_active_frames = false;

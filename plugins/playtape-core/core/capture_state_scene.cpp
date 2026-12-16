@@ -22,15 +22,10 @@ struct CaptureTarget {
 
 CaptureTarget capture_target_for(CaptureMethod method)
 {
-	switch (method) {
-	case CaptureMethod::WindowCapture:
-		return {"window_capture", "Okno: "};
-	case CaptureMethod::DisplayCapture:
+	if (method == CaptureMethod::DisplayCapture) {
 		return {"monitor_capture", "Ekran: "};
-	case CaptureMethod::GameCapture:
-	default:
-		return {"game_capture", "Gra: "};
 	}
+	return {"window_capture", "Okno: "};
 }
 
 // OBS window string "title:class:exe" with OBS field encoding (C-02). With an empty title/class
@@ -47,14 +42,8 @@ constexpr int kWindowMethodWgc = 2; // Windows Graphics Capture
 obs_data_t *capture_settings_for(CaptureMethod method, const std::string &window_str)
 {
 	obs_data_t *settings = obs_data_create();
-	if (method == CaptureMethod::GameCapture) {
-		obs_data_set_string(settings, "capture_mode", "window");
-		obs_data_set_string(settings, "window", window_str.c_str());
-		obs_data_set_int(settings, "priority", kWindowPriorityExe);
-		obs_data_set_bool(settings, "anti_cheat_hook", true);
-		obs_data_set_bool(settings, "capture_cursor", true);
-		obs_data_set_int(settings, "hook_rate", 1); // Normal hook rate
-	} else if (method == CaptureMethod::WindowCapture) {
+	// A display capture gets no settings: it records nothing until the user picks a monitor.
+	if (method == CaptureMethod::WindowCapture) {
 		obs_data_set_string(settings, "window", window_str.c_str());
 		obs_data_set_int(settings, "priority", kWindowPriorityExe);
 		obs_data_set_int(settings, "method", kWindowMethodWgc);

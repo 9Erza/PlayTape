@@ -11,7 +11,7 @@
 namespace playtape::logic {
 
 struct CaptureSourceEntry {
-	std::string source_id; // OBS source id: game_capture / window_capture / monitor_capture
+	std::string source_id; // OBS source id: window_capture / monitor_capture
 	bool managed = false;  // created by PlayTape
 };
 

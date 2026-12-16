@@ -88,23 +88,15 @@ static json_t *open_json_file(const char *file)
 	return list;
 }
 
+/* PlayTape: only the bundled data is used; nothing is downloaded. */
 static json_t *open_compat_file(void)
 {
-	char *file;
 	json_t *root = NULL;
+	char *file = obs_module_file("compatibility.json");
 
-	file = obs_module_config_path("compatibility.json");
 	if (file) {
 		root = open_json_file(file);
 		bfree(file);
-	}
-
-	if (!root) {
-		file = obs_module_file("compatibility.json");
-		if (file) {
-			root = open_json_file(file);
-			bfree(file);
-		}
 	}
 
 	return root;

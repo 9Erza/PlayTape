@@ -97,11 +97,6 @@ bool automatically_owned(const GameExitInput &input)
 	return input.state == ReplayState::Starting && input.auto_start_pending;
 }
 
-CaptureSourceStatus fold_window_capture(CaptureSourceStatus current)
-{
-	return current == CaptureSourceStatus::ReadyGameCapture ? current : CaptureSourceStatus::ReadyWindowCapture;
-}
-
 CaptureSourceStatus fold_display_capture(CaptureSourceStatus current)
 {
 	const bool upgradable = current == CaptureSourceStatus::Missing || current == CaptureSourceStatus::ReadySynthetic;
@@ -133,8 +128,7 @@ GameExitPlan plan_game_exit(const GameExitInput &input)
 
 CaptureSourceStatus fold_capture_source(CaptureSourceStatus current, std::string_view source_id)
 {
-	if (source_id == "game_capture") return CaptureSourceStatus::ReadyGameCapture;
-	if (source_id == "window_capture") return fold_window_capture(current);
+	if (source_id == "window_capture") return CaptureSourceStatus::ReadyWindowCapture;
 	if (source_id == "monitor_capture") return fold_display_capture(current);
 	if (source_id == "color_source" || source_id == "image_source") return fold_synthetic_source(current);
 	return current;

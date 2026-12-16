@@ -4,7 +4,7 @@ namespace playtape::logic {
 
 bool is_capture_source_id(std::string_view source_id)
 {
-	return source_id == "game_capture" || source_id == "window_capture" || source_id == "monitor_capture";
+	return source_id == "window_capture" || source_id == "monitor_capture";
 }
 
 CaptureSourcePlan plan_capture_source(const std::vector<CaptureSourceEntry> &items, std::string_view target_id)

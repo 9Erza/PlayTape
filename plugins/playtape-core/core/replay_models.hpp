@@ -89,7 +89,6 @@ inline const char *replay_ownership_to_locale_key(ReplayOwnership o)
 }
 
 enum class CaptureSourceStatus {
-	ReadyGameCapture,
 	ReadyWindowCapture,
 	ReadyDisplayCapture,
 	ReadySynthetic,
@@ -100,8 +99,6 @@ enum class CaptureSourceStatus {
 inline const char *capture_source_status_to_locale_key(CaptureSourceStatus s)
 {
 	switch (s) {
-	case CaptureSourceStatus::ReadyGameCapture:
-		return "PlayTape.CaptureStatus.ReadyGameCapture";
 	case CaptureSourceStatus::ReadyWindowCapture:
 		return "PlayTape.CaptureStatus.ReadyWindowCapture";
 	case CaptureSourceStatus::ReadyDisplayCapture:

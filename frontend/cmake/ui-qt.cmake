@@ -54,7 +54,6 @@ target_sources(
     forms/source-toolbar/browser-source-toolbar.ui
     forms/source-toolbar/color-source-toolbar.ui
     forms/source-toolbar/device-select-toolbar.ui
-    forms/source-toolbar/game-capture-toolbar.ui
     forms/source-toolbar/image-source-toolbar.ui
     forms/source-toolbar/media-controls.ui
     forms/source-toolbar/text-source-toolbar.ui

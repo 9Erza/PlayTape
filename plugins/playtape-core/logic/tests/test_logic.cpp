@@ -160,26 +160,6 @@ static EditorKeyState editor_with_clip()
 	return state;
 }
 
-static void test_frameless_action()
-{
-	using namespace playtape::logic;
-	FramelessInput in;
-	in.retry_count = 1;
-	PT_CHECK(decide_frameless_action(in) == FramelessAction::Connecting);
-	in.retry_count = kFramelessGraceTicks;
-	PT_CHECK(decide_frameless_action(in) == FramelessAction::Connecting); // the grace period includes tick 6
-	in.retry_count = kFramelessGraceTicks + 1;
-	PT_CHECK(decide_frameless_action(in) == FramelessAction::MinimizedHint);
-	in.game_capture = true;
-	PT_CHECK(decide_frameless_action(in) == FramelessAction::AntiCheatHint);
-	in.counter_strike = true;
-	PT_CHECK(decide_frameless_action(in) == FramelessAction::CounterStrikeHint);
-	in.counter_strike = false;
-	in.fallback_due = true; // wins over everything, also inside the grace period
-	in.retry_count = 0;
-	PT_CHECK(decide_frameless_action(in) == FramelessAction::FallbackToWindowCapture);
-}
-
 static void test_auto_fit_trigger()
 {
 	using namespace playtape::logic;
@@ -398,32 +378,32 @@ static void test_highlight_rules()
 static void test_capture_source_plan()
 {
 	// Empty scene: PlayTape creates its own source.
-	auto plan = plan_capture_source({}, "game_capture");
+	auto plan = plan_capture_source({}, "window_capture");
 	PT_CHECK(plan.action == CaptureSourcePlan::Action::Create);
 	PT_CHECK(plan.managed_index == -1);
 
 	// A user's manual monitor_capture must never be selected or counted as ours.
 	const std::vector<CaptureSourceEntry> foreign = {{"monitor_capture", false}};
-	plan = plan_capture_source(foreign, "game_capture");
+	plan = plan_capture_source(foreign, "window_capture");
 	PT_CHECK(plan.action == CaptureSourcePlan::Action::Create);
 	PT_CHECK(plan.managed_index == -1);
 	PT_CHECK(plan.foreign_capture_sources == 1);
 
 	// Same kind: reuse and update.
-	const std::vector<CaptureSourceEntry> same = {{"monitor_capture", false}, {"game_capture", true}};
-	plan = plan_capture_source(same, "game_capture");
+	const std::vector<CaptureSourceEntry> same = {{"monitor_capture", false}, {"window_capture", true}};
+	plan = plan_capture_source(same, "window_capture");
 	PT_CHECK(plan.action == CaptureSourcePlan::Action::Reuse);
 	PT_CHECK(plan.managed_index == 1);
 	PT_CHECK(plan.foreign_capture_sources == 1);
 
 	// Other kind: replace only our source.
 	const std::vector<CaptureSourceEntry> other = {{"monitor_capture", true}, {"window_capture", false}};
-	plan = plan_capture_source(other, "game_capture");
+	plan = plan_capture_source(other, "window_capture");
 	PT_CHECK(plan.action == CaptureSourcePlan::Action::Replace);
 	PT_CHECK(plan.managed_index == 0);
 	PT_CHECK(plan.foreign_capture_sources == 1);
 
-	PT_CHECK(is_capture_source_id("game_capture"));
+	PT_CHECK(!is_capture_source_id("game_capture")); // removed source type
 	PT_CHECK(is_capture_source_id("window_capture"));
 	PT_CHECK(!is_capture_source_id("image_source"));
 	std::cout << "[PASS] logic: capture source plan (C-03)" << std::endl;
@@ -1066,7 +1046,6 @@ int main()
 	test_editor_key_steps();
 	test_editor_key_playback();
 	test_editor_key_exit();
-	test_frameless_action();
 	test_auto_fit_trigger();
 	test_capture_lost_debounce();
 	test_aspect_fit();

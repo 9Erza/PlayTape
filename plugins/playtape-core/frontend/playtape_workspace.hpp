@@ -172,7 +172,7 @@ private slots:
 	void on_profile_new_clicked();
 	void on_profile_pin_clicked();
 
-	// Game Capture & Aspect Ratio Slots (moved to GamesView)
+	// Capture and aspect ratio slots (moved to GamesView)
 
 	// Source List & Item Slots
 	void on_source_item_selected(int row);

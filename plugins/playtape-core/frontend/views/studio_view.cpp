@@ -126,16 +126,16 @@ QWidget *StudioView::build_empty_page()
 	column->addWidget(make_text(
 		"PlayTapeStudioEmptyDescription",
 		tr_text("PlayTape.Studio.EmptyDesc",
-			"Dodaj źródło, aby zobaczyć obraz. Do większości gier wystarczy przechwytywanie gry."),
+			"Dodaj źródło, aby zobaczyć obraz. Do większości gier wystarczy przechwytywanie okna."),
 		page));
 
 	auto *row = new QHBoxLayout();
 	row->setAlignment(Qt::AlignCenter);
 	row->setSpacing(8);
 	auto *game = make_action("PlayTapePrimaryBtn",
-				 tr_text("PlayTape.Studio.SourceGameCapture", "Przechwytywanie gry"),
+				 tr_text("PlayTape.Studio.SourceWindowCapture", "Przechwytywanie okna"),
 				 IconHelper::gamepad_icon(14, Qt::white), page);
-	connect(game, &QPushButton::clicked, this, [this, game]() { add_source("game_capture", game->text()); });
+	connect(game, &QPushButton::clicked, this, [this, game]() { add_source("window_capture", game->text()); });
 	auto *screen = make_action("PlayTapeSecondaryBtn",
 				   tr_text("PlayTape.Studio.SourceDisplayShort", "Przechwytywanie ekranu"),
 				   IconHelper::source_icon(QStringLiteral("monitor_capture"), 14, theme_color("@text@")),

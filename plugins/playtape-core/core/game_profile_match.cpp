@@ -45,19 +45,16 @@ bool runs_from_existing_file(const GameIdentity &identity)
 }
 
 struct CaptureDefaults {
-	CaptureMethod method = CaptureMethod::GameCapture;
+	CaptureMethod method = CaptureMethod::WindowCapture;
 	AspectRatioMode aspect = AspectRatioMode::Fit;
 };
 
-// M5-F: Counter-Strike 2 is played 4:3 stretched; the League client is a normal window.
+// M5-F: Counter-Strike 2 is played 4:3 stretched.
 CaptureDefaults capture_defaults(const GameIdentity &identity)
 {
 	const std::string exe = lower(identity.exe_name);
 	if (exe == "cs2.exe" || identity.extra_id == "730") {
-		return {CaptureMethod::GameCapture, AspectRatioMode::Stretch};
-	}
-	if (exe == "leagueclientux.exe") {
-		return {CaptureMethod::WindowCapture, AspectRatioMode::Fit};
+		return {CaptureMethod::WindowCapture, AspectRatioMode::Stretch};
 	}
 	return {};
 }
