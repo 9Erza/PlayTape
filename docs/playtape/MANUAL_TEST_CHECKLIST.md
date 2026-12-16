@@ -395,3 +395,18 @@ Aplikacja testowa: `python -I scripts\bench\measure_capture.py --work scratch\be
 ok. 40 min, nie używać PC, Esc przerywa). W prawdziwej grze: ta sama scena, rozdzielczość, FPS, kodek i bitrate,
 `scripts\measure-fps.ps1` (PresentMon), 3 powtórzenia; OBS Game Capture tylko w grze bez anti-cheata. Cel względem
 Game Capture: średni FPS ≥ 99%, 1% low ≥ 98%, bez powtórzonych klatek i przycięć.
+
+## REL-22 - Pierwszy start po instalacji (2026-12-16)
+
+Po graniu. Najpierw obecna instalacja alpha.2 (bez przeinstalowywania i bez czyszczenia konfiguracji):
+
+- [ ] Uruchom raz i poczekaj 2 minuty bez ponownego klikania: okno się pojawia (zapisz, po ilu sekundach).
+- [ ] Zamknij przez zasobnik i uruchom ponownie: okno w kilka sekund, w logu brak „Unclean shutdown”.
+- [ ] Drugie kliknięcie skrótu przy działającej aplikacji: wraca to samo okno, w Menedżerze jeden `PlayTape.exe`.
+
+Potem paczka z gałęzi z poprawką (`agent-check.ps1` GREEN, `verify-package.ps1` z instalacją, `check_injection.py`):
+
+- [ ] Czysta instalacja prawdziwym instalatorem (najlepiej VM z Windows 11): „Uruchamianie…” od razu, potem okno główne.
+- [ ] Start z istniejącą konfiguracją alpha.2 i (z kopii) alpha.1: okno główne, ustawienia zachowane.
+- [ ] Autostart do zasobnika (`--minimize-to-tray`): żadnego okna startowego.
+- [ ] Start w trakcie gry: okno startowe nie zabiera fokusu; bufor startuje, klip z obrazem i dźwiękiem, bez hooków.

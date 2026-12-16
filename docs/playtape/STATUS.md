@@ -49,6 +49,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
+- **REL-22:** pierwszy start alpha.2 po instalacji nie pokazał okna; przyczyna do potwierdzenia na zainstalowanej paczce.
 - **Licencje:** źródła CEF/Chromium nie są plikami wydania; ocena prawna całości nie była robiona przez prawnika ([`LICENSING.md`](LICENSING.md) §3).
 - **Tylko właściciel:** testy na sprzęcie z [`MANUAL_TEST_CHECKLIST.md`](MANUAL_TEST_CHECKLIST.md), REL-02 (certyfikat, opcjonalny), B-01 (DEC-3).
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -59,6 +60,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Dziennik zmian (2026-12)
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
+
+**2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Sprawdzone: `check-locale.py --strict`, Code Health. **NOT TESTED**: kompilacja, testy C++, start zainstalowanej paczki.
 
 **2026-12-16 · REL-21.** Wydanie `0.20.0-alpha.2`: jeden instalator, źródła linkowane w opisie (poprawiony martwy adres CEF); na życzenie właściciela usunięte załączniki alpha.1. Paczka sprawdzona `verify-package.ps1` z instalacją. **NOT TESTED**: czysty Windows 11, SmartScreen.
 

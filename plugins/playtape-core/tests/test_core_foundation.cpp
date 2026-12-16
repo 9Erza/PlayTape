@@ -85,6 +85,7 @@ void run_clip_library_tests();
 void run_clip_save_pipeline_tests();
 void run_background_runtime_tests();
 void run_start_page_tests(); // tests/test_start_page.cpp
+void run_startup_splash_tests(); // tests/test_startup_splash.cpp
 
 // Standalone executable stub for OBS module context
 extern "C" obs_module_t *obs_current_module(void)
@@ -1447,6 +1448,7 @@ int main(int argc, char *argv[])
 		}
 	}
 	run_start_page_tests();
+	run_startup_splash_tests();
 	check_home_chips();
 	// Test 1: ConfigData defaults (M1-C Smart Replay defaults)
 	playtape::ConfigData cfg;

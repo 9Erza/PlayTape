@@ -431,6 +431,7 @@ add_executable(
   tests/test_smart_clips.cpp
   tests/test_native_video_player.cpp
   tests/test_start_page.cpp
+  tests/test_startup_splash.cpp
 )
 
 target_link_libraries(test-playtape-core PRIVATE playtape-core-static)
