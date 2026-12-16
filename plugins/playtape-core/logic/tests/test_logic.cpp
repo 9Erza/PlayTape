@@ -488,6 +488,10 @@ static void test_encoder_selection()
 	PT_CHECK(codec_of_encoder_id("av1_texture_amf") == "av1");
 	PT_CHECK(codec_of_encoder_id("").empty());
 	PT_CHECK(codec_of_encoder_id("ffmpeg_aac").empty());
+	// A running encoder rerouted by OBS is still the hardware one; x264 stays x264.
+	PT_CHECK(texture_encoder_of("h264_fallback_amf") == "h264_texture_amf");
+	PT_CHECK(texture_encoder_of("obs_nvenc_av1_soft") == "obs_nvenc_av1_tex");
+	PT_CHECK(texture_encoder_of("obs_x264") == "obs_x264");
 	std::cout << "[PASS] logic: recording encoder resolution (E-04)" << std::endl;
 
 	PT_CHECK(short_gpu_name("AMD Radeon RX 9070 XT") == "Radeon RX 9070 XT");

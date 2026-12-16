@@ -18,6 +18,7 @@
 ******************************************************************************/
 
 #include "OBSBasic.hpp"
+#include "../../plugins/playtape-core/core/encoder_defaults.hpp"
 #include "ui-config.h"
 
 #include <QMessageBox>
@@ -765,24 +766,8 @@ bool OBSBasic::InitBasicConfigDefaults()
 
 void OBSBasic::InitBasicConfigDefaults2()
 {
-	bool oldEncDefaults = config_get_bool(App()->GetUserConfig(), "General", "Pre23Defaults");
-	const char *hw_enc = SIMPLE_ENCODER_X264;
-	if (EncoderAvailable("amd_av1") || EncoderAvailable("ffmpeg_amf_av1")) {
-		hw_enc = "amd_av1";
-	} else if (EncoderAvailable("jim_av1") || EncoderAvailable("ffmpeg_nvenc_av1")) {
-		hw_enc = "jim_av1";
-	} else if (EncoderAvailable("obs_qsv11_av1")) {
-		hw_enc = "obs_qsv11_av1";
-	} else if (EncoderAvailable("ffmpeg_nvenc") && !oldEncDefaults) {
-		hw_enc = SIMPLE_ENCODER_NVENC;
-	} else if (EncoderAvailable("ffmpeg_amf_h264")) {
-		hw_enc = "amd_amf_h264";
-	} else if (EncoderAvailable("obs_qsv11")) {
-		hw_enc = SIMPLE_ENCODER_QSV;
-	}
-
-	config_set_default_string(activeConfiguration, "SimpleOutput", "StreamEncoder", hw_enc);
-	config_set_default_string(activeConfiguration, "SimpleOutput", "RecEncoder", hw_enc);
+	/* PlayTape (PT-SYS-16): the inherited names did not match any registered AMD encoder. */
+	playtape::core::apply_encoder_defaults(activeConfiguration, EncoderAvailable);
 
 	const char *aac_default = "ffmpeg_aac";
 	if (EncoderAvailable("CoreAudio_AAC")) {

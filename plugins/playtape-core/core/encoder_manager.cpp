@@ -1,7 +1,7 @@
 #include "encoder_manager.hpp"
 #include "logger.hpp"
 #include "playtape/logic/encoder_selection.hpp"
-#include <obs.h>
+#include <obs.hpp>
 #include <obs-frontend-api.h>
 #include <util/config-file.h>
 
@@ -20,25 +20,25 @@ namespace playtape {
 
 namespace {
 
-// Preference order within a codec: AMD, NVIDIA, Intel.
+// Preference order within a codec: NVIDIA, AMD (an AMD iGPU may sit next to an NVIDIA card), Intel.
 std::vector<HardwareEncoder> encoder_candidates()
 {
 	constexpr auto amd = GpuVendor::AMD;
 	constexpr auto nvidia = GpuVendor::NVIDIA;
 	constexpr auto intel = GpuVendor::Intel;
 	return {
-		{"amd_av1", "av1_texture_amf", "AMD AMF AV1", amd, true, false, true},
 		{"nvenc_av1", "obs_nvenc_av1_tex", "NVIDIA NVENC AV1", nvidia, true, false, true},
+		{"amd_av1", "av1_texture_amf", "AMD AMF AV1", amd, true, false, true},
 		{"qsv_av1", "obs_qsv11_av1", "Intel QuickSync AV1", intel, true, false, true},
 
-		{"amd_hevc", "h265_texture_amf", "AMD AMF HEVC", amd, false, true, true},
 		{"nvenc_hevc", "obs_nvenc_hevc_tex", "NVIDIA NVENC HEVC", nvidia, false, true, true},
 		{"nvenc_hevc", "ffmpeg_hevc_nvenc", "NVIDIA NVENC HEVC (FFmpeg)", nvidia, false, true, true},
+		{"amd_hevc", "h265_texture_amf", "AMD AMF HEVC", amd, false, true, true},
 		{"qsv_hevc", "obs_qsv11_hevc", "Intel QuickSync HEVC", intel, false, true, true},
 
-		{"amd", "h264_texture_amf", "AMD AMF H.264", amd, false, false, true},
 		{"nvenc", "obs_nvenc_h264_tex", "NVIDIA NVENC H.264", nvidia, false, false, true},
 		{"nvenc", "ffmpeg_nvenc", "NVIDIA NVENC H.264", nvidia, false, false, true},
+		{"amd", "h264_texture_amf", "AMD AMF H.264", amd, false, false, true},
 		{"qsv", "obs_qsv11_v2", "Intel QuickSync H.264", intel, false, false, true},
 
 		// Software fallback.
@@ -111,6 +111,21 @@ logic::RecordingEncoderConfig read_encoder_config(config_t *cfg)
 	config.adv_rec_encoder = get("AdvOut", "RecEncoder");
 	config.adv_stream_encoder = get("AdvOut", "Encoder");
 	return config;
+}
+
+// The id of the encoder the running replay buffer or recording really uses; empty when neither runs.
+std::string active_video_encoder_id()
+{
+	for (auto *get_output : {obs_frontend_get_replay_buffer_output, obs_frontend_get_recording_output}) {
+		const OBSOutputAutoRelease output = get_output();
+		if (!output || !obs_output_active(output)) {
+			continue;
+		}
+		if (const char *id = obs_encoder_get_id(obs_output_get_video_encoder(output))) {
+			return id;
+		}
+	}
+	return {};
 }
 
 #ifdef _WIN32
@@ -234,11 +249,15 @@ std::optional<HardwareEncoder> EncoderManager::current_recording_encoder(std::st
 	if (!cfg) {
 		return std::nullopt;
 	}
-	const std::string id = logic::resolve_recording_encoder_id(read_encoder_config(cfg));
+	// While recording, the initialized encoder is the truth; the profile only says what was asked for.
+	std::string id = active_video_encoder_id();
+	if (id.empty()) {
+		id = logic::resolve_recording_encoder_id(read_encoder_config(cfg));
+	}
 	if (recorded_id) {
 		*recorded_id = id;
 	}
-	return find_by_any_id(id);
+	return find_by_any_id(logic::texture_encoder_of(id));
 }
 
 bool EncoderManager::hardware_recording_configured() const
