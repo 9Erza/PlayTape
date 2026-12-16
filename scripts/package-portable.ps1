@@ -26,7 +26,6 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = (Get-Item "$PSScriptRoot\..").FullName
 Set-Location $repoRoot
-. (Join-Path $PSScriptRoot "obs-hooks.ps1")
 . (Join-Path $PSScriptRoot "encoder-runtime.ps1")
 
 Write-Host "=== PlayTape Standalone Packaging ===" -ForegroundColor Cyan
@@ -131,49 +130,6 @@ if (Test-Path $coreSource) {
     }
 }
 
-# 3b. C-06: replace locally built win-capture hooks with the official signed
-# OBS 33.0.1 binaries. Anti-cheat trust depends on the OBS Project signatures;
-# the hashes below are pinned and verified before anything is staged.
-Write-Host "Installing official signed OBS $($ObsHooks.Version) capture hooks..." -ForegroundColor Cyan
-$depsDir = Join-Path $repoRoot ".deps"
-New-Item -ItemType Directory -Force -Path $depsDir | Out-Null
-$obsZip = Join-Path $depsDir "OBS-Studio-$($ObsHooks.Version)-Windows-x64.zip"
-if (-not (Test-Path -LiteralPath $obsZip)) {
-    $download = "$obsZip.download"
-    Write-Host "Downloading $($ObsHooks.ZipUrl)" -ForegroundColor Yellow
-    Invoke-WebRequest -Uri $ObsHooks.ZipUrl -OutFile $download
-    $downloadHash = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash
-    if ($downloadHash -ne $ObsHooks.ZipSha256) {
-        Remove-Item -LiteralPath $download -Force -ErrorAction SilentlyContinue
-        throw "OBS release archive SHA-256 mismatch (expected $($ObsHooks.ZipSha256), got $downloadHash)"
-    }
-    Move-Item -LiteralPath $download -Destination $obsZip -Force
-}
-$obsZipHash = (Get-FileHash -LiteralPath $obsZip -Algorithm SHA256).Hash
-if ($obsZipHash -ne $ObsHooks.ZipSha256) {
-    throw "Cached OBS release archive is corrupt (expected $($ObsHooks.ZipSha256), got $obsZipHash). Delete $obsZip and retry."
-}
-
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$hooksRoot = Join-Path $stagingDir "core\win-capture\data"
-New-Item -ItemType Directory -Force -Path $hooksRoot | Out-Null
-$obsZipHandle = [System.IO.Compression.ZipFile]::OpenRead($obsZip)
-try {
-    foreach ($hook in $ObsHooks.Files) {
-        $entry = $obsZipHandle.GetEntry($hook.Entry)
-        if (-not $entry) {
-            throw "OBS release archive does not contain $($hook.Entry)"
-        }
-        $target = Join-Path $stagingDir ($hook.Entry -replace '/', '\')
-        New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent) | Out-Null
-        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
-        Assert-ObsHookFile -Path $target -ExpectedSha256 $hook.Sha256
-        Write-Host "  signed $($hook.Name)" -ForegroundColor Green
-    }
-} finally {
-    $obsZipHandle.Dispose()
-}
-
 # 4. Copy data directory (excluding test output and test data)
 $destData = Join-Path $stagingDir "data"
 New-Item -ItemType Directory -Force -Path $destData | Out-Null
@@ -257,6 +213,10 @@ See `LICENSE` and `AUTHORS` for complete details.
 Portions copyright (C) 2012-2026 OBS Studio Authors and PlayTape Contributors.
 "@
 [System.IO.File]::WriteAllText((Join-Path $stagingDir "README.md"), $readmeContent, [System.Text.Encoding]::UTF8)
+
+# PlayTape ships no Game Capture component and nothing that injects or hooks; fail the package if it would.
+python -I (Join-Path $PSScriptRoot "check_injection.py") $stagingDir
+if ($LASTEXITCODE -ne 0) { throw "Staging contains injection or hooking components: $stagingDir" }
 
 Write-Host "Staging directory prepared successfully at: $stagingDir" -ForegroundColor Green
 
