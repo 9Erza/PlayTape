@@ -1,10 +1,10 @@
-# PlayTape 0.20.0-alpha.2 — wydanie
+# PlayTape 0.20.0-alpha.3 — wydanie
 
 **Wydanie:** jeden załącznik, instalator Windows 11 x64 na bieżące konto (decyzja właściciela 2026-12-16; bez ZIP-a
 przenośnego i plików ze źródłami), jako GitHub Prerelease. Publikacja, tag, podpis i płatne usługi wymagają decyzji
 właściciela.
 
-[Notatki (EN + PL)](0.20.0-alpha.2_NOTES.md) · [Odbiór w 15 minut](ALPHA_ACCEPTANCE_CHECKLIST.md) · [źródła zależności](DEPENDENCY_SOURCES.md) ·
+[Notatki (EN + PL)](0.20.0-alpha.3_NOTES.md) · [Odbiór w 15 minut](ALPHA_ACCEPTANCE_CHECKLIST.md) · [źródła zależności](DEPENDENCY_SOURCES.md) ·
 [notki licencyjne paczki](THIRD_PARTY_NOTICES.md)
 
 ## Po pierwszej alfie
@@ -19,7 +19,7 @@ właściciela.
 Staging instalatora zawiera wyłącznie pliki
 potrzebne do uruchomienia PlayTape:
 
-- `bin/64bit/PlayTape.exe` - aplikacja (pełna wersja `0.20.0-alpha.2`),
+- `bin/64bit/PlayTape.exe` - aplikacja (pełna wersja `0.20.0-alpha.3`),
 - silnik OBS/libobs, `obs.dll`, `obs-frontend-api.dll`, moduły `core/*` i wymagane DLL,
 - `bin/64bit/libobs-d3d11.dll`, `libobs-winrt.dll`, `libobs-opengl.dll` (grafika i przechwytywanie),
 - `bin/64bit/ffmpeg.exe` i `bin/64bit/ffprobe.exe`,
@@ -55,13 +55,13 @@ Podpisz `PlayTape.exe`, odtwórz staging z tego buildu, zbuduj instalator ze
 # Przykład; wskaż certyfikat i timestamp dopiero po decyzji o tożsamości wydawcy.
 signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /a `
   build_alpha\rundir\RelWithDebInfo\bin\64bit\PlayTape.exe
-.\scripts\package-portable.ps1 -Version 0.20.0-alpha.2 -BuildDir build_alpha -OutDir dist/alpha-signed -StageOnly
-.\scripts\build-installer.ps1 -Version 0.20.0-alpha.2 -OutDir dist/alpha-signed
+.\scripts\package-portable.ps1 -Version 0.20.0-alpha.3 -BuildDir build_alpha -OutDir dist/alpha-signed -StageOnly
+.\scripts\build-installer.ps1 -Version 0.20.0-alpha.3 -OutDir dist/alpha-signed
 signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /a `
-  dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.2-win-x64.exe
-Get-AuthenticodeSignature dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.2-win-x64.exe |
+  dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.3-win-x64.exe
+Get-AuthenticodeSignature dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.3-win-x64.exe |
   Format-List Status,SignerCertificate
-Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.2-win-x64.exe -Algorithm SHA256
+Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.3-win-x64.exe -Algorithm SHA256
 ```
 
 - Podpis komponentów OBS nie jest podpisem PlayTape; SmartScreen może nadal ostrzegać przy
@@ -78,8 +78,8 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.2-win-x64.exe -Algori
   pokazuje komunikat „wersja testowa… sprawdź stronę wydań” i przycisk otwierający
   `https://github.com/9Erza/PlayTape/releases`. Wersje stabilne zachowują stary komunikat.
 - Dla testerów alfy podajemy bezpośredni link:
-  `https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.2`
-  oraz plik `PlayTape-Setup-0.20.0-alpha.2-win-x64.exe`.
+  `https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.3`
+  oraz plik `PlayTape-Setup-0.20.0-alpha.3-win-x64.exe`.
 - Aplikacja pozostaje „powiadomienie + odnośnik”; nie pobiera ani nie instaluje automatycznie.
 - Kanał stabilny nie może proponować prerelease. Jeśli w przyszłości dodamy kanał alpha,
   trzeba to pokryć testem parsera i UI.
@@ -91,11 +91,11 @@ PlayTape na tym komputerze: tylko za zgodą właściciela.
 
 ```powershell
 .\scripts\agent-check.ps1
-.\scripts\package-portable.ps1 -Version 0.20.0-alpha.2 -StageOnly
-.\scripts\build-installer.ps1 -Version 0.20.0-alpha.2
-.\scripts\verify-package.ps1 -Version 0.20.0-alpha.2 -InstallerOnly
-gh release create v0.20.0-alpha.2 dist\PlayTape-Setup-0.20.0-alpha.2-win-x64.exe --repo 9Erza/PlayTape --target main --prerelease --draft --title "PlayTape 0.20.0-alpha.2" --notes-file <notatki + SHA-256>
-gh release edit v0.20.0-alpha.2 --repo 9Erza/PlayTape --draft=false
+.\scripts\package-portable.ps1 -Version 0.20.0-alpha.3 -StageOnly
+.\scripts\build-installer.ps1 -Version 0.20.0-alpha.3
+.\scripts\verify-package.ps1 -Version 0.20.0-alpha.3 -InstallerOnly
+gh release create v0.20.0-alpha.3 dist\PlayTape-Setup-0.20.0-alpha.3-win-x64.exe --repo 9Erza/PlayTape --target main --prerelease --draft --title "PlayTape 0.20.0-alpha.3" --notes-file <notatki + SHA-256>
+gh release edit v0.20.0-alpha.3 --repo 9Erza/PlayTape --draft=false
 ```
 
 `scripts/release.ps1 -Publish` dołącza też ZIP i źródła, więc dla wydania z jednym plikiem go nie używamy.
