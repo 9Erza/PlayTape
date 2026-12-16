@@ -20,7 +20,7 @@ Wszelki nowy kod tworzony bezpośrednio w ramach projektu PlayTape (w tym moduł
 
 - **Licencja projektu**: **GPL-2.0-or-later** (zgodnie z `COPYING` i licencją OBS Studio).
 - Qt 6 jest linkowane dynamicznie (LGPLv3/GPLv3), dlatego użytkownik może podmienić biblioteki DLL. Dołączony FFmpeg jest zbudowany z `--enable-gpl --enable-version3`, więc paczka binarna jako całość jest dystrybuowana na warunkach GPL-3.0 (kod PlayTape pozostaje GPL-2.0-or-later); szczegóły w sekcji 3.
-- Cały kod PlayTape jest udostępniany na zasadach wolnego oprogramowania w publicznym repozytorium https://github.com/9Erza/PlayTape. Źródła gotowych zależności dołącza wydanie (`release/DEPENDENCY_SOURCES.md`).
+- Cały kod PlayTape jest udostępniany na zasadach wolnego oprogramowania w publicznym repozytorium https://github.com/9Erza/PlayTape. Od 0.20.0-alpha.2 opis wydania linkuje źródła (także gotowych zależności), zamiast je załączać (`release/RELEASE.md` §3).
 - Dokładne teksty licencji wszystkich DLL z paczki są w katalogu `licenses/`, a podsumowanie
   w `THIRD_PARTY_NOTICES.md`; `scripts/verify-package.ps1` sprawdza ich obecność w stagingu
   i instalacji.
@@ -37,9 +37,9 @@ SHA-256), przegląd katalogu `licenses/` i archiwów źródeł z `release/depend
 |---|---|---|
 | PlayTape, libobs, frontend, wtyczki OBS | GPL-2.0-or-later (SPDX w plikach). Wyjątki w wysyłanych wtyczkach: część `obs-qsv11` jest na BSD-3-Clause **lub** GPL-2.0-only (używana jako BSD-3), `FlowLayout` na BSD-3-Clause. | Źródła: `PlayTape-<wersja>-sources.zip` z commitem i submodułami; zachowane `COPYING`, `AUTHORS`, nagłówki. |
 | FFmpeg 8.1.2 (`avcodec`…, `ffmpeg.exe`, `ffprobe.exe`) | Konfiguracja z `ffmpeg -version`: `--enable-gpl --enable-version3` z libaom, SVT-AV1, libtheora, LAME, libx264, libopus, libvorbis, libvpx, librist, libsrt. To GPL-3.0-or-later. Według `dumpbin /dependents`: `avcodec` ładuje osobną `libx264-164.dll`, `avformat` osobne `librist.dll` i `srt.dll`; aom, SVT-AV1, theora, LAME, opus, vorbis i vpx są wkompilowane w `avcodec`. | Skutek: paczka binarna jako całość jest dystrybuowana na warunkach GPL-3.0 (kod GPL-2.0-or-later wolno łączyć z GPL-3.0). Źródła: FFmpeg n8.1.2 i x264 `eaa68fa` jako pliki wydania; skrypty budowy i łatki: repo `obs-deps` w tagu `2026-10-23` (to samo CI OBS zbudowało te DLL). Teksty: `licenses/obs-deps/`. |
-| Qt 6.11.1 (Core, Gui, Widgets, Network, Svg, Xml, **Multimedia**, **MultimediaWidgets**, wtyczki obrazów i TLS) | LGPL-3.0 / GPL-3.0, ładowane dynamicznie. Multimedia, MultimediaWidgets i `qschannelbackend` są dodatkiem względem oficjalnego OBS. | Źródła czterech modułów w wydaniu; skrypty/łatki Qt w `obs-deps`. Użytkownik może podmienić DLL. Noty bibliotek wkompilowanych w Qt (HarfBuzz, FreeType, libpng, PCRE2 i in.): `licenses/qt6/QT-THIRD-PARTY-NOTICES.txt` (generuje je `scripts/gen_qt_notices.py` z archiwów źródeł). |
-| SRT 1.5.2, libdatachannel 0.24.2 | MPL-2.0 (osobne `srt.dll` i `datachannel.dll`), bez zmian po naszej stronie. | Źródła obu bibliotek jako pliki wydania; informacja o miejscu źródeł w notatkach wydania. |
-| LAME 3.100 | LGPL-2.0-or-later, wkompilowany w `avcodec` (GPL). | Źródła w wydaniu, tekst w `licenses/obs-deps/lame/`. |
+| Qt 6.11.1 (Core, Gui, Widgets, Network, Svg, Xml, **Multimedia**, **MultimediaWidgets**, wtyczki obrazów i TLS) | LGPL-3.0 / GPL-3.0, ładowane dynamicznie. Multimedia, MultimediaWidgets i `qschannelbackend` są dodatkiem względem oficjalnego OBS. | Źródła czterech modułów wskazane w wydaniu; skrypty/łatki Qt w `obs-deps`. Użytkownik może podmienić DLL. Noty bibliotek wkompilowanych w Qt (HarfBuzz, FreeType, libpng, PCRE2 i in.): `licenses/qt6/QT-THIRD-PARTY-NOTICES.txt` (generuje je `scripts/gen_qt_notices.py` z archiwów źródeł). |
+| SRT 1.5.2, libdatachannel 0.24.2 | MPL-2.0 (osobne `srt.dll` i `datachannel.dll`), bez zmian po naszej stronie. | Źródła obu bibliotek linkowane w wydaniu; informacja o miejscu źródeł w notatkach wydania. |
+| LAME 3.100 | LGPL-2.0-or-later, wkompilowany w `avcodec` (GPL). | Źródła linkowane w wydaniu, tekst w `licenses/obs-deps/lame/`. |
 | CEF 150.0.20 / Chromium 150.0.7871.252 (`obs-browser`) | BSD-3-Clause oraz licencje komponentów Chromium (część na LGPL i inne), pakiet CEF z CDN OBS, ten sam rodzaj buildu, który OBS dołącza do oficjalnych wydań. | `licenses/cef/LICENSE.txt` i `CREDITS.html` w paczce. Źródła CEF i Chromium są publiczne (adresy w `release/DEPENDENCY_SOURCES.md`); nie dołączamy ich do wydania (ok. 1 GB), notatki wydania podają miejsce i adres na prośbę. Źródło przeglądarkowe w Studio zostaje. |
 | Czcionki Red Hat (OFL 1.1), kształty ikon Lucide (ISC/MIT) | Wkompilowane w `playtape-core.dll`. | Teksty licencji: `licenses/playtape/` (od następnej paczki; 0.20.0-alpha.1 miała je tylko w repozytorium, uzupełnione jako osobny plik wydania). |
 | curl, zlib, Lua, mbedTLS, libpng, freetype i pozostałe z `obs-deps` | Permisywne lub zgodne z GPL (MIT, BSD, zlib, Apache-2.0 lub GPL-2.0+). | Teksty w `licenses/obs-deps/` (`verify-package.ps1` sprawdza obecność). |
@@ -55,7 +55,7 @@ wersjach), więc nie twierdzimy, że binaria są takie same jak oficjalne.
   dołączenia źródeł do każdej paczki, trzeba je pobrać (adresy w `DEPENDENCY_SOURCES.md`) i dodać jako pliki wydania.
 - Ocena prawna całości (zgodność GPL-3.0 z pozostałymi składnikami, patenty kodeków H.264/AAC, znaki towarowe) nie była
   wykonana przez prawnika; nie deklarujemy pełnej zgodności prawnej.
-- 0.20.0-alpha.1: brakujące teksty OFL/Lucide/Qt-third-party są osobnym plikiem wydania, bez zmiany instalatora.
+- Źródła na serwerach zewnętrznych (od 0.20.0-alpha.2): gdy link przestanie działać, trzeba udostępnić własną kopię.
 
 ---
 
