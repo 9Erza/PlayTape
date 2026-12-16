@@ -1,6 +1,7 @@
 # Źródła gotowych zależności (REL-01, REL-18)
 
-Stan 2026-12-15 dla `0.20.0-alpha.1`. Archiwum źródeł PlayTape zawiera PlayTape, OBS Studio 33.0.1 i submoduły
+Stan 2026-12-16. Od `0.20.0-alpha.2` wydanie ma tylko instalator, a te źródła są **linkowane w opisie wydania**, nie załączane
+(decyzja właściciela); poniższy opis pobierania i załączania przez `release.ps1` dotyczy wariantu z załącznikami. Archiwum źródeł PlayTape zawiera PlayTape, OBS Studio 33.0.1 i submoduły
 (`obs-browser`, `obs-websocket`, `libdshowcapture`). Źródła bibliotek z sekcji 1 i MPL (SRT, libdatachannel) oraz repo
 `obs-deps` w tagu `2026-10-23` (skrypty budowy, łatki, sumy pozostałych bibliotek) pobiera
 `scripts/fetch-dependency-sources.ps1` do `dist/dependency-sources/` wraz z `SHA256SUMS-dependency-sources.txt`.
@@ -56,7 +57,7 @@ VLC nie jest dystrybuowane
 | Dołączone jako pliki wydania (z SHA-256) | FFmpeg n8.1.2, x264 `eaa68fa`, LAME 3.100, Qt 6.11.1 (`qtbase`, `qtmultimedia`, `qtsvg`, `qtimageformats`), SRT 1.5.2, libdatachannel 0.24.2, `obs-deps` 2026-10-23 |
 |---|---|
 | Tylko wersje i adresy (licencje permisywne, bez obowiązku dołączania źródeł) | biblioteki z sekcji 2 poza SRT/libdatachannel; ich dokładne źródła i sumy wskazują skrypty `obs-deps` |
-| CEF / Chromium | Zostaje w paczce (decyzja właściciela, DEC-3). Źródła: CEF `628ec9a` <https://github.com/chromiumembeddedframework/cef> i Chromium `150.0.7871.252` <https://chromium.googlesource.com/chromium/src/+/refs/tags/150.0.7871.252>; teksty licencji w `licenses/cef/`. Notatki wydania zawierają pisemną ofertę dostarczenia źródeł na żądanie. |
+| CEF / Chromium | Zostaje w paczce (decyzja właściciela, DEC-3). Źródła: CEF `628ec9a` <https://github.com/chromiumembedded/cef> i Chromium `150.0.7871.252` <https://chromium.googlesource.com/chromium/src/+/refs/tags/150.0.7871.252>; teksty licencji w `licenses/cef/`. Notatki wydania zawierają pisemną ofertę dostarczenia źródeł na żądanie. |
 
 Zamknięcie bramki REL-01 po stronie technicznej: `fetch-dependency-sources.ps1` + `release.ps1` + notatki wydania. Ocena
 prawna (czy to wystarcza dla CEF/Chromium) należy do właściciela; nic nie zostało opublikowane przed jej wykonaniem.

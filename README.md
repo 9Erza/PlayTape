@@ -21,9 +21,9 @@
 
 PlayTape is a free, open-source Windows app for game recording and instant replays. It is an independent fork of [OBS Studio](https://github.com/obsproject/obs-studio) (not affiliated with or endorsed by the OBS Project), a hobby project with no paid features. Save the last few seconds with a shortcut or record a full session, then find, trim, and export the moment you want to share. Your recordings stay on your PC. The interface is available in English and Polish, with no account required.
 
-## First alpha
+## Alpha
 
-**PlayTape `0.20.0-alpha.1`** is the first public alpha for Windows 11 x64: a single installer for the current user, or a portable ZIP. Download it from [Releases](https://github.com/9Erza/PlayTape/releases) together with SHA-256 sums and the corresponding source code. **The installer and the app are not code-signed**, so Windows SmartScreen may warn you. It is alpha software: expect bugs, and read the limitations in the release notes first.
+**PlayTape `0.20.0-alpha.2`** is the current alpha for Windows 11 x64: one installer for the current user. Download it from [Releases](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.2); the release description links to the source code and lists the SHA-256 sum. **The installer and the app are not code-signed**, so Windows SmartScreen may warn you. It is alpha software: expect bugs, and read the limitations in the release notes first.
 
 1. Open **Start → PlayTape**. Pick where clips are saved, what audio to include, and how long the replay buffer should be.
 2. Choose a recording preset and hardware codec. **Light** runs at up to **720p / 30 FPS**, **Standard** at up to **1080p / 60 FPS**, and **High** uses the monitor’s native resolution at **60 FPS**.
@@ -33,9 +33,9 @@ Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDI
 
 ### Native Windows Capture
 
-In versions after `0.20.0-alpha.1`, PlayTape records with Windows' own capture APIs: **Window Capture** (Windows Graphics Capture) and, only if you choose it, **Display Capture**. OBS Game Capture is removed: PlayTape ships no DLL injection, in-process hooks or drivers. Display Capture records everything on that monitor, so PlayTape never switches to it by itself. Some games cannot be captured: protected content stays black, exclusive fullscreen may not work (use borderless or windowed), and a minimised window has no picture. No anti-cheat vendor has approved or certified PlayTape.
+Since `0.20.0-alpha.2` PlayTape records with Windows' own capture APIs: **Window Capture** (Windows Graphics Capture) and, only if you choose it, **Display Capture**. OBS Game Capture is removed: PlayTape ships no DLL injection, in-process hooks or drivers. Display Capture records everything on that monitor, so PlayTape never switches to it by itself. Some games cannot be captured: protected content stays black, exclusive fullscreen may not work (use borderless or windowed), and a minimised window has no picture. No anti-cheat vendor has approved or certified PlayTape.
 
-**Po polsku:** pierwsza alfa jest dostępna w [Releases](https://github.com/9Erza/PlayTape/releases) (instalator i wersja przenośna, sumy SHA-256, źródła). **Instalator i aplikacja nie są podpisane cyfrowo**, więc SmartScreen może ostrzegać. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. To wersja alfa: zobacz ograniczenia w notatkach wydania. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
+**Po polsku:** aktualna alfa jest dostępna w [Releases](https://github.com/9Erza/PlayTape/releases) (jeden instalator; w opisie wydania suma SHA-256 i linki do źródeł). **Instalator i aplikacja nie są podpisane cyfrowo**, więc SmartScreen może ostrzegać. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. To wersja alfa: zobacz ograniczenia w notatkach wydania. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.2_NOTES.md)
 
 ## From replay to finished clip
 
