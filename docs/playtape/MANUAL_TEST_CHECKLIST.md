@@ -402,7 +402,8 @@ Po graniu. Najpierw obecna instalacja alpha.2 (bez przeinstalowywania i bez czys
 
 - [x] Uruchom raz i poczekaj 2 minuty bez ponownego klikania: okno się pojawia (2026-12-16: po 8,8 s; nie był to
   już pierwszy start po instalacji).
-- [ ] Zamknij przez zasobnik i uruchom ponownie: okno w kilka sekund, w logu brak „Unclean shutdown”.
+- [ ] Zamknij przez zasobnik i uruchom ponownie: okno w kilka sekund, w logu brak „Unclean shutdown”
+  (2026-12-16: zamknięcie przez zasobnik czyste, ponownego uruchomienia jeszcze nie było).
 - [x] Drugie kliknięcie skrótu przy działającej aplikacji: wraca to samo okno, jeden `PlayTape.exe` (2026-12-16).
 
 Potem paczka z gałęzi z poprawką (`agent-check.ps1` GREEN, `verify-package.ps1` z instalacją, `check_injection.py`).
