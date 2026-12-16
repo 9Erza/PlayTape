@@ -93,7 +93,7 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
 | 🧪 | REL-22 | Pierwszy start po instalacji bez okna: okno „Uruchamianie…”; zostaje czysta instalacja i start w grze | P0 | S | Windows |
-| ⬜ | DEV-08 | `--portable` pisze diagnostykę do `%APPDATA%` | P2 | S | — |
+| ✅ [#265](https://github.com/9Erza/PlayTape/pull/265) | DEV-08 | `--portable` pisze diagnostykę do `%APPDATA%` | P2 | S | — |
 | 🧪 | CAP-01 | Natywne przechwytywanie bez wstrzykiwania: Game Capture usunięte, enkoder sprzętowy, mniejsze uprawnienia | P0 | L | Windows |
 | ⬜ | CAP-02 | Pomiary przechwytywania: reszta (1% low, prawdziwa gra, inne rozdzielczości i GPU) | P2 | M | Windows |
 | ⬜ | PRIV-01 | Bez sieci przy starcie (`rtmp-services`) | P1 | S | — |
