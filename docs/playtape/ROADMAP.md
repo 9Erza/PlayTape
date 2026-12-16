@@ -92,7 +92,7 @@ Stan, kolejka i wyniki: [`CODEHEALTH_PROGRESS.md`](CODEHEALTH_PROGRESS.md). PR #
 
 | Stan | ID | Zadanie | Prio | Rozm. | Zależy od |
 |---|---|---|---|---|---|
-| 🔧 | REL-22 | Pierwszy start po instalacji bez okna: okno „Uruchamianie…”; potwierdzić przyczynę na paczce | P0 | S | Windows |
+| 🧪 | REL-22 | Pierwszy start po instalacji bez okna: okno „Uruchamianie…”; zostaje czysta instalacja i start w grze | P0 | S | Windows |
 | ⬜ | DEV-08 | `--portable` pisze diagnostykę do `%APPDATA%` | P2 | S | — |
 | 🧪 | CAP-01 | Natywne przechwytywanie bez wstrzykiwania: Game Capture usunięte, enkoder sprzętowy, mniejsze uprawnienia | P0 | L | Windows |
 | ⬜ | CAP-02 | Pomiary przechwytywania: reszta (1% low, prawdziwa gra, inne rozdzielczości i GPU) | P2 | M | Windows |
