@@ -31,6 +31,10 @@ PlayTape is a free, open-source Windows app for game recording and instant repla
 
 Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDIA NVENC**, **AMD AMF**, or **Intel Quick Sync**. The wizard recommends **AV1**, then **HEVC**, then **H.264** based on detected support. Hardware H.264 offers the widest playback compatibility.
 
+### Native Windows Capture
+
+In versions after `0.20.0-alpha.1`, PlayTape records with Windows' own capture APIs: **Window Capture** (Windows Graphics Capture) and, only if you choose it, **Display Capture**. OBS Game Capture is removed: PlayTape ships no DLL injection, in-process hooks or drivers. Display Capture records everything on that monitor, so PlayTape never switches to it by itself. Some games cannot be captured: protected content stays black, exclusive fullscreen may not work (use borderless or windowed), and a minimised window has no picture. No anti-cheat vendor has approved or certified PlayTape.
+
 **Po polsku:** pierwsza alfa jest dostępna w [Releases](https://github.com/9Erza/PlayTape/releases) (instalator i wersja przenośna, sumy SHA-256, źródła). **Instalator i aplikacja nie są podpisane cyfrowo**, więc SmartScreen może ostrzegać. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. To wersja alfa: zobacz ograniczenia w notatkach wydania. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.1_NOTES_PL.md)
 
 ## From replay to finished clip
@@ -40,7 +44,7 @@ Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDI
 | **Capture** | Set the replay length, start the buffer manually or automatically for supported games, and configure game and microphone audio. |
 | **Organize** | Browse your clips by date, filter by game, favorites, or Smart Clips, and preview recordings from their thumbnails. |
 | **Edit and share** | Trim on the timeline, scrub with J/K/L, and export with 10 MB or 50 MB size presets for sharing. |
-| **Set up Studio** | Create scenes with game, window, or display capture, plus camera, image, text, and browser sources. |
+| **Set up Studio** | Create scenes with window or display capture, plus camera, image, text, and browser sources. |
 
 <table>
   <tr>

@@ -55,7 +55,7 @@ NoSourcesDialog::NoSourcesDialog(QWidget *parent)
 
 	// Description body
 	auto *desc_lbl = new QLabel(
-		(tr_text("PlayTape.NoSources.Desc", "W obecnej scenie nie skonfigurowano jeszcze żadnego źródła przechwytywania (gry, okna ani ekranu) "
+		(tr_text("PlayTape.NoSources.Desc", "W obecnej scenie nie skonfigurowano jeszcze żadnego źródła przechwytywania (okna ani ekranu) "
 		   "oraz nie wykryto uruchomionej gry.\n\n"
 		   "Możesz przejść do widoku Studio, aby dodać źródło, albo uruchomić bufor w tle.")), this);
 	desc_lbl->setWordWrap(true);

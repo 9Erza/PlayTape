@@ -39,7 +39,7 @@ Zasady:
 | `core/recording_profile.*`, `display_detection.cpp`, `encoder_manager.*`, `obs_profile_migration.*` | Ustawienia nagrywania i enkodera w profilu OBS |
 | `core/game_discovery_service.*`, `game_catalog.*`, `game_identity.hpp`, `game_session.hpp`, `xbox_game_manifest.*` | Wykrywanie gier (WinEvent + uzgadnianie w tle), katalogi launcherów |
 | `core/game_profile_manager.*`, `game_profile_storage.*`, `game_profile_match.*`, `game_profile.hpp` | Profile przechwytywania per gra |
-| `core/capture_state_manager.*`, `capture_state_scene.cpp`, `capture_scene_utils.*` | Maszyna stanów przechwytywania (`tick`), fallback Game → Window, sygnały `hooked/unhooked`; własne źródła w scenie OBS (`_scene`, `ProfileScene`); decyzje w `logic/capture_tick` |
+| `core/capture_state_manager.*`, `capture_state_scene.cpp`, `capture_scene_utils.*` | Maszyna stanów przechwytywania (`tick`), sygnały `hooked/unhooked`; własne źródła w scenie OBS (`_scene`, `ProfileScene`); decyzje w `logic/capture_tick` |
 | `core/audio_manager.*` | Kanały audio PlayTape 10–12 i migracja starych źródeł |
 | `core/hotkey_manager.*` | Skróty (wywołania z wątku hotkeyów OBS → `post_to_main`) |
 | `core/clip_index_manager.*`, `clip_index_{scan,thumbnails,cleanup,recycle}.cpp`, `clip_metadata.*` | Indeks biblioteki (`QSaveFile`); skan i `ffprobe` w tle (`_scan`), miniatury (`_thumbnails`), usuwanie i limit rozmiaru (`_cleanup`), Kosz (`_recycle`, `recycle_bin_accepts()`) |
@@ -87,6 +87,15 @@ Zasady:
 4. Wyjście z gry → zatrzymanie bufora (opcjonalny auto-zapis), podsumowanie sesji.
 
 ## Decyzje techniczne
+
+- **Bez wstrzykiwania (2026-12-16).** OBS Game Capture nie jest budowany ani pakowany; `game_capture` z zapisanych
+  scen staje się `window_capture` (`core/capture_migration.hpp`), nieznana metoda też (nigdy ekran). Pilnuje tego
+  `scripts/check_injection.py` (nazwy plików, tabele importów, `SeDebugPrivilege`; wyjątki z uzasadnieniem w skrypcie)
+  w `agent-check.ps1`, pakowaniu, instalatorze i `verify-package.ps1`. To kontrola statyczna, nie dowód zachowania.
+  Zostają, świadomie: Detours w `win-dll-blocklist.c` (chroni własny proces), sandbox CEF (własne procesy potomne),
+  filtr DirectShow virtualcam (PlayTape go nie rejestruje).
+- **WGC z OBS bez zmian.** `libobs-winrt` kopiuje każdą klatkę do własnej tekstury (to nie jest zero-copy). Własne
+  źródło WGC w pluginie dopiero, gdy pomiary (CAP-02) pokażą, że ta ścieżka nie spełnia celów.
 
 - **Dekodowanie sprzętowe w odtwarzaczu (PERF-02):** D3D11VA tylko dla AV1 o powierzchni ≥ 2560×1440; ramka wraca do
   CPU i jest skalowana w wątku roboczym. Pomiar 2026-11-29 (klip syntetyczny 4K AV1, Ryzen 7 7800X3D): ładowanie

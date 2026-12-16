@@ -4,7 +4,7 @@
 > Starsze dzienniki i raporty są w historii Git (`git log -p -- docs/playtape/STATUS.md`;
 > wpisy z listopada: `git show dbe14ea7b:docs/playtape/archive/STATUS_2026-11.md`).
 
-**Ostatnia aktualizacja:** 2026-12-15
+**Ostatnia aktualizacja:** 2026-12-16
 **Wersja:** `0.20.0-alpha.1`, opublikowana 2026-12-15 jako niepodpisany Prerelease ([wydanie](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.1))
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (publiczne), gałąź `main`. CI: `playtape-logic.yml`
@@ -40,7 +40,7 @@ Fork OBS Studio z własnym interfejsem Qt 6; cała logika i UI PlayTape są w `p
 | FPS (P-01, PresentMon, 40 s, menu ETS2) | bez PlayTape 280 / 1% low 271; bufor 280 / 268,5; bufor + nagrywanie 280 / 270; PlayTape ok. 12 % jednego rdzenia, 290 MB |
 | Idle (`measure-idle.ps1`) | 2026-11-28: okno po 1431 ms, 265 MB, 0,55 % CPU |
 | Jazda w grze, 720p30, Studio z podglądem, mikrofon z sygnałem, eksport 50 MB, restart gry | **NOT TESTED** |
-| NVIDIA / Intel, anti-cheat (C-06), CS2 na żywo, DPI na prawdziwym Windows 125/150 %, podpis kodu | **NOT TESTED** (alfa jest niepodpisana z decyzji właściciela) |
+| NVIDIA / Intel, anti-cheat, natywne przechwytywanie na żywo (CAP-01), CS2 na żywo, DPI na prawdziwym Windows 125/150 %, podpis kodu | **NOT TESTED** (alfa jest niepodpisana z decyzji właściciela) |
 | Gry inne niż ETS2/CS2/LoL; GOG, Ubisoft, EA app, Battle.net, Xbox | **NOT TESTED** w grze |
 
 **Odbiór właściciela 2026-11-29:** wszystkie dotychczasowe pozycje 🧪 zaakceptowane bez dodatkowych testów.
@@ -58,6 +58,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 ## Dziennik zmian (2026-12)
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
+
+**2026-12-16 · CAP-01.** Usunięte OBS Game Capture (źródło, hooki, pakowanie; stare sceny → Window Capture), PT-SYS-16 (domyślny enkoder sprzętowy wg zarejestrowanych ID), bez `SeDebugPrivilege` i wtyczek innych firm, `check_injection.py` w bramkach. Build, testy, tour offscreen, portable i instalator (`verify-package.ps1 -NoInstall`) sprawdzone na RX 9070 XT; migracja sceny potwierdzona w logu. **NOT TESTED**: przechwytywanie i zapis w grze, instalacja/aktualizacja, NVIDIA/Intel, wydajność (CAP-02).
 
 **2026-12-15 · REL-20.** Strona PlayTape na erza.studio ([erza-studio-pages#10](https://github.com/9Erza/erza-studio-pages/pull/10)) pokazuje prawdziwy interfejs A++ w EN i PL (tour offscreen z przykładowymi klipami; `PLAYTAPE_UI_TOUR_LOCALE=en-US` daje też angielskie tytuły klipów, `PLAYTAPE_UI_TOUR_WEBP=<jakość>` zapisuje WebP). Notatki wydania PL/EN poprawione na rzeczywiste nazwy plików sum; do `v0.20.0-alpha.1` dodany osobny plik z brakującymi notami licencyjnymi, binaria nietknięte. **NOT TESTED**: strona na żywo w przeglądarce po wdrożeniu.
 

@@ -12,7 +12,6 @@ in the `licenses/` directory of this package. This file is a summary, not a repl
 | Chromium Embedded Framework 150.0.20 (Chromium 150.0.7871.252) | BSD-3-Clause and the licences of Chromium components (some LGPL) | See `licenses/cef/LICENSE.txt` and `licenses/cef/CREDITS.html`. Sources: https://github.com/chromiumembeddedframework/cef and https://chromium.googlesource.com/chromium/src/+/refs/tags/150.0.7871.252 |
 | curl | curl license | See `licenses/obs-deps/`. |
 | zlib, Lua, libdatachannel, librist, SRT, mbedTLS and other bundled dependencies | permissive/GPL-compatible licenses | See the matching directories under `licenses/obs-deps/`. |
-| OBS win-capture hooks | GPL-2.0-or-later | Official OBS 33.0.1 binaries; signatures preserved. |
 | Red Hat Display, Text and Mono fonts (embedded in `playtape-core.dll`, not installed into Windows) | SIL OFL 1.1 | Copyright 2021 The Red Hat Project Authors; text in `licenses/playtape/OFL-RedHat-fonts.txt`. |
 | Lucide icon shapes (embedded in `playtape-core.dll`) | ISC; parts derived from Feather are MIT | Text in `licenses/playtape/LUCIDE-LICENSE.txt`. |
 | Third-party code bundled inside the Qt libraries (HarfBuzz, FreeType, libpng, PCRE2, zlib, libwebp, libtiff, ...) | various permissive licences | Notices in `licenses/qt6/QT-THIRD-PARTY-NOTICES.txt`. |

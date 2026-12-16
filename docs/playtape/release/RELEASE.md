@@ -47,11 +47,10 @@ potrzebne do uruchomienia PlayTape:
 - próbniki `obs-amf-test.exe`, `obs-nvenc-test.exe` i `obs-qsv-test.exe` w `bin/64bit`,
 - Qt 6 Core/Gui/Widgets/Multimedia/MultimediaWidgets/Network/Svg/Xml,
 - `bin/64bit/tls/qschannelbackend.dll` (HTTPS),
-- podpisane hooki OBS 33.0.1 w `core/win-capture/data`,
 - `LICENSE`, `AUTHORS`, `THIRD_PARTY_NOTICES.md`, `README.md`,
 - `licenses/obs-deps/`, `licenses/qt6/`, `licenses/cef/` (teksty licencji zależności).
 
-**Nie może zawierać:** `obs64.exe`/`obs32.exe` (launcher OBS), `config/`, `portable_mode.txt`,
+**Nie może zawierać:** plików Game Capture ani niczego, co wstrzykuje (`scripts/check_injection.py`), `obs64.exe`/`obs32.exe` (launcher OBS), `config/`, `portable_mode.txt`,
 `PlayTape.bat`, `*.pdb`, testów jednostkowych, logów ani zrzutów. Guardy są w
 `scripts/package-portable.ps1`, `scripts/build-installer.ps1` i `scripts/verify-package.ps1`.
 
@@ -122,8 +121,7 @@ Get-FileHash dist\alpha-signed\PlayTape-Setup-0.20.0-alpha.1-win-x64.exe -Algori
 
 ## 7. Budowa kandydata i stan bramek
 
-Z czystego `main`, z katalogu głównego repo. Wymaga zainstalowanego Inno Setup 6; `package-portable.ps1` przy
-pierwszym przebiegu pobiera oficjalne archiwum OBS 33.0.1 (ok. 224 MB) po podpisane hooki.
+Z czystego `main`, z katalogu głównego repo. Wymaga zainstalowanego Inno Setup 6;
 
 ```powershell
 .\scripts\agent-check.ps1

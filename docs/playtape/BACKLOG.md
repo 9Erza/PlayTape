@@ -114,6 +114,38 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 
 ## Pozostałe otwarte zadania
 
+### CAP-02 · Pomiary natywnego przechwytywania
+`P1` · `M` · wymaga zgody właściciela na okna
+- Serie i cele w [`MANUAL_TEST_CHECKLIST.md`](MANUAL_TEST_CHECKLIST.md) → „Pomiary (CAP-02)”; potrzebny PresentMon i oficjalny OBS 33.0.1.
+- **Akceptacja:** [ ] rzeczywiste wyniki; [ ] przy niespełnionych celach profil ścieżki WGC i osobna karta (bez powrotu do Game Capture).
+
+### PRIV-01 · Sieć przy starcie z `rtmp-services`
+`P1` · `S`
+- Wyłączyć pobieranie listy serwisów (`ENABLE_SERVICE_UPDATES`) w buildzie PlayTape i poprawić `PRIVACY.md`.
+- **Akceptacja:** [ ] zero połączeń przy starcie (test z checklisty „Cisza sieciowa”).
+
+### DEV-05 · `-TourOffscreen` na styk z limitem 180 s
+`P3` · `S`
+- Tour trwał 178 s; pierwszy start po przebudowie (moduły ok. 49 s) kończy się „TOUR: FAIL (timeout)”.
+
+### AUD-01 · Zabezpieczenia lokalnych wejść
+`P2` · `L` · audyt 2026-12-15 (`1a94ca2`), szczegóły w raporcie audytu poza repo
+- PT-SEC-01..08, MU-C-06, MU-C-08, MU-C-18.
+- **Akceptacja:** [ ] test dla każdej poprawionej pozycji.
+
+### AUD-02 · Narzędzia wydania i paczki
+`P2` · `M` · audyt 2026-12-15
+- DS-SC-01..08, DS-SC2-10..11, MU-VSC-01..05, PT-SYS-14, PT-SYS-15, DS-SC2-03.
+
+### AUD-03 · Izolacja testów i fałszywe PASS
+`P2` · `M` · audyt 2026-12-15
+- MU-T-01..14, DS-SC2-04..09.
+
+### AUD-04 · Poprawność i odporność
+`P2` · `L` (dzielić) · audyt 2026-12-15
+- MU-VL-01 (druga instancja nie kończy się) najpierw; potem DS-V*, MU-C*, MU-F*, MU-V*, PT-SYS-01..11, 17, 18, DS-SC2-01..02.
+- Kwestie licencyjne: [`LICENSING.md`](LICENSING.md) §3 (bez zmiany licencji bez decyzji właściciela); podpis: REL-02.
+
 ### QA-07 · Rozbicie ścieżek nagrywania
 `P3` · `M` · wymaga testu w grze
 - `CaptureStateManager::tick` i `ReplayController::handle_frontend_event`: decyzje do czystego kodu z testami, potem krótsze funkcje.

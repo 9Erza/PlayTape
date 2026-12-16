@@ -41,13 +41,12 @@ SHA-256), przegląd katalogu `licenses/` i archiwów źródeł z `release/depend
 | SRT 1.5.2, libdatachannel 0.24.2 | MPL-2.0 (osobne `srt.dll` i `datachannel.dll`), bez zmian po naszej stronie. | Źródła obu bibliotek jako pliki wydania; informacja o miejscu źródeł w notatkach wydania. |
 | LAME 3.100 | LGPL-2.0-or-later, wkompilowany w `avcodec` (GPL). | Źródła w wydaniu, tekst w `licenses/obs-deps/lame/`. |
 | CEF 150.0.20 / Chromium 150.0.7871.252 (`obs-browser`) | BSD-3-Clause oraz licencje komponentów Chromium (część na LGPL i inne), pakiet CEF z CDN OBS, ten sam rodzaj buildu, który OBS dołącza do oficjalnych wydań. | `licenses/cef/LICENSE.txt` i `CREDITS.html` w paczce. Źródła CEF i Chromium są publiczne (adresy w `release/DEPENDENCY_SOURCES.md`); nie dołączamy ich do wydania (ok. 1 GB), notatki wydania podają miejsce i adres na prośbę. Źródło przeglądarkowe w Studio zostaje. |
-| Hooki przechwytywania (`graphics-hook*`, `inject-helper*`, `get-graphics-offsets*`) | Sześć plików identycznych bajt w bajt z oficjalnym OBS 33.0.1 (podpisane). | Te same źródła OBS 33.0.1; podpisy zachowane. |
 | Czcionki Red Hat (OFL 1.1), kształty ikon Lucide (ISC/MIT) | Wkompilowane w `playtape-core.dll`. | Teksty licencji: `licenses/playtape/` (od następnej paczki; 0.20.0-alpha.1 miała je tylko w repozytorium, uzupełnione jako osobny plik wydania). |
 | curl, zlib, Lua, mbedTLS, libpng, freetype i pozostałe z `obs-deps` | Permisywne lub zgodne z GPL (MIT, BSD, zlib, Apache-2.0 lub GPL-2.0+). | Teksty w `licenses/obs-deps/` (`verify-package.ps1` sprawdza obecność). |
 
 Różnice względem oficjalnego OBS 33.0.1 (porównanie plików): dodane `ffmpeg.exe`, `ffprobe.exe`, `playtape-core.dll`,
-`PlayTape.exe`, `Qt6Multimedia`, `Qt6MultimediaWidgets`, `qschannelbackend.dll`; brak `obs64.exe`. Poza hookami żaden
-plik nie jest identyczny z oficjalnym (PlayTape buduje kod z własnych źródeł i bierze `obs-deps`/CEF w przypiętych
+`PlayTape.exe`, `Qt6Multimedia`, `Qt6MultimediaWidgets`, `qschannelbackend.dll`; brak `obs64.exe` i plików Game Capture.
+Żaden plik nie jest identyczny z oficjalnym (PlayTape buduje kod z własnych źródeł i bierze `obs-deps`/CEF w przypiętych
 wersjach), więc nie twierdzimy, że binaria są takie same jak oficjalne.
 
 ### Co zostaje otwarte
