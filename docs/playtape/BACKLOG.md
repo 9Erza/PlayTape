@@ -137,11 +137,14 @@ brak plakietki stanu w nagłówku na tej stronie. Zostało:
 - Każde dłuższe zatrzymanie pokrywa się ze zdarzeniem Defendera 2010 (analiza w chmurze): 27 w 2 min, wcześniej 0 od
   południa; pliki są niepodpisane. Te same binaria z nowego folderu: pierwszy start 26 s, drugi 0,7 s. Okno powstaje dopiero po
   wszystkich modułach, a ponowne kliknięcie w tym czasie kończy się po cichu.
-- **Niepotwierdzone:** czy drugi start doszedłby do końca (zawieszenia przy ładowaniu `obs-x264`/`playtape-core` logi
-  nie wykluczają). Jeśli okno nie pojawi się po 2 min, zrobić zrzut pamięci `PlayTape.exe` i wrócić do diagnozy.
+- **Odtworzone 2026-12-16** na świeżo zbudowanych plikach (`--portable`): pierwszy start 41 s do „Startup complete”
+  (zacięcia po 5–11 s przy ładowaniu modułów, 24 zdarzenia 2010 w tym oknie), drugi ok. 2 s. Zainstalowana alpha.2
+  uruchomiona ponownie: okno po 8,8 s, drugie kliknięcie przywraca to samo okno. Zawieszenie się nie powtórzyło.
+- **Niepotwierdzone:** czy przerwane starty po instalacji doszłyby do końca; czysta instalacja. Defendera nie
+  wyłączano, więc związek z nim to zbieżność w czasie, powtórzona dwa razy.
 - Łagodzenie: okno „Uruchamianie…” przed ładowaniem modułów (nie przy starcie do zasobnika). Czas startu skróciłby
   podpis (REL-02) lub mniej modułów (B-01).
-- **Akceptacja:** [ ] test headless okna startowego; [ ] sekcja REL-22 w checkliście na zainstalowanej paczce.
+- **Akceptacja:** [x] test headless okna startowego; [ ] sekcja REL-22 w checkliście na zainstalowanej paczce.
 
 ### DEV-08 · Uruchomienie `--portable` pisze diagnostykę do `%APPDATA%`
 `P2` · `S`

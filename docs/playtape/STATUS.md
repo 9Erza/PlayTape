@@ -49,7 +49,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 ## Otwarte sprawy
 
-- **REL-22:** pierwszy start alpha.2 po instalacji nie pokazał okna; przyczyna do potwierdzenia na zainstalowanej paczce.
+- **REL-22:** pierwszy start alpha.2 po instalacji nie pokazał okna (powolne ładowanie nowych plików); poprawka czeka na test czystej instalacji.
 - **Licencje:** źródła CEF/Chromium nie są plikami wydania; ocena prawna całości nie była robiona przez prawnika ([`LICENSING.md`](LICENSING.md) §3).
 - **Tylko właściciel:** testy na sprzęcie z [`MANUAL_TEST_CHECKLIST.md`](MANUAL_TEST_CHECKLIST.md), REL-02 (certyfikat, opcjonalny), B-01 (DEC-3).
 - **Właściciel może grać na tym PC:** bez okien PlayTape, bez `-Tour` (tylko `-TourOffscreen`), bez zabijania jego PlayTape
@@ -61,7 +61,7 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
-**2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Sprawdzone: `check-locale.py --strict`, Code Health. **NOT TESTED**: kompilacja, testy C++, start zainstalowanej paczki.
+**2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Po graniu odtworzone: pierwszy start nowych plików 41 s, drugi 2 s; `agent-check.ps1` GREEN, okno startowe widać przed głównym, zainstalowana alpha.2 wstaje. **NOT TESTED**: czysta instalacja, paczka z poprawką zainstalowana, gra.
 
 **2026-12-16 · REL-21.** Wydanie `0.20.0-alpha.2`: jeden instalator, źródła linkowane w opisie (poprawiony martwy adres CEF); na życzenie właściciela usunięte załączniki alpha.1. Paczka sprawdzona `verify-package.ps1` z instalacją. **NOT TESTED**: czysty Windows 11, SmartScreen.
 
@@ -105,4 +105,4 @@ Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 | 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator ([PR #83](https://github.com/9Erza/PlayTape/pull/83)) |
 | 0.15–0.18 | 2026-11-13/14 | Silnik nagrywania, profile kodowania, redesign UI, stabilność, profile per gra |
 | 0.10–0.14 | 2026-11-13 | Instalator, diagnostyka, aktualizacje, Smart Clips |
-| < 0.10 | 2026-11-11/12 | Fundament, wykrywanie gier, replay, workspace, audio, klipy, tray |
+| < 0.10 | 2026-11-11/12 | Fundament, wykrywanie gier, replay, workspace, audio, klipy, tray |
