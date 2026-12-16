@@ -23,7 +23,7 @@ PlayTape is a free, open-source Windows app for game recording and instant repla
 
 ## Alpha
 
-**PlayTape `0.20.0-alpha.2`** is the current alpha for Windows 11 x64: one installer for the current user. Download it from [Releases](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.2); the release description links to the source code and lists the SHA-256 sum. **The installer and the app are not code-signed**, so Windows SmartScreen may warn you. It is alpha software: expect bugs, and read the limitations in the release notes first.
+**PlayTape `0.20.0-alpha.3`** is the current alpha for Windows 11 x64: one installer for the current user. Download it from [Releases](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.3); the release description links to the source code and lists the SHA-256 sum. **The installer and the app are not code-signed**, so Windows SmartScreen may warn you. It is alpha software: expect bugs, and read the limitations in the release notes first.
 
 1. Open **Start → PlayTape**. Pick where clips are saved, what audio to include, and how long the replay buffer should be.
 2. Choose a recording preset and hardware codec. **Light** runs at up to **720p / 30 FPS**, **Standard** at up to **1080p / 60 FPS**, and **High** uses the monitor’s native resolution at **60 FPS**.
@@ -35,7 +35,7 @@ Recording and replays require a compatible GPU and driver. PlayTape uses **NVIDI
 
 Since `0.20.0-alpha.2` PlayTape records with Windows' own capture APIs: **Window Capture** (Windows Graphics Capture) and, only if you choose it, **Display Capture**. OBS Game Capture is removed: PlayTape ships no DLL injection, in-process hooks or drivers. Display Capture records everything on that monitor, so PlayTape never switches to it by itself. Some games cannot be captured: protected content stays black, exclusive fullscreen may not work (use borderless or windowed), and a minimised window has no picture. No anti-cheat vendor has approved or certified PlayTape.
 
-**Po polsku:** aktualna alfa jest dostępna w [Releases](https://github.com/9Erza/PlayTape/releases) (jeden instalator; w opisie wydania suma SHA-256 i linki do źródeł). **Instalator i aplikacja nie są podpisane cyfrowo**, więc SmartScreen może ostrzegać. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. To wersja alfa: zobacz ograniczenia w notatkach wydania. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.2_NOTES.md)
+**Po polsku:** aktualna alfa jest dostępna w [Releases](https://github.com/9Erza/PlayTape/releases) (jeden instalator; w opisie wydania suma SHA-256 i linki do źródeł). **Instalator i aplikacja nie są podpisane cyfrowo**, więc SmartScreen może ostrzegać. Po instalacji uruchom **Start → PlayTape**, wybierz folder i enkoder, a po zapisaniu pierwszej powtórki otwórz ją w zakładce **Klipy**. To wersja alfa: zobacz ograniczenia w notatkach wydania. [Plan wydania (PL)](docs/playtape/release/RELEASE.md) · [Notatki wydania (PL)](docs/playtape/release/0.20.0-alpha.3_NOTES.md)
 
 ## From replay to finished clip
 

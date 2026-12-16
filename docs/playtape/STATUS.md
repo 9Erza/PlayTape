@@ -5,7 +5,7 @@
 > wpisy z listopada: `git show dbe14ea7b:docs/playtape/archive/STATUS_2026-11.md`).
 
 **Ostatnia aktualizacja:** 2026-12-16
-**Wersja:** `0.20.0-alpha.2`, niepodpisany Prerelease z jednym instalatorem ([wydanie](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.2))
+**Wersja:** `0.20.0-alpha.3`, niepodpisany Prerelease z jednym instalatorem ([wydanie](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.3))
 **Baza OBS:** `33.0.1` (`65c320b`)
 **Repo:** https://github.com/9Erza/PlayTape (publiczne), gałąź `main`. CI: `playtape-logic.yml`
 (Linux: logika z `-Werror` i ASan/UBSan, `check-locale.py --strict`, testy narzędzi wydania).
@@ -61,6 +61,8 @@ Są zamknięte decyzją, ale technicznie nieprzetestowane w grze.
 
 Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
+**2026-12-16 · REL-23.** Wersja `0.20.0-alpha.3` (poprawka REL-22) przygotowana do wydania na życzenie właściciela. **NOT TESTED**: czysty Windows 11, gra.
+
 **2026-12-16 · REL-22.** Alpha.2 z instalatora: proces bez okna. Logi i zdarzenia wskazują na powolny pierwszy start (skany Defendera niepodpisanych plików), nie awarię; dodane okno „Uruchamianie…”. Po graniu odtworzone: pierwszy start nowych plików 41 s, drugi 2 s; `agent-check.ps1` GREEN, okno startowe widać przed głównym, zainstalowana alpha.2 wstaje. Paczka z gałęzi na alpha.2: okno startowe po 11 s, główne po 32 s. **NOT TESTED**: czysta instalacja, gra.
 
 **2026-12-16 · REL-21.** Wydanie `0.20.0-alpha.2`: jeden instalator, źródła linkowane w opisie (poprawiony martwy adres CEF); na życzenie właściciela usunięte załączniki alpha.1. Paczka sprawdzona `verify-package.ps1` z instalacją. **NOT TESTED**: czysty Windows 11, SmartScreen.
@@ -100,7 +102,8 @@ Najnowsze na górze; zasady wpisów w [`AGENTS.md`](../../AGENTS.md).
 
 | Wersja | Data | Zawartość |
 |---|---|---|
-| 0.20.0-alpha.2 | 2026-12-16 | Bez Game Capture i wstrzykiwania, poprawka powtórzonych klatek; jeden instalator, źródła linkowane ([notatki](release/0.20.0-alpha.2_NOTES.md)) |
+| 0.20.0-alpha.3 | 2026-12-16 | Okno „Uruchamianie…” przy starcie ([notatki](release/0.20.0-alpha.3_NOTES.md)) |
+| 0.20.0-alpha.2 | 2026-12-16 | Bez Game Capture i wstrzykiwania, poprawka powtórzonych klatek; jeden instalator, źródła linkowane ([notatki](https://github.com/9Erza/PlayTape/releases/tag/v0.20.0-alpha.2)) |
 | 0.20.0-alpha.1 | 2026-12-15 | Pierwsza alfa, niepodpisany Prerelease; A++ UI, źródła zależności i sumy w wydaniu ([PR #257](https://github.com/9Erza/PlayTape/pull/257)); pliki usunięte 2026-12-16 |
 | 0.19.0 | 2026-11-28 | REL-08: lokalne paczki portable i instalator ([PR #83](https://github.com/9Erza/PlayTape/pull/83)) |
 | 0.15–0.18 | 2026-11-13/14 | Silnik nagrywania, profile kodowania, redesign UI, stabilność, profile per gra |
