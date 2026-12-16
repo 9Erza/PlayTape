@@ -50,7 +50,10 @@ void test_diagnostics_service()
 	std::cout << "Testing DiagnosticsService (M4-A)..." << std::endl;
 
 	auto &diag = core::DiagnosticsService::instance();
-	diag.initialize();
+	// DEV-08: a test run must not write into the real %APPDATA%.
+	static const QTemporaryDir log_sandbox;
+	PT_CHECK(log_sandbox.isValid());
+	diag.initialize(log_sandbox.path().toStdString());
 
 	// Test 1: Anonymization / Sanitization
 	std::string raw_path = R"(C:\Users\JohnDoe\AppData\Roaming\PlayTape\logs\session.log)";

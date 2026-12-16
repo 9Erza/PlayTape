@@ -83,6 +83,8 @@ target_sources(
     core/notification_manager.cpp
     core/clip_save_pipeline.hpp
     core/clip_save_pipeline.cpp
+    core/app_paths.hpp
+    core/app_paths.cpp
     core/diagnostics_service.hpp
     core/diagnostics_service.cpp
     core/recording_diagnostics.hpp

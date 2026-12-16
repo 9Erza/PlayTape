@@ -1,4 +1,5 @@
 #include "crash_recovery_manager.hpp"
+#include "app_paths.hpp"
 #include "core_text.hpp"
 #include "path_utils.hpp"
 #include "diagnostics_service.hpp"
@@ -12,7 +13,6 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#include <shlobj.h>
 #include <dbghelp.h>
 #endif
 
@@ -113,24 +113,7 @@ bool CrashRecoveryManager::initialize(const std::string &config_dir)
 	if (!config_dir.empty()) {
 		config_dir_ = config_dir;
 	} else {
-#ifdef _WIN32
-		wchar_t exe_path[MAX_PATH] = {0};
-		GetModuleFileNameW(NULL, exe_path, MAX_PATH);
-		std::filesystem::path p = to_path(exe_path).parent_path();
-		std::filesystem::path root_portable = p.parent_path().parent_path() / "portable_mode.txt";
-		if (std::filesystem::exists(root_portable)) {
-			config_dir_ = to_utf8((p.parent_path().parent_path() / "config" / "PlayTape"));
-		} else {
-			wchar_t appdata[MAX_PATH] = {0};
-			if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
-				config_dir_ = to_utf8((to_path(appdata) / "PlayTape"));
-			} else {
-				config_dir_ = to_utf8((p / "config"));
-			}
-		}
-#else
-		config_dir_ = "./config/PlayTape";
-#endif
+		config_dir_ = to_utf8(app_data_dir());
 	}
 
 	crash_dir_ = to_utf8((to_path(config_dir_) / "crashes"));

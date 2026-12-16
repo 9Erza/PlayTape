@@ -2,8 +2,6 @@
 #include <obs-frontend-api.h>
 #include <QApplication>
 #include <QDesktopServices>
-#include <QDir>
-#include <QFileInfo>
 #include <QPointer>
 #include <QDockWidget>
 #include <QMainWindow>
@@ -11,6 +9,7 @@
 #include <QTimer>
 #include <QUrl>
 
+#include "core/app_paths.hpp"
 #include "core/logger.hpp"
 #include "core/config.hpp"
 #include "core/service_manager.hpp"
@@ -49,18 +48,6 @@ bool start_hidden_requested(bool initialized, bool tray_icon_visible)
 	in.legacy_hide = qApp->property("playtapeLegacyHideOnStart").toBool();
 	return playtape::frontend::PlayTapeWorkspace::should_start_hidden(in);
 }
-
-#if defined(PLAYTAPE_DEV_TOOLS) && defined(_WIN32)
-bool is_portable_launch()
-{
-	if (QCoreApplication::arguments().contains(QStringLiteral("--portable"))) {
-		return true;
-	}
-	// Portable builds also use a marker next to bin/64bit.
-	const QDir app_dir(QCoreApplication::applicationDirPath());
-	return QFileInfo(app_dir.filePath(QStringLiteral("../../portable_mode.txt"))).exists();
-}
-#endif
 
 void show_foundation_dock(void *)
 {
@@ -171,7 +158,7 @@ void run_developer_crash_test()
 	if (!QCoreApplication::arguments().contains(QStringLiteral("--playtape-test-crash"))) {
 		return;
 	}
-	if (!is_portable_launch()) {
+	if (!playtape::core::portable_launch()) {
 		// Never let a developer-only crash test touch a normal profile.
 		playtape::Logger::warning("U-04: --playtape-test-crash ignored outside portable mode");
 		return;
