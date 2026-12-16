@@ -58,6 +58,10 @@ class CheckInjectionTest(unittest.TestCase):
         self.assertEqual(self.findings({"qwindows.dll": pe_importing("SendInput")}), [])
         self.assertEqual(len(self.findings({"other.dll": pe_importing("SendInput")})), 1)
 
+    def test_installed_uninstaller(self):
+        self.assertEqual(self.findings({"unins000.exe": pe_importing("SetWindowsHookExW")}), [])
+        self.assertEqual(len(self.findings({"unins000.exe": pe_importing("CreateRemoteThread")})), 1)
+
     def test_debug_privilege_string(self):
         data = pe_importing("OpenProcess") + "SeDebugPrivilege".encode("utf-16-le")
         self.assertEqual(self.findings({"a.exe": data}), ["a.exe: refers to 'SeDebugPrivilege'"])

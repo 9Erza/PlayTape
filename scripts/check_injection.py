@@ -39,6 +39,8 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
         "setwindowshookexw sendinput".split()
     ),
     "chrome_elf.dll": frozenset("createremotethread readprocessmemory writeprocessmemory virtualprotectex".split()),
+    # Inno Setup's generated uninstaller (not PlayTape code) hooks the windows of its own dialogs.
+    "unins0??.exe": frozenset({"setwindowshookexw"}),
 }
 
 

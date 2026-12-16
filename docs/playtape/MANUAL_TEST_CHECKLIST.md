@@ -377,13 +377,16 @@ Testy jednostkowe przechodzą, ale te zachowania wymagają sprawdzenia w prawdzi
 
 ## Natywne przechwytywanie bez wstrzykiwania (CAP-01, 2026-12-16)
 
+Test agenta 2026-12-16 (menu ETS2, pełny ekran 1080p, RX 9070 XT): obraz i dźwięk gry w klipach, czarno przy
+minimalizacji i powrót obrazu, po zamknięciu gry bez przełączenia na ekran.
+
 - [ ] Gra w oknie, w trybie bezramkowym i pełnoekranowym: obraz w klipie (zapisz, co nie działa).
 - [ ] Zmiana rozdzielczości, DPI, monitora i restart sterownika w trakcie bufora: obraz wraca.
 - [ ] Minimalizacja i powrót; zamknięcie gry: komunikat, brak przełączenia na ekran.
-- [ ] Stara scena z „Przechwytywaniem gry” po aktualizacji ma „Window Capture” i nagrywa grę.
+- [x] Stara scena z „Przechwytywaniem gry” po aktualizacji ma „Window Capture” i nagrywa grę.
 - [ ] Klip nagrany sprzętowo (log: `h264_texture_amf` / `obs_nvenc_*` / `obs_qsv11_v2`), dźwięk gry i mikrofon zsynchronizowane.
-- [ ] W procesie przykładowej aplikacji bez anti-cheata brak modułów `graphics-hook*`.
-- [ ] Aktualizacja instalatorem z 0.20.0-alpha.1: brak starych plików w `core\win-capture\data`; bez zainstalowanego OBS
+- [x] W procesie przykładowej aplikacji bez anti-cheata brak modułów `graphics-hook*`.
+- [ ] Aktualizacja instalatorem z prawdziwej 0.20.0-alpha.1 (z podłożonymi plikami sprawdzone): brak starych plików w `core\win-capture\data`; bez zainstalowanego OBS
   znikają wpisy `obs-studio-hook` w `HKCU\SOFTWARE\Khronos\Vulkan\ImplicitLayers`.
 
 ### Pomiary (CAP-02)
